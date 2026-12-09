@@ -14,12 +14,12 @@ Route Microsoft Foundry Voice Agents (`kind: voice` / `azd ai agent`) to
 
 1. Confirm which Speech surface the app calls:
 
-| Surface | Path & tier | Key public limits |
-|---|---|---|
-| Realtime STT / TTS | WebSocket / short REST (`F0`/`S0`) | STT: `F0` 1, `S0` 100 concurrent (STT + translation shared), diarization `<= 240 min`. TTS: `<= 10 min` audio, `<= 50` `<voice>`/`<audio>` tags, `<= 64 KB` WS SSML. |
-| Fast Transcription | `POST /speechtotext/transcriptions:transcribe?api-version=2025-10-15` (`S0`) | Synchronous, `< 500 MB`, `< 5 hours`, shares `600 req/min` with Batch STT. |
-| Batch Transcription | `POST /speechtotext/transcriptions:submit?api-version=2025-10-15` (`S0`) | Async (`contentContainerUrl` or `<= 1,000` `contentUrls`, `<= 10,000` blobs/container), `<= 1 GB`/file, diarization `<= 240 min`/file, `timeToLiveHours` `6h..31d`. |
-| Batch Synthesis | `PUT /texttospeech/batchsyntheses/{id}?api-version=2024-04-01` (`S0`) | Payload `<= 2 MB`, `<= 10,000` inputs, ID `3-64` chars (`[A-Za-z0-9._-]`, alnum ends). Destination storage cannot be network-restricted (Long Audio retires 2027-04-01). |
+| Surface             | Path & tier                                                                  | Key public limits                                                                                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Realtime STT / TTS  | WebSocket / short REST (`F0`/`S0`)                                           | STT: `F0` 1, `S0` 100 concurrent (STT + translation shared), diarization `<= 240 min`. TTS: `<= 10 min` audio, `<= 50` `<voice>`/`<audio>` tags, `<= 64 KB` WS SSML.     |
+| Fast Transcription  | `POST /speechtotext/transcriptions:transcribe?api-version=2025-10-15` (`S0`) | Synchronous, `< 500 MB`, `< 5 hours`, shares `600 req/min` with Batch STT.                                                                                               |
+| Batch Transcription | `POST /speechtotext/transcriptions:submit?api-version=2025-10-15` (`S0`)     | Async (`contentContainerUrl` or `<= 1,000` `contentUrls`, `<= 10,000` blobs/container), `<= 1 GB`/file, diarization `<= 240 min`/file, `timeToLiveHours` `6h..31d`.      |
+| Batch Synthesis     | `PUT /texttospeech/batchsyntheses/{id}?api-version=2024-04-01` (`S0`)        | Payload `<= 2 MB`, `<= 10,000` inputs, ID `3-64` chars (`[A-Za-z0-9._-]`, alnum ends). Destination storage cannot be network-restricted (Long Audio retires 2027-04-01). |
 
 2. Never ask for keys/SAS or paste transcripts/SSML. Check `node --version`
    (Node.js 22+). If missing/older, follow

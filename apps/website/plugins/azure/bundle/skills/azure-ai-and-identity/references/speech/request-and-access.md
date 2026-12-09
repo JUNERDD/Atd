@@ -30,38 +30,39 @@ logs: [diagnostics](diagnostics.md). Voice agents: `microsoft-foundry`.
    Add `--bearer entra|aad|sts` when an `Authorization` header is sent and
    `--sdk from-subscription|from-endpoint|from-authorization-token` for SDK apps.
    Without Node, compare with the tables below.
+
 3. Apply the fix, then **verify** with the step in the last column.
 
 ## Host and path
 
-| Call | Regional host | Custom-domain host | Verify |
-|---|---|---|---|
-| Short-audio STT | `{region}.stt.speech.microsoft.com/speech/recognition/{mode}/cognitiveservices/v1` | `/stt/speech/recognition/...` (Learn; omitting `/stt/` returns `404 Resource not found`) | `200` |
-| `language=` query | Required on both (Learn: missing gives `4xx` / `400`) | Same | `200` |
-| TTS / voices list | `{region}.tts.speech.microsoft.com/cognitiveservices/v1`, `.../voices/list` | `/tts/cognitiveservices/v1`, `/tts/cognitiveservices/voices/list` (omitting `/tts/` returns `404 Resource not found`) | `200` |
-| `/speechtotext`, `/texttospeech` | Same path | Only the host changes (Learn; adding `/stt` or `/tts` returns `404`) | `200` |
+| Call                             | Regional host                                                                      | Custom-domain host                                                                                                    | Verify |
+| -------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------ |
+| Short-audio STT                  | `{region}.stt.speech.microsoft.com/speech/recognition/{mode}/cognitiveservices/v1` | `/stt/speech/recognition/...` (Learn; omitting `/stt/` returns `404 Resource not found`)                              | `200`  |
+| `language=` query                | Required on both (Learn: missing gives `4xx` / `400`)                              | Same                                                                                                                  | `200`  |
+| TTS / voices list                | `{region}.tts.speech.microsoft.com/cognitiveservices/v1`, `.../voices/list`        | `/tts/cognitiveservices/v1`, `/tts/cognitiveservices/voices/list` (omitting `/tts/` returns `404 Resource not found`) | `200`  |
+| `/speechtotext`, `/texttospeech` | Same path                                                                          | Only the host changes (Learn; adding `/stt` or `/tts` returns `404`)                                                  | `200`  |
 
 ## Authentication
 
-| Situation | What happens | Fix |
-|---|---|---|
-| Entra ID without a custom subdomain | Not supported (Learn) | Create a custom domain (irreversible: Learn) |
-| Raw Entra token on a regional host | `401` | Send `Authorization: Bearer aad#<resourceId>#<token>` (Learn for short-audio STT/TTS), or call the custom-domain host with the raw token |
-| SDK `FromAuthorizationToken(rawToken, region)` | Can cancel with `ConnectionFailure` `1006` without an explicit `401` | Pass `aad#<resourceId>#<token>`, or use `FromEndpoint("https://<custom>.cognitiveservices.azure.com")` with the token or a credential |
-| SDK `FromSubscription(key, region)` after a custom domain | `401` when using custom domains with private endpoints (Learn) | Use `FromEndpoint` with the custom-domain endpoint |
-| STS `issueToken` token, networking not **All networks** | Learn: token use works only with All networks; otherwise `Forbidden`/`BadRequest` | `Ocp-Apim-Subscription-Key`, or Entra ID |
-| Key with `disableLocalAuth: true` | Keys rejected after propagation; Learn's verification uses `401`. Propagation can take minutes to several hours | Entra ID |
+| Situation                                                 | What happens                                                                                                    | Fix                                                                                                                                      |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Entra ID without a custom subdomain                       | Not supported (Learn)                                                                                           | Create a custom domain (irreversible: Learn)                                                                                             |
+| Raw Entra token on a regional host                        | `401`                                                                                                           | Send `Authorization: Bearer aad#<resourceId>#<token>` (Learn for short-audio STT/TTS), or call the custom-domain host with the raw token |
+| SDK `FromAuthorizationToken(rawToken, region)`            | Can cancel with `ConnectionFailure` `1006` without an explicit `401`                                            | Pass `aad#<resourceId>#<token>`, or use `FromEndpoint("https://<custom>.cognitiveservices.azure.com")` with the token or a credential    |
+| SDK `FromSubscription(key, region)` after a custom domain | `401` when using custom domains with private endpoints (Learn)                                                  | Use `FromEndpoint` with the custom-domain endpoint                                                                                       |
+| STS `issueToken` token, networking not **All networks**   | Learn: token use works only with All networks; otherwise `Forbidden`/`BadRequest`                               | `Ocp-Apim-Subscription-Key`, or Entra ID                                                                                                 |
+| Key with `disableLocalAuth: true`                         | Keys rejected after propagation; Learn's verification uses `401`. Propagation can take minutes to several hours | Entra ID                                                                                                                                 |
 
 ## Selected networks: which error means "blocked"
 
 Common error symptoms when **Selected networks** is enabled and the client IP
 is outside the allowlist:
 
-| Call | Common symptom |
-|---|---|
-| Custom-domain host, key or Entra token; STS `issueToken` (regional or custom); `{region}.api.cognitive.microsoft.com/speechtotext/...` | `403` `Access denied due to Virtual Network/Firewall rules` |
-| `{region}.stt.speech.microsoft.com` short audio, `{region}.tts.speech.microsoft.com` voices list | **`401` with an empty body**, which can look like a key problem |
-| Speech SDK, every initialization style | `Canceled`, `ConnectionFailure` `1006`, no reason |
+| Call                                                                                                                                   | Common symptom                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Custom-domain host, key or Entra token; STS `issueToken` (regional or custom); `{region}.api.cognitive.microsoft.com/speechtotext/...` | `403` `Access denied due to Virtual Network/Firewall rules`     |
+| `{region}.stt.speech.microsoft.com` short audio, `{region}.tts.speech.microsoft.com` voices list                                       | **`401` with an empty body**, which can look like a key problem |
+| Speech SDK, every initialization style                                                                                                 | `Canceled`, `ConnectionFailure` `1006`, no reason               |
 
 So before changing keys or SDK code, run
 `GET https://<custom>.cognitiveservices.azure.com/tts/cognitiveservices/voices/list`

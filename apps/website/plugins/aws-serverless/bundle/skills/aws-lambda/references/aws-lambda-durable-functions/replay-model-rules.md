@@ -16,8 +16,8 @@ Durable functions use a "checkpoint and replay" execution model:
 ```typescript
 // First execution: Runs lines 1-5
 // After wait: Runs lines 1-5 again (line 2 returns cached result)
-const data = await context.step('fetch', async () => fetchAPI());  // Line 2: Executes once, cached
-await context.wait({ seconds: 60 });                                // Line 3: Waits
+const data = await context.step('fetch', async () => fetchAPI()); // Line 2: Executes once, cached
+await context.wait({ seconds: 60 }); // Line 3: Waits
 const result = await context.step('process', async () => process(data)); // Line 5: Executes after wait
 ```
 
@@ -31,10 +31,10 @@ const result = await context.step('process', async () => process(data)); // Line
 
 ```typescript
 // These values change on each replay!
-const id = uuid.v4();                    // Different UUID each time
-const timestamp = Date.now();            // Different timestamp each time
-const random = Math.random();            // Different random number
-const now = new Date();                  // Different date each time
+const id = uuid.v4(); // Different UUID each time
+const timestamp = Date.now(); // Different timestamp each time
+const random = Math.random(); // Different random number
+const now = new Date(); // Different date each time
 
 await context.step('save', async () => saveData({ id, timestamp }));
 ```
@@ -152,9 +152,9 @@ context.run_in_child_context(func=process_child, name='process')
 ```typescript
 let counter = 0;
 await context.step('increment', async () => {
-  counter++;  // This mutation is lost!
+  counter++; // This mutation is lost!
 });
-console.log(counter);  // Always 0 on replay!
+console.log(counter); // Always 0 on replay!
 ```
 
 **Python:**
@@ -177,7 +177,7 @@ print(counter)  # Always 0 on replay!
 ```typescript
 let counter = 0;
 counter = await context.step('increment', async () => counter + 1);
-console.log(counter);  // Correct value
+console.log(counter); // Correct value
 ```
 
 **Python:**
@@ -197,9 +197,9 @@ print(counter)  # Correct value
 **TypeScript:**
 
 ```typescript
-console.log('Starting process');     // Logs multiple times!
-await sendEmail(user.email);         // Sends multiple emails!
-await updateDatabase(data);          // Updates multiple times!
+console.log('Starting process'); // Logs multiple times!
+await sendEmail(user.email); // Sends multiple emails!
+await updateDatabase(data); // Updates multiple times!
 
 await context.step('process', async () => process());
 ```
@@ -219,7 +219,7 @@ context.step(lambda _: process(), name='process')
 **TypeScript:**
 
 ```typescript
-context.logger.info('Starting process');  // Deduplicated automatically
+context.logger.info('Starting process'); // Deduplicated automatically
 await context.step('send-email', async () => sendEmail(user.email));
 await context.step('update-db', async () => updateDatabase(data));
 await context.step('process', async () => process());
@@ -259,7 +259,7 @@ await context.step('call-api', async () => callAPI(apiKey));
 // ❌ WRONG
 const items = [];
 await context.step('add-item', async () => {
-  items.push(newItem);  // Lost on replay
+  items.push(newItem); // Lost on replay
 });
 
 // ✅ CORRECT

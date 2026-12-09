@@ -5,12 +5,14 @@ Migration patterns for different frameworks.
 ## Alembic (Python/SQLAlchemy)
 
 **Setup**:
+
 ```bash
 uv pip install alembic
 alembic init alembic
 ```
 
 **`alembic/env.py`** (key modifications):
+
 ```python
 from sqlalchemy import engine_from_config, pool
 from alembic import context
@@ -46,6 +48,7 @@ def run_migrations_online():
 ```
 
 **Commands**:
+
 ```bash
 alembic revision --autogenerate -m "create users table"
 alembic upgrade head
@@ -70,15 +73,17 @@ Migration files: `prisma/migrations/`
 ## Drizzle Migrate (Node.js)
 
 **Generate**:
+
 ```bash
 npx drizzle-kit generate:pg
 ```
 
 **Apply** (`src/db/migrate.ts`):
+
 ```typescript
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Pool } from "pg";
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { Pool } from 'pg';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -88,7 +93,7 @@ const pool = new Pool({
 const db = drizzle(pool);
 
 async function main() {
-  await migrate(db, { migrationsFolder: "./drizzle" });
+  await migrate(db, { migrationsFolder: './drizzle' });
   await pool.end();
 }
 
@@ -111,6 +116,7 @@ migrations/
 ```
 
 **`migrations/001_create_users.sql`**:
+
 ```sql
 BEGIN;
 
@@ -137,16 +143,17 @@ COMMIT;
 ```
 
 **Apply**:
+
 ```bash
 psql "$DATABASE_URL" -f migrations/001_create_users.sql
 ```
 
 ## Migration Best Practices
 
-| Practice | Why |
-|----------|-----|
-| Use transactions | Rollback on failure |
-| Track applied migrations | Prevent re-running |
-| Test on staging first | Catch schema issues |
-| Backup before major changes | Recovery option |
-| Use `--dry-run` when available | Preview changes |
+| Practice                       | Why                 |
+| ------------------------------ | ------------------- |
+| Use transactions               | Rollback on failure |
+| Track applied migrations       | Prevent re-running  |
+| Test on staging first          | Catch schema issues |
+| Backup before major changes    | Recovery option     |
+| Use `--dry-run` when available | Preview changes     |

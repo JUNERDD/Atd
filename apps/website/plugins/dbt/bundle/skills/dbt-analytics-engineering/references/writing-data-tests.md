@@ -58,7 +58,7 @@ models:
   - name: int_orders_enriched
     columns:
       - name: order_customer_key
-        description: "Composite key created by join"
+        description: 'Composite key created by join'
         data_tests:
           - unique
           - not_null
@@ -75,8 +75,7 @@ models:
       # Small number of critical business rules
       - dbt_utils.expression_is_true:
           arguments:
-            expression: "total_amount >= 0 OR is_refund = true"
-
+            expression: 'total_amount >= 0 OR is_refund = true'
 ```
 
 ## The Priority Framework
@@ -85,33 +84,33 @@ Not all tests provide equal value. Use this framework to prioritize:
 
 ### Tier 1: Always Add (Structural Integrity)
 
-| Situation | Test | Why |
-|-----------|------|-----|
-| Primary key column | `unique` | Broken PKs break everything downstream |
-| Primary key column | `not_null` | Broken PKs break everything downstream |
-| Foreign key referencing another table | `relationships` | Catches broken joins early |
+| Situation                             | Test            | Why                                    |
+| ------------------------------------- | --------------- | -------------------------------------- |
+| Primary key column                    | `unique`        | Broken PKs break everything downstream |
+| Primary key column                    | `not_null`      | Broken PKs break everything downstream |
+| Foreign key referencing another table | `relationships` | Catches broken joins early             |
 
 ### Tier 2: Add When Discovery Warrants (Data Quality)
 
-| Situation | Test | Why |
-|-----------|------|-----|
-| Enum column with known set of values found via proactive discovery or `dbt show` | `accepted_values` | Catches new invalid values |
-| Non-PK column used in logic, proactive discovery or `dbt show` confirmed 0% nulls | `not_null` | Catches regressions |
+| Situation                                                                         | Test              | Why                        |
+| --------------------------------------------------------------------------------- | ----------------- | -------------------------- |
+| Enum column with known set of values found via proactive discovery or `dbt show`  | `accepted_values` | Catches new invalid values |
+| Non-PK column used in logic, proactive discovery or `dbt show` confirmed 0% nulls | `not_null`        | Catches regressions        |
 
 ### Tier 3: Selective Use (Business Logic)
 
-| Situation | Test | Why |
-|-----------|------|-----|
-| Logic spans multiple columns | `expression_is_true` | Detects subtle logic bugs |
-| Constrained value set such as ages or dates | `accepted_range` | Avoids illogical values like 200 year old person or login before account creation |
+| Situation                                   | Test                 | Why                                                                               |
+| ------------------------------------------- | -------------------- | --------------------------------------------------------------------------------- |
+| Logic spans multiple columns                | `expression_is_true` | Detects subtle logic bugs                                                         |
+| Constrained value set such as ages or dates | `accepted_range`     | Avoids illogical values like 200 year old person or login before account creation |
 
 ### Tier 4: Avoid Unless Justified
 
-| Test | Problem |
-|------|---------|
-| `not_null` on every column | Low signal, high cost |
+| Test                                    | Problem                              |
+| --------------------------------------- | ------------------------------------ |
+| `not_null` on every column              | Low signal, high cost                |
 | Multiple `expression_is_true` per model | Expensive, hard to read and maintain |
-| `unique` on non-PK columns | Unnecessary and likely wrong |
+| `unique` on non-PK columns              | Unnecessary and likely wrong         |
 
 ## Before Writing Tests
 
@@ -121,13 +120,13 @@ Check that required packages are installed (see [managing-packages](./managing-p
 
 If you used the instructions in [discovering-data](./discovering-data.md), your findings tell you exactly what to test:
 
-| Discovery Finding | Test Action |
-|-------------------|-------------|
-| "Verified unique, no nulls" | Add `unique` + `not_null` |
-| "X% orphan records" | Add `relationships` with `severity: warn` if >1% |
-| "Small number of well-known values present" | Add `accepted_values` |
-| "Y% null rate" | Do NOT add `not_null` - nulls are expected |
-| "Creation date always in the past" | Add `dbt_utils.accepted_range` |
+| Discovery Finding                           | Test Action                                      |
+| ------------------------------------------- | ------------------------------------------------ |
+| "Verified unique, no nulls"                 | Add `unique` + `not_null`                        |
+| "X% orphan records"                         | Add `relationships` with `severity: warn` if >1% |
+| "Small number of well-known values present" | Add `accepted_values`                            |
+| "Y% null rate"                              | Do NOT add `not_null` - nulls are expected       |
+| "Creation date always in the past"          | Add `dbt_utils.accepted_range`                   |
 
 ## Document Debugging Steps
 
@@ -139,7 +138,7 @@ models:
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
-            expression: "total_amount >= 0 OR is_refund = true"
+            expression: 'total_amount >= 0 OR is_refund = true'
           description: |
             Negative totals indicate calculation errors.
             Debug steps:
@@ -174,17 +173,17 @@ Don't check that the SQL ran correctly, think of places that an assumption about
 data_tests:
   - dbt_utils.expression_is_true:
       arguments:
-        expression: "a > 0"
+        expression: 'a > 0'
   - dbt_utils.expression_is_true:
       arguments:
-        expression: "b > 0"
+        expression: 'b > 0'
   # ... 8 more
 
 # RIGHT: One critical invariant
 data_tests:
   - dbt_utils.expression_is_true:
       arguments:
-        expression: "total = subtotal + tax + shipping"
+        expression: 'total = subtotal + tax + shipping'
 ```
 
 To check business logic, write a unit test instead.

@@ -5,6 +5,7 @@ Real-time monitoring of Render services including health checks, performance met
 ## When to Use This Skill
 
 Activate this skill when users want to:
+
 - Check if services are healthy
 - View performance metrics
 - Monitor logs
@@ -87,9 +88,9 @@ get_metrics(
 ```
 
 | Metric | Healthy | Warning | Critical |
-|--------|---------|---------|----------|
-| CPU | <70% | 70-85% | >85% |
-| Memory | <80% | 80-90% | >90% |
+| ------ | ------- | ------- | -------- |
+| CPU    | <70%    | 70-85%  | >85%     |
+| Memory | <80%    | 80-90%  | >90%     |
 
 ### HTTP Latency
 
@@ -101,12 +102,12 @@ get_metrics(
 )
 ```
 
-| p95 Latency | Status |
-|-------------|--------|
-| <200ms | Excellent |
-| 200-500ms | Good |
-| 500ms-1s | Concerning |
-| >1s | Problem |
+| p95 Latency | Status     |
+| ----------- | ---------- |
+| <200ms      | Excellent  |
+| 200-500ms   | Good       |
+| 500ms-1s    | Concerning |
+| >1s         | Problem    |
 
 ### Request Count
 
@@ -267,12 +268,12 @@ render ssh <service-id>
 
 ### Healthy Service Indicators
 
-| Indicator | Healthy | Warning | Critical |
-|-----------|---------|---------|----------|
-| Error Rate | <0.1% | 0.1-1% | >1% |
-| p95 Latency | <500ms | 500ms-2s | >2s |
-| CPU Usage | <70% | 70-90% | >90% |
-| Memory Usage | <80% | 80-95% | >95% |
+| Indicator    | Healthy | Warning  | Critical |
+| ------------ | ------- | -------- | -------- |
+| Error Rate   | <0.1%   | 0.1-1%   | >1%      |
+| p95 Latency  | <500ms  | 500ms-2s | >2s      |
+| CPU Usage    | <70%    | 70-90%   | >90%     |
+| Memory Usage | <80%    | 80-95%   | >95%     |
 
 ---
 
@@ -290,6 +291,7 @@ render ssh <service-id>
 - **render-mcp** — MCP server setup and capability discovery
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

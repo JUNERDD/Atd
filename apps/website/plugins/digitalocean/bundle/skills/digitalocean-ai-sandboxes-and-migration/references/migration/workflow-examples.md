@@ -109,7 +109,7 @@ services:
   api:
     build: ./api
     ports:
-      - "3000:3000"
+      - '3000:3000'
     environment:
       - DATABASE_URL=postgres://postgres:password@db:5432/app
       - REDIS_URL=redis://cache:6379
@@ -233,43 +233,43 @@ Once you answer these questions, I can proceed with the migration.
 
 The skill generates `MIGRATION.md` after completing migration:
 
-```markdown
+````markdown
 # Migration Report: myapp (Heroku → App Platform)
 
 ## Summary
 
-| Metric | Value |
-|--------|-------|
-| Source Platform | Heroku |
-| Components Detected | 4 |
-| Successfully Mapped | 3 |
-| Requires Decision | 1 |
-| Migration Branch | migrate/test |
+| Metric              | Value        |
+| ------------------- | ------------ |
+| Source Platform     | Heroku       |
+| Components Detected | 4            |
+| Successfully Mapped | 3            |
+| Requires Decision   | 1            |
+| Migration Branch    | migrate/test |
 
 ## Component Mapping
 
 ### Successfully Mapped
 
-| Source | Target | Notes |
-|--------|--------|-------|
-| web (Procfile) | services.web | Port 3000, nodejs buildpack |
-| worker (Procfile) | workers.background | Same code, no port |
-| heroku-postgresql | databases.db | Dev database, migrate data separately |
+| Source            | Target             | Notes                                 |
+| ----------------- | ------------------ | ------------------------------------- |
+| web (Procfile)    | services.web       | Port 3000, nodejs buildpack           |
+| worker (Procfile) | workers.background | Same code, no port                    |
+| heroku-postgresql | databases.db       | Dev database, migrate data separately |
 
 ### Requires Your Decision
 
-| Source | Issue | Options |
-|--------|-------|---------|
+| Source     | Issue                | Options                                                                              |
+| ---------- | -------------------- | ------------------------------------------------------------------------------------ |
 | cloudinary | No direct equivalent | **Option A**: Keep Cloudinary (update env vars only) **Option B**: Migrate to Spaces |
 
 ## Environment Variables
 
-| Original Name | New Name | Source | Action Required |
-|---------------|----------|--------|-----------------|
-| DATABASE_URL | DATABASE_URL | heroku-postgresql → db | Auto-bound: `${db.DATABASE_URL}` |
-| REDIS_URL | VALKEY_URL | heroku-redis → valkey | Need to create Valkey cluster |
-| CLOUDINARY_URL | CLOUDINARY_URL | External | Keep same, set in GitHub Secrets |
-| SECRET_KEY | SECRET_KEY | Config Var | Set in GitHub Secrets |
+| Original Name  | New Name       | Source                 | Action Required                  |
+| -------------- | -------------- | ---------------------- | -------------------------------- |
+| DATABASE_URL   | DATABASE_URL   | heroku-postgresql → db | Auto-bound: `${db.DATABASE_URL}` |
+| REDIS_URL      | VALKEY_URL     | heroku-redis → valkey  | Need to create Valkey cluster    |
+| CLOUDINARY_URL | CLOUDINARY_URL | External               | Keep same, set in GitHub Secrets |
+| SECRET_KEY     | SECRET_KEY     | Config Var             | Set in GitHub Secrets            |
 
 ## Code Changes Made
 
@@ -286,13 +286,16 @@ The skill generates `MIGRATION.md` after completing migration:
    gh secret set SECRET_KEY --env staging
    gh secret set CLOUDINARY_URL --env staging
    ```
+````
+
 3. **Create Valkey cluster** (if using Redis):
    ```bash
    doctl databases create myapp-valkey --engine valkey --region nyc --size db-s-1vcpu-1gb
    ```
 4. **Deploy**: Use the **deployment skill** to set up GitHub Actions
 5. **Migrate data**: See Data Migration section below
-```
+
+````
 
 ---
 
@@ -312,7 +315,7 @@ cat Dockerfile | grep -E "^(FROM|EXPOSE|CMD|ENTRYPOINT)"
 
 # Check environment files
 cat .env.example
-```
+````
 
 ### Git Operations
 

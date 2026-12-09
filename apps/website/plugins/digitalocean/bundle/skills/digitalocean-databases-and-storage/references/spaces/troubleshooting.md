@@ -5,6 +5,7 @@ Detailed troubleshooting for common DigitalOcean Spaces issues.
 ## Setup
 
 All examples assume:
+
 ```bash
 export EP="--endpoint-url https://nyc3.digitaloceanspaces.com"
 ```
@@ -16,6 +17,7 @@ export EP="--endpoint-url https://nyc3.digitaloceanspaces.com"
 **Cause**: Bucket name is already taken (globally unique namespace).
 
 **Symptoms**:
+
 ```
 An error occurred (BucketAlreadyExists): The requested bucket name is not available.
 ```
@@ -23,6 +25,7 @@ An error occurred (BucketAlreadyExists): The requested bucket name is not availa
 **Fix**:
 
 1. If it's your bucket, treat as success (idempotent check):
+
 ```bash
 # Check if bucket exists and is yours
 aws $EP s3api head-bucket --bucket myapp-uploads 2>/dev/null \
@@ -31,6 +34,7 @@ aws $EP s3api head-bucket --bucket myapp-uploads 2>/dev/null \
 ```
 
 2. If bucket belongs to someone else, choose a different name:
+
 ```bash
 # Add company/project prefix
 aws $EP s3api create-bucket --bucket mycompany-myapp-uploads
@@ -45,6 +49,7 @@ aws $EP s3api create-bucket --bucket mycompany-myapp-uploads
 **Cause**: Wrong credentials, bucket permissions, or region mismatch.
 
 **Symptoms**:
+
 ```
 An error occurred (AccessDenied): Access Denied
 ```
@@ -52,12 +57,14 @@ An error occurred (AccessDenied): Access Denied
 **Diagnostic steps**:
 
 1. Verify credentials are set:
+
 ```bash
 echo "Access Key: ${AWS_ACCESS_KEY_ID:0:8}..."  # First 8 chars only
 [[ -n "$AWS_SECRET_ACCESS_KEY" ]] && echo "Secret Key: (set)" || echo "Secret Key: NOT SET"
 ```
 
 2. Verify bucket region matches endpoint:
+
 ```bash
 # If bucket is in nyc3, endpoint must be:
 export EP="--endpoint-url https://nyc3.digitaloceanspaces.com"
@@ -66,6 +73,7 @@ export EP="--endpoint-url https://nyc3.digitaloceanspaces.com"
 ```
 
 3. Check bucket exists and is accessible:
+
 ```bash
 aws $EP s3api head-bucket --bucket myapp-uploads
 # Exit code 0 = exists and accessible
@@ -74,12 +82,14 @@ aws $EP s3api head-bucket --bucket myapp-uploads
 ```
 
 4. List buckets to verify key works at all:
+
 ```bash
 aws $EP s3 ls
 # If this fails, your credentials are wrong
 ```
 
 5. Regenerate keys if necessary:
+
 ```bash
 # Create new key
 doctl spaces keys create "myapp-new-key" --output json
@@ -95,6 +105,7 @@ doctl spaces keys create "myapp-new-key" --output json
 **Cause**: CORS not configured or missing your app origin.
 
 **Symptoms**:
+
 ```
 Access to XMLHttpRequest at 'https://bucket.nyc3.digitaloceanspaces.com/...'
 from origin 'https://myapp.com' has been blocked by CORS policy
@@ -111,6 +122,7 @@ aws $EP s3api get-bucket-cors --bucket myapp-uploads
 **Fix**:
 
 1. Create CORS configuration:
+
 ```bash
 cat > /tmp/cors.json << 'EOF'
 {
@@ -131,6 +143,7 @@ EOF
 ```
 
 2. Apply CORS:
+
 ```bash
 aws $EP s3api put-bucket-cors \
   --bucket myapp-uploads \
@@ -142,6 +155,7 @@ aws $EP s3api put-bucket-cors \
 4. Wait 1-2 minutes for CORS changes to propagate
 
 **Verify**:
+
 ```bash
 aws $EP s3api get-bucket-cors --bucket myapp-uploads
 ```
@@ -153,6 +167,7 @@ aws $EP s3api get-bucket-cors --bucket myapp-uploads
 **Cause**: Endpoint URL format issue or clock skew.
 
 **Symptoms**:
+
 ```
 An error occurred (SignatureDoesNotMatch): The request signature we calculated does not match the signature you provided.
 ```
@@ -160,6 +175,7 @@ An error occurred (SignatureDoesNotMatch): The request signature we calculated d
 **Fix**:
 
 1. Ensure endpoint includes `https://`:
+
 ```bash
 # Correct
 export EP="--endpoint-url https://nyc3.digitaloceanspaces.com"
@@ -169,6 +185,7 @@ export EP="--endpoint-url nyc3.digitaloceanspaces.com"
 ```
 
 2. Ensure no trailing slash:
+
 ```bash
 # Correct
 --endpoint-url https://nyc3.digitaloceanspaces.com
@@ -178,6 +195,7 @@ export EP="--endpoint-url nyc3.digitaloceanspaces.com"
 ```
 
 3. Check system clock (signature includes timestamp):
+
 ```bash
 # Compare with NTP server
 date
@@ -191,6 +209,7 @@ sudo sntp -sS pool.ntp.org
 ```
 
 4. Verify secret key has no extra whitespace:
+
 ```bash
 # Check for trailing newline or space
 echo -n "$AWS_SECRET_ACCESS_KEY" | xxd | tail -1
@@ -204,6 +223,7 @@ echo -n "$AWS_SECRET_ACCESS_KEY" | xxd | tail -1
 **Cause**: Rate limiting - too many requests.
 
 **Symptoms**:
+
 ```
 An error occurred (SlowDown): Please reduce your request rate.
 ```
@@ -211,6 +231,7 @@ An error occurred (SlowDown): Please reduce your request rate.
 **Fix**:
 
 1. Implement exponential backoff in your application:
+
 ```python
 import time
 import random
@@ -229,6 +250,7 @@ def upload_with_retry(s3_client, bucket, key, body, max_retries=5):
 ```
 
 2. For CLI, add delays between operations:
+
 ```bash
 for file in ./files/*; do
   aws $EP s3 cp "$file" s3://myapp-uploads/
@@ -237,6 +259,7 @@ done
 ```
 
 3. Use batch operations where possible:
+
 ```bash
 # Instead of many individual uploads
 aws $EP s3 sync ./local-dir/ s3://myapp-uploads/prefix/
@@ -251,6 +274,7 @@ aws $EP s3 sync ./local-dir/ s3://myapp-uploads/prefix/
 **Cause**: Eventual consistency, wrong bucket/key, or region mismatch.
 
 **Diagnostic**:
+
 ```bash
 # List bucket contents
 aws $EP s3 ls s3://myapp-uploads/uploads/
@@ -264,6 +288,7 @@ aws $EP s3api head-object --bucket myapp-uploads --key uploads/file.txt
 1. Wait a few seconds after upload before reading
 2. Verify bucket name and key path are correct
 3. Check if uploading to wrong bucket (environment mismatch):
+
 ```bash
 # Verify which endpoint you're using
 echo $EP
@@ -279,6 +304,7 @@ aws $EP s3 ls s3://myapp-uploads/ --recursive | grep file.txt
 **Cause**: Access key doesn't exist or was deleted.
 
 **Symptoms**:
+
 ```
 An error occurred (InvalidAccessKeyId): The Access Key Id you provided does not exist in our records.
 ```
@@ -286,16 +312,19 @@ An error occurred (InvalidAccessKeyId): The Access Key Id you provided does not 
 **Fix**:
 
 1. Verify the key exists:
+
 ```bash
 doctl spaces keys list --format ID,Name
 ```
 
 2. If key was deleted, create new one:
+
 ```bash
 doctl spaces keys create "myapp-spaces-key" --output json
 ```
 
 3. Update your credentials:
+
 ```bash
 export AWS_ACCESS_KEY_ID="new-key-id"
 export AWS_SECRET_ACCESS_KEY="new-secret"
@@ -308,6 +337,7 @@ export AWS_SECRET_ACCESS_KEY="new-secret"
 **Cause**: Bucket doesn't exist or wrong region.
 
 **Symptoms**:
+
 ```
 An error occurred (NoSuchBucket): The specified bucket does not exist.
 ```
@@ -315,11 +345,13 @@ An error occurred (NoSuchBucket): The specified bucket does not exist.
 **Fix**:
 
 1. List all buckets to verify name:
+
 ```bash
 aws $EP s3 ls
 ```
 
 2. Check if bucket is in a different region:
+
 ```bash
 # Try different endpoints
 aws --endpoint-url https://nyc3.digitaloceanspaces.com s3 ls
@@ -328,6 +360,7 @@ aws --endpoint-url https://ams3.digitaloceanspaces.com s3 ls
 ```
 
 3. Create bucket if it doesn't exist:
+
 ```bash
 aws $EP s3api create-bucket --bucket myapp-uploads
 ```
@@ -339,6 +372,7 @@ aws $EP s3api create-bucket --bucket myapp-uploads
 **Cause**: Network issues, firewall, or endpoint problems.
 
 **Symptoms**:
+
 ```
 Could not connect to the endpoint URL
 Connection timed out
@@ -347,17 +381,20 @@ Connection timed out
 **Fix**:
 
 1. Verify endpoint is reachable:
+
 ```bash
 curl -I https://nyc3.digitaloceanspaces.com
 # Should return HTTP 403 (expected without auth)
 ```
 
 2. Check DNS resolution:
+
 ```bash
 nslookup nyc3.digitaloceanspaces.com
 ```
 
 3. Check for firewall blocking HTTPS (port 443):
+
 ```bash
 nc -zv nyc3.digitaloceanspaces.com 443
 ```
@@ -371,6 +408,7 @@ nc -zv nyc3.digitaloceanspaces.com 443
 **Cause**: Timeout, memory issues, or network interruption.
 
 **Symptoms**:
+
 ```
 Upload failed partway through
 Connection reset
@@ -379,18 +417,21 @@ Connection reset
 **Fix**:
 
 1. Use multipart upload (automatic for files >8MB with `aws s3 cp`):
+
 ```bash
 # aws CLI handles multipart automatically
 aws $EP s3 cp ./large-file.zip s3://myapp-uploads/large-file.zip
 ```
 
 2. For very large files, increase multipart threshold:
+
 ```bash
 aws configure set s3.multipart_threshold 64MB
 aws configure set s3.multipart_chunksize 16MB
 ```
 
 3. Resume interrupted uploads:
+
 ```bash
 # List incomplete multipart uploads
 aws $EP s3api list-multipart-uploads --bucket myapp-uploads
@@ -409,26 +450,31 @@ aws $EP s3api abort-multipart-upload \
 When troubleshooting, check these in order:
 
 1. **Credentials set?**
+
    ```bash
    [[ -n "$AWS_ACCESS_KEY_ID" ]] && echo "Access Key: set" || echo "Access Key: NOT SET"
    ```
 
 2. **Correct endpoint?**
+
    ```bash
    echo "Endpoint: $EP"
    ```
 
 3. **Key still valid?**
+
    ```bash
    doctl spaces keys list --format Name | grep myapp
    ```
 
 4. **Bucket exists?**
+
    ```bash
    aws $EP s3 ls | grep myapp-uploads
    ```
 
 5. **Can list bucket contents?**
+
    ```bash
    aws $EP s3 ls s3://myapp-uploads/
    ```

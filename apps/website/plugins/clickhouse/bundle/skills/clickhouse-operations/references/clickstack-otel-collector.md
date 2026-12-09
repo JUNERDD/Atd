@@ -27,7 +27,7 @@ The end state is:
 - Rich synthetic telemetry across several services, severities, span statuses, and metric
   types, so ClickStack's Search, Service Map, and dashboards have something real to show.
 - The service confirmed **awake**, and the user walked through the ClickStack onboarding in the
-  Cloud console so they can actually *see* their data.
+  Cloud console so they can actually _see_ their data.
 
 Secrets (the OTLP auth token and the SQL password) are generated locally, written **once** to a
 `0600` env file, and passed to Docker via `--env-file`. They are never pasted into the chat,
@@ -69,18 +69,18 @@ prefixes below (the "always allow for this project / session" option in their ag
 no destructive operations and nothing targets anything outside this project or their ClickHouse
 Cloud service.
 
-| Command prefix | Used for | Needed when |
-| --- | --- | --- |
-| `openssl rand …` | generate the OTLP token and SQL password | always |
-| `clickhousectl cloud …` | auth, resolve the service, run SQL via the Query API | always |
-| `jq …` | parse JSON from `clickhousectl` | always |
-| `docker …` / `docker compose …` | run/inspect the collector and the telemetry generator | new-collector path, and the optional telemetry check |
-| `curl …` | local health check against `localhost:13133` (and installing `clickhousectl` if missing) | new-collector path |
+| Command prefix                  | Used for                                                                                 | Needed when                                          |
+| ------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `openssl rand …`                | generate the OTLP token and SQL password                                                 | always                                               |
+| `clickhousectl cloud …`         | auth, resolve the service, run SQL via the Query API                                     | always                                               |
+| `jq …`                          | parse JSON from `clickhousectl`                                                          | always                                               |
+| `docker …` / `docker compose …` | run/inspect the collector and the telemetry generator                                    | new-collector path, and the optional telemetry check |
+| `curl …`                        | local health check against `localhost:13133` (and installing `clickhousectl` if missing) | new-collector path                                   |
 
-Tell the user, in your own words: *"If your agent supports it, choose 'always allow' for each
+Tell the user, in your own words: _"If your agent supports it, choose 'always allow' for each
 of these the first time it asks. The whole run is read-only against your machine except for the
 collector container, and write operations against ClickHouse are limited to creating the ingest
-user and the `otel` schema."*
+user and the `otel` schema."_
 
 If the user is on the existing-collector path and does not want to run the optional telemetry
 check, you can drop `docker` and `curl` from the list.
@@ -498,13 +498,13 @@ receivers:
     protocols:
       grpc:
         include_metadata: true
-        endpoint: "0.0.0.0:4317"
+        endpoint: '0.0.0.0:4317'
       http:
         cors:
-          allowed_origins: ["*"]
-          allowed_headers: ["*"]
+          allowed_origins: ['*']
+          allowed_headers: ['*']
         include_metadata: true
-        endpoint: "0.0.0.0:4318"
+        endpoint: '0.0.0.0:4318'
 
 processors:
   batch:
@@ -645,7 +645,7 @@ tg() {
 }
 ```
 
-> **Existing-collector path:** set `NET` and `ENDPOINT` to reach *your* collector instead. If it
+> **Existing-collector path:** set `NET` and `ENDPOINT` to reach _your_ collector instead. If it
 > runs on this host, use `--network host` style access or point `ENDPOINT` at its published
 > address, and set the `authorization` header (or other auth) to whatever your receiver expects.
 > Everything below is otherwise identical.

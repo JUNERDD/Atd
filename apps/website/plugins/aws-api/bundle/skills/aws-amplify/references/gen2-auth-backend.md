@@ -6,10 +6,11 @@
 // amplify/auth/resource.ts
 import { defineAuth } from '@aws-amplify/backend';
 export const auth = defineAuth({
-  loginWith: { email: true },          // phone: true for SMS-based login
+  loginWith: { email: true }, // phone: true for SMS-based login
   userAttributes: { preferredUsername: { required: false } },
-  multifactor: {                       // optional MFA
-    mode: 'REQUIRED',                  // all users; 'OPTIONAL' lets users opt in
+  multifactor: {
+    // optional MFA
+    mode: 'REQUIRED', // all users; 'OPTIONAL' lets users opt in
     totp: true,
     // sms: true,                      // needs a phone number (phone login or userAttributes.phoneNumber); required when loginWith.phone is on
     // email: true,                    // needs email login or an email attribute
@@ -40,7 +41,7 @@ The Authenticator (web and mobile) handles email OTP, SMS OTP and passkeys autom
 
 ```typescript
 // amplify/auth/resource.ts
-import { preSignUp } from './pre-sign-up/resource';   // defineFunction({ name: 'pre-sign-up' })
+import { preSignUp } from './pre-sign-up/resource'; // defineFunction({ name: 'pre-sign-up' })
 import { postConfirmation } from './post-confirmation/resource';
 export const auth = defineAuth({
   loginWith: { email: true },
@@ -74,15 +75,15 @@ Guest (unauthenticated) access is enabled by default: the Cognito Identity Pool 
 
 ```typescript
 const schema = a.schema({
-  Todo: a.model({ content: a.string() }).authorization(allow => [
+  Todo: a.model({ content: a.string() }).authorization((allow) => [
     allow.guest().to(['read']), // unauthenticated read
-    allow.owner(),              // owners CRUD
+    allow.owner(), // owners CRUD
   ]),
 });
 export const data = defineData({
   schema,
   authorizationModes: {
-    defaultAuthorizationMode: 'identityPool',      // guest calls by default
+    defaultAuthorizationMode: 'identityPool', // guest calls by default
     apiKeyAuthorizationMode: { expiresInDays: 7 }, // optional extra mode
   },
 });

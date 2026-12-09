@@ -7,11 +7,11 @@ service-to-storage fetch failures. Building the network belongs to
 
 ## First decide the direction
 
-| Direction | Typical symptom | Owner of the fix |
-|---|---|---|
-| Your client/app → DI or CU endpoint | `403`, timeout, public IP from `nslookup` | Resource network rules, private endpoint, DNS |
+| Direction                                             | Typical symptom                                                        | Owner of the fix                                                                                          |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Your client/app → DI or CU endpoint                   | `403`, timeout, public IP from `nslookup`                              | Resource network rules, private endpoint, DNS                                                             |
 | Browser → Studio / Foundry portal → resource and Blob | Page loads, calls fail; status `0` or `403` in the browser Network tab | Network path of the browser machine; Blob CORS and firewall ([Studio and storage](storage-and-studio.md)) |
-| DI or CU service → your Blob URL | `ContentSourceNotAccessible`, training cannot read data | Storage firewall, managed identity role, SAS; or send bytes instead of a URL |
+| DI or CU service → your Blob URL                      | `ContentSourceNotAccessible`, training cannot read data                | Storage firewall, managed identity role, SAS; or send bytes instead of a URL                              |
 
 ## Facts to check against
 
@@ -73,6 +73,7 @@ service-to-storage fetch failures. Building the network belongs to
    `--client-ip` only compares a public egress rule; it does not prove which
    route the failing request used. With public access disabled, trust the
    private DNS and TLS results for the affected client.
+
 3. Read-only follow-ups: `az network private-endpoint-connection list --id <resource-id>`,
    `az network private-dns zone list`, `az network private-dns link vnet list -g <rg> -z <zone>`,
    `az network private-endpoint dns-zone-group list --endpoint-name <pe> -g <rg>`.

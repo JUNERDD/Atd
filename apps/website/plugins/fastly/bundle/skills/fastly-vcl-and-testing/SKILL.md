@@ -1,6 +1,6 @@
 ---
 name: fastly-vcl-and-testing
-description: "Write, lint, simulate, and test Fastly VCL services with Falco, Fastly Fiddle, and xVCL."
+description: 'Write, lint, simulate, and test Fastly VCL services with Falco, Fastly Fiddle, and xVCL.'
 ---
 
 ## Trigger and scope
@@ -22,6 +22,7 @@ Falco is a Fastly VCL development tool for linting, testing, simulating, and for
 If you need to understand how VCL works — what variables exist, which scopes they're available in, what functions are built-in, how types coerce — the falco source code is your best reference. It's a complete Go implementation of Fastly's VCL 2.x and is more precise than prose documentation.
 
 **If the falco source is not available locally**, recommend cloning it:
+
 ```bash
 git clone https://github.com/ysugimoto/falco.git ~/src/falco
 ```
@@ -69,21 +70,25 @@ make darwin_arm64    # or darwin_amd64, linux_amd64, linux_arm64
 ## Quick reference
 
 **Lint before deployment:**
+
 ```bash
 falco -vv -I ./vcl ./vcl/main.vcl
 ```
 
 **Run tests:**
+
 ```bash
 falco test -I ./vcl ./vcl/main.vcl
 ```
 
 **Development with watch mode:**
+
 ```bash
 falco test -w -I ./vcl ./vcl/main.vcl
 ```
 
 **Run VCL locally** (this is how you "run" or "test locally" — use `simulate`, not just `lint`):
+
 ```bash
 falco simulate -I ./vcl ./vcl/main.vcl
 # Default port is 3124. Test with: curl http://localhost:3124/path
@@ -91,11 +96,13 @@ falco simulate -I ./vcl ./vcl/main.vcl
 ```
 
 **Format all VCL:**
+
 ```bash
 falco fmt -w ./vcl/**/*.vcl
 ```
 
 **Terraform integration:**
+
 ```bash
 terraform show -json planned.out | falco terraform -vv
 ```
@@ -124,13 +131,13 @@ include_paths:
   - ./includes
 
 linter:
-  verbose: "warning"
+  verbose: 'warning'
   rules:
-    rule-name: ERROR  # or WARNING, INFO, IGNORE
+    rule-name: ERROR # or WARNING, INFO, IGNORE
 
 testing:
-  timeout: 10  # minutes (default: 10)
-  filter: "*.test.vcl"
+  timeout: 10 # minutes (default: 10)
+  filter: '*.test.vcl'
 
 simulator:
   port: 3124
@@ -154,31 +161,31 @@ Never ask for an API key in a conversation or print its value.
 
 ## References
 
-| Topic                    | File                                                                            | Use when...                                                   |
-| ------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **VCL from Source**      | [understanding-vcl-from-source.md](references/understanding-vcl-from-source.md) | Understanding VCL semantics by reading falco's implementation |
-| Testing VCL              | [testing-vcl.md](references/testing-vcl.md)                                     | Running test suites, coverage, watch mode for TDD             |
-| Formatting VCL           | [formatting-vcl.md](references/formatting-vcl.md)                               | Formatting VCL for consistent style                           |
-| Linting VCL              | [linting-vcl.md](references/linting-vcl.md)                                     | Checking VCL for errors before deployment                     |
-| Simulating VCL           | [simulating-vcl.md](references/simulating-vcl.md)                               | Testing VCL against HTTP requests locally                     |
-| Terraform VCL            | [terraform-vcl.md](references/terraform-vcl.md)                                 | Validating VCL from Terraform plans                           |
-| VCL Console              | [vcl-console.md](references/vcl-console.md)                                     | Experimenting with VCL expressions interactively              |
-| VCL Statistics           | [vcl-statistics.md](references/vcl-statistics.md)                               | Analyzing VCL project size and complexity                     |
+| Topic               | File                                                                            | Use when...                                                   |
+| ------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **VCL from Source** | [understanding-vcl-from-source.md](references/understanding-vcl-from-source.md) | Understanding VCL semantics by reading falco's implementation |
+| Testing VCL         | [testing-vcl.md](references/testing-vcl.md)                                     | Running test suites, coverage, watch mode for TDD             |
+| Formatting VCL      | [formatting-vcl.md](references/formatting-vcl.md)                               | Formatting VCL for consistent style                           |
+| Linting VCL         | [linting-vcl.md](references/linting-vcl.md)                                     | Checking VCL for errors before deployment                     |
+| Simulating VCL      | [simulating-vcl.md](references/simulating-vcl.md)                               | Testing VCL against HTTP requests locally                     |
+| Terraform VCL       | [terraform-vcl.md](references/terraform-vcl.md)                                 | Validating VCL from Terraform plans                           |
+| VCL Console         | [vcl-console.md](references/vcl-console.md)                                     | Experimenting with VCL expressions interactively              |
+| VCL Statistics      | [vcl-statistics.md](references/vcl-statistics.md)                               | Analyzing VCL project size and complexity                     |
 
 ## Source Code as VCL Reference (Quick Lookup)
 
 When you have access to the falco source code locally (default: `~/src/falco`), use these paths to answer specific VCL questions:
 
-| Question                                      | Read This File                                    | Why                                                          |
-| --------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------ |
-| "What variables can I use in `vcl_recv`?"      | `interpreter/variable/`                           | Every `req.*`, `beresp.*`, `client.*` variable with scopes   |
-| "What built-in functions exist?"               | `interpreter/function/`                           | All 390+ functions with type signatures and scope rules      |
-| "What are the VCL types?"                      | `interpreter/value/`                              | STRING, INTEGER, FLOAT, BOOL, TIME, RTIME, IP, BACKEND       |
-| "What's the request lifecycle?"                | `interpreter/context/`                            | The 9 scopes: recv, hash, hit, miss, pass, fetch, error, deliver, log |
-| "Is this valid VCL syntax?"                    | `token/token.go`, `lexer/lexer.go`               | Every keyword, operator, literal type                        |
-| "How does this VCL statement work?"            | `interpreter/statement.go`                        | How set, unset, return, restart, etc. execute                |
-| "What are common VCL mistakes?"               | `linter/`, `docs/rules.md`                        | 50+ linting rules with explanations                          |
-| "How do directors work?"                       | `interpreter/director.go`                         | Random, fallback, hash, client, chash director types         |
+| Question                                  | Read This File                     | Why                                                                   |
+| ----------------------------------------- | ---------------------------------- | --------------------------------------------------------------------- |
+| "What variables can I use in `vcl_recv`?" | `interpreter/variable/`            | Every `req.*`, `beresp.*`, `client.*` variable with scopes            |
+| "What built-in functions exist?"          | `interpreter/function/`            | All 390+ functions with type signatures and scope rules               |
+| "What are the VCL types?"                 | `interpreter/value/`               | STRING, INTEGER, FLOAT, BOOL, TIME, RTIME, IP, BACKEND                |
+| "What's the request lifecycle?"           | `interpreter/context/`             | The 9 scopes: recv, hash, hit, miss, pass, fetch, error, deliver, log |
+| "Is this valid VCL syntax?"               | `token/token.go`, `lexer/lexer.go` | Every keyword, operator, literal type                                 |
+| "How does this VCL statement work?"       | `interpreter/statement.go`         | How set, unset, return, restart, etc. execute                         |
+| "What are common VCL mistakes?"           | `linter/`, `docs/rules.md`         | 50+ linting rules with explanations                                   |
+| "How do directors work?"                  | `interpreter/director.go`          | Random, fallback, hash, client, chash director types                  |
 
 For a comprehensive guide, see [understanding-vcl-from-source.md](references/understanding-vcl-from-source.md).
 
@@ -213,4 +220,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from fastly/fastly-agent-toolkit (MIT License).*
+_Adapted from fastly/fastly-agent-toolkit (MIT License)._

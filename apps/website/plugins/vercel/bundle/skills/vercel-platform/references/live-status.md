@@ -2,12 +2,12 @@
 
 Use the authenticated Vercel MCP connection to inspect deployments and build output. Inspect the available tools and their input schemas before calling them.
 
-| The user wants | MCP tool |
-| --- | --- |
-| Recent deployments for a project | `list_deployments` |
-| State and details of a deployment | `get_deployment` |
-| Build output or a failed build | `list_deployment_events` |
-| Runtime logs or errors | `get_runtime_logs` or `get_runtime_errors` |
+| The user wants                    | MCP tool                                   |
+| --------------------------------- | ------------------------------------------ |
+| Recent deployments for a project  | `list_deployments`                         |
+| State and details of a deployment | `get_deployment`                           |
+| Build output or a failed build    | `list_deployment_events`                   |
+| Runtime logs or errors            | `get_runtime_logs` or `get_runtime_errors` |
 
 - Read `projectId` and `teamId` (`orgId`) from `.vercel/project.json`. Otherwise, discover the intended team and project with `list_teams` and `list_projects`.
 - After pushing a branch or deploying, inspect the deployment for the intended commit. Deployment creation is asynchronous; check its state until it reaches `READY`, `ERROR`, or `CANCELED`.

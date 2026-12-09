@@ -67,7 +67,7 @@ or regex match. A command failure, extra suffix, or different version must
 fail the build.
 
 `ENTRYPOINT` plus `CMD` is the headless argv. Use `CMD` only for default
-*arguments* to the entrypoint's binary; a `CMD` that repeats the binary
+_arguments_ to the entrypoint's binary; a `CMD` that repeats the binary
 appends a stray argument. An interactive argv tail has no image-config slot
 and goes in `lifecycle@1`'s `interactive:` field.
 
@@ -118,13 +118,13 @@ portable one.
 Some things genuinely cannot travel in an overlay, and the honest move is to
 document the limitation rather than fake it: apt packages (they need the
 composed base's dpkg database and their shared-library closure), and anything
-that must *merge* into a file the base also writes, since a layer replaces a
+that must _merge_ into a file the base also writes, since a layer replaces a
 file rather than merging it.
 
 **A virtualenv travels only if its interpreter travels with it.** A venv keeps
 packages in `lib/python3.<minor>` and points `bin/python` at an absolute
 interpreter path. Point it at the build base's `/usr/bin/python3` and the
-copied tree resolves the *composed* base's python instead, looks for
+copied tree resolves the _composed_ base's python instead, looks for
 site-packages under that base's minor version, and fails with
 `ModuleNotFoundError` after the launcher has started, so the kit reports
 success at create and breaks at use. Two ways out:
@@ -178,7 +178,7 @@ developer), `1001:1001` and `2000:2000` (CI runners). Harmless in a build
 stage; as image content on an unknown base those ids may be real accounts,
 and a file's owner can rewrite it whatever its mode says. Normalize a copied
 package tree with `chown -R 0:0`, which is what a root-run install leaves
-anyway: the agent needs write access to a *prefix directory* to add packages,
+anyway: the agent needs write access to a _prefix directory_ to add packages,
 not to the tool's own tree.
 
 ## Verifying an overlay
@@ -261,7 +261,7 @@ config is discarded, so the `ENV` and `PATH` entries the assembler would have
 merged are simply absent. A correct mixin whose tool depends on either will
 fail here, and that failure is an artifact of the shortcut rather than a
 defect in the kit. Export those variables by hand if you use it. Use the
-*workload's* base rather than a stock `ubuntu:24.04` for the same class of
+_workload's_ base rather than a stock `ubuntu:24.04` for the same class of
 reason: a bare distro image lacks parts of the platform floor, so a kit that
 legitimately relies on `git` or the `agent` user fails for reasons the real
 composition would not produce.
@@ -279,7 +279,7 @@ real base. Installers routinely relocate a launcher without its payload (a
 `--prefix` or `INSTALL_DIR` option moves the symlink while the real tree
 stays in `$TOOL_HOME` or a `downloads/` directory), and a build-stage
 `test -x` on the launcher passes because the payload is still sitting behind
-it *in that stage*. The overlay then ships a link to nothing. `kit-tck`'s
+it _in that stage_. The overlay then ships a link to nothing. `kit-tck`'s
 `overlay-links-resolve` warns about every link the overlay cannot resolve by
 itself, but only warns: from the artifact alone, a link into the base looks
 the same as one into a vanished build stage. The composition tells the two

@@ -76,6 +76,7 @@ For Docker Agent, add the server as a remote MCP toolset in `agent.yaml`.
    A JSON response that lists the search tool means the server is healthy.
    An HTTP 403 from a proxy or firewall means the network blocks the
    endpoint. Report that and use the fallback. Don't try to bypass it.
+
 3. Check for organization policy that blocks remote MCP servers, such as
    managed client settings or a sandbox MCP or network policy.
 4. Report success only after the client shows the tool or a search call

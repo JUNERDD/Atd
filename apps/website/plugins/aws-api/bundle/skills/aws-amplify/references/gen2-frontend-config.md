@@ -4,16 +4,16 @@
 
 Configure once, in the entry point. A wrong file or missing outputs import fails silently (calls return undefined/empty, no error). `amplify_outputs.json` MUST exist before the app compiles (else module-not-found): run `npx ampx sandbox --once` first.
 
-| Framework | Entry point |
-|---|---|
-| React (Vite) | `src/main.tsx` |
-| Vue | `src/main.js` / `main.ts` |
-| Angular | `src/main.ts` |
-| SvelteKit | `src/hooks.client.ts` (no `@aws-amplify/ui-*` for Svelte: use the core APIs) |
-| Next.js App Router | a `'use client'` component rendered in root `app/layout.tsx` |
-| Next.js Pages Router | `pages/_app.tsx` |
-| Astro, Solid, other unsupported | a client-side component |
-| React Native | `App.tsx` (Expo); `index.js` before `AppRegistry.registerComponent` (bare) |
+| Framework                       | Entry point                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------------- |
+| React (Vite)                    | `src/main.tsx`                                                               |
+| Vue                             | `src/main.js` / `main.ts`                                                    |
+| Angular                         | `src/main.ts`                                                                |
+| SvelteKit                       | `src/hooks.client.ts` (no `@aws-amplify/ui-*` for Svelte: use the core APIs) |
+| Next.js App Router              | a `'use client'` component rendered in root `app/layout.tsx`                 |
+| Next.js Pages Router            | `pages/_app.tsx`                                                             |
+| Astro, Solid, other unsupported | a client-side component                                                      |
+| React Native                    | `App.tsx` (Expo); `index.js` before `AppRegistry.registerComponent` (bare)   |
 
 ```typescript
 import { Amplify } from 'aws-amplify';
@@ -29,12 +29,21 @@ Amplify.configure(outputs);
 import { Amplify } from 'aws-amplify';
 import outputs from '@/amplify_outputs.json';
 Amplify.configure(outputs, { ssr: true });
-export default function ConfigureAmplifyClientSide() { return null; }
+export default function ConfigureAmplifyClientSide() {
+  return null;
+}
 
 // app/layout.tsx
 import ConfigureAmplifyClientSide from '@/components/ConfigureAmplifyClientSide';
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (<html><body><ConfigureAmplifyClientSide />{children}</body></html>);
+  return (
+    <html>
+      <body>
+        <ConfigureAmplifyClientSide />
+        {children}
+      </body>
+    </html>
+  );
 }
 ```
 
@@ -49,7 +58,9 @@ import { Authenticator } from '@aws-amplify/ui-react';
 import outputs from '../../amplify_outputs.json';
 Amplify.configure(outputs);
 export default function AuthenticatedApp() {
-  return <Authenticator>{({ signOut, user }) => <main>Hello {user?.username}</main>}</Authenticator>;
+  return (
+    <Authenticator>{({ signOut, user }) => <main>Hello {user?.username}</main>}</Authenticator>
+  );
 }
 // src/pages/index.astro: import it in the frontmatter (--- ... ---), then
 //   <html><body><AuthenticatedApp client:only="react" /></body></html>

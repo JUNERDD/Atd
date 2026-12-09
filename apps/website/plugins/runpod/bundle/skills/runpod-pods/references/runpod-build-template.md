@@ -19,11 +19,11 @@ define a queue job: ask what one submitted job should do if no useful interface 
 specified. Read [project authoring](reference/project-authoring.md) for inspection
 and the output contract.
 
-| Intended use | Target and reference |
-| --- | --- |
-| Open an app, work interactively, train, or run a batch process | [Pod](reference/pods.md) |
-| Submit a job and retrieve its result through Runpod's queue | [Queue Serverless](reference/serverless-queue.md) |
-| Call the app's HTTP routes directly | [Load-balanced Serverless](reference/serverless-load-balanced.md) |
+| Intended use                                                   | Target and reference                                              |
+| -------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Open an app, work interactively, train, or run a batch process | [Pod](reference/pods.md)                                          |
+| Submit a job and retrieve its result through Runpod's queue    | [Queue Serverless](reference/serverless-queue.md)                 |
+| Call the app's HTTP routes directly                            | [Load-balanced Serverless](reference/serverless-load-balanced.md) |
 
 Generate one target unless multiple variants are requested. Reuse an existing
 handler/server when it meets that target's contract; do not add unnecessary SSH,

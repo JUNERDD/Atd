@@ -1,9 +1,10 @@
 ---
 lanes: [docker, runpod-mcp, runpodctl, console]
 mcp: partial
-concepts: [container-image, serverless-handler, serverless-endpoint, worker, job, endpoint-build, template]
+concepts:
+  [container-image, serverless-handler, serverless-endpoint, worker, job, endpoint-build, template]
 status: spec-checked
-verified: "2026-10-06"
+verified: '2026-10-06'
 evals: [runpod-build-template/evals/runtime-contracts]
 ---
 
@@ -34,15 +35,15 @@ code; the runtime lives at `/opt/venv`, not a volume. For eligible repositories 
 the [managed GitHub route](../../../runpod-build-template/reference/github-integration.md),
 or build/push externally. Verify the chosen builder and endpoint separately.
 
-| Setting | Fixture value | Evidence |
-| --- | --- | --- |
-| Target | Queue-based Serverless | Required by handler contract |
-| Image/command | Queue image; inherit `python -u handler.py` | Source-inspected; record build identity |
-| Input | `{"input":{"text":"A a B"}}` | Local tests cover workload/adapter |
-| Output | `{"words":3,"counts":{"a":2,"b":1}}` | Expected, not a live result |
-| Compute/storage | CPU; no models, secrets, persistent output or HTTP port required | Live sizing unverified |
-| Worker bounds | Min 0, max 1 for a disposable test | Suggested; confirm current supported settings |
-| Disk/timeouts | Determine from image size and representative workload | Unresolved until measured/current contract checked |
+| Setting         | Fixture value                                                    | Evidence                                           |
+| --------------- | ---------------------------------------------------------------- | -------------------------------------------------- |
+| Target          | Queue-based Serverless                                           | Required by handler contract                       |
+| Image/command   | Queue image; inherit `python -u handler.py`                      | Source-inspected; record build identity            |
+| Input           | `{"input":{"text":"A a B"}}`                                     | Local tests cover workload/adapter                 |
+| Output          | `{"words":3,"counts":{"a":2,"b":1}}`                             | Expected, not a live result                        |
+| Compute/storage | CPU; no models, secrets, persistent output or HTTP port required | Live sizing unverified                             |
+| Worker bounds   | Min 0, max 1 for a disposable test                               | Suggested; confirm current supported settings      |
+| Disk/timeouts   | Determine from image size and representative workload            | Unresolved until measured/current contract checked |
 
 Document actual supported deployment commands/settings from current infra tools; use
 [path 23](../23-minimal-queue-image/README.md) for the deployment ordering, not as an

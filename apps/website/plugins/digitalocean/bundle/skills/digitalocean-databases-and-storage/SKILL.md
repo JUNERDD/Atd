@@ -1,8 +1,7 @@
 ---
 name: digitalocean-databases-and-storage
-description: "Configure DigitalOcean Managed Postgres, MySQL, MongoDB, Valkey, Kafka, OpenSearch, and Spaces S3-compatible object storage."
+description: 'Configure DigitalOcean Managed Postgres, MySQL, MongoDB, Valkey, Kafka, OpenSearch, and Spaces S3-compatible object storage.'
 ---
-
 
 # Postgres Skill
 
@@ -82,26 +81,26 @@ Password flows directly to GitHub Secrets — never displayed.
 
 ## Available Bindable Variables
 
-| Variable | Example |
-|----------|---------|
+| Variable             | Example                                                |
+| -------------------- | ------------------------------------------------------ |
 | `${db.DATABASE_URL}` | `postgresql://user:pass@host:25060/db?sslmode=require` |
-| `${db.HOSTNAME}` | `my-db-do-user-123.db.ondigitalocean.com` |
-| `${db.PORT}` | `25060` |
-| `${db.USERNAME}` | `myappuser` |
-| `${db.PASSWORD}` | (auto-populated) |
-| `${db.DATABASE}` | `myappdb` |
-| `${db.CA_CERT}` | (certificate content) |
+| `${db.HOSTNAME}`     | `my-db-do-user-123.db.ondigitalocean.com`              |
+| `${db.PORT}`         | `25060`                                                |
+| `${db.USERNAME}`     | `myappuser`                                            |
+| `${db.PASSWORD}`     | (auto-populated)                                       |
+| `${db.DATABASE}`     | `myappdb`                                              |
+| `${db.CA_CERT}`      | (certificate content)                                  |
 
 ---
 
 ## Scripts
 
-| Script | Purpose |
-|--------|---------|
-| `scripts/secure_setup.sh` | Hands-free Path B setup with GitHub Secrets |
-| `scripts/create_schema_user.py` | Create isolated schema + user |
-| `scripts/list_schemas_users.py` | Audit existing schemas/users |
-| `scripts/generate_connection_string.py` | Build connection strings |
+| Script                                  | Purpose                                     |
+| --------------------------------------- | ------------------------------------------- |
+| `scripts/secure_setup.sh`               | Hands-free Path B setup with GitHub Secrets |
+| `scripts/create_schema_user.py`         | Create isolated schema + user               |
+| `scripts/list_schemas_users.py`         | Audit existing schemas/users                |
+| `scripts/generate_connection_string.py` | Build connection strings                    |
 
 ---
 
@@ -119,13 +118,13 @@ Password flows directly to GitHub Secrets — never displayed.
 
 ## Common Issues (Quick Fixes)
 
-| Error | Fix |
-|-------|-----|
-| "permission denied for schema" | Run permission SQL as doadmin |
-| "relation does not exist" | Check `search_path` or use schema-qualified names |
-| "too many connections" | Create connection pool via doctl |
-| "SSL connection required" | Add `?sslmode=require` to connection string |
-| Bindable vars not populated | Verify `production: true` and names match exactly |
+| Error                          | Fix                                               |
+| ------------------------------ | ------------------------------------------------- |
+| "permission denied for schema" | Run permission SQL as doadmin                     |
+| "relation does not exist"      | Check `search_path` or use schema-qualified names |
+| "too many connections"         | Create connection pool via doctl                  |
+| "SSL connection required"      | Add `?sslmode=require` to connection string       |
+| Bindable vars not populated    | Verify `production: true` and names match exactly |
 
 **Full troubleshooting**: See [troubleshooting.md](reference/troubleshooting.md)
 

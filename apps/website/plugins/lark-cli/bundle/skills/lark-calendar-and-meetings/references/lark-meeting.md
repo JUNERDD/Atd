@@ -46,13 +46,13 @@ Calendar 日程 ──meeting_note────────────► Doc（
 本地音视频 ─────────────────────────────► Minutes 妙记 (minute_token)
 ```
 
-| 对象 | 主标识 | 概念与关系 |
-|---|---|---|
-| Calendar 日程 | `event_id` | 日历上的日程，包含时间、参与人、会议室和 RSVP，可预约或关联 VC 会议；不是完整的会议记录。日程上的 `meeting_note` 是用户手工绑定的 Doc，与 AI 智能纪要无关。 |
-| Meeting 会议 | `meeting_id` | 实际发生的视频会议，可以来自 Calendar，也可以是没有日程的即时会议。会议主题、时间、参会人快照和会中事件属于会议数据；Note 与 Minutes 是它可能关联的会后产物。 |
-| Note 智能纪要 | `note_id` | 开启 AI 总结后形成的逻辑产物集合。`note_display_type` 决定获取逐字稿中文字记录的不同方式。 |
-| Minutes 妙记 | `minute_token` | 由会议录制或本地音视频上传生成，包含总结、待办、章节、关键词、文字记录(别名：「转写」「逐字稿」「文字记录」)和原始音视频；可以关联 VC 会议，也可以独立存在。 |
-| Doc 文档 | Doc token | 内容载体，不是会议标识。`note_doc_token`、`shared_doc_tokens` 和部分 `verbatim_doc_token` 指向 Doc；Doc token 不能当作 `note_id` 或 `meeting_id`。 |
+| 对象          | 主标识         | 概念与关系                                                                                                                                                    |
+| ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Calendar 日程 | `event_id`     | 日历上的日程，包含时间、参与人、会议室和 RSVP，可预约或关联 VC 会议；不是完整的会议记录。日程上的 `meeting_note` 是用户手工绑定的 Doc，与 AI 智能纪要无关。   |
+| Meeting 会议  | `meeting_id`   | 实际发生的视频会议，可以来自 Calendar，也可以是没有日程的即时会议。会议主题、时间、参会人快照和会中事件属于会议数据；Note 与 Minutes 是它可能关联的会后产物。 |
+| Note 智能纪要 | `note_id`      | 开启 AI 总结后形成的逻辑产物集合。`note_display_type` 决定获取逐字稿中文字记录的不同方式。                                                                    |
+| Minutes 妙记  | `minute_token` | 由会议录制或本地音视频上传生成，包含总结、待办、章节、关键词、文字记录(别名：「转写」「逐字稿」「文字记录」)和原始音视频；可以关联 VC 会议，也可以独立存在。  |
+| Doc 文档      | Doc token      | 内容载体，不是会议标识。`note_doc_token`、`shared_doc_tokens` 和部分 `verbatim_doc_token` 指向 Doc；Doc token 不能当作 `note_id` 或 `meeting_id`。            |
 
 ### 核心标识
 
@@ -100,35 +100,35 @@ lark-cli vc +meeting-events --as <source_identity> --meeting-id <meeting_id> --p
 
 ## 命令参考
 
-| 命令 | 用途 | 参考方式 |
-|---|---|---|
-| `vc +search` | 搜索历史会议 | [lark-vc-search](references/lark-vc-search.md) |
-| `vc +detail` | 查询会议信息及关联的 Note、Minutes 标识 | [lark-vc-detail](references/lark-vc-detail.md) |
-| `vc meeting get` | 查询会议基础信息和参会人快照 | `lark-cli vc meeting get --help` |
-| `vc +recording` | 从会议定位录制及妙记 | [lark-vc-recording](references/lark-vc-recording.md) |
-| `vc +meeting-list-active` | 发现当前可见的进行中会议 | [lark-vc-meeting-list-active](references/lark-vc-meeting-list-active.md) |
-| `vc +meeting-events` | 读取会中事件和共享内容 | [lark-vc-meeting-events](references/lark-vc-meeting-events.md) |
-| `vc +meeting-message-send` | 发送会中文本消息或表情 | [lark-vc-meeting-message-send](references/lark-vc-meeting-message-send.md) |
-| `vc +meeting-countdown` | 设置、延长、提前结束或关闭会中倒计时 | [lark-vc-meeting-countdown](references/lark-vc-meeting-countdown.md) |
-| `vc +meeting-join` | 让应用机器人加入会议 | [lark-vc-agent-meeting-join](references/lark-vc-agent-meeting-join.md) |
-| `vc +meeting-invite` | 以应用机器人邀请指定用户或全部合格日程参会人 | [lark-vc-agent-meeting-invite](references/lark-vc-agent-meeting-invite.md) |
-| `vc +meeting-end` | 让当前 Host 应用机器人结束会议 | [lark-vc-agent-meeting-end](references/lark-vc-agent-meeting-end.md) |
-| `vc +meeting-leave` | 让应用机器人离开会议 | [lark-vc-agent-meeting-leave](references/lark-vc-agent-meeting-leave.md) |
-| `minutes +search` | 搜索妙记 | [lark-minutes-search](references/lark-minutes-search.md) |
-| `minutes minutes get` | 查询妙记基础信息 | `lark-cli minutes minutes get --help` |
-| `minutes +detail` | 读取妙记信息和指定产物 | [lark-minutes-detail](references/lark-minutes-detail.md) |
-| `minutes +download` | 下载妙记原始音视频 | [lark-minutes-download](references/lark-minutes-download.md) |
-| `minutes +upload` | 从云空间音视频生成妙记 | [lark-minutes-upload](references/lark-minutes-upload.md) |
-| `minutes +update` | 修改妙记标题 | [lark-minutes-update](references/lark-minutes-update.md) |
-| `minutes +speaker-replace` | 替换妙记逐字稿说话人 | [lark-minutes-speaker-replace](references/lark-minutes-speaker-replace.md) |
-| `minutes +summary` | 替换妙记 AI 总结 | [lark-minutes-summary](references/lark-minutes-summary.md) |
-| `minutes +todo` | 增删改妙记 AI 待办 | [lark-minutes-todo](references/lark-minutes-todo.md) |
-| `minutes +apply-permission` | 申请妙记查看或编辑权限 | [lark-minutes-apply-permission](references/lark-minutes-apply-permission.md) |
-| `drive +member-list` | 查看妙记协作者及其权限 | [lark-drive-member-list](../lark-drive/references/lark-drive-member-list.md) |
-| `drive +member-add` | 给指定成员分配妙记查看或编辑权限 | [lark-drive-member-add](../lark-drive/references/lark-drive-member-add.md) |
-| `minutes +word-replace` | 批量替换妙记逐字稿关键词 | `lark-cli minutes +word-replace --help` |
-| `note +detail` | 查询智能纪要及关联文档标识 | [lark-note-detail](references/lark-note-detail.md) |
-| `note +transcript` | 获取 unified 智能纪要逐字稿 | [lark-note-transcript](references/lark-note-transcript.md) |
+| 命令                        | 用途                                         | 参考方式                                                                     |
+| --------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------- |
+| `vc +search`                | 搜索历史会议                                 | [lark-vc-search](references/lark-vc-search.md)                               |
+| `vc +detail`                | 查询会议信息及关联的 Note、Minutes 标识      | [lark-vc-detail](references/lark-vc-detail.md)                               |
+| `vc meeting get`            | 查询会议基础信息和参会人快照                 | `lark-cli vc meeting get --help`                                             |
+| `vc +recording`             | 从会议定位录制及妙记                         | [lark-vc-recording](references/lark-vc-recording.md)                         |
+| `vc +meeting-list-active`   | 发现当前可见的进行中会议                     | [lark-vc-meeting-list-active](references/lark-vc-meeting-list-active.md)     |
+| `vc +meeting-events`        | 读取会中事件和共享内容                       | [lark-vc-meeting-events](references/lark-vc-meeting-events.md)               |
+| `vc +meeting-message-send`  | 发送会中文本消息或表情                       | [lark-vc-meeting-message-send](references/lark-vc-meeting-message-send.md)   |
+| `vc +meeting-countdown`     | 设置、延长、提前结束或关闭会中倒计时         | [lark-vc-meeting-countdown](references/lark-vc-meeting-countdown.md)         |
+| `vc +meeting-join`          | 让应用机器人加入会议                         | [lark-vc-agent-meeting-join](references/lark-vc-agent-meeting-join.md)       |
+| `vc +meeting-invite`        | 以应用机器人邀请指定用户或全部合格日程参会人 | [lark-vc-agent-meeting-invite](references/lark-vc-agent-meeting-invite.md)   |
+| `vc +meeting-end`           | 让当前 Host 应用机器人结束会议               | [lark-vc-agent-meeting-end](references/lark-vc-agent-meeting-end.md)         |
+| `vc +meeting-leave`         | 让应用机器人离开会议                         | [lark-vc-agent-meeting-leave](references/lark-vc-agent-meeting-leave.md)     |
+| `minutes +search`           | 搜索妙记                                     | [lark-minutes-search](references/lark-minutes-search.md)                     |
+| `minutes minutes get`       | 查询妙记基础信息                             | `lark-cli minutes minutes get --help`                                        |
+| `minutes +detail`           | 读取妙记信息和指定产物                       | [lark-minutes-detail](references/lark-minutes-detail.md)                     |
+| `minutes +download`         | 下载妙记原始音视频                           | [lark-minutes-download](references/lark-minutes-download.md)                 |
+| `minutes +upload`           | 从云空间音视频生成妙记                       | [lark-minutes-upload](references/lark-minutes-upload.md)                     |
+| `minutes +update`           | 修改妙记标题                                 | [lark-minutes-update](references/lark-minutes-update.md)                     |
+| `minutes +speaker-replace`  | 替换妙记逐字稿说话人                         | [lark-minutes-speaker-replace](references/lark-minutes-speaker-replace.md)   |
+| `minutes +summary`          | 替换妙记 AI 总结                             | [lark-minutes-summary](references/lark-minutes-summary.md)                   |
+| `minutes +todo`             | 增删改妙记 AI 待办                           | [lark-minutes-todo](references/lark-minutes-todo.md)                         |
+| `minutes +apply-permission` | 申请妙记查看或编辑权限                       | [lark-minutes-apply-permission](references/lark-minutes-apply-permission.md) |
+| `drive +member-list`        | 查看妙记协作者及其权限                       | [lark-drive-member-list](../lark-drive/references/lark-drive-member-list.md) |
+| `drive +member-add`         | 给指定成员分配妙记查看或编辑权限             | [lark-drive-member-add](../lark-drive/references/lark-drive-member-add.md)   |
+| `minutes +word-replace`     | 批量替换妙记逐字稿关键词                     | `lark-cli minutes +word-replace --help`                                      |
+| `note +detail`              | 查询智能纪要及关联文档标识                   | [lark-note-detail](references/lark-note-detail.md)                           |
+| `note +transcript`          | 获取 unified 智能纪要逐字稿                  | [lark-note-transcript](references/lark-note-transcript.md)                   |
 
 ## 渐进加载规则
 

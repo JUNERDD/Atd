@@ -1,6 +1,6 @@
 ---
 name: firebase-hosting-and-ssr
-description: "Deploy web apps with Firebase App Hosting, classic Hosting, SSR frameworks, and Cloud Functions codebases."
+description: 'Deploy web apps with Firebase App Hosting, classic Hosting, SSR frameworks, and Cloud Functions codebases.'
 ---
 
 # App Hosting Basics
@@ -118,4 +118,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from firebase/agent-skills (Apache-2.0 License).*
+_Adapted from firebase/agent-skills (Apache-2.0 License)._

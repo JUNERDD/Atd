@@ -73,32 +73,40 @@ chmod +x /tmp/dapi
 
 Read the reference for the job before you start it. Paths are relative to this file.
 
-| Job | Read |
-| --- | --- |
-| Write a new pipeline, change one, or register it | `references/pulumi-delivery/authoring.md` |
-| Start a run, continue or approve a gate, retry, cancel, roll back, redeploy, promote, pause or resume | `references/pulumi-delivery/operating.md` |
-| A registration, run, stage, gate or member failed or is stuck | `references/pulumi-delivery/debugging.md` |
-| Move GitHub Actions, other CI, or Deployment settings to Delivery | `references/pulumi-delivery/migrating.md`, then `references/pulumi-delivery/authoring.md` |
-| Exact inputs, outputs, rule functions, environment variables and limits | `references/pulumi-delivery/schema.md` |
+| Job                                                                                                   | Read                                                                                      |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Write a new pipeline, change one, or register it                                                      | `references/pulumi-delivery/authoring.md`                                                 |
+| Start a run, continue or approve a gate, retry, cancel, roll back, redeploy, promote, pause or resume | `references/pulumi-delivery/operating.md`                                                 |
+| A registration, run, stage, gate or member failed or is stuck                                         | `references/pulumi-delivery/debugging.md`                                                 |
+| Move GitHub Actions, other CI, or Deployment settings to Delivery                                     | `references/pulumi-delivery/migrating.md`, then `references/pulumi-delivery/authoring.md` |
+| Exact inputs, outputs, rule functions, environment variables and limits                               | `references/pulumi-delivery/schema.md`                                                    |
 
 ## Minimal pipeline (TypeScript)
 
 ```typescript
-import * as delivery from "@pulumi/delivery";
+import * as delivery from '@pulumi/delivery';
 
-const app = new delivery.GitHubSource("app", { repository: "acme/shop", branch: "main", trigger: true });
-const pipeline = new delivery.Pipeline("shop");
-
-const dev = new delivery.Stage("dev", { pipeline });
-const prod = new delivery.Stage("prod", { pipeline, from: [dev], when: delivery.manual({ description: "Check dev first." }) });
-
-new delivery.Stacks("dev", {
-    stage: dev,
-    stacks: { app: { stack: "shop-infra/dev", source: app, directory: "infra" } },
+const app = new delivery.GitHubSource('app', {
+  repository: 'acme/shop',
+  branch: 'main',
+  trigger: true,
 });
-new delivery.Stacks("prod", {
-    stage: prod,
-    stacks: { app: { stack: "shop-infra/prod", source: app, directory: "infra" } },
+const pipeline = new delivery.Pipeline('shop');
+
+const dev = new delivery.Stage('dev', { pipeline });
+const prod = new delivery.Stage('prod', {
+  pipeline,
+  from: [dev],
+  when: delivery.manual({ description: 'Check dev first.' }),
+});
+
+new delivery.Stacks('dev', {
+  stage: dev,
+  stacks: { app: { stack: 'shop-infra/dev', source: app, directory: 'infra' } },
+});
+new delivery.Stacks('prod', {
+  stage: prod,
+  stacks: { app: { stack: 'shop-infra/prod', source: app, directory: 'infra' } },
 });
 ```
 

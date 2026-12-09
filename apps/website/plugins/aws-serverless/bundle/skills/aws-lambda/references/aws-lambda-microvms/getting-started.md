@@ -11,16 +11,18 @@ End-to-end: prerequisites → package → create image → run MicroVM → authe
    ```json
    {
      "Version": "2012-10-17",
-     "Statement": [{
-       "Effect": "Allow",
-       "Principal": { "Service": "lambda.amazonaws.com" },
-       "Action": "sts:AssumeRole",
-       "Condition": {
-         "StringEquals": {
-           "aws:SourceAccount": "<account-id>"
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": { "Service": "lambda.amazonaws.com" },
+         "Action": "sts:AssumeRole",
+         "Condition": {
+           "StringEquals": {
+             "aws:SourceAccount": "<account-id>"
+           }
          }
        }
-     }]
+     ]
    }
    ```
 
@@ -28,6 +30,7 @@ End-to-end: prerequisites → package → create image → run MicroVM → authe
    - `s3:GetObject` on the artifact key, `s3:PutObject` for build outputs (if you write any).
    - `logs:CreateLogGroup`, `logs:CreateLogStream`, `logs:PutLogEvents`.
    - `ecr:GetAuthorizationToken` if your `Dockerfile` `FROM` references private ECR.
+
 3. **(Optional) Execution role** for runtime — Lambda uses this to ship logs and to expose AWS credentials inside the MicroVM via IMDSv2. Same trust policy as the build role. Without an execution role, application stdout is _not_ shipped to CloudWatch.
 
 See [`iam-and-security.md`](iam-and-security.md) for the full breakdown.
@@ -52,21 +55,21 @@ import threading
 
 # Application port (default routed by proxy from external 80/443)
 app = Flask(__name__)
-@app.get("/") 
+@app.get("/")
 def root(): return {"hello": "world"}
 
 # Lifecycle hooks port
 hooks = Flask("hooks")
 P = "/aws/lambda-microvms/runtime/v1"
-@hooks.post(f"{P}/ready")     
+@hooks.post(f"{P}/ready")
 def ready(): return "", 200
-@hooks.post(f"{P}/run")        
+@hooks.post(f"{P}/run")
 def run(): return "", 200
-@hooks.post(f"{P}/resume")    
+@hooks.post(f"{P}/resume")
 def resume(): return "", 200
-@hooks.post(f"{P}/suspend")   
+@hooks.post(f"{P}/suspend")
 def suspend(): return "", 200
-@hooks.post(f"{P}/terminate") 
+@hooks.post(f"{P}/terminate")
 def terminate(): return "", 200
 
 if __name__ == "__main__":

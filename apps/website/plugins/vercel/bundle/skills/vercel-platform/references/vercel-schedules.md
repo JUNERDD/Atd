@@ -4,24 +4,24 @@ You are an expert in Vercel Schedules, which runs code on a recurring cron caden
 
 ## Choose static or dynamic
 
-| | Static | Dynamic |
-|---|---|---|
-| **Defined in** | `vercel.json` `schedules` (or Build Output API `config.json`) | `@vercel/schedules` SDK or `vercel schedules` CLI |
-| **Takes effect** | When the deployment becomes current for its environment/branch | Immediately |
-| **Targets** | `function`, `path`, or `topic` | `topic` only |
-| **One-time runs** | No | Yes |
-| **Payload / namespace** | No / always `default` | Optional JSON (≤ 16 KB; 8 KB with `--local`) / any namespace |
-| **Update or delete** | Edit config and redeploy | SDK or CLI |
+|                         | Static                                                         | Dynamic                                                      |
+| ----------------------- | -------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Defined in**          | `vercel.json` `schedules` (or Build Output API `config.json`)  | `@vercel/schedules` SDK or `vercel schedules` CLI            |
+| **Takes effect**        | When the deployment becomes current for its environment/branch | Immediately                                                  |
+| **Targets**             | `function`, `path`, or `topic`                                 | `topic` only                                                 |
+| **One-time runs**       | No                                                             | Yes                                                          |
+| **Payload / namespace** | No / always `default`                                          | Optional JSON (≤ 16 KB; 8 KB with `--local`) / any namespace |
+| **Update or delete**    | Edit config and redeploy                                       | SDK or CLI                                                   |
 
 Use **static** for jobs that belong to the app (nightly cleanup, hourly sync). Use **dynamic** for jobs the app creates for users (a reminder per customer, a report at 09:00 in each tenant's timezone).
 
 ## Choose a target
 
-| Target | Use when | Retries |
-|---|---|---|
-| **`function`** (default) | Any new static schedule. The handler has no public URL, and only Vercel's scheduler can invoke it, so there's no secret to manage. | No |
-| **`topic`** | Failed runs must be retried, you need a payload, or the schedule is dynamic. | Yes, via Queues |
-| **`path`** | Only when migrating an existing Cron Job and you don't want to change any code. | No |
+| Target                   | Use when                                                                                                                           | Retries         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| **`function`** (default) | Any new static schedule. The handler has no public URL, and only Vercel's scheduler can invoke it, so there's no secret to manage. | No              |
+| **`topic`**              | Failed runs must be retried, you need a payload, or the schedule is dynamic.                                                       | Yes, via Queues |
+| **`path`**               | Only when migrating an existing Cron Job and you don't want to change any code.                                                    | No              |
 
 Prefer `function` over `path`. A `path` target exposes your handler to the public internet, and its only protection is a static `CRON_SECRET` that you have to store, check on every request, and rotate. A `function` target has neither problem. Don't pick `path` for new schedules, and don't pick it because a route "already exists". Wrapping the route in `handleSchedule` and adding the trigger is a small change.
 
@@ -38,7 +38,9 @@ npm i @vercel/schedules
 import { handleSchedule } from '@vercel/schedules';
 
 export const POST = handleSchedule(async (metadata) => {
-  console.log(`${metadata.name} run ${metadata.executionId} for ${metadata.scheduledAt.toISOString()}`);
+  console.log(
+    `${metadata.name} run ${metadata.executionId} for ${metadata.scheduledAt.toISOString()}`,
+  );
   await deleteExpiredRecords();
 });
 ```
@@ -80,14 +82,14 @@ vercel schedules invoke cleanup            # run once in production
 
 ## Static schedule properties
 
-| Property | Notes |
-|---|---|
-| `schedule` | Required. Five-field cron, evaluated in `timezone`. |
-| `timezone` | IANA name such as `America/New_York`. Defaults to `UTC`. Follows DST. |
-| `jitter` | Minutes, 1–15. Defaults to 1 on Pro/Enterprise. Hobby is always 15. |
-| `function` / `service` | Private function target (see rules above). |
+| Property                 | Notes                                                                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `schedule`               | Required. Five-field cron, evaluated in `timezone`.                                                                   |
+| `timezone`               | IANA name such as `America/New_York`. Defaults to `UTC`. Follows DST.                                                 |
+| `jitter`                 | Minutes, 1–15. Defaults to 1 on Pro/Enterprise. Hobby is always 15.                                                   |
+| `function` / `service`   | Private function target (see rules above).                                                                            |
 | `path` / `requestMethod` | Public route target, for code-free Cron Jobs migration only. Path must start with `/`. Method defaults to **`POST`**. |
-| `topic` | Vercel Queues topic. Letters, digits, `_`, `-`. |
+| `topic`                  | Vercel Queues topic. Letters, digits, `_`, `-`.                                                                       |
 
 The object key is the schedule name: 1–256 chars of ASCII letters, digits, `.`, `_`, `-`, starting with a letter or digit. **Keep names stable.** Renaming deletes the schedule and creates a new one with fresh state and history. On Hobby, a deployment can declare up to 100 static schedules. On every plan, the CLI rejects a `vercel.json` with more than 500 `schedules` entries (Vercel CLI 65.11+; older CLIs cap it at 100).
 
@@ -178,9 +180,10 @@ await Schedules.create({
 
 // Idempotent create
 try {
-  await Schedules.create({ /* ... */ });
+  await Schedules.create({/* ... */});
 } catch (error) {
-  if (!(error instanceof SchedulesApiError && error.code === 'schedule_already_exists')) throw error;
+  if (!(error instanceof SchedulesApiError && error.code === 'schedule_already_exists'))
+    throw error;
 }
 ```
 
@@ -204,11 +207,11 @@ Vercel keeps separate schedules for production, each custom environment, each Pr
 
 ## Jitter and plan limits
 
-| | Hobby | Pro / Enterprise |
-|---|---|---|
-| Jitter window | Always 15 min | 1–15 min, default 1 |
-| Most frequent cron | Every 15 min | Every minute |
-| Schedules per team | 1,000 | 10,000 / 100,000 |
+|                    | Hobby         | Pro / Enterprise    |
+| ------------------ | ------------- | ------------------- |
+| Jitter window      | Always 15 min | 1–15 min, default 1 |
+| Most frequent cron | Every 15 min  | Every minute        |
+| Schedules per team | 1,000         | 10,000 / 100,000    |
 
 The shortest interval between runs must be at least the jitter window (`jitter_exceeds_cadence`). On Hobby, omit `jitter` or set it to `15`. Downgrading to Hobby deletes schedules that run more often than every 15 minutes or set `jitter` below 15.
 

@@ -108,13 +108,13 @@ Angular 17+ uses `browser` subfolder. Older versions use `dist/<project-name>`.
 
 Common build-time env vars:
 
-| Variable | Purpose |
-|----------|---------|
-| `NODE_VERSION` | Pin Node.js version (e.g. `20`) |
-| `HUGO_VERSION` | Pin Hugo version |
-| `PYTHON_VERSION` | Pin Python version (Jekyll, Pelican) |
+| Variable            | Purpose                                       |
+| ------------------- | --------------------------------------------- |
+| `NODE_VERSION`      | Pin Node.js version (e.g. `20`)               |
+| `HUGO_VERSION`      | Pin Hugo version                              |
+| `PYTHON_VERSION`    | Pin Python version (Jekyll, Pelican)          |
 | `SKIP_INSTALL_DEPS` | Set to `true` to skip auto dependency install |
-| `NODE_ENV` | Defaults to `production` on Render |
+| `NODE_ENV`          | Defaults to `production` on Render            |
 
 ## SPA Routing
 

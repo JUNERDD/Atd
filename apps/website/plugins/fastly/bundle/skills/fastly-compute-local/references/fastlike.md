@@ -124,34 +124,34 @@ bin/fastlike \
 
 ## Required Arguments
 
-| Argument                       | Description                                                |
-| ------------------------------ | ---------------------------------------------------------- |
-| `<wasm-file>`                  | Positional path to the WebAssembly program (required)      |
-| `-backend VALUE` or `-b VALUE` | Backend server (required, repeatable)                      |
+| Argument                       | Description                                           |
+| ------------------------------ | ----------------------------------------------------- |
+| `<wasm-file>`                  | Positional path to the WebAssembly program (required) |
+| `-backend VALUE` or `-b VALUE` | Backend server (required, repeatable)                 |
 
 ## Optional Flags
 
-| Flag                            | Default          | Description                                                                                                                 |
-| ------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `-bind ADDR`                    | `localhost:8000` | Server bind address                                                                                                         |
-| `-reload`                       | false            | Enable SIGHUP hot-reload                                                                                                    |
-| `-v INT`                        | 0                | Verbosity (0-2)                                                                                                             |
-| `-dictionary NAME=FILE` or `-d` | -                | Load dictionary from JSON                                                                                                   |
-| `-kv NAME[=FILE]`               | -                | KV store (empty or from JSON)                                                                                               |
-| `-config-store NAME=FILE`       | -                | Config store from JSON                                                                                                      |
-| `-secret-store NAME=FILE`       | -                | Secret store from JSON                                                                                                      |
-| `-acl NAME=FILE`                | -                | ACL from JSON                                                                                                               |
-| `-logger NAME[=FILE]`           | -                | Log endpoint (file or stdout)                                                                                               |
-| `-geo FILE`                     | -                | Geolocation JSON file                                                                                                       |
-| `-compliance-region REGION`     | -                | Compliance region (none, us-eu, us)                                                                                         |
-| `-profile MODE`                 | `trace`          | `off`, `trace`, `native`, `combined`, `deep`. See [profiling.md](references/profiling.md).                                  |
-| `-profile-ui ADDR`              | -                | Bind the profile UI listener on ADDR (separate socket from `-bind`).                                                        |
-| `-profile-auth TOKEN`           | -                | Bearer token required on UI requests. Mandatory for non-loopback `-profile-ui` unless `-profile-insecure-ui` is set.        |
-| `-profile-insecure-ui`          | false            | Permit a non-loopback `-profile-ui` without `-profile-auth` (use only behind external auth).                                |
-| `-profile-retain N`             | 256              | LRU size for completed traces.                                                                                              |
-| `-profile-backend-cap N`        | 512              | Per-request cap on recorded backend calls.                                                                                  |
-| `-profile-async-grace DUR`      | 100ms            | How long finalize waits for in-flight async backends. Pass `0` to disable.                                                  |
-| `-profile-dir PATH`             | cwd              | Directory for `wasm-symbols-{pid}.json` and per-process profile artifacts.                                                  |
+| Flag                            | Default          | Description                                                                                                          |
+| ------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `-bind ADDR`                    | `localhost:8000` | Server bind address                                                                                                  |
+| `-reload`                       | false            | Enable SIGHUP hot-reload                                                                                             |
+| `-v INT`                        | 0                | Verbosity (0-2)                                                                                                      |
+| `-dictionary NAME=FILE` or `-d` | -                | Load dictionary from JSON                                                                                            |
+| `-kv NAME[=FILE]`               | -                | KV store (empty or from JSON)                                                                                        |
+| `-config-store NAME=FILE`       | -                | Config store from JSON                                                                                               |
+| `-secret-store NAME=FILE`       | -                | Secret store from JSON                                                                                               |
+| `-acl NAME=FILE`                | -                | ACL from JSON                                                                                                        |
+| `-logger NAME[=FILE]`           | -                | Log endpoint (file or stdout)                                                                                        |
+| `-geo FILE`                     | -                | Geolocation JSON file                                                                                                |
+| `-compliance-region REGION`     | -                | Compliance region (none, us-eu, us)                                                                                  |
+| `-profile MODE`                 | `trace`          | `off`, `trace`, `native`, `combined`, `deep`. See [profiling.md](references/profiling.md).                           |
+| `-profile-ui ADDR`              | -                | Bind the profile UI listener on ADDR (separate socket from `-bind`).                                                 |
+| `-profile-auth TOKEN`           | -                | Bearer token required on UI requests. Mandatory for non-loopback `-profile-ui` unless `-profile-insecure-ui` is set. |
+| `-profile-insecure-ui`          | false            | Permit a non-loopback `-profile-ui` without `-profile-auth` (use only behind external auth).                         |
+| `-profile-retain N`             | 256              | LRU size for completed traces.                                                                                       |
+| `-profile-backend-cap N`        | 512              | Per-request cap on recorded backend calls.                                                                           |
+| `-profile-async-grace DUR`      | 100ms            | How long finalize waits for in-flight async backends. Pass `0` to disable.                                           |
+| `-profile-dir PATH`             | cwd              | Directory for `wasm-symbols-{pid}.json` and per-process profile artifacts.                                           |
 
 ## References
 

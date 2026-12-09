@@ -2,26 +2,26 @@
 
 This is the Gen 2 guide: on a Gen 2 project use only the Gen 2 commands and APIs in it and in the files it names (`npx ampx`, `aws amplify`, and `define*` resources under `amplify/`), except a Gen 2 backend under Gen 3 hosting ([With Gen 3 hosting](#with-gen-3-hosting)). Find the task in the table and read the files it names in one step.
 
-| Task | File |
-|---|---|
-| Project layout, `defineBackend`; a new web app (the framework's scaffolder, then `npm create amplify`) or an existing one (`npm create amplify`); React Native, Flutter, Swift, Android setup | `gen2-scaffolding.md` |
-| `Amplify.configure` and the entry point per web framework; Next.js `{ ssr: true }`, Astro, React Native | `gen2-frontend-config.md` |
-| Flutter, Swift, Android plugins and `configure()` | `gen2-frontend-config-mobile.md` |
-| `npx ampx sandbox`; secrets (`secret()`, `sandbox secret set`), environment variables | `gen2-sandbox-secrets.md` |
-| Amplify Hosting: `create-app`, service role, `amplify.yml`, `pipeline-deploy`, monorepo; branch environments, custom domains, rollback | `gen2-hosting.md` |
-| `defineAuth`: email or phone login, MFA, passwordless (OTP, passkeys), Cognito triggers, groups, guest access | `gen2-auth-backend.md` |
-| Social and enterprise login: Google, Facebook, Apple, Amazon, OIDC, SAML | `gen2-auth-social.md` |
-| Web sign-in: `<Authenticator>`, custom UI (`signInStep`), OAuth redirect, sessions; Next.js server-side auth and data | `gen2-auth-web.md` |
-| Flutter, Swift, Android sign-in: Authenticator, custom UI, social login | `gen2-auth-mobile.md` |
-| `defineData` schema, field types, authorization rules (`allow.*`) and modes | `gen2-data-schema.md` |
-| Relationships (`hasMany`, `belongsTo`), secondary indexes, enums, custom types | `gen2-data-relationships.md` |
-| Data client: `generateClient`, CRUD, real-time (`observeQuery`); Flutter, Swift, Android `Amplify.API` | `gen2-data-client.md` |
-| `defineStorage`: access rules and paths, `{entity_id}`, multiple buckets, upload triggers | `gen2-storage.md` |
-| Storage client: `uploadData`, `getUrl`, `StorageBrowser`, `FileUploader`; Flutter, Swift, Android `Amplify.Storage` | `gen2-storage-client.md` |
-| `defineFunction`: environment, secrets, schedules, handler types; granting a function auth, data or storage access | `gen2-functions.md` |
-| Custom queries and mutations (`a.query()`, `.handler()`); REST and HTTP APIs (API Gateway) | `gen2-functions-apis.md` |
-| AI: `a.conversation()`, `a.generation()`, models, React AI UI | `gen2-ai.md` |
-| Custom CDK stacks, `addOutput`, `cfnResources` overrides (password policy, DynamoDB), Geo, PubSub, Face Liveness, circular dependencies | `gen2-cdk-geo-pubsub.md` |
+| Task                                                                                                                                                                                          | File                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Project layout, `defineBackend`; a new web app (the framework's scaffolder, then `npm create amplify`) or an existing one (`npm create amplify`); React Native, Flutter, Swift, Android setup | `gen2-scaffolding.md`            |
+| `Amplify.configure` and the entry point per web framework; Next.js `{ ssr: true }`, Astro, React Native                                                                                       | `gen2-frontend-config.md`        |
+| Flutter, Swift, Android plugins and `configure()`                                                                                                                                             | `gen2-frontend-config-mobile.md` |
+| `npx ampx sandbox`; secrets (`secret()`, `sandbox secret set`), environment variables                                                                                                         | `gen2-sandbox-secrets.md`        |
+| Amplify Hosting: `create-app`, service role, `amplify.yml`, `pipeline-deploy`, monorepo; branch environments, custom domains, rollback                                                        | `gen2-hosting.md`                |
+| `defineAuth`: email or phone login, MFA, passwordless (OTP, passkeys), Cognito triggers, groups, guest access                                                                                 | `gen2-auth-backend.md`           |
+| Social and enterprise login: Google, Facebook, Apple, Amazon, OIDC, SAML                                                                                                                      | `gen2-auth-social.md`            |
+| Web sign-in: `<Authenticator>`, custom UI (`signInStep`), OAuth redirect, sessions; Next.js server-side auth and data                                                                         | `gen2-auth-web.md`               |
+| Flutter, Swift, Android sign-in: Authenticator, custom UI, social login                                                                                                                       | `gen2-auth-mobile.md`            |
+| `defineData` schema, field types, authorization rules (`allow.*`) and modes                                                                                                                   | `gen2-data-schema.md`            |
+| Relationships (`hasMany`, `belongsTo`), secondary indexes, enums, custom types                                                                                                                | `gen2-data-relationships.md`     |
+| Data client: `generateClient`, CRUD, real-time (`observeQuery`); Flutter, Swift, Android `Amplify.API`                                                                                        | `gen2-data-client.md`            |
+| `defineStorage`: access rules and paths, `{entity_id}`, multiple buckets, upload triggers                                                                                                     | `gen2-storage.md`                |
+| Storage client: `uploadData`, `getUrl`, `StorageBrowser`, `FileUploader`; Flutter, Swift, Android `Amplify.Storage`                                                                           | `gen2-storage-client.md`         |
+| `defineFunction`: environment, secrets, schedules, handler types; granting a function auth, data or storage access                                                                            | `gen2-functions.md`              |
+| Custom queries and mutations (`a.query()`, `.handler()`); REST and HTTP APIs (API Gateway)                                                                                                    | `gen2-functions-apis.md`         |
+| AI: `a.conversation()`, `a.generation()`, models, React AI UI                                                                                                                                 | `gen2-ai.md`                     |
+| Custom CDK stacks, `addOutput`, `cfnResources` overrides (password policy, DynamoDB), Geo, PubSub, Face Liveness, circular dependencies                                                       | `gen2-cdk-geo-pubsub.md`         |
 
 By platform: Flutter, Swift and Android in `gen2-scaffolding.md`, `gen2-frontend-config-mobile.md`, `gen2-auth-mobile.md`, `gen2-data-client.md` and `gen2-storage-client.md`; React Native uses the web files, plus its own notes in `gen2-scaffolding.md` and `gen2-frontend-config.md`.
 

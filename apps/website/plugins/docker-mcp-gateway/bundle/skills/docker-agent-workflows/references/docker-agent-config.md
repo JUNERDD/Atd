@@ -1,6 +1,7 @@
 # Docker Agent Configuration
 
 ## Overview
+
 Docker Agent (the CLI is `docker agent`, the open-source project is `cagent`)
 runs AI agents declared in a YAML file instead of application code. This
 skill owns the `agent.yaml` artifact: the `agents` section (each entry's
@@ -11,14 +12,18 @@ invoking the CLI or serving/sharing the config — see Related
 skills.
 
 ## When to use this skill
+
 Activate this skill when:
+
 - The user is creating, editing, or reviewing an `agent.yaml`/`agent.yml`/`agent.hcl` file.
 - The user wants to add a tool/toolset, an MCP server, or a sub-agent to an agent config.
 - The user wants to choose or configure a model/provider (OpenAI, Anthropic, Google, Bedrock, Docker Model Runner, custom endpoint) for an agent.
 - The user wants a multi-agent "team" with a coordinator delegating to specialists.
 
 ## Do not use this skill when
+
 Do not use this skill when:
+
 - The task is about running the CLI (`docker agent run` flags, `--safety`, `--sandbox`, aliases, worktrees) — use `docker-agent-run`.
 - The task is about exposing an agent as a server (`serve mcp/api/a2a/acp/chat`), distributing it (`share push/pull`), or evaluating it (evaluation sessions, `--baseline` regression gates) — use `docker-agent-deploy`.
 - The task is about a generic Dockerfile or Compose service unrelated to Docker Agent — use `docker-build-strategies` or `docker-compose-patterns`.
@@ -26,6 +31,7 @@ Do not use this skill when:
 ## Core guidance
 
 ### File structure
+
 - Every config needs at least one agent under top-level `agents:`. The agent
   named `root`, or the first agent defined, is the entry point that receives
   user messages.
@@ -52,6 +58,7 @@ Do not use this skill when:
   or URL — inline `instruction` there.
 
 ### Models and providers
+
 - Two ways to set a model: inline `provider/model` shorthand, or a named
   entry under top-level `models:` referencing a `provider`. Use the named
   form whenever you need `temperature`, `max_tokens`, `thinking_budget`, or
@@ -90,8 +97,8 @@ Do not use this skill when:
       model: anthropic/claude-sonnet-4-5
       fallback:
         models: [openai/gpt-5, google/gemini-3.5-flash]
-        retries: 2      # per model, for 5xx errors
-        cooldown: 1m    # stick with fallback after a 429
+        retries: 2 # per model, for 5xx errors
+        cooldown: 1m # stick with fallback after a 429
   ```
 - For a self-hosted/OpenAI-compatible endpoint (vLLM, LiteLLM, a corporate
   gateway), define a `providers:` entry with `base_url` and `token_key`
@@ -108,6 +115,7 @@ Do not use this skill when:
   ```
 
 ### Toolsets
+
 - Built-in toolsets need no external dependency: `filesystem`, `shell`,
   `think`, `todo`, `tasks`, `memory`, `fetch`, `background-jobs`, `script`,
   `lsp`, `api`. Add one per list entry:
@@ -136,6 +144,7 @@ Do not use this skill when:
   mutate anything.
 
 ### Multi-agent teams
+
 - A coordinator delegates via `sub_agents: [name, ...]`; listing sub-agents
   automatically enables the `transfer_task` tool on the parent.
   ```yaml
@@ -152,9 +161,10 @@ Do not use this skill when:
   configs to skip the per-run registry lookup that a tag incurs.
 - Use `transfer_task` (via `sub_agents`) for delegation with a clean,
   isolated result; use a `commands:` entry with an `agent:` field only when
-  you want the user to *become* that agent for the rest of the session.
+  you want the user to _become_ that agent for the rest of the session.
 
 ### Safety and hygiene
+
 - Set `redact_secrets: true` on any agent that runs shell/fetch tools against
   untrusted input. It scrubs recognized secret patterns from tool arguments,
   outgoing messages, and tool output. This is defense in depth, not a
@@ -177,16 +187,20 @@ Do not use this skill when:
   to check authentication.
 
 ## Related skills
+
 - For running the agent (`docker agent run`, safety modes, sandbox, aliases), use `docker-agent-run`.
 - For serving, sharing, or evaluating the agent, use `docker-agent-deploy`.
 
 ## References
+
 - `references/docker-agent-config/toolsets-and-providers.md` — full built-in toolset list, MCP connection modes, and the provider/env-var table.
 - `references/docker-agent-config/sources.md` — provenance of every rule in this skill.
 
 ## Assets
+
 - `references/docker-agent-config/assets/team-agent.yaml` — a runnable multi-agent team template (coordinator + coder + reviewer).
 
 ## Checks
+
 - Before running an agent, follow `checks/verification.md` to confirm its
   resolved config, exposed tools, and provider connectivity, then smoke-test it.

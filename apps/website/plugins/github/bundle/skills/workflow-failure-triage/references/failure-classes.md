@@ -47,13 +47,13 @@ ask the same workflow about a different `branch` or a different `event`.
 
 ## What each answer implies
 
-| Evidence | Class | Is a rerun meaningful? |
-| --- | --- | --- |
-| Same step every attempt, one job, branch-specific | Code | No |
-| Same step every attempt, every job, all branches | Configuration | No |
-| Different step or place each attempt | Infrastructure | Yes, once |
-| Passed on a later attempt with nothing changed | Unreliable job | Already answered — report it |
-| No log, job never started | Upstream job failed | No — triage the upstream job |
+| Evidence                                          | Class               | Is a rerun meaningful?       |
+| ------------------------------------------------- | ------------------- | ---------------------------- |
+| Same step every attempt, one job, branch-specific | Code                | No                           |
+| Same step every attempt, every job, all branches  | Configuration       | No                           |
+| Different step or place each attempt              | Infrastructure      | Yes, once                    |
+| Passed on a later attempt with nothing changed    | Unreliable job      | Already answered — report it |
+| No log, job never started                         | Upstream job failed | No — triage the upstream job |
 
 ## When it stays ambiguous
 

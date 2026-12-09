@@ -30,6 +30,7 @@ When facing deployment issues, check in this order:
 ### Problem: Missing Environment Variable
 
 **Symptoms:**
+
 - `ReferenceError: DATABASE_URL is not defined`
 - `KeyError: 'API_KEY'`
 - Service crashes immediately after start
@@ -37,11 +38,13 @@ When facing deployment issues, check in this order:
 **Diagnosis Steps:**
 
 1. Check logs for variable name:
+
 ```bash
 render logs -r <service-id> --level error -o json | grep "not defined"
 ```
 
 2. List current environment variables:
+
 ```bash
 # In Dashboard or render.yaml
 ```
@@ -56,6 +59,7 @@ render logs -r <service-id> --level error -o json | grep "not defined"
 4. Trigger the applicable deploy so the new value becomes active.
 
 **Verification:**
+
 ```bash
 render logs -r <service-id> --tail -o text
 # Should see successful startup
@@ -68,6 +72,7 @@ render logs -r <service-id> --tail -o text
 ### Problem: Port Binding Error
 
 **Symptoms:**
+
 - `EADDRINUSE: address already in use`
 - `Health check timeout`
 - Service starts but doesn't receive traffic
@@ -75,6 +80,7 @@ render logs -r <service-id> --tail -o text
 **Diagnosis Steps:**
 
 1. Check if app hardcodes port:
+
 ```bash
 # Look for hardcoded ports in code
 grep -r "listen(3000" .
@@ -82,6 +88,7 @@ grep -r "port.*=" . | grep -v "process.env"
 ```
 
 2. Check if binding to localhost:
+
 ```bash
 grep -r "localhost" .
 grep -r "127.0.0.1" .
@@ -92,6 +99,7 @@ grep -r "127.0.0.1" .
 **Node.js / Express:**
 
 Before (WRONG):
+
 ```javascript
 app.listen(3000);
 // or
@@ -99,6 +107,7 @@ app.listen(3000, 'localhost');
 ```
 
 After (CORRECT):
+
 ```javascript
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
@@ -109,11 +118,13 @@ app.listen(PORT, '0.0.0.0', () => {
 **Python / Flask:**
 
 Before (WRONG):
+
 ```python
 app.run(port=5000)
 ```
 
 After (CORRECT):
+
 ```python
 import os
 
@@ -125,6 +136,7 @@ if __name__ == '__main__':
 **Python / Django:**
 
 Ensure gunicorn uses $PORT:
+
 ```yaml
 # In render.yaml
 startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
@@ -133,11 +145,13 @@ startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
 **Go:**
 
 Before (WRONG):
+
 ```go
 http.ListenAndServe(":3000", handler)
 ```
 
 After (CORRECT):
+
 ```go
 port := os.Getenv("PORT")
 if port == "" {
@@ -147,6 +161,7 @@ http.ListenAndServe(":"+port, handler)
 ```
 
 **Verification:**
+
 ```bash
 # Should see message like "Server running on port 10000"
 render logs -r <service-id> --tail -o text
@@ -159,6 +174,7 @@ render logs -r <service-id> --tail -o text
 ### Problem: Cannot Connect to Database
 
 **Symptoms:**
+
 - `ECONNREFUSED 127.0.0.1:5432`
 - `could not connect to server`
 - `Connection refused`
@@ -166,12 +182,14 @@ render logs -r <service-id> --tail -o text
 **Diagnosis Steps:**
 
 1. Check if DATABASE_URL is set:
+
 ```bash
 # Look in render.yaml
 grep "DATABASE_URL" render.yaml
 ```
 
 2. Verify database is provisioned:
+
 ```bash
 render services -o json
 # Look for database service
@@ -182,6 +200,7 @@ render services -o json
 **Fix Procedure:**
 
 **Step 1:** Ensure DATABASE_URL in render.yaml
+
 ```yaml
 envVars:
   - key: DATABASE_URL
@@ -198,18 +217,23 @@ databases:
 **Step 2:** Configure SSL if needed
 
 **Node.js / pg:**
+
 ```javascript
 const { Pool } = require('pg');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.NODE_ENV === 'production' ? {
-    rejectUnauthorized: false
-  } : false
+  ssl:
+    process.env.NODE_ENV === 'production'
+      ? {
+          rejectUnauthorized: false,
+        }
+      : false,
 });
 ```
 
 **Python / psycopg2:**
+
 ```python
 import psycopg2
 
@@ -222,6 +246,7 @@ conn = psycopg2.connect(
 **Step 3:** Add connection pooling
 
 **Node.js:**
+
 ```javascript
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -232,6 +257,7 @@ const pool = new Pool({
 ```
 
 **Python:**
+
 ```python
 from sqlalchemy import create_engine
 from sqlalchemy.pool import QueuePool
@@ -245,6 +271,7 @@ engine = create_engine(
 ```
 
 **Step 4:** Test connection
+
 ```javascript
 // Add health check with DB ping
 app.get('/health', async (req, res) => {
@@ -264,6 +291,7 @@ app.get('/health', async (req, res) => {
 ### Problem: Build Command Fails
 
 **Symptoms:**
+
 - `npm ERR!`
 - `error: failed to compile`
 - Build timeout
@@ -271,11 +299,13 @@ app.get('/health', async (req, res) => {
 **Diagnosis Steps:**
 
 1. Check build logs:
+
 ```bash
 render logs -r <service-id> --type deploy --level error -o json
 ```
 
 2. Identify error type:
+
 - Missing dependency?
 - Compilation error?
 - Build timeout?
@@ -285,10 +315,11 @@ render logs -r <service-id> --type deploy --level error -o json
 **Missing Dependency:**
 
 Check package.json/requirements.txt:
+
 ```json
 {
   "dependencies": {
-    "express": "^4.18.0"  // Add missing package
+    "express": "^4.18.0" // Add missing package
   }
 }
 ```
@@ -296,6 +327,7 @@ Check package.json/requirements.txt:
 **Build Command Wrong:**
 
 Fix in render.yaml:
+
 ```yaml
 # Node.js
 buildCommand: npm ci && npm run build
@@ -310,6 +342,7 @@ buildCommand: go build -o bin/app .
 **Build Timeout (120-minute build-command limit):**
 
 Optimize:
+
 ```yaml
 # Use ci instead of install (faster)
 buildCommand: npm ci --prefer-offline && npm run build
@@ -327,6 +360,7 @@ buildCommand: npm ci --prefer-offline && npm run build
 Read [deployments.md](deployments.md) for current health-check behavior, timing, and service-type support before diagnosing this failure.
 
 **Symptoms:**
+
 - `Health check timeout`
 - `failed to become healthy`
 
@@ -341,16 +375,18 @@ Read [deployments.md](deployments.md) for current health-check behavior, timing,
 **Step 1:** Add health endpoint
 
 **Node.js:**
+
 ```javascript
 app.get('/health', (req, res) => {
   res.status(200).json({
     status: 'ok',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
 });
 ```
 
 **Python / Flask:**
+
 ```python
 @app.route('/health')
 def health():
@@ -358,6 +394,7 @@ def health():
 ```
 
 **Python / FastAPI:**
+
 ```python
 @app.get("/health")
 async def health():
@@ -365,6 +402,7 @@ async def health():
 ```
 
 **Go:**
+
 ```go
 http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
     w.WriteHeader(http.StatusOK)
@@ -373,6 +411,7 @@ http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 ```
 
 **Step 2:** Configure in render.yaml
+
 ```yaml
 healthCheckPath: /health
 ```
@@ -380,6 +419,7 @@ healthCheckPath: /health
 **Step 3:** Optimize startup time
 
 Move slow operations after server start:
+
 ```javascript
 // Start server first
 const server = app.listen(PORT, '0.0.0.0', () => {
@@ -398,6 +438,7 @@ const server = app.listen(PORT, '0.0.0.0', () => {
 ### Problem: Out of Memory
 
 **Symptoms:**
+
 - `JavaScript heap out of memory`
 - `Killed` (exit code 137)
 - Service crashes randomly
@@ -413,15 +454,17 @@ const server = app.listen(PORT, '0.0.0.0', () => {
 **Immediate Fix (Node.js):**
 
 Increase heap size (if on paid plan):
+
 ```yaml
 envVars:
   - key: NODE_OPTIONS
-    value: --max-old-space-size=2048  # 2GB
+    value: --max-old-space-size=2048 # 2GB
 ```
 
 **Long-term Fixes:**
 
 1. **Profile memory usage:**
+
 ```javascript
 // Add memory monitoring
 setInterval(() => {
@@ -431,6 +474,7 @@ setInterval(() => {
 ```
 
 2. **Optimize data processing:**
+
 ```javascript
 // Process in chunks instead of all at once
 for (let i = 0; i < data.length; i += 1000) {
@@ -440,12 +484,14 @@ for (let i = 0; i < data.length; i += 1000) {
 ```
 
 3. **Fix memory leaks:**
+
 - Clear intervals/timeouts
 - Remove event listeners
 - Close database connections
 - Clear caches periodically
 
 4. **Upgrade plan:**
+
 - Free: 512 MB
 - Starter: 512 MB
 - Standard: 2 GB
@@ -458,6 +504,7 @@ for (let i = 0; i < data.length; i += 1000) {
 ### Problem: Service Crashes After Start
 
 **Symptoms:**
+
 - Service starts then exits
 - `Process exited with code 1`
 - Uncaught exceptions
@@ -465,11 +512,13 @@ for (let i = 0; i < data.length; i += 1000) {
 **Diagnosis Steps:**
 
 1. Get runtime logs:
+
 ```bash
 render logs -r <service-id> --level error -o json
 ```
 
 2. Look for uncaught errors:
+
 - Unhandled Promise rejections
 - Uncaught exceptions
 - Fatal errors
@@ -479,6 +528,7 @@ render logs -r <service-id> --level error -o json
 **Add error handlers:**
 
 **Node.js:**
+
 ```javascript
 // Catch all uncaught errors
 process.on('uncaughtException', (err) => {
@@ -499,6 +549,7 @@ app.use((err, req, res, next) => {
 ```
 
 **Python:**
+
 ```python
 import logging
 
@@ -555,28 +606,29 @@ Before asking for help, verify:
 
 ## Quick Fixes Reference
 
-| Problem | Quick Fix |
-|---------|-----------|
-| Missing env var | Add to render.yaml envVars |
-| Port binding | Use `process.env.PORT` + `0.0.0.0` |
-| Database connection | Add DATABASE_URL with `fromDatabase` |
-| Missing dependency | Add to package.json/requirements.txt |
-| Build timeout | Optimize build, use `npm ci` |
-| Health check timeout | Add `/health` endpoint |
-| OOM | Optimize memory or upgrade plan |
-| Uncaught exception | Add error handlers |
+| Problem              | Quick Fix                            |
+| -------------------- | ------------------------------------ |
+| Missing env var      | Add to render.yaml envVars           |
+| Port binding         | Use `process.env.PORT` + `0.0.0.0`   |
+| Database connection  | Add DATABASE_URL with `fromDatabase` |
+| Missing dependency   | Add to package.json/requirements.txt |
+| Build timeout        | Optimize build, use `npm ci`         |
+| Health check timeout | Add `/health` endpoint               |
+| OOM                  | Optimize memory or upgrade plan      |
+| Uncaught exception   | Add error handlers                   |
 
 ## Advanced Troubleshooting
 
 ### Enable Debug Logging
 
 **Node.js:**
+
 ```yaml
 envVars:
   - key: DEBUG
-    value: "*"  # Enable all debug logs
+    value: '*' # Enable all debug logs
   - key: NODE_ENV
-    value: development  # More verbose logs
+    value: development # More verbose logs
 ```
 
 ### Test Locally First
@@ -591,6 +643,7 @@ npm ci && npm run build && npm start
 ### Check Render Status
 
 Sometimes issues are platform-wide:
+
 - https://status.render.com
 
 ## Getting Help
@@ -613,6 +666,7 @@ If stuck after trying these steps:
 ## Next Steps
 
 After fixing issues:
+
 - Monitor service health in Dashboard
 - Set up alerts for failures
 - Document any custom configuration

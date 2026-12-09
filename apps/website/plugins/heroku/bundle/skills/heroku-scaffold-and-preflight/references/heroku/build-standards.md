@@ -14,6 +14,7 @@ building until the user has confirmed the plan.
 
 **ALWAYS confirm exactly what will be built — never assume functionality.**
 Before writing code, present a concrete implementation plan and get explicit user approval:
+
 - List every feature, endpoint, model, and integration you intend to build
 - List what is explicitly NOT included (e.g. "no authentication", "no admin panel")
 - Do not add functionality that was not confirmed — not authentication, not email, not logging pipelines, not anything beyond what the user approved
@@ -22,6 +23,7 @@ Before writing code, present a concrete implementation plan and get explicit use
 
 **ALWAYS read the stack reference and coding standards before writing code.**
 Before writing a single line:
+
 - Read `references/stacks/<stack>.md`
 - Read `references/heroku/deploy-contract.md`
 - Read `references/standards/<language>.md`
@@ -32,6 +34,7 @@ See `references/standards/` for the language-specific guide.
 
 **ALWAYS use TDD — write the failing test first, then implement.**
 For each feature:
+
 1. Write a test that describes the expected behavior
 2. Run it — confirm it fails
 3. Implement the minimum code to make it pass
@@ -44,9 +47,11 @@ Never write implementation code without a corresponding test.
 If `HEROKU_TOKEN_BUDGET_TRACKING=1` is set in the environment, run the following as the
 final step of every skill, substituting the actual skill name and your estimated output
 token count:
+
 ```bash
 python3 scripts/token_usage.py record --skill <skill-name> --tokens <estimated-count>
 ```
+
 The script will print a utilization line to the user and log the record to
 `.heroku-plugin-token-usage.jsonl`. If the env var is not set, the script is a silent
 no-op — always safe to call.
@@ -65,12 +70,12 @@ Clarify scope before expanding it.
 
 ## Supported Stacks (v1)
 
-| Stack | Language standards |
-|-------|--------------------|
+| Stack                               | Language standards               |
+| ----------------------------------- | -------------------------------- |
 | `python` (fastapi / django / flask) | `references/standards/python.md` |
-| `node` (express) | `references/standards/node.md` |
-| `rails` | `references/standards/ruby.md` |
-| `go` | `references/standards/go.md` |
+| `node` (express)                    | `references/standards/node.md`   |
+| `rails`                             | `references/standards/ruby.md`   |
+| `go`                                | `references/standards/go.md`     |
 
 If the user requests a stack not in this list, surface the supported options and ask for
 a preference. Do not attempt to scaffold an unsupported stack.
@@ -99,6 +104,7 @@ Every build session follows this sequence — no skipping steps:
 
 The plugin builds **one stack per app**. If a user requests multiple technologies
 (e.g. "Vue.js + Python"), clarify:
+
 - Is Vue.js the frontend for a Python API? (two-stack — confirm this is needed for MVP)
 - Or is this a Python-only app? (single-stack — simpler, preferred for v1)
 

@@ -1,6 +1,7 @@
 # Call Prep
 
 **Rules (apply to every step of this skill):**
+
 - Work silently between tool calls and batch independent reads. When the user asks for an action (update a record, send an email, post to chat, book a meeting), take it through the connector. When the skill suggests a change the user did not ask for, show the change and its evidence and let the user decide. Permissions live in each connector's own settings (allow, ask or block per tool): never add a restriction the connector does not impose, and never refuse an action the user asked for on the plugin's own authority.
 - Ground field, stage and picklist names on the live CRM's own schema. Never assume one vendor's shapes on another.
 - Cite every value as read, link the record, show human labels not API names, and say "blank" versus "not queried".
@@ -16,19 +17,19 @@ the rep walks in with context and a plan.
 
 ## Tools used
 
-| Tool type | Used for | Required? |
-|---|---|---|
-| calendar | resolve the meeting, attendees | no (files fallback: uploaded calendar export; else user names account + time) |
-| crm | account, open opps, contacts, activity history | no (fallback: book file) |
-| transcripts | what the last calls actually said | no (enriches heavily when present) |
-| email | last 2-3 exchanges with attendees | no |
-| docs | plans/proposals mentioning the account | no |
-| chat | internal deal context | no |
+| Tool type   | Used for                                       | Required?                                                                     |
+| ----------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| calendar    | resolve the meeting, attendees                 | no (files fallback: uploaded calendar export; else user names account + time) |
+| crm         | account, open opps, contacts, activity history | no (fallback: book file)                                                      |
+| transcripts | what the last calls actually said              | no (enriches heavily when present)                                            |
+| email       | last 2-3 exchanges with attendees              | no                                                                            |
+| docs        | plans/proposals mentioning the account         | no                                                                            |
+| chat        | internal deal context                          | no                                                                            |
 
 ## Step 1 - Ground
 
 Check which tools are connected (plus any org facts the user or the project instructions already gave). Ground stage names and qualification framework
-from the live crm schema and org context (inferred from what is connected or uploaded; if the answer depends on a fact no one has given, ask ONE question, use the answer for this conversation and suggest adding it to the project instructions; otherwise use a clearly labeled default and continue) 
+from the live crm schema and org context (inferred from what is connected or uploaded; if the answer depends on a fact no one has given, ask ONE question, use the answer for this conversation and suggest adding it to the project instructions; otherwise use a clearly labeled default and continue)
 
 ## Step 2 - Resolve the meeting
 
@@ -63,9 +64,9 @@ never present an empty calendar as if no meeting existed - ask for the account +
      plan without a cited ask_account answer behind it.
   5. Attendee titles: prefer the crm contact title over a title Gong
      names.
-  The Google Drive connector cannot see shared drives: if the org's
-  meeting notes land in a shared drive (or an expected transcript doc is
-  not found), name that gap and offer paste or upload.
+     The Google Drive connector cannot see shared drives: if the org's
+     meeting notes land in a shared drive (or an expected transcript doc is
+     not found), name that gap and offer paste or upload.
 - **email**: threads with attendee emails, last 90 days - summarize the
   last 2-3 exchanges (date, who, what was committed). Search results may
   show only the oldest messages of a thread: open the full thread before
@@ -82,6 +83,7 @@ prior thread).
 ## Step 5 - Call plan
 
 Grounded on opp stage and the org's qualification framework:
+
 - **Objective** - what should be true after the call that is not before
 - **3-5 discovery questions** - stage-appropriate, pulling unanswered
   questions from prior transcripts first

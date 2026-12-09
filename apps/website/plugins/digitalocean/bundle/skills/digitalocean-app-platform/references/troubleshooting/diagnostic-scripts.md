@@ -86,12 +86,12 @@ result = app.exec("ps aux --sort=-%cpu | head -10")
 result = app.exec("node -e \"console.log(process.memoryUsage())\" 2>/dev/null")
 ```
 
-| Issue | Signs | Fix |
-|-------|-------|-----|
-| Memory leak | Gradual increase, eventual OOM | Profile, fix leaks |
-| Insufficient memory | Immediate OOM | Upgrade instance |
-| Pool exhaustion | DB errors, high connections | Configure pool limits |
-| High CPU on idle | Busy loops | Profile and optimize |
+| Issue               | Signs                          | Fix                   |
+| ------------------- | ------------------------------ | --------------------- |
+| Memory leak         | Gradual increase, eventual OOM | Profile, fix leaks    |
+| Insufficient memory | Immediate OOM                  | Upgrade instance      |
+| Pool exhaustion     | DB errors, high connections    | Configure pool limits |
+| High CPU on idle    | Busy loops                     | Profile and optimize  |
 
 ## Testing Strategy
 
@@ -155,12 +155,12 @@ echo "" | kcat -b "$KAFKA_BROKERS" -L \
   -X ssl.ca.location=/dev/stdin <<< "$KAFKA_CA_CERT"
 ```
 
-| Symptom | Cause | Fix |
-|---------|-------|-----|
-| SSL handshake failed | CA cert missing | Use ${kafka.CA_CERT} |
-| SASL auth failed | Wrong credentials | Use bindable vars |
-| Unknown topic | Topic doesn't exist | Create in DO Console |
-| Connection hangs | Trusted sources | Use private broker URL |
+| Symptom              | Cause               | Fix                    |
+| -------------------- | ------------------- | ---------------------- |
+| SSL handshake failed | CA cert missing     | Use ${kafka.CA_CERT}   |
+| SASL auth failed     | Wrong credentials   | Use bindable vars      |
+| Unknown topic        | Topic doesn't exist | Create in DO Console   |
+| Connection hangs     | Trusted sources     | Use private broker URL |
 
 ## Restart and Rebuild
 

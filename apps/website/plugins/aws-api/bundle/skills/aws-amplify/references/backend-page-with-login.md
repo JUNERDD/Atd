@@ -64,14 +64,16 @@ The sites Amplify hosts for an environment need no entry at all: its `Visit:` UR
 Vite, `vite.config.ts`:
 
 ```ts
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vite';
 
 export default defineConfig({
   define: {
     'import.meta.env.AMPLIFY_BACKEND_URL': JSON.stringify(process.env.AMPLIFY_BACKEND_URL ?? ''),
-    'import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY': JSON.stringify(process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? ''),
+    'import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY': JSON.stringify(
+      process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? '',
+    ),
   },
-})
+});
 ```
 
 SvelteKit and Astro build with Vite: add the same `define` to SvelteKit's `vite.config.ts` (next to `plugins`) or to Astro's `astro.config.mjs` as `vite: { define: { ... } }`. Leave `server.port` out of every Vite config: `local run` passes the first free port from 5173 with `--strictPort`, and a port the config pins is used even when another program holds it, which stops the dev server.
@@ -84,7 +86,7 @@ export default {
     AMPLIFY_BACKEND_URL: process.env.AMPLIFY_BACKEND_URL,
     AMPLIFY_BACKEND_PUBLISHABLE_KEY: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
   },
-}
+};
 ```
 
 Nuxt, `nuxt.config.ts`. Nuxt reads `process.env` here when the build or the dev server starts, and its server sends the values with each page:
@@ -97,7 +99,7 @@ export default defineNuxtConfig({
       amplifyBackendPublishableKey: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? '',
     },
   },
-})
+});
 ```
 
 Step 5 reads them in browser code. `createClientFromEnv()` does not work in the browser ([backend-sdk-client.md](backend-sdk-client.md#create-a-client)).
@@ -107,16 +109,16 @@ Step 5 reads them in browser code. `createClientFromEnv()` does not work in the 
 Create one client for the page, on first use. It handles both sign-in and data: after sign-in it sends the user's JWT on each `from(...)` call (`Authorization: Bearer`) in either mode below, so step 2's policies apply to that user ([backend-sdk-auth.md](backend-sdk-auth.md)). Pass no `authMode`: the SDK keeps the session in the browser's cookie when the backend is on the page's own host (cookie mode), and in the client when it is on another host (token mode):
 
 ```ts
-import { createClient } from '@aws-amplifygen3/backend-client-js'
+import { createClient } from '@aws-amplifygen3/backend-client-js';
 
-let client: ReturnType<typeof createClient<any>> | undefined
+let client: ReturnType<typeof createClient<any>> | undefined;
 export function backend() {
   if (!client) {
-    const url = import.meta.env.AMPLIFY_BACKEND_URL
-    const key = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
-    client = createClient(url, key)
+    const url = import.meta.env.AMPLIFY_BACKEND_URL;
+    const key = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY;
+    client = createClient(url, key);
   }
-  return client
+  return client;
 }
 ```
 
@@ -134,29 +136,33 @@ export function backend() {
 Check the backend half with the SDK, not by hand. The script signs up two new test users on every run, so run it only against the local stack or a `preview` deployment, never `production`, and first tell the user it creates two test users that you delete afterwards, and wait for their go-ahead ([backend-auth-users.md](backend-auth-users.md)). Save it as `scripts/check-login.mjs` and run it with the two variables and a throwaway test password set: locally `AMPLIFY_BACKEND_URL=<local.endpoint> AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local CHECK_LOGIN_PASSWORD="$(openssl rand -base64 18)" node scripts/check-login.mjs`.
 
 ```js
-import { createClientFromEnv } from '@aws-amplifygen3/backend-client-js'
+import { createClientFromEnv } from '@aws-amplifygen3/backend-client-js';
 
-const password = process.env.CHECK_LOGIN_PASSWORD   // a throwaway test password, never committed
+const password = process.env.CHECK_LOGIN_PASSWORD; // a throwaway test password, never committed
 async function user(tag) {
-  const backend = createClientFromEnv()   // in Node each client is its own session
-  const email = `check-${tag}-${Date.now()}@example.com`
-  console.log('test user:', email)          // delete each one afterwards
-  for (const r of [await backend.auth.signUp.email({ email, password, name: tag }), await backend.auth.signIn.email({ email, password })])
-    if (r.error) throw new Error(r.error.message)
-  return backend
+  const backend = createClientFromEnv(); // in Node each client is its own session
+  const email = `check-${tag}-${Date.now()}@example.com`;
+  console.log('test user:', email); // delete each one afterwards
+  for (const r of [
+    await backend.auth.signUp.email({ email, password, name: tag }),
+    await backend.auth.signIn.email({ email, password }),
+  ])
+    if (r.error) throw new Error(r.error.message);
+  return backend;
 }
-const a = await user('a'), b = await user('b')
-const ins = await a.from('notes').insert({ body: 'only a sees this' }).select()
-if (ins.error) throw new Error(`${ins.error.code} ${ins.error.message}`)
+const a = await user('a'),
+  b = await user('b');
+const ins = await a.from('notes').insert({ body: 'only a sees this' }).select();
+if (ins.error) throw new Error(`${ins.error.code} ${ins.error.message}`);
 try {
-  const own = (await a.from('notes').select('body')).data?.length
-  const other = (await b.from('notes').select('body')).data?.length
-  const anon = (await createClientFromEnv().from('notes').select('body')).data?.length ?? 0
-  const ok = own === 1 && other === 0 && anon === 0
-  console.log({ own, other, anon }, ok ? 'OK' : 'FAIL')
-  process.exitCode = ok ? 0 : 1
+  const own = (await a.from('notes').select('body')).data?.length;
+  const other = (await b.from('notes').select('body')).data?.length;
+  const anon = (await createClientFromEnv().from('notes').select('body')).data?.length ?? 0;
+  const ok = own === 1 && other === 0 && anon === 0;
+  console.log({ own, other, anon }, ok ? 'OK' : 'FAIL');
+  process.exitCode = ok ? 0 : 1;
 } finally {
-  if (ins.data?.[0]) await a.from('notes').delete().eq('id', ins.data[0].id)   // the test row goes too, pass or fail
+  if (ins.data?.[0]) await a.from('notes').delete().eq('id', ins.data[0].id); // the test row goes too, pass or fail
 }
 ```
 

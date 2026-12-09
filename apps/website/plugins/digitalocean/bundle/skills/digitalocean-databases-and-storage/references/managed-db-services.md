@@ -20,24 +20,24 @@ Which database engine?
 
 ## Critical Constraints
 
-| Constraint | Impact |
-|------------|--------|
-| Dev databases | PostgreSQL only — MySQL/MongoDB/Kafka/OpenSearch require `production: true` |
-| Build-time DB access | ❌ Trusted sources block build phase — use PRE_DEPLOY job for migrations |
-| Kafka trusted sources | IP-based only (`ip_addr:`); app-based (`app:`) NOT supported |
-| OpenSearch logging | ❌ NOT supported with trusted sources enabled |
-| MongoDB db_name | Cannot contain capital letters in app spec |
+| Constraint            | Impact                                                                      |
+| --------------------- | --------------------------------------------------------------------------- |
+| Dev databases         | PostgreSQL only — MySQL/MongoDB/Kafka/OpenSearch require `production: true` |
+| Build-time DB access  | ❌ Trusted sources block build phase — use PRE_DEPLOY job for migrations    |
+| Kafka trusted sources | IP-based only (`ip_addr:`); app-based (`app:`) NOT supported                |
+| OpenSearch logging    | ❌ NOT supported with trusted sources enabled                               |
+| MongoDB db_name       | Cannot contain capital letters in app spec                                  |
 
 ---
 
 ## Trusted Sources Quick Reference
 
-| Network Mode | Rule Type | Supported Engines |
-|--------------|-----------|-------------------|
-| Public | `app:$APP_ID` | MySQL, MongoDB, Valkey, OpenSearch |
-| Public | `app:$APP_ID` | ❌ Kafka (not supported) |
-| VPC | `ip_addr:<vpc-cidr>` | All engines |
-| VPC | `app:$APP_ID` | ❌ None (app rules whitelist public IP only) |
+| Network Mode | Rule Type            | Supported Engines                            |
+| ------------ | -------------------- | -------------------------------------------- |
+| Public       | `app:$APP_ID`        | MySQL, MongoDB, Valkey, OpenSearch           |
+| Public       | `app:$APP_ID`        | ❌ Kafka (not supported)                     |
+| VPC          | `ip_addr:<vpc-cidr>` | All engines                                  |
+| VPC          | `app:$APP_ID`        | ❌ None (app rules whitelist public IP only) |
 
 > **VPC deployments**: Use VPC CIDR (`ip_addr:10.126.0.0/20`) — simpler than per-app IPs.
 >
@@ -49,23 +49,23 @@ Which database engine?
 
 ```yaml
 databases:
-  - name: db                      # Component name (used in ${db.VAR_NAME})
-    engine: <ENGINE>              # MYSQL, MONGODB, REDIS, KAFKA, OPENSEARCH
-    production: true              # REQUIRED for bindable variables
-    cluster_name: my-cluster      # Must match existing cluster name
-    db_name: myappdb              # Database within cluster (where applicable)
-    db_user: myappuser            # User created via doctl
+  - name: db # Component name (used in ${db.VAR_NAME})
+    engine: <ENGINE> # MYSQL, MONGODB, REDIS, KAFKA, OPENSEARCH
+    production: true # REQUIRED for bindable variables
+    cluster_name: my-cluster # Must match existing cluster name
+    db_name: myappdb # Database within cluster (where applicable)
+    db_user: myappuser # User created via doctl
 ```
 
-| Variable | Description |
-|----------|-------------|
+| Variable             | Description                                    |
+| -------------------- | ---------------------------------------------- |
 | `${db.DATABASE_URL}` | Full connection string (PUBLIC hostname only!) |
-| `${db.HOSTNAME}` | Database host (PUBLIC hostname only!) |
-| `${db.PORT}` | Database port |
-| `${db.USERNAME}` | Database user |
-| `${db.PASSWORD}` | Database password (auto-populated) |
-| `${db.DATABASE}` | Database name |
-| `${db.CA_CERT}` | CA certificate for TLS |
+| `${db.HOSTNAME}`     | Database host (PUBLIC hostname only!)          |
+| `${db.PORT}`         | Database port                                  |
+| `${db.USERNAME}`     | Database user                                  |
+| `${db.PASSWORD}`     | Database password (auto-populated)             |
+| `${db.DATABASE}`     | Database name                                  |
+| `${db.CA_CERT}`      | CA certificate for TLS                         |
 
 > **VPC Note**: Bindable variables return PUBLIC hostnames even with VPC enabled. For private endpoints, add separate `*_PRIVATE_*` environment variables with hardcoded private hostnames.
 
@@ -73,13 +73,13 @@ databases:
 
 ## Engine Quick Reference
 
-| Engine | App Spec | Port | Protocol | Key Notes |
-|--------|----------|------|----------|-----------|
-| MySQL | `MYSQL` | 25060 | `mysql://...?ssl-mode=REQUIRED` | [Full guide](references/managed-db-services/mysql.md) |
-| MongoDB | `MONGODB` | 27017 | `mongodb+srv://...?tls=true&authSource=admin` | [Full guide](references/managed-db-services/mongodb.md) |
-| Valkey | `REDIS` | 25061 | `rediss://` (with SSL) | [Full guide](references/managed-db-services/valkey.md) |
-| Kafka | `KAFKA` | 9093 | SASL/SCRAM-SHA-256 | [Full guide](references/managed-db-services/kafka.md) |
-| OpenSearch | `OPENSEARCH` | 25060 | `https://` with basic auth | [Full guide](references/managed-db-services/opensearch.md) |
+| Engine     | App Spec     | Port  | Protocol                                      | Key Notes                                                  |
+| ---------- | ------------ | ----- | --------------------------------------------- | ---------------------------------------------------------- |
+| MySQL      | `MYSQL`      | 25060 | `mysql://...?ssl-mode=REQUIRED`               | [Full guide](references/managed-db-services/mysql.md)      |
+| MongoDB    | `MONGODB`    | 27017 | `mongodb+srv://...?tls=true&authSource=admin` | [Full guide](references/managed-db-services/mongodb.md)    |
+| Valkey     | `REDIS`      | 25061 | `rediss://` (with SSL)                        | [Full guide](references/managed-db-services/valkey.md)     |
+| Kafka      | `KAFKA`      | 9093  | SASL/SCRAM-SHA-256                            | [Full guide](references/managed-db-services/kafka.md)      |
+| OpenSearch | `OPENSEARCH` | 25060 | `https://` with basic auth                    | [Full guide](references/managed-db-services/opensearch.md) |
 
 ---
 
@@ -275,13 +275,13 @@ doctl databases firewalls list <cluster-id>
 
 ## Quick Troubleshooting
 
-| Error | Cause | Fix |
-|-------|-------|-----|
-| "Connection refused" | App not in trusted sources | `doctl databases firewalls append <cluster-id> --rule app:<app-id>` |
-| "Access denied" | User permissions not set | Grant permissions via SQL or recreate user |
-| Bindable vars empty | Missing `production: true` | Add `production: true` to database block |
-| SSL required | Connection string missing SSL | Add `?ssl-mode=REQUIRED` (MySQL), `?tls=true` (MongoDB), use `rediss://` (Valkey) |
-| Kafka connection fails | Using `app:` rule | Kafka only supports `ip_addr:` rules — use VPC or disable TS |
+| Error                  | Cause                         | Fix                                                                               |
+| ---------------------- | ----------------------------- | --------------------------------------------------------------------------------- |
+| "Connection refused"   | App not in trusted sources    | `doctl databases firewalls append <cluster-id> --rule app:<app-id>`               |
+| "Access denied"        | User permissions not set      | Grant permissions via SQL or recreate user                                        |
+| Bindable vars empty    | Missing `production: true`    | Add `production: true` to database block                                          |
+| SSL required           | Connection string missing SSL | Add `?ssl-mode=REQUIRED` (MySQL), `?tls=true` (MongoDB), use `rediss://` (Valkey) |
+| Kafka connection fails | Using `app:` rule             | Kafka only supports `ip_addr:` rules — use VPC or disable TS                      |
 
 ---
 
@@ -298,6 +298,7 @@ doctl databases firewalls list <cluster-id>
 ## When to Use Postgres Skill Instead
 
 Use the **postgres skill** for:
+
 - Schema isolation (multi-tenant)
 - Complex permission management
 - Multiple apps sharing one cluster
@@ -309,12 +310,12 @@ This skill is for straightforward single-database setups with MySQL, MongoDB, Va
 
 ## Integration with Other Skills
 
-| Skill | Integration |
-|-------|-------------|
-| **designer** | Generates `databases:` block in app spec |
-| **deployment** | No additional secrets needed — bindable vars handle credentials |
-| **networking** | VPC + trusted sources configuration |
-| **troubleshooting** | Debug container for connectivity testing |
+| Skill               | Integration                                                     |
+| ------------------- | --------------------------------------------------------------- |
+| **designer**        | Generates `databases:` block in app spec                        |
+| **deployment**      | No additional secrets needed — bindable vars handle credentials |
+| **networking**      | VPC + trusted sources configuration                             |
+| **troubleshooting** | Debug container for connectivity testing                        |
 
 ---
 

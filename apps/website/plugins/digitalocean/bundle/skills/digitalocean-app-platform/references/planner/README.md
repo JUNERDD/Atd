@@ -21,11 +21,11 @@ Generate staged project plans - from design through coding, testing, to cloud de
 
 ## Tiers
 
-| Tier | Criteria | Stages |
-|------|----------|--------|
-| 1 - Simple | Static site, no DB | 5 (3 local + 2 cloud) |
+| Tier         | Criteria                     | Stages                |
+| ------------ | ---------------------------- | --------------------- |
+| 1 - Simple   | Static site, no DB           | 5 (3 local + 2 cloud) |
 | 2 - Database | Single DB (PostgreSQL/MySQL) | 7 (3 local + 4 cloud) |
-| 3 - Complex | Kafka, OpenSearch, workers | 9 (3 local + 6 cloud) |
+| 3 - Complex  | Kafka, OpenSearch, workers   | 9 (3 local + 6 cloud) |
 
 ## Output
 

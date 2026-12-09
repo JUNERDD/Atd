@@ -50,9 +50,9 @@ domains:
 
 ## Troubleshooting
 
-| Issue | What to check |
-|--------|----------------|
-| Domain does not resolve | CNAME/ALIAS target typos; **TTL**; old records still cached |
+| Issue                          | What to check                                                   |
+| ------------------------------ | --------------------------------------------------------------- |
+| Domain does not resolve        | CNAME/ALIAS target typos; **TTL**; old records still cached     |
 | Certificate pending or invalid | Verification not complete; **conflicting** A/AAAA/CNAME records |
-| Wrong site | CNAME points to a **different** `[service-name].onrender.com` |
-| Apex not working | Provider lacks **flattening**; use **www** or ALIAS/ANAME |
+| Wrong site                     | CNAME points to a **different** `[service-name].onrender.com`   |
+| Apex not working               | Provider lacks **flattening**; use **www** or ALIAS/ANAME       |

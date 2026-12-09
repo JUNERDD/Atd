@@ -51,6 +51,7 @@ If "$ARGUMENTS" does not indicate production:
 ### Preview Deployment
 
 <!-- Sourced from deployments-cicd skill: Deployment Commands > Preview Deployment -->
+
 ```bash
 # Deploy from project root (creates preview URL)
 vercel
@@ -64,6 +65,7 @@ Git pushes to non-production branches make previews. A project's first deploy go
 ### Production Deployment (requires confirmation)
 
 <!-- Sourced from deployments-cicd skill: Deployment Commands > Production Deployment -->
+
 ```bash
 # Deploy directly to production
 vercel --prod
@@ -92,6 +94,7 @@ Use `list_deployments` to find the deployment for the intended project and commi
 ### 1. Inspect the Deployment
 
 <!-- Sourced from deployments-cicd skill: Deployment Commands > Inspect Deployments -->
+
 ```bash
 # View deployment details (build info, functions, metadata)
 vercel inspect <deployment-url>
@@ -131,12 +134,12 @@ Or via MCP if available: use `get_runtime_logs` with level filter `error`.
 
 **Interpret results:**
 
-| Finding | Action |
-|---------|--------|
-| No errors | ✓ Clean deploy — no runtime errors in first hour |
-| Errors detected | List error count and first 5 unique error messages. Suggest: check drain payloads for correlated traces, review function logs in Dashboard |
+| Finding                  | Action                                                                                                                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No errors                | ✓ Clean deploy — no runtime errors in first hour                                                                                                                                             |
+| Errors detected          | List error count and first 5 unique error messages. Suggest: check drain payloads for correlated traces, review function logs in Dashboard                                                   |
 | 500 status codes in logs | Correlate timestamps with drain data (if configured) or `vercel logs requests --deployment <url> --query 'httpStatus >= 500' --json` for structured output. Flag for immediate investigation |
-| Timeout errors | Check function duration limits in `vercel.json` or project settings. Consider increasing `maxDuration` |
+| Timeout errors           | Check function duration limits in `vercel.json` or project settings. Consider increasing `maxDuration`                                                                                       |
 
 **Fallback (no drains):**
 
@@ -155,6 +158,7 @@ vercel logs --deployment <deployment-url> --query 'level:error' --since 1h --jso
 ## Summary
 
 <!-- Sourced from deployments-cicd skill: Deploy Summary Format -->
+
 Present a structured deploy result block:
 
 ```
@@ -185,6 +189,7 @@ For production deploys, also include:
 ## Next Steps
 
 <!-- Sourced from deployments-cicd skill: Deploy Next Steps -->
+
 Based on the deployment outcome:
 
 - **Success (preview)** → "Visit the preview URL to verify. When ready, run `/deploy prod` to promote to production."

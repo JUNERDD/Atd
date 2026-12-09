@@ -1,7 +1,7 @@
 ---
 title: Prioritize Filter Columns in ORDER BY
 impact: CRITICAL
-impactDescription: "Columns not in ORDER BY cause full table scans"
+impactDescription: 'Columns not in ORDER BY cause full table scans'
 tags: [schema, primary-key, WHERE, filtering]
 ---
 

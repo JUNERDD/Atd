@@ -71,7 +71,7 @@ CDK has three levels of constructs:
 
 | Level             | Description                                                   | Example                           |
 | ----------------- | ------------------------------------------------------------- | --------------------------------- |
-| __L1 (Cfn_)_*     | Direct CloudFormation resource, 1:1 mapping                   | `CfnFunction`, `CfnTable`         |
+| _*L1 (Cfn*)_*     | Direct CloudFormation resource, 1:1 mapping                   | `CfnFunction`, `CfnTable`         |
 | **L2**            | Opinionated wrapper with sensible defaults and helper methods | `Function`, `Table`, `Queue`      |
 | **L3 (Patterns)** | Complete patterns that wire multiple resources together       | `LambdaRestApi`, `SqsEventSource` |
 
@@ -122,11 +122,13 @@ For resources not covered by `grant*`, add a `PolicyStatement` directly:
 ```typescript
 import * as iam from 'aws-cdk-lib/aws-iam';
 
-myFunction.addToRolePolicy(new iam.PolicyStatement({
-  effect: iam.Effect.ALLOW,
-  actions: ['bedrock:InvokeModel'],
-  resources: [`arn:aws:bedrock:${this.region}::foundation-model/anthropic.claude-3-sonnet*`],
-}));
+myFunction.addToRolePolicy(
+  new iam.PolicyStatement({
+    effect: iam.Effect.ALLOW,
+    actions: ['bedrock:InvokeModel'],
+    resources: [`arn:aws:bedrock:${this.region}::foundation-model/anthropic.claude-3-sonnet*`],
+  }),
+);
 ```
 
 ---
@@ -218,10 +220,7 @@ describe('OrderStack', () => {
       PolicyDocument: {
         Statement: Match.arrayWith([
           Match.objectLike({
-            Action: Match.arrayWith([
-              'dynamodb:GetItem',
-              'dynamodb:PutItem',
-            ]),
+            Action: Match.arrayWith(['dynamodb:GetItem', 'dynamodb:PutItem']),
           }),
         ]),
       },
@@ -245,7 +244,7 @@ describe('OrderStack', () => {
 ```typescript
 it('orders table logical ID is stable', () => {
   const resources = template.findResources('AWS::DynamoDB::Table');
-  expect(Object.keys(resources)).toContain('OrdersTable1234ABCD');  // update if intentionally renamed
+  expect(Object.keys(resources)).toContain('OrdersTable1234ABCD'); // update if intentionally renamed
 });
 ```
 
@@ -280,7 +279,12 @@ cdk destroy StatelessStack
 CDK Pipelines is a self-mutating CI/CD pipeline construct built on CodePipeline.
 
 ```typescript
-import { CodePipeline, CodePipelineSource, ManualApprovalStep, ShellStep } from 'aws-cdk-lib/pipelines';
+import {
+  CodePipeline,
+  CodePipelineSource,
+  ManualApprovalStep,
+  ShellStep,
+} from 'aws-cdk-lib/pipelines';
 
 export class PipelineStack extends cdk.Stack {
   constructor(scope: cdk.App, id: string, props?: cdk.StackProps) {
@@ -295,16 +299,21 @@ export class PipelineStack extends cdk.Stack {
     });
 
     // Staging stage
-    pipeline.addStage(new MyAppStage(this, 'Staging', {
-      env: { account: '111111111111', region: 'us-east-1' },
-    }));
+    pipeline.addStage(
+      new MyAppStage(this, 'Staging', {
+        env: { account: '111111111111', region: 'us-east-1' },
+      }),
+    );
 
     // Production stage with manual approval
-    pipeline.addStage(new MyAppStage(this, 'Production', {
-      env: { account: '222222222222', region: 'us-east-1' },
-    }), {
-      pre: [new ManualApprovalStep('PromoteToProduction')],
-    });
+    pipeline.addStage(
+      new MyAppStage(this, 'Production', {
+        env: { account: '222222222222', region: 'us-east-1' },
+      }),
+      {
+        pre: [new ManualApprovalStep('PromoteToProduction')],
+      },
+    );
   }
 }
 ```

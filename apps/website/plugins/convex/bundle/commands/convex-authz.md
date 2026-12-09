@@ -21,19 +21,19 @@ directory.
    - **PII-leaking query**: a public query returning sensitive fields
      (email, revenue, audit logs, dashboards) parameterized by a
      client-supplied id with no `ctx.auth` gating.
-   Report every hit with file:line before touching anything.
+     Report every hit with file:line before touching anything.
 2. **Harden** each hit using the canonical pattern (do not invent a new one):
    ```ts
    // convex/model/auth.ts
    export async function requireIdentity(ctx) {
      const identity = await ctx.auth.getUserIdentity();
-     if (!identity) throw new Error("401: not signed in");
+     if (!identity) throw new Error('401: not signed in');
      return identity;
    }
    export async function requireOwner(ctx, doc) {
-     if (!doc) throw new Error("404: not found");
+     if (!doc) throw new Error('404: not found');
      const identity = await requireIdentity(ctx);
-     if (doc.ownerId !== identity.subject) throw new Error("403: forbidden");
+     if (doc.ownerId !== identity.subject) throw new Error('403: forbidden');
      return doc;
    }
    ```

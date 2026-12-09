@@ -205,9 +205,9 @@ models:
       - name: date_day
         granularity: day
       - name: fiscal_year
-        description: "Custom fiscal year starting in October"
+        description: 'Custom fiscal year starting in October'
       - name: fiscal_week
-        description: "Fiscal week, shifted by 1 week from standard calendar"
+        description: 'Fiscal week, shifted by 1 week from standard calendar'
 ```
 
 Query with fiscal granularity:
@@ -222,11 +222,11 @@ dbt sl query --metrics orders --group-by metric_time__fiscal_year
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
-| Using `semantic_models:` instead of `time_spine:` | Use the `time_spine:` property under `models:` |
-| Missing `standard_granularity_column` | Required property to tell MetricFlow which column to use |
-| Missing `granularity` on columns | Each time column needs a `granularity:` attribute |
+| Mistake                                           | Fix                                                      |
+| ------------------------------------------------- | -------------------------------------------------------- |
+| Using `semantic_models:` instead of `time_spine:` | Use the `time_spine:` property under `models:`           |
+| Missing `standard_granularity_column`             | Required property to tell MetricFlow which column to use |
+| Missing `granularity` on columns                  | Each time column needs a `granularity:` attribute        |
 
 ## Reference
 

@@ -11,6 +11,7 @@ Create and manage isolated container environments on DigitalOcean App Platform f
 ## When to Use This Skill
 
 Use **sandbox** when you need to:
+
 - Execute untrusted code in isolation (AI code interpreters)
 - Run long-running or stateful agent workflows
 - Test in isolated environments before production
@@ -31,11 +32,11 @@ sandbox.delete()
 
 ## Key Decisions
 
-| Decision | Choice | Rationale |
-|----------|--------|-----------|
-| SDK over CLI | Python SDK only | AI agents use programmatic access |
-| Hot pool default | SandboxManager | Eliminates 30s cold start for agents |
-| Image choice | python, node | Pre-built at ghcr.io/bikramkgupta |
+| Decision         | Choice          | Rationale                            |
+| ---------------- | --------------- | ------------------------------------ |
+| SDK over CLI     | Python SDK only | AI agents use programmatic access    |
+| Hot pool default | SandboxManager  | Eliminates 30s cold start for agents |
+| Image choice     | python, node    | Pre-built at ghcr.io/bikramkgupta    |
 
 ## Files
 

@@ -1,4 +1,5 @@
 <!-- shared:compute-plans -->
+
 ## Compute plans
 
 A compute plan determines the CPU and RAM available to each instance of a Render service. Use **compute plan**, not the former term **instance type**. Do not confuse a service's compute plan with its workspace plan, which controls account-level features and limits.

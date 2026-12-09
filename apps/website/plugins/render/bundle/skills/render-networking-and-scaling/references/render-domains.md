@@ -30,15 +30,16 @@ Adding a `www` subdomain automatically adds the root domain (and vice versa) wit
 
 Add a DNS record with your provider pointing to your Render service:
 
-| Domain type | Record type | Name | Value |
-|-------------|-------------|------|-------|
-| **Subdomain** (`app.example.com`) | CNAME | `app` | `<service>.onrender.com` |
-| **Apex** (`example.com`) on Cloudflare | CNAME (flattened) | `@` | `<service>.onrender.com` |
-| **Apex** on other providers | A | `@` | Use Render-provided IP (see Dashboard) |
+| Domain type                            | Record type       | Name  | Value                                  |
+| -------------------------------------- | ----------------- | ----- | -------------------------------------- |
+| **Subdomain** (`app.example.com`)      | CNAME             | `app` | `<service>.onrender.com`               |
+| **Apex** (`example.com`) on Cloudflare | CNAME (flattened) | `@`   | `<service>.onrender.com`               |
+| **Apex** on other providers            | A                 | `@`   | Use Render-provided IP (see Dashboard) |
 
 **Important:** Remove any `AAAA` (IPv6) records for your domain. Render uses IPv4, and stale `AAAA` records cause unexpected behavior.
 
 Provider-specific guides:
+
 - [Cloudflare](https://render.com/docs/configure-cloudflare-dns)
 - [Namecheap](https://render.com/docs/configure-namecheap-dns)
 - [Other providers](https://render.com/docs/configure-other-dns)
@@ -48,6 +49,7 @@ Provider-specific guides:
 Click **Verify** in the Dashboard. If verification fails, DNS may not have propagated yet—wait a few minutes and retry.
 
 Speed up verification by flushing DNS caches:
+
 - [Google Public DNS](https://developers.google.com/speed/public-dns/cache)
 - [Cloudflare DNS](https://1.1.1.1/purge-cache/)
 - [OpenDNS](https://cachecheck.opendns.com/)
@@ -60,10 +62,10 @@ Wildcard domains (`*.example.com`) route all matching subdomains to one service.
 
 Requires **three CNAME records**:
 
-| Name | Value | Purpose |
-|------|-------|---------|
-| `*` | `<service>.onrender.com` | Routes traffic |
-| `_acme-challenge` | `<service-id>.verify.renderdns.com` | Let's Encrypt validation |
+| Name                  | Value                                 | Purpose                    |
+| --------------------- | ------------------------------------- | -------------------------- |
+| `*`                   | `<service>.onrender.com`              | Routes traffic             |
+| `_acme-challenge`     | `<service-id>.verify.renderdns.com`   | Let's Encrypt validation   |
 | `_cf-custom-hostname` | `<service-id>.hostname.renderdns.com` | Cloudflare DDoS validation |
 
 **Cloudflare users:** If you add `*.example.com` without adding the root domain to Render, disable proxying (gray cloud) for the root domain to avoid routing conflicts.
@@ -108,19 +110,19 @@ Blueprint `domains` only **declare** the domain association. You still need to c
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
-| AAAA records present | Remove all IPv6 AAAA records for the domain |
-| CAA records blocking issuance | Add `letsencrypt.org` and `pki.goog` entries |
-| Verifying too quickly | Wait 2-5 minutes for DNS propagation, then flush caches |
-| Cloudflare proxy + wildcard without root domain | Disable proxying (gray cloud) for the root domain |
-| Trying to add domain to a private service | Custom domains only work on web services and static sites |
-| 502 after verification | Routing rules are updating — wait a few minutes |
+| Mistake                                         | Fix                                                       |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| AAAA records present                            | Remove all IPv6 AAAA records for the domain               |
+| CAA records blocking issuance                   | Add `letsencrypt.org` and `pki.goog` entries              |
+| Verifying too quickly                           | Wait 2-5 minutes for DNS propagation, then flush caches   |
+| Cloudflare proxy + wildcard without root domain | Disable proxying (gray cloud) for the root domain         |
+| Trying to add domain to a private service       | Custom domains only work on web services and static sites |
+| 502 after verification                          | Routing rules are updating — wait a few minutes           |
 
 ## References
 
-| Document | Contents |
-|----------|----------|
+| Document                                         | Contents                                                              |
+| ------------------------------------------------ | --------------------------------------------------------------------- |
 | `references/render-domains/dns-configuration.md` | Provider-specific DNS setup, apex domain options, TTL recommendations |
 
 ## Related Skills

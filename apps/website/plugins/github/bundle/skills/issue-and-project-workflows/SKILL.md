@@ -1,8 +1,7 @@
 ---
 name: issue-and-project-workflows
-description: "Author GitHub issues, triage backlogs, manage labels, coordinate Projects boards, and handle discussions and notifications."
+description: 'Author GitHub issues, triage backlogs, manage labels, coordinate Projects boards, and handle discussions and notifications.'
 ---
-
 
 # Filing one issue that someone can act on
 

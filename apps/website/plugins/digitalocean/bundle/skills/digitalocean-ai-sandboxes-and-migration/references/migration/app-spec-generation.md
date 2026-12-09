@@ -72,7 +72,7 @@ spec:
   databases:
     - name: db
       engine: PG
-      production: false  # Dev database for testing
+      production: false # Dev database for testing
 
     - name: cache
       engine: VALKEY
@@ -98,8 +98,8 @@ spec:
         branch: migrate/prod
       dockerfile_path: Dockerfile
       http_port: 8000
-      instance_size_slug: apps-d-1vcpu-2gb  # Dedicated CPU
-      instance_count: 2  # Multiple instances
+      instance_size_slug: apps-d-1vcpu-2gb # Dedicated CPU
+      instance_count: 2 # Multiple instances
       autoscaling:
         min_instance_count: 2
         max_instance_count: 5
@@ -155,13 +155,13 @@ spec:
   databases:
     - name: db
       engine: PG
-      production: true  # Managed database
-      cluster_name: myapp-prod-db  # Must exist
+      production: true # Managed database
+      cluster_name: myapp-prod-db # Must exist
 
     - name: cache
       engine: VALKEY
       production: true
-      cluster_name: myapp-prod-cache  # Must exist
+      cluster_name: myapp-prod-cache # Must exist
 ```
 
 ---
@@ -197,26 +197,26 @@ spec:
 
 ## Environment-Specific Differences
 
-| Aspect | Testing | Production |
-|--------|---------|------------|
-| Database | `production: false` (dev) | `production: true` + `cluster_name` |
-| Instance size | `apps-s-1vcpu-1gb` | `apps-d-1vcpu-2gb` (dedicated) |
-| Instance count | 1 | 2+ with autoscaling |
-| Branch | `migrate/test` | `migrate/prod` or `main` |
-| deploy_on_push | `true` | `false` (use GitHub Actions) |
+| Aspect         | Testing                   | Production                          |
+| -------------- | ------------------------- | ----------------------------------- |
+| Database       | `production: false` (dev) | `production: true` + `cluster_name` |
+| Instance size  | `apps-s-1vcpu-1gb`        | `apps-d-1vcpu-2gb` (dedicated)      |
+| Instance count | 1                         | 2+ with autoscaling                 |
+| Branch         | `migrate/test`            | `migrate/prod` or `main`            |
+| deploy_on_push | `true`                    | `false` (use GitHub Actions)        |
 
 ---
 
 ## Opinionated Defaults
 
-| Decision | Default | Rationale |
-|----------|---------|-----------|
-| Target branch naming | `migrate/test`, `migrate/prod` | Clear purpose |
-| Test environment | Dev databases, small instances | Cost-effective testing |
-| Production environment | Managed databases, dedicated CPU | Reliability |
-| Secrets handling | GitHub Secrets | Security, AI never sees values |
-| Health check path | `/health` or `/healthz` | Industry standard |
-| Instance size (test) | `apps-s-1vcpu-1gb` | Good baseline |
-| Instance size (prod) | `apps-d-1vcpu-2gb` | Dedicated CPU |
-| Redis replacement | Valkey | Redis EOL on DO |
-| deploy_on_push | `true` for test, `false` for prod | GitOps with control |
+| Decision               | Default                           | Rationale                      |
+| ---------------------- | --------------------------------- | ------------------------------ |
+| Target branch naming   | `migrate/test`, `migrate/prod`    | Clear purpose                  |
+| Test environment       | Dev databases, small instances    | Cost-effective testing         |
+| Production environment | Managed databases, dedicated CPU  | Reliability                    |
+| Secrets handling       | GitHub Secrets                    | Security, AI never sees values |
+| Health check path      | `/health` or `/healthz`           | Industry standard              |
+| Instance size (test)   | `apps-s-1vcpu-1gb`                | Good baseline                  |
+| Instance size (prod)   | `apps-d-1vcpu-2gb`                | Dedicated CPU                  |
+| Redis replacement      | Valkey                            | Redis EOL on DO                |
+| deploy_on_push         | `true` for test, `false` for prod | GitOps with control            |

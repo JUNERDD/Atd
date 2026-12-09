@@ -7,6 +7,7 @@
 App Platform is a fully managed Platform-as-a-Service (PaaS) that deploys applications from Git repositories or container images. Apps are defined using YAML specifications.
 
 **Related references:**
+
 - Instance sizes: [`shared/instance-sizes.yaml`](./instance-sizes.yaml)
 - Regions: [`shared/regions.yaml`](./regions.yaml)
 - Bindable variables: [`shared/bindable-variables.md`](./bindable-variables.md)
@@ -17,11 +18,13 @@ App Platform is a fully managed Platform-as-a-Service (PaaS) that deploys applic
 ## Root-Level Fields
 
 ### `name` (String)
+
 - **Purpose**: The name of the app
 - **Constraints**: 2-32 characters, unique across all apps in account
 - **Pattern**: `^[a-z][a-z0-9-]{0,30}[a-z0-9]$`
 
 ### `region` (String)
+
 - **Purpose**: The slug form of the geographical origin of the app
 - **Default**: Nearest available region
 - **Reference**: See [`shared/regions.yaml`](./regions.yaml) for available regions
@@ -44,6 +47,7 @@ All component types share common properties with some variations.
 ## Services
 
 ### Structure
+
 ```yaml
 services:
   - name: string
@@ -72,12 +76,14 @@ services:
 ### Key Fields
 
 #### `name` (String)
+
 - **Constraints**: 2-32 characters, unique within app
 - **Pattern**: `^[a-z][a-z0-9-]{0,30}[a-z0-9]$`
 
 #### Source Configuration (Choose one)
 
 **Git Clone URL**
+
 ```yaml
 git:
   repo_clone_url: string # e.g., https://github.com/digitalocean/sample-golang.git
@@ -85,33 +91,40 @@ git:
 ```
 
 **GitHub**
+
 ```yaml
 github:
   repo: string # Format: owner/repo
   branch: string
   deploy_on_push: boolean
 ```
+
 - **Pattern**: `^[^/]+/[^/]+$`
 
 **GitLab**
+
 ```yaml
 gitlab:
   repo: string # Format: owner/repo or owner/subgroup/repo
   branch: string
   deploy_on_push: boolean
 ```
+
 - **Pattern**: `^[^/]+(/[^/]+)+$`
 
 **Bitbucket**
+
 ```yaml
 bitbucket:
   repo: string # Format: owner/repo
   branch: string
   deploy_on_push: boolean
 ```
+
 - **Pattern**: `^[^/]+(/[^/]+)+$`
 
 **Container Image**
+
 ```yaml
 image:
   registry_type: string # DOCR | DOCKER_HUB | GHCR
@@ -125,6 +138,7 @@ image:
 ```
 
 #### Build & Runtime
+
 - **`dockerfile_path`** (String): Path to Dockerfile relative to repo root
 - **`build_command`** (String): Optional build command
 - **`run_command`** (String): Override default run command
@@ -133,6 +147,7 @@ image:
   - Available: `node-js`, `python`, `go`, `ruby`, `php`, `hugo`, `bun`
 
 #### Environment Variables
+
 ```yaml
 envs:
   - key: string # Must match: ^[_A-Za-z][_A-Za-z0-9]*$
@@ -144,10 +159,12 @@ envs:
 #### Scaling
 
 **Fixed Scaling**
+
 - **`instance_size_slug`** (String): See [`shared/instance-sizes.yaml`](./instance-sizes.yaml)
 - **`instance_count`** (Integer): Number of instances, default: 1, min: 1, max: 250
 
 **Autoscaling**
+
 ```yaml
 autoscaling:
   min_instance_count: integer # Minimum instances
@@ -158,6 +175,7 @@ autoscaling:
 ```
 
 #### HTTP Configuration
+
 - **`http_port`** (Integer): Port service listens on, default: 8080
   - Auto-creates PORT environment variable if not set
 - **`protocol`** (String): `HTTP` (default) or `HTTP2`
@@ -166,6 +184,7 @@ autoscaling:
 #### Health Checks
 
 **Readiness Health Check**
+
 ```yaml
 health_check:
   initial_delay_seconds: integer # Default: 0, min: 0, max: 3600
@@ -178,6 +197,7 @@ health_check:
 ```
 
 **Liveness Health Check**
+
 ```yaml
 liveness_health_check:
   initial_delay_seconds: integer # Default: 5, min: 0, max: 3600
@@ -190,6 +210,7 @@ liveness_health_check:
 ```
 
 #### Termination
+
 ```yaml
 termination:
   drain_seconds: integer # Default: 15, min: 1, max: 110
@@ -197,9 +218,11 @@ termination:
 ```
 
 #### Alerts
+
 See [Alerts](#alerts) section below.
 
 #### Log Destinations
+
 See [Log Destinations](#log-destinations) section below.
 
 ---
@@ -207,6 +230,7 @@ See [Log Destinations](#log-destinations) section below.
 ## Static Sites
 
 ### Structure
+
 ```yaml
 static_sites:
   - name: string
@@ -227,10 +251,12 @@ static_sites:
 ### Key Fields
 
 #### `name` (String)
+
 - **Constraints**: 2-32 characters, unique within app
 - **Pattern**: `^[a-z][a-z0-9-]{0,30}[a-z0-9]$`
 
 #### Build Configuration
+
 - **`dockerfile_path`** (String): Optional path to Dockerfile
 - **`build_command`** (String): Optional build command
 - **`source_dir`** (String): Working directory for build
@@ -238,6 +264,7 @@ static_sites:
   - Auto-scans: `_static`, `dist`, `public`, `build` if not set
 
 #### Document Handling
+
 - **`index_document`** (String): Default: `index.html`
 - **`error_document`** (String): Default: `404.html` (auto-generated if missing)
 - **`catchall_document`** (String): Fallback for not-found documents (mutually exclusive with `error_document`)
@@ -247,6 +274,7 @@ static_sites:
 ## Workers
 
 ### Structure
+
 ```yaml
 workers:
   - name: string
@@ -273,6 +301,7 @@ workers:
 ## Jobs
 
 ### Structure
+
 ```yaml
 jobs:
   - name: string
@@ -295,7 +324,9 @@ jobs:
 ### Key Fields
 
 #### `kind` (String)
+
 Specifies when the job runs:
+
 - `UNSPECIFIED`: Default, auto-completes to POST_DEPLOY
 - `PRE_DEPLOY`: Runs before app deployment
 - `POST_DEPLOY`: Runs after app deployment
@@ -303,7 +334,9 @@ Specifies when the job runs:
 - `SCHEDULED`: Runs periodically based on cron
 
 #### `schedule` (Object)
+
 For SCHEDULED jobs:
+
 ```yaml
 schedule:
   cron: string # Cron expression
@@ -315,6 +348,7 @@ schedule:
 ## Databases
 
 ### Structure
+
 ```yaml
 databases:
   - name: string
@@ -329,10 +363,12 @@ databases:
 ### Key Fields
 
 #### `name` (String)
+
 - **Constraints**: 2-32 characters, unique within app, lowercase only
 - **Pattern**: `^[a-z][a-z0-9-]{0,30}[a-z0-9]$`
 
 #### `engine` (String)
+
 - `PG`: PostgreSQL
 - `MYSQL`: MySQL
 - `VALKEY`: Valkey (use instead of Redis)
@@ -341,19 +377,24 @@ databases:
 - `OPENSEARCH`: OpenSearch
 
 #### `version` (String)
+
 Specific version of the database engine
 
 #### `production` (Boolean)
+
 - `true`: Production database (requires `cluster_name`)
 - `false`: Dev database (auto-provisions cluster if `cluster_name` not set)
 
 #### `cluster_name` (String)
+
 Name of the underlying DigitalOcean DBaaS cluster
 
 #### `db_name` (String)
+
 For MySQL/PostgreSQL: Database name to configure
 
 #### `db_user` (String)
+
 For MySQL/PostgreSQL: User to configure
 
 > **For detailed database patterns and bindable variables**, see [`shared/bindable-variables.md`](./bindable-variables.md)
@@ -363,6 +404,7 @@ For MySQL/PostgreSQL: User to configure
 ## Domains
 
 ### Structure
+
 ```yaml
 domains:
   - domain: string
@@ -375,21 +417,26 @@ domains:
 ### Key Fields
 
 #### `domain` (String)
+
 - **Constraints**: 4-253 characters
 - **Pattern**: `^([a-zA-Z0-9]+(-+[a-zA-Z0-9]+)*\.)+(xn--)?[a-zA-Z0-9]{2,}\.?$`
 
 #### `type` (String)
+
 - `DEFAULT`: Default .ondigitalocean.app domain
 - `PRIMARY`: Primary domain (displayed by default, used in env vars)
 - `ALIAS`: Non-primary domain
 
 #### `wildcard` (Boolean)
+
 Includes all sub-domains of the given domain zone
 
 #### `zone` (String)
+
 For DigitalOcean DNS management, the domain zone name (e.g., `domain.com` for `app.domain.com`)
 
 #### `minimum_tls_version` (String)
+
 - `"1.2"` or `"1.3"` (string format with quotes)
 
 ---
@@ -397,6 +444,7 @@ For DigitalOcean DNS management, the domain zone name (e.g., `domain.com` for `a
 ## Ingress
 
 ### Structure
+
 ```yaml
 ingress:
   rules:
@@ -406,7 +454,9 @@ ingress:
 ```
 
 ### `match` Object
+
 Conditions to match requests:
+
 ```yaml
 match:
   path: (object)
@@ -418,7 +468,9 @@ match:
 ```
 
 ### `component` Object (mutually exclusive with `redirect`)
+
 Route to a component:
+
 ```yaml
 component:
   name: string # Component name
@@ -427,11 +479,14 @@ component:
 ```
 
 **Example**:
+
 - Path `/api/list` with `preserve_path_prefix: true` → component receives `/api/list`
 - Path `/api/list` with `rewrite: /v1/` → component receives `/v1/list`
 
 ### `redirect` Object (mutually exclusive with `component`)
+
 HTTP redirect:
+
 ```yaml
 redirect:
   uri: string # Rewrite entire request URI
@@ -442,7 +497,9 @@ redirect:
 ```
 
 ### `cors` Object
+
 Cross-Origin Resource Sharing configuration:
+
 ```yaml
 cors:
   allow_origins: (array of objects)
@@ -463,11 +520,13 @@ cors:
 ### Alert Types
 
 #### Component-Level Alerts
+
 - `CPU_UTILIZATION`: CPU for a container instance
 - `MEM_UTILIZATION`: RAM for a container instance
 - `RESTART_COUNT`: Restart count for a container instance
 
 #### App-Level Alerts
+
 - `DEPLOYMENT_FAILED`: Deployment failure
 - `DEPLOYMENT_LIVE`: Deployment success
 - `DEPLOYMENT_STARTED`: Deployment start
@@ -478,6 +537,7 @@ cors:
 - `AUTOSCALE_SUCCEEDED`: Autoscaling success
 
 ### Structure
+
 ```yaml
 alerts:
   - rule: string # Alert type (from above)
@@ -492,6 +552,7 @@ alerts:
 ## Log Destinations
 
 ### Structure
+
 ```yaml
 log_destinations:
   - name: string # 2-42 chars, pattern: ^[A-Za-z0-9()\[\]'"][-A-Za-z0-9_. \/\(\)\[\]]{0,40}[A-Za-z0-9()\[\]'"]$
@@ -499,12 +560,14 @@ log_destinations:
 ```
 
 ### Papertrail
+
 ```yaml
 papertrail:
   endpoint: string # Syslog endpoint (e.g., logs.papertrailapp.com:12345)
 ```
 
 ### Datadog
+
 ```yaml
 datadog:
   endpoint: string # HTTP log intake endpoint
@@ -512,12 +575,14 @@ datadog:
 ```
 
 ### Logtail
+
 ```yaml
 logtail:
   token: string # Logtail token
 ```
 
 ### OpenSearch
+
 ```yaml
 open_search:
   endpoint: string # HTTPS only, format: https://host:port
@@ -537,6 +602,7 @@ open_search:
 ## Global Environment Variables
 
 ### Structure
+
 ```yaml
 envs: (array)
   - key: string
@@ -552,6 +618,7 @@ Same as component-level environment variables but applied to all components.
 ## Global Alerts
 
 ### Structure
+
 ```yaml
 alerts: (array)
   - rule: string

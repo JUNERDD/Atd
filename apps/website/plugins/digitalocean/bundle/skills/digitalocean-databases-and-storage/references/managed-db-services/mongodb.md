@@ -56,15 +56,15 @@ mongodb+srv://<user>:<password>@<host>/<database>?tls=true&authSource=admin
 
 ## Constraints and Defaults
 
-| Constraint | Details |
-|------------|---------|
-| Database naming | **Cannot contain capital letters** in app spec |
-| Database creation | No separate `db_name` — created on first write |
-| Connection string | Use `authSource=admin` |
-| Replica set | Auto-configured by DO |
-| Trusted sources | Supported |
-| Default users | `doadmin` (admin), `do-readonly` — cannot be deleted |
-| User creation | **Must use DO interface** (Console/API/doctl) — not mongo shell |
+| Constraint        | Details                                                         |
+| ----------------- | --------------------------------------------------------------- |
+| Database naming   | **Cannot contain capital letters** in app spec                  |
+| Database creation | No separate `db_name` — created on first write                  |
+| Connection string | Use `authSource=admin`                                          |
+| Replica set       | Auto-configured by DO                                           |
+| Trusted sources   | Supported                                                       |
+| Default users     | `doadmin` (admin), `do-readonly` — cannot be deleted            |
+| User creation     | **Must use DO interface** (Console/API/doctl) — not mongo shell |
 
 ---
 
@@ -72,11 +72,11 @@ mongodb+srv://<user>:<password>@<host>/<database>?tls=true&authSource=admin
 
 New users created via Console get admin permissions by default. For read-only or read-write users, use the API:
 
-| Role | Permissions |
-|------|-------------|
-| Admin | Full access (default via Console) |
-| Read/Write | Read and write to all databases |
-| Read-Only | Read-only access |
+| Role       | Permissions                       |
+| ---------- | --------------------------------- |
+| Admin      | Full access (default via Console) |
+| Read/Write | Read and write to all databases   |
+| Read-Only  | Read-only access                  |
 
 ```bash
 # Create read-only user via API (not available in Console)

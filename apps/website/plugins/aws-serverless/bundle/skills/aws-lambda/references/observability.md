@@ -143,9 +143,7 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 
 const tracer = new Tracer();
-const client = tracer.captureAWSv3Client(
-  DynamoDBDocumentClient.from(new DynamoDBClient({}))
-);
+const client = tracer.captureAWSv3Client(DynamoDBDocumentClient.from(new DynamoDBClient({})));
 
 export const handler = async (event: any, context: any) => {
   tracer.putAnnotation('orderId', event.orderId);
@@ -193,7 +191,7 @@ Globals:
     Environment:
       Variables:
         AWS_LAMBDA_EXEC_WRAPPER: /opt/otel-instrument
-        OTEL_AWS_APPLICATION_SIGNALS_ENABLED: "true"
+        OTEL_AWS_APPLICATION_SIGNALS_ENABLED: 'true'
         OTEL_METRICS_EXPORTER: none
         OTEL_TRACES_SAMPLER: xray
 ```
@@ -413,7 +411,7 @@ The high-level dashboard answers "is the system healthy?" The low-level dashboar
 ServerlessDashboard:
   Type: AWS::CloudWatch::Dashboard
   Properties:
-    DashboardName: !Sub "${AWS::StackName}-health"
+    DashboardName: !Sub '${AWS::StackName}-health'
     DashboardBody: !Sub |
       {
         "widgets": [
@@ -510,7 +508,7 @@ Observability has a cost. Manage it deliberately.
 MyFunctionLogGroup:
   Type: AWS::Logs::LogGroup
   Properties:
-    LogGroupName: !Sub "/aws/lambda/${MyFunction}"
+    LogGroupName: !Sub '/aws/lambda/${MyFunction}'
     RetentionInDays: 90
 ```
 

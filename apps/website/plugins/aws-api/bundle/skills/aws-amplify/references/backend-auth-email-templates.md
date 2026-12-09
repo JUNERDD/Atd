@@ -5,14 +5,14 @@ A deployed backend's auth emails (verification, password reset, magic link, one-
 - **Start from the built-in emails.** `aws amplifygen3 templates scaffold`, run from the folder that holds `amplify.jsonc`, writes `email-templates/<flow>.html` in the current directory: the backend's built-in English email for each flow, with its layout, wording and link (the one-time-code email in one wording for every purpose). `--flow <flow>` writes one, and `--force` overwrites existing files. Keep only the files you change: a flow with no file keeps its built-in email.
 - **The flows and their variables.** A template must reference every required variable of its flow and no other `{{...}}` than these. `{{appName}}`, the app's name ([backend-auth-signup-email.md](backend-auth-signup-email.md)), is allowed in every flow.
 
-  | Flow | Required | Default subject |
-  |---|---|---|
-  | `verification` | `{{confirmationUrl}}` | Verify your email |
-  | `resetPassword` | `{{resetUrl}}` | Reset your password |
-  | `magicLink` | `{{magicLinkUrl}}` | Your sign-in link |
-  | `emailOtp` (every emailed one-time code: sign-in, email verification, password reset, and the two-factor code) | `{{otp}}` | Your one-time code |
-  | `changeEmail` | `{{confirmationUrl}}` and `{{newEmail}}` | Confirm your email change |
-  | `deleteUser` | `{{confirmationUrl}}` | Confirm account deletion |
+  | Flow                                                                                                           | Required                                 | Default subject           |
+  | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------- |
+  | `verification`                                                                                                 | `{{confirmationUrl}}`                    | Verify your email         |
+  | `resetPassword`                                                                                                | `{{resetUrl}}`                           | Reset your password       |
+  | `magicLink`                                                                                                    | `{{magicLinkUrl}}`                       | Your sign-in link         |
+  | `emailOtp` (every emailed one-time code: sign-in, email verification, password reset, and the two-factor code) | `{{otp}}`                                | Your one-time code        |
+  | `changeEmail`                                                                                                  | `{{confirmationUrl}}` and `{{newEmail}}` | Confirm your email change |
+  | `deleteUser`                                                                                                   | `{{confirmationUrl}}`                    | Confirm account deletion  |
 
 - **The subject.** A first line `{{!subject: <text>}}` sets the email's subject, and may use the same variables. Without it the default subject above is used, in English, in a `<flow>.<locale>.html` file too, except a Spanish or Chinese one (`es`, `zh`), which gets the built-in email's subject in its language: give each translated file its own subject line.
 - **The plain-text part.** A template sets the subject and the HTML part only. The backend makes the plain-text part from that HTML (its wording, each link as `label (url)`, and the flow's link or code if the text lacks it); no file sets it.

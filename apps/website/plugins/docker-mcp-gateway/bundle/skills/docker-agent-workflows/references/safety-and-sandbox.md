@@ -1,12 +1,13 @@
 # Safety modes and sandbox reference
 
 ## Safety mode / flag interaction
-| Mode | Approval behavior | Typical use |
-| --- | --- | --- |
-| `strict` | Ask before every tool call | First run of an untrusted agent |
-| `balanced` | Auto-approve calls classified as safe, ask for the rest | Everyday interactive use |
-| `restricted` | Auto-approve safe calls, **deny** the rest | Unattended/CI runs, server modes (`serve` default) |
-| `autonomous` (`--yolo`) | Approve everything | Fully trusted or already-sandboxed agent |
+
+| Mode                    | Approval behavior                                       | Typical use                                        |
+| ----------------------- | ------------------------------------------------------- | -------------------------------------------------- |
+| `strict`                | Ask before every tool call                              | First run of an untrusted agent                    |
+| `balanced`              | Auto-approve calls classified as safe, ask for the rest | Everyday interactive use                           |
+| `restricted`            | Auto-approve safe calls, **deny** the rest              | Unattended/CI runs, server modes (`serve` default) |
+| `autonomous` (`--yolo`) | Approve everything                                      | Fully trusted or already-sandboxed agent           |
 
 Precedence: an explicit `--safety`/`--yolo` on the `docker agent run` command
 line always overrides an alias's stored safety option, which in turn
@@ -17,6 +18,7 @@ Source: https://docs.docker.com/ai/docker-agent/features/cli/ (Commands >
 `docker agent run --help` for the four mode names).
 
 ## Sandbox trust boundary
+
 - Boundary: a hypervisor-isolated microVM per sandbox. No shared memory or
   processes with the host.
 - Crosses into the VM: the mounted workspace directory (read-write by
@@ -32,11 +34,13 @@ Source: https://docs.docker.com/ai/docker-agent/features/cli/ (Commands >
 Source: https://docs.docker.com/ai/sandboxes/security/.
 
 ## Sandbox network allowlist commands
+
 ```bash
 docker agent sandbox allow <host>[:<port>]   # persist an allowlist entry
 docker agent sandbox list                    # show persisted entries
 docker agent sandbox deny <host>             # remove one
 ```
+
 Persisted entries live in `~/.config/cagent/config.yaml` and are unioned with
 the inferred and agent-declared allowlists on every `--sandbox` run.
 

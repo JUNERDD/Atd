@@ -33,24 +33,25 @@ spec:
   interval: 5m
   provider: generic
   exclusionList:
-    - "^sha-"
+    - '^sha-'
     - ".*-rc\\d+$"
 ```
 
 ### Key Spec Fields
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `image` | string | yes | Image name without tag (e.g., `ghcr.io/org/app`) |
-| `interval` | duration | yes | Scan interval |
-| `provider` | string | no | Registry auth provider: `generic` (default), `aws`, `azure`, `gcp` |
-| `secretRef.name` | string | no | Secret of type `kubernetes.io/dockerconfigjson` for auth |
-| `serviceAccountName` | string | no | ServiceAccount for object identity (cloud providers) or its `imagePullSecrets`; with `generic`, a ServiceAccount token (see below) |
-| `exclusionList` | array | no | Regex patterns — matching tags are excluded from results |
-| `insecure` | bool | no | Allow HTTP (non-TLS) connections |
-| `suspend` | bool | no | Pause scanning |
+| Field                | Type     | Required | Description                                                                                                                        |
+| -------------------- | -------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `image`              | string   | yes      | Image name without tag (e.g., `ghcr.io/org/app`)                                                                                   |
+| `interval`           | duration | yes      | Scan interval                                                                                                                      |
+| `provider`           | string   | no       | Registry auth provider: `generic` (default), `aws`, `azure`, `gcp`                                                                 |
+| `secretRef.name`     | string   | no       | Secret of type `kubernetes.io/dockerconfigjson` for auth                                                                           |
+| `serviceAccountName` | string   | no       | ServiceAccount for object identity (cloud providers) or its `imagePullSecrets`; with `generic`, a ServiceAccount token (see below) |
+| `exclusionList`      | array    | no       | Regex patterns — matching tags are excluded from results                                                                           |
+| `insecure`           | bool     | no       | Allow HTTP (non-TLS) connections                                                                                                   |
+| `suspend`            | bool     | no       | Pause scanning                                                                                                                     |
 
 **Cloud registry providers:**
+
 - `aws` — uses IRSA/pod identity for ECR authentication
 - `azure` — uses workload identity for ACR authentication
 - `gcp` — uses workload identity for GAR/GCR authentication
@@ -67,10 +68,10 @@ kind: ServiceAccount
 metadata:
   name: registry-puller
   annotations:
-    credential.auth.fluxcd.io/provider: kubernetes   # required together with type
+    credential.auth.fluxcd.io/provider: kubernetes # required together with type
     credential.auth.fluxcd.io/type: jwt
-    credential.auth.fluxcd.io/audiences: registry.example.com  # optional, defaults to the registry host
-    credential.auth.fluxcd.io/username: flux         # optional, switches Bearer to Basic auth
+    credential.auth.fluxcd.io/audiences: registry.example.com # optional, defaults to the registry host
+    credential.auth.fluxcd.io/username: flux # optional, switches Bearer to Basic auth
 ```
 
 The annotations can't be combined with `imagePullSecrets`, and since Flux 2.10 the controller
@@ -93,49 +94,52 @@ spec:
     name: my-app
   policy:
     semver:
-      range: ">=1.0.0"
+      range: '>=1.0.0'
   filterTags:
-    pattern: "^v(?P<version>.*)$"
-    extract: "$version"
+    pattern: '^v(?P<version>.*)$'
+    extract: '$version'
 ```
 
 ### Key Spec Fields
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `imageRepositoryRef.name` | string | yes | ImageRepository to select from |
-| `imageRepositoryRef.namespace` | string | no | Cross-namespace reference |
-| `policy` | object | yes | Selection policy (one of semver/alphabetical/numerical) |
-| `filterTags.pattern` | string | no | Regex to filter tags before policy applies |
-| `filterTags.extract` | string | no | Regex group to extract version from tag |
-| `digestReflectionPolicy` | string | no | `Never` (default), `IfNotPresent`, or `Always` — when to resolve digest |
+| Field                          | Type   | Required | Description                                                             |
+| ------------------------------ | ------ | -------- | ----------------------------------------------------------------------- |
+| `imageRepositoryRef.name`      | string | yes      | ImageRepository to select from                                          |
+| `imageRepositoryRef.namespace` | string | no       | Cross-namespace reference                                               |
+| `policy`                       | object | yes      | Selection policy (one of semver/alphabetical/numerical)                 |
+| `filterTags.pattern`           | string | no       | Regex to filter tags before policy applies                              |
+| `filterTags.extract`           | string | no       | Regex group to extract version from tag                                 |
+| `digestReflectionPolicy`       | string | no       | `Never` (default), `IfNotPresent`, or `Always` — when to resolve digest |
 
 ### Policy Types
 
 **Semver (most common):**
+
 ```yaml
 spec:
   policy:
     semver:
-      range: ">=1.0.0"              # any version >= 1.0.0
+      range: '>=1.0.0' # any version >= 1.0.0
       # range: "1.x"                # any 1.x version
       # range: ">=1.0.0 <2.0.0"     # 1.x range
 ```
 
 **Alphabetical:**
+
 ```yaml
 spec:
   policy:
     alphabetical:
-      order: asc   # or desc
+      order: asc # or desc
 ```
 
 **Numerical:**
+
 ```yaml
 spec:
   policy:
     numerical:
-      order: asc   # or desc
+      order: asc # or desc
 ```
 
 ### Tag Filtering
@@ -147,17 +151,18 @@ from tags with prefixes:
 spec:
   filterTags:
     pattern: "^v(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)$"
-    extract: "$version"
+    extract: '$version'
 ```
 
 This extracts `1.2.3` from tag `v1.2.3` before applying semver policy.
 
 For tags with both version and build metadata (e.g., `v1.2.3-abc123`):
+
 ```yaml
 spec:
   filterTags:
     pattern: "^v(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)-[a-f0-9]+$"
-    extract: "$version"
+    extract: '$version'
 ```
 
 ### Status
@@ -166,8 +171,8 @@ spec:
 status:
   latestRef:
     image: ghcr.io/org/my-app
-    tag: "1.5.0"
-    digest: "sha256:abc123..."
+    tag: '1.5.0'
+    digest: 'sha256:abc123...'
 ```
 
 ## ImageUpdateAutomation
@@ -220,21 +225,21 @@ spec:
 
 ### Key Spec Fields
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `sourceRef.kind` | string | yes | `GitRepository` |
-| `sourceRef.name` | string | yes | Git source to update |
-| `interval` | duration | yes | How often to check for updates |
-| `git.checkout.ref.branch` | string | no | Branch to checkout (default: source branch) |
-| `git.commit.author.name` | string | no | Commit author name |
-| `git.commit.author.email` | string | yes | Commit author email |
-| `git.commit.messageTemplate` | string | no | Go template for commit message |
-| `git.commit.signingKey.secretRef.name` | string | no | Secret with an OpenPGP or SSH key to sign the commit |
-| `git.push.branch` | string | no | Branch to push to (enables PR workflow) |
-| `policyChangeDelay` | duration | no | Wait after an ImagePolicy change so close updates land in one commit (Flux 2.10+) |
-| `update.path` | string | no | Directory to scan for image markers (default: repository root) |
-| `update.strategy` | string | no | `Setters` (default) |
-| `suspend` | bool | no | Pause automation |
+| Field                                  | Type     | Required | Description                                                                       |
+| -------------------------------------- | -------- | -------- | --------------------------------------------------------------------------------- |
+| `sourceRef.kind`                       | string   | yes      | `GitRepository`                                                                   |
+| `sourceRef.name`                       | string   | yes      | Git source to update                                                              |
+| `interval`                             | duration | yes      | How often to check for updates                                                    |
+| `git.checkout.ref.branch`              | string   | no       | Branch to checkout (default: source branch)                                       |
+| `git.commit.author.name`               | string   | no       | Commit author name                                                                |
+| `git.commit.author.email`              | string   | yes      | Commit author email                                                               |
+| `git.commit.messageTemplate`           | string   | no       | Go template for commit message                                                    |
+| `git.commit.signingKey.secretRef.name` | string   | no       | Secret with an OpenPGP or SSH key to sign the commit                              |
+| `git.push.branch`                      | string   | no       | Branch to push to (enables PR workflow)                                           |
+| `policyChangeDelay`                    | duration | no       | Wait after an ImagePolicy change so close updates land in one commit (Flux 2.10+) |
+| `update.path`                          | string   | no       | Directory to scan for image markers (default: repository root)                    |
+| `update.strategy`                      | string   | no       | `Setters` (default)                                                               |
+| `suspend`                              | bool     | no       | Pause automation                                                                  |
 
 ### Push Branch Isolation
 
@@ -275,6 +280,7 @@ spec:
 ```
 
 The referenced Secret holds either:
+
 - **OpenPGP** — a `git.asc` ASCII-armored key pair (and optional `passphrase`), or
 - **SSH** — an `identity` SSH private key.
 
@@ -284,6 +290,7 @@ The commit message template uses Go templates with `{{ }}` delimiters (this is
 the one place in Flux where Go templates are used, NOT ResourceSet).
 
 Available template data:
+
 - `.Changed.FileChanges` — map of filename to changes
 - `.Changed.Objects` — map of resource to changes
 - `.Changed.Objects[].OldValue` — previous image reference
@@ -312,18 +319,19 @@ comment markers.
 
 ```yaml
 # Update the full image reference (registry/name:tag)
-image: ghcr.io/org/my-app:1.2.3  # {"$imagepolicy": "namespace:policy-name"}
+image: ghcr.io/org/my-app:1.2.3 # {"$imagepolicy": "namespace:policy-name"}
 
 # Update only the tag
-tag: 1.2.3  # {"$imagepolicy": "namespace:policy-name:tag"}
+tag: 1.2.3 # {"$imagepolicy": "namespace:policy-name:tag"}
 
 # Update only the image name (without tag)
-image: ghcr.io/org/my-app  # {"$imagepolicy": "namespace:policy-name:name"}
+image: ghcr.io/org/my-app # {"$imagepolicy": "namespace:policy-name:name"}
 ```
 
 **Format:** `# {"$imagepolicy": "<namespace>:<policy-name>[:<field>]"}`
 
 **Fields:**
+
 - No suffix: updates the full `image:tag` reference
 - `:tag`: updates only the tag portion
 - `:name`: updates only the image name portion
@@ -332,25 +340,28 @@ image: ghcr.io/org/my-app  # {"$imagepolicy": "namespace:policy-name:name"}
 ### Marker Examples
 
 In a Deployment:
+
 ```yaml
 spec:
   containers:
     - name: app
-      image: ghcr.io/org/my-app:1.2.3  # {"$imagepolicy": "flux-system:my-app"}
+      image: ghcr.io/org/my-app:1.2.3 # {"$imagepolicy": "flux-system:my-app"}
 ```
 
 In an OCIRepository (for Helm chart version tracking):
+
 ```yaml
 spec:
   ref:
-    semver: 6.8.0  # {"$imagepolicy": "apps:frontend-podinfo:tag"}
+    semver: 6.8.0 # {"$imagepolicy": "apps:frontend-podinfo:tag"}
 ```
 
 In a Kustomization overlay:
+
 ```yaml
 images:
   - name: ghcr.io/org/my-app
-    newTag: 1.2.3  # {"$imagepolicy": "flux-system:my-app:tag"}
+    newTag: 1.2.3 # {"$imagepolicy": "flux-system:my-app:tag"}
 ```
 
 ## Complete End-to-End Pipeline
@@ -377,7 +388,7 @@ spec:
     name: my-app
   policy:
     semver:
-      range: ">=1.0.0"
+      range: '>=1.0.0'
 ---
 # 3. Git source for the repository to update
 apiVersion: source.toolkit.fluxcd.io/v1
@@ -417,11 +428,13 @@ spec:
 ```
 
 Then in `deploy/app.yaml`, mark the image:
+
 ```yaml
-image: ghcr.io/org/my-app:1.2.3  # {"$imagepolicy": "flux-system:my-app"}
+image: ghcr.io/org/my-app:1.2.3 # {"$imagepolicy": "flux-system:my-app"}
 ```
 
 When a new version (e.g., `1.3.0`) is pushed to the registry:
+
 1. ImageRepository discovers the new tag
 2. ImagePolicy selects `1.3.0` as the latest matching tag
 3. ImageUpdateAutomation updates the YAML file and pushes to the `image-updates` branch

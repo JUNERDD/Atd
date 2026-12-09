@@ -52,6 +52,7 @@ Read [references/recipes/README.md](references/recipes/README.md) and apply its 
 > **⚠️ NEXT STEP — DEPENDS ON USER INTENT**
 >
 > After ALL validations pass, check whether the user asked to deploy:
+>
 > - **If the user explicitly requested deployment**, you **MUST** invoke **azure-deploy** to execute it. Do NOT run `azd up`, `azd deploy`, or any deployment commands directly — let azure-deploy handle execution.
 > - **If the user only asked to validate or prepare** (not deploy), STOP after recording proof and setting status to `Validated`. Report the validation results and do NOT invoke azure-deploy.
 >

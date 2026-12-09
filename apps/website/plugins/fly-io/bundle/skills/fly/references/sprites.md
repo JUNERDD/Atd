@@ -13,15 +13,15 @@ scratch environments.
 test -S /.sprite/api.sock && echo inside || echo outside
 ```
 
-| Result | Meaning | Control plane |
-|---|---|---|
-| `inside` | The agent is running *in* the sprite | `sprite-env` at `/.sprite/bin/sprite-env`. Acts on **this** sprite only, takes no name. |
-| `outside` | Laptop, CI runner, another host | `sprite` CLI (`-s <name>`) against `https://api.sprites.dev`, or the Sprite MCP tools, or the REST API. |
+| Result    | Meaning                              | Control plane                                                                                           |
+| --------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `inside`  | The agent is running _in_ the sprite | `sprite-env` at `/.sprite/bin/sprite-env`. Acts on **this** sprite only, takes no name.                 |
+| `outside` | Laptop, CI runner, another host      | `sprite` CLI (`-s <name>`) against `https://api.sprites.dev`, or the Sprite MCP tools, or the REST API. |
 
 The two are not interchangeable. Do not call `sprite-env` from outside, and
 do not use `sprite -s <self>` or the MCP tools from inside to manage the
 sprite you are already in. A sprite that holds org credentials can
-legitimately manage *other* sprites with `sprite -s <other>`; keep the
+legitimately manage _other_ sprites with `sprite -s <other>`; keep the
 distinction explicit in what you report. Cache the answer for the session.
 
 Secondary inside signals: `/.sprite/bin/sprite-env` exists and `sprite-env
@@ -29,18 +29,18 @@ info` returns JSON; `/.sprite/docs/agent-context.md` is present.
 
 ## Step 2: pick the smallest operation
 
-| Goal | Inside | Outside (CLI) | Outside (MCP tool) |
-|---|---|---|---|
-| Identify the environment | `sprite-env info` | `sprite list`, `sprite info -s <n>` | `list_sprites`, `get_sprite_info` |
-| Run a command | run it in the shell | `sprite exec -s <n> -- <cmd>` | `exec` (argv array) |
-| Keep a process alive | `sprite-env services create ...` | `sprite exec -s <n> -- sprite-env services create ...` | `service_create`, `service_start` |
-| Expose a preview URL | `--http-port` on the service | same, then `sprite url -s <n>` | `service_create` with `http_port` |
-| Snapshot or roll back | `sprite-env checkpoints create` | `sprite checkpoint create -s <n>` | `checkpoint_create`, `checkpoint_restore` |
-| Move files | file tools, `git clone` | `sprite file push|pull` | `file_write`, `file_read`, `file_list` |
-| Outbound domain rules | read-only | `sprite api .../policy/network` | `policy_network_get`, `policy_network_update` |
+| Goal                                   | Inside                                         | Outside (CLI)                                                 | Outside (MCP tool)                              |
+| -------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------- |
+| Identify the environment               | `sprite-env info`                              | `sprite list`, `sprite info -s <n>`                           | `list_sprites`, `get_sprite_info`               |
+| Run a command                          | run it in the shell                            | `sprite exec -s <n> -- <cmd>`                                 | `exec` (argv array)                             |
+| Keep a process alive                   | `sprite-env services create ...`               | `sprite exec -s <n> -- sprite-env services create ...`        | `service_create`, `service_start`               |
+| Expose a preview URL                   | `--http-port` on the service                   | same, then `sprite url -s <n>`                                | `service_create` with `http_port`               |
+| Snapshot or roll back                  | `sprite-env checkpoints create`                | `sprite checkpoint create -s <n>`                             | `checkpoint_create`, `checkpoint_restore`       |
+| Move files                             | file tools, `git clone`                        | `sprite file push                                             | pull`                                           | `file_write`, `file_read`, `file_list` |
+| Outbound domain rules                  | read-only                                      | `sprite api .../policy/network`                               | `policy_network_get`, `policy_network_update`   |
 | Find a connector for a third-party API | `sprite-env connectors find <service or host>` | `fly sprites connectors find <service or host> -s <n> --json` | `exec` running `sprite-env connectors find ...` |
-| Call a third-party HTTP API | the HTTP connector's `gateway_base_url` | run the call inside via `sprite exec` | `exec` |
-| Create or destroy | not possible | `sprite create` / `sprite destroy` | `create_sprite` / `destroy_sprite` |
+| Call a third-party HTTP API            | the HTTP connector's `gateway_base_url`        | run the call inside via `sprite exec`                         | `exec`                                          |
+| Create or destroy                      | not possible                                   | `sprite create` / `sprite destroy`                            | `create_sprite` / `destroy_sprite`              |
 
 Full command and endpoint tables are in [sprites-cli.md](sprites-cli.md).
 
@@ -261,13 +261,13 @@ fly sprites connectors find api.github.com -s <n> --json  # outside, for a named
 It prints one JSON object: the `query`, a `match`, the matching `connector`,
 up to five runner-up `candidates`, and a `next_step` to act on or relay.
 
-| `match` | What to do |
-|---|---|
-| `connected` | For an HTTP connector, call its `gateway_base_url` with **no** `Authorization` header. Choose the request path from its `usage_snippet`, or the provider's examples at `GET <gateway>/v1/gateway/list?provider=<provider>` (Hugging Face Hub requests use the `/hub/` prefix). For a private-network connector, follow `next_step` instead. |
-| `restricted` | The connector exists but this sprite's access policy denies it. Give the user `manage_url` and `access_reason`, and wait. No restart is needed once they allow it. |
-| `available` | Relay the setup link or dashboard steps in `next_step`, explain that the key stays off the sprite, and run `find` again with the same query once the user says setup is done. No restart is needed. |
-| `unsupported` | The Fly private-network connector requires an S2 Sprite. |
-| `none` | Follow `next_step`. If it suggests a Custom API connector, give the user the base URL and the name of the auth header. |
+| `match`       | What to do                                                                                                                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `connected`   | For an HTTP connector, call its `gateway_base_url` with **no** `Authorization` header. Choose the request path from its `usage_snippet`, or the provider's examples at `GET <gateway>/v1/gateway/list?provider=<provider>` (Hugging Face Hub requests use the `/hub/` prefix). For a private-network connector, follow `next_step` instead. |
+| `restricted`  | The connector exists but this sprite's access policy denies it. Give the user `manage_url` and `access_reason`, and wait. No restart is needed once they allow it.                                                                                                                                                                          |
+| `available`   | Relay the setup link or dashboard steps in `next_step`, explain that the key stays off the sprite, and run `find` again with the same query once the user says setup is done. No restart is needed.                                                                                                                                         |
+| `unsupported` | The Fly private-network connector requires an S2 Sprite.                                                                                                                                                                                                                                                                                    |
+| `none`        | Follow `next_step`. If it suggests a Custom API connector, give the user the base URL and the name of the auth header.                                                                                                                                                                                                                      |
 
 `list` prints the whole gateway list: `connections` are connectors the sprite
 may call, `restricted` the ones its access policy denies, and `available` the

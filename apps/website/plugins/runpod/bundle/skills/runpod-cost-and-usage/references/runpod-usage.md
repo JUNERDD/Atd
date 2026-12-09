@@ -15,24 +15,24 @@ shared concepts, not a competing packaging workflow.
 
 Read the one reference file that matches the question:
 
-| Question | Read |
-| --- | --- |
-| First-run setup / auth — get + set `RUNPOD_API_KEY`, SSH, companion creds | `reference/getting-started.md` |
-| Pods vs serverless, workers, cold starts, FlashBoot, queue vs load-balanced | `reference/concepts.md` |
-| **The development loop for ANY workload (start here)** — plan → prefer prebuilt → provision → verify → teardown | `reference/development-loop.md` |
-| **Stand up / iterate a workload on a pod** — the pod sub-loop | `reference/pod-workflows.md` |
-| **Deploy / iterate a serverless endpoint** — Hub vs flash vs custom, invoke + verify | `reference/endpoint-workflows.md` |
-| **Run many requests offline** on a queue endpoint — batch jobs: create, finalize, results, limits | `reference/batch-jobs.md` |
-| **Install software on a pod** — package hygiene, `uv`, non-interactive, caching | `reference/on-pod-setup.md` |
-| Build a Docker image Runpod can run (handler contract, Dockerfile, `--platform=linux/amd64`) | `reference/docker.md` |
-| **How to build an image well** — base image, layering, bake-in vs volume, pod vs serverless (queue/LB) contract | `reference/building-images.md` |
-| Where data lives — container disk vs network volume, model caching, S3 access | `reference/storage.md` |
-| Which GPU / how much VRAM / **which CUDA version** / cost & availability / data centers | `reference/gpu-selection.md` |
-| Why a stopped pod may not restart with a GPU — pods are bound to one machine; what else is per machine | `reference/pods-and-machines.md` |
-| Endpoint releases, rolling updates, version overlap, GitHub builds | `reference/endpoint-builds-and-releases.md` |
-| Storing API tokens and keys as secrets and referencing them from env vars | `reference/secrets.md` |
-| Reaching a pod or endpoint over HTTP (proxy URLs, exposed ports) | `reference/networking.md` |
-| Common mistakes and how to avoid them | `reference/gotchas.md` |
+| Question                                                                                                        | Read                                        |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| First-run setup / auth — get + set `RUNPOD_API_KEY`, SSH, companion creds                                       | `reference/getting-started.md`              |
+| Pods vs serverless, workers, cold starts, FlashBoot, queue vs load-balanced                                     | `reference/concepts.md`                     |
+| **The development loop for ANY workload (start here)** — plan → prefer prebuilt → provision → verify → teardown | `reference/development-loop.md`             |
+| **Stand up / iterate a workload on a pod** — the pod sub-loop                                                   | `reference/pod-workflows.md`                |
+| **Deploy / iterate a serverless endpoint** — Hub vs flash vs custom, invoke + verify                            | `reference/endpoint-workflows.md`           |
+| **Run many requests offline** on a queue endpoint — batch jobs: create, finalize, results, limits               | `reference/batch-jobs.md`                   |
+| **Install software on a pod** — package hygiene, `uv`, non-interactive, caching                                 | `reference/on-pod-setup.md`                 |
+| Build a Docker image Runpod can run (handler contract, Dockerfile, `--platform=linux/amd64`)                    | `reference/docker.md`                       |
+| **How to build an image well** — base image, layering, bake-in vs volume, pod vs serverless (queue/LB) contract | `reference/building-images.md`              |
+| Where data lives — container disk vs network volume, model caching, S3 access                                   | `reference/storage.md`                      |
+| Which GPU / how much VRAM / **which CUDA version** / cost & availability / data centers                         | `reference/gpu-selection.md`                |
+| Why a stopped pod may not restart with a GPU — pods are bound to one machine; what else is per machine          | `reference/pods-and-machines.md`            |
+| Endpoint releases, rolling updates, version overlap, GitHub builds                                              | `reference/endpoint-builds-and-releases.md` |
+| Storing API tokens and keys as secrets and referencing them from env vars                                       | `reference/secrets.md`                      |
+| Reaching a pod or endpoint over HTTP (proxy URLs, exposed ports)                                                | `reference/networking.md`                   |
+| Common mistakes and how to avoid them                                                                           | `reference/gotchas.md`                      |
 
 ## Exact facts: the concept files
 

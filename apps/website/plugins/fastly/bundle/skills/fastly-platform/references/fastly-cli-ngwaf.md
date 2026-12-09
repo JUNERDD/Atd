@@ -5,6 +5,7 @@ Configure Next-Gen Web Application Firewall protection.
 ## Enabling / Disabling NGWAF on a Service
 
 There are two separate concepts:
+
 1. **Workspace mode** (`block`, `log`, `off`) — controls what the WAF does with traffic it inspects.
 2. **Service enablement** — whether NGWAF is active on a specific Fastly service at all.
 
@@ -577,6 +578,7 @@ Disabling or weakening security rules may expose the service to attacks.
 ## Propagation Delays
 
 NGWAF configuration changes typically propagate within 1-2 minutes:
+
 - Rule updates: 1-2 minutes
 - IP list changes: 1-2 minutes
 - Threshold/rate limit changes: 1-2 minutes

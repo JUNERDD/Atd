@@ -21,13 +21,13 @@ Comprehensive feature-by-feature mapping from Heroku to DigitalOcean App Platfor
 
 ### Procfile Process → App Platform Component
 
-| Heroku Process | App Platform Component | App Spec Key | Notes |
-|---------------|----------------------|-------------|-------|
-| `web` | Service | `services` | HTTP traffic, `http_port` required |
-| `worker` | Worker | `workers` | No HTTP traffic, background processing |
-| `release` | Pre-deploy Job | `jobs` (`kind: PRE_DEPLOY`) | Runs before each deploy, gates release |
-| `clock` | Worker OR Cron Job | `workers` or `jobs` (`kind: CRON_TRIGGER`) | Worker if long-running, cron if periodic |
-| Custom (e.g., `urgentworker`) | Worker | `workers` | Named worker, same concept |
+| Heroku Process                | App Platform Component | App Spec Key                               | Notes                                    |
+| ----------------------------- | ---------------------- | ------------------------------------------ | ---------------------------------------- |
+| `web`                         | Service                | `services`                                 | HTTP traffic, `http_port` required       |
+| `worker`                      | Worker                 | `workers`                                  | No HTTP traffic, background processing   |
+| `release`                     | Pre-deploy Job         | `jobs` (`kind: PRE_DEPLOY`)                | Runs before each deploy, gates release   |
+| `clock`                       | Worker OR Cron Job     | `workers` or `jobs` (`kind: CRON_TRIGGER`) | Worker if long-running, cron if periodic |
+| Custom (e.g., `urgentworker`) | Worker                 | `workers`                                  | Named worker, same concept               |
 
 ### App Spec Component Template (from Procfile)
 
@@ -72,8 +72,8 @@ services:
       branch: main
       deploy_on_push: true
     # No dockerfile_path = auto-detect buildpack (CNB)
-    build_command: npm run build    # If custom build needed
-    run_command: node server.js     # From Procfile web entry
+    build_command: npm run build # If custom build needed
+    run_command: node server.js # From Procfile web entry
     http_port: 3000
 ```
 
@@ -86,8 +86,8 @@ services:
       repo: myorg/myapp
       branch: main
       deploy_on_push: true
-    dockerfile_path: Dockerfile     # From heroku.yml build.docker.web
-    run_command: gunicorn app:app   # From heroku.yml run.web (optional)
+    dockerfile_path: Dockerfile # From heroku.yml build.docker.web
+    run_command: gunicorn app:app # From heroku.yml run.web (optional)
     http_port: 8000
 ```
 
@@ -102,7 +102,7 @@ envs:
     value: production
   - key: PYTHON_VERSION
     scope: BUILD_TIME
-    value: "3.11"
+    value: '3.11'
 ```
 
 ---
@@ -111,24 +111,24 @@ envs:
 
 ### Config Var Translation
 
-| Heroku Config Var | App Platform Treatment | Notes |
-|------------------|----------------------|-------|
-| `DATABASE_URL` | Bindable: `${db.DATABASE_URL}` | Auto-injected by managed DB |
-| `REDIS_URL` | Bindable: `${valkey.DATABASE_URL}` | Rename to `VALKEY_URL` in code OR keep `REDIS_URL` key with Valkey binding |
-| `PORT` | Not needed | App Platform sets `http_port` in spec |
-| `SECRET_KEY`, `API_KEY`, etc. | `type: SECRET` | User sets via GitHub Secrets |
-| `RAILS_ENV`, `NODE_ENV`, etc. | `value: production` | Direct value in spec |
-| `HEROKU_APP_NAME` | Not available | Remove or use `APP_DOMAIN` if needed |
-| `HEROKU_SLUG_COMMIT` | Not available | Use `COMMIT_HASH` from GitHub Actions |
-| `HEROKU_DYNO_ID` | Not available | Remove |
+| Heroku Config Var             | App Platform Treatment             | Notes                                                                      |
+| ----------------------------- | ---------------------------------- | -------------------------------------------------------------------------- |
+| `DATABASE_URL`                | Bindable: `${db.DATABASE_URL}`     | Auto-injected by managed DB                                                |
+| `REDIS_URL`                   | Bindable: `${valkey.DATABASE_URL}` | Rename to `VALKEY_URL` in code OR keep `REDIS_URL` key with Valkey binding |
+| `PORT`                        | Not needed                         | App Platform sets `http_port` in spec                                      |
+| `SECRET_KEY`, `API_KEY`, etc. | `type: SECRET`                     | User sets via GitHub Secrets                                               |
+| `RAILS_ENV`, `NODE_ENV`, etc. | `value: production`                | Direct value in spec                                                       |
+| `HEROKU_APP_NAME`             | Not available                      | Remove or use `APP_DOMAIN` if needed                                       |
+| `HEROKU_SLUG_COMMIT`          | Not available                      | Use `COMMIT_HASH` from GitHub Actions                                      |
+| `HEROKU_DYNO_ID`              | Not available                      | Remove                                                                     |
 
 ### Env Var Scope Mapping
 
-| Heroku Scope | App Platform Scope | Notes |
-|-------------|-------------------|-------|
-| Config vars (all dynos) | `scope: RUN_AND_BUILD_TIME` | Default scope |
-| Build-time only (heroku.yml) | `scope: BUILD_TIME` | Build only |
-| Runtime only | `scope: RUN_TIME` | Runtime only |
+| Heroku Scope                 | App Platform Scope          | Notes         |
+| ---------------------------- | --------------------------- | ------------- |
+| Config vars (all dynos)      | `scope: RUN_AND_BUILD_TIME` | Default scope |
+| Build-time only (heroku.yml) | `scope: BUILD_TIME`         | Build only    |
+| Runtime only                 | `scope: RUN_TIME`           | Runtime only  |
 
 ### App Spec Environment Block
 
@@ -172,13 +172,13 @@ Flag this to the user: "This `postgres://` → `postgresql://` fix may no longer
 
 ## Instance Size Mapping
 
-| Heroku Dyno Type | RAM | App Platform Slug | RAM |
-|-----------------|-----|-------------------|-----|
-| eco / basic | 512 MB | `apps-s-1vcpu-0.5gb` | 512 MB |
-| standard-1x | 512 MB | `apps-s-1vcpu-1gb` | 1 GB |
-| standard-2x | 1 GB | `apps-d-1vcpu-2gb` | 2 GB |
-| performance-m | 2.5 GB | `apps-d-2vcpu-4gb` | 4 GB |
-| performance-l | 14 GB | `apps-d-4vcpu-8gb` | 8 GB |
+| Heroku Dyno Type | RAM    | App Platform Slug    | RAM    |
+| ---------------- | ------ | -------------------- | ------ |
+| eco / basic      | 512 MB | `apps-s-1vcpu-0.5gb` | 512 MB |
+| standard-1x      | 512 MB | `apps-s-1vcpu-1gb`   | 1 GB   |
+| standard-2x      | 1 GB   | `apps-d-1vcpu-2gb`   | 2 GB   |
+| performance-m    | 2.5 GB | `apps-d-2vcpu-4gb`   | 4 GB   |
+| performance-l    | 14 GB  | `apps-d-4vcpu-8gb`   | 8 GB   |
 
 **Note**: Heroku eco/basic dynos sleep after 30 min of inactivity. App Platform `apps-s-*` (shared CPU) instances do NOT sleep but are resource-shared. For consistent availability, `apps-s-1vcpu-1gb` is the recommended minimum.
 
@@ -188,11 +188,11 @@ Reference: `shared/instance-sizes.yaml` for full list.
 
 ## Region Mapping
 
-| Heroku Region | App Platform Region | Slug |
-|--------------|--------------------|----|
-| `us` (Virginia) | New York 1 | `nyc` |
-| `eu` (Dublin/Frankfurt) | Frankfurt 1 | `fra` |
-| `sydney` (Common Runtime) | Sydney 1 | `syd` |
+| Heroku Region             | App Platform Region | Slug  |
+| ------------------------- | ------------------- | ----- |
+| `us` (Virginia)           | New York 1          | `nyc` |
+| `eu` (Dublin/Frankfurt)   | Frankfurt 1         | `fra` |
+| `sydney` (Common Runtime) | Sydney 1            | `syd` |
 
 App Platform supports additional regions. See `shared/regions.yaml` for full list.
 
@@ -200,16 +200,16 @@ App Platform supports additional regions. See `shared/regions.yaml` for full lis
 
 ## Networking and Routing
 
-| Heroku Feature | App Platform Equivalent | Notes |
-|---------------|------------------------|-------|
-| HTTP routing (random) | HTTP routing (round-robin) | Similar, not identical |
-| `heroku.com` domain | `ondigitalocean.app` domain | Free subdomain |
-| Custom domains | Custom domains | Configure via app spec or console |
-| SSL (auto) | SSL (auto via Let's Encrypt) | Direct equivalent |
-| Internal routing (Private Spaces) | Internal networking (VPC) | Components communicate by service name |
-| WebSockets | WebSockets supported | No sticky sessions |
-| Sticky sessions | **NOT AVAILABLE** | Redesign if session affinity required |
-| Request timeout (30s) | Request timeout (configurable) | App Platform more flexible |
+| Heroku Feature                    | App Platform Equivalent        | Notes                                  |
+| --------------------------------- | ------------------------------ | -------------------------------------- |
+| HTTP routing (random)             | HTTP routing (round-robin)     | Similar, not identical                 |
+| `heroku.com` domain               | `ondigitalocean.app` domain    | Free subdomain                         |
+| Custom domains                    | Custom domains                 | Configure via app spec or console      |
+| SSL (auto)                        | SSL (auto via Let's Encrypt)   | Direct equivalent                      |
+| Internal routing (Private Spaces) | Internal networking (VPC)      | Components communicate by service name |
+| WebSockets                        | WebSockets supported           | No sticky sessions                     |
+| Sticky sessions                   | **NOT AVAILABLE**              | Redesign if session affinity required  |
+| Request timeout (30s)             | Request timeout (configurable) | App Platform more flexible             |
 
 ### Internal Communication
 
@@ -229,10 +229,10 @@ In App Spec, use `internal_ports` for non-public service-to-service communicatio
 
 ## Health Checks
 
-| Heroku | App Platform | Notes |
-|--------|-------------|-------|
-| No built-in health check endpoint | `health_check.http_path` | Recommended: add `/health` endpoint |
-| Boot timeout (60s for web) | Configurable health check | `initial_delay_seconds`, `period_seconds` |
+| Heroku                            | App Platform              | Notes                                     |
+| --------------------------------- | ------------------------- | ----------------------------------------- |
+| No built-in health check endpoint | `health_check.http_path`  | Recommended: add `/health` endpoint       |
+| Boot timeout (60s for web)        | Configurable health check | `initial_delay_seconds`, `period_seconds` |
 
 ### Recommended App Spec Health Check
 
@@ -252,11 +252,11 @@ If the Heroku app has no health endpoint, recommend adding one as part of migrat
 
 ## Scaling
 
-| Heroku | App Platform | Notes |
-|--------|-------------|-------|
-| `heroku ps:scale web=3` | `instance_count: 3` in spec | Spec-driven |
-| Autoscaling (Performance dynos) | Autoscaling in spec | Min/max instances |
-| Manual scaling via CLI | Update spec + redeploy | Or via console UI |
+| Heroku                          | App Platform                | Notes             |
+| ------------------------------- | --------------------------- | ----------------- |
+| `heroku ps:scale web=3`         | `instance_count: 3` in spec | Spec-driven       |
+| Autoscaling (Performance dynos) | Autoscaling in spec         | Min/max instances |
+| Manual scaling via CLI          | Update spec + redeploy      | Or via console UI |
 
 ### Autoscaling Translation
 
@@ -278,13 +278,13 @@ services:
 
 ## Logging and Monitoring
 
-| Heroku | App Platform | Notes |
-|--------|-------------|-------|
-| `heroku logs --tail` | `doctl apps logs <id> --follow` | Similar CLI experience |
-| Log drains | Log forwarding | Configure in App Platform settings |
-| Papertrail add-on | External logging (keep) | Update log drain URL |
-| Heroku Metrics | App Platform Insights | Different metrics dashboard |
-| New Relic add-on | External APM (keep) | Update env vars |
+| Heroku               | App Platform                    | Notes                              |
+| -------------------- | ------------------------------- | ---------------------------------- |
+| `heroku logs --tail` | `doctl apps logs <id> --follow` | Similar CLI experience             |
+| Log drains           | Log forwarding                  | Configure in App Platform settings |
+| Papertrail add-on    | External logging (keep)         | Update log drain URL               |
+| Heroku Metrics       | App Platform Insights           | Different metrics dashboard        |
+| New Relic add-on     | External APM (keep)             | Update env vars                    |
 
 ---
 
@@ -292,13 +292,13 @@ services:
 
 Features that exist on Heroku but NOT on App Platform:
 
-| Heroku Feature | Status on App Platform | Workaround |
-|---------------|----------------------|-----------|
-| Heroku Scheduler (UI) | No UI scheduler | Define `jobs` with `kind: CRON_TRIGGER` in app spec |
-| Review Apps (auto per PR) | Preview environments | Available via GitHub integration, different configuration |
-| Pipeline promotion (instant) | No slug promotion | GitHub Actions: build once, deploy to environments |
-| `heroku run bash` (SSH-like) | `doctl apps console` | Interactive, similar concept |
-| Maintenance mode | No toggle | Deploy a maintenance page or use DNS switching |
-| Heroku Postgres forking | No fork feature | Create new DB + restore from backup |
-| Preboot (zero-downtime) | Zero-downtime by default | App Platform handles this automatically |
-| Private Spaces (VPC) | VPC networking | App Platform supports VPC, different configuration |
+| Heroku Feature               | Status on App Platform   | Workaround                                                |
+| ---------------------------- | ------------------------ | --------------------------------------------------------- |
+| Heroku Scheduler (UI)        | No UI scheduler          | Define `jobs` with `kind: CRON_TRIGGER` in app spec       |
+| Review Apps (auto per PR)    | Preview environments     | Available via GitHub integration, different configuration |
+| Pipeline promotion (instant) | No slug promotion        | GitHub Actions: build once, deploy to environments        |
+| `heroku run bash` (SSH-like) | `doctl apps console`     | Interactive, similar concept                              |
+| Maintenance mode             | No toggle                | Deploy a maintenance page or use DNS switching            |
+| Heroku Postgres forking      | No fork feature          | Create new DB + restore from backup                       |
+| Preboot (zero-downtime)      | Zero-downtime by default | App Platform handles this automatically                   |
+| Private Spaces (VPC)         | VPC networking           | App Platform supports VPC, different configuration        |

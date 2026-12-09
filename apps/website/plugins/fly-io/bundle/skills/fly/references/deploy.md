@@ -51,12 +51,12 @@ verbose trace when a build or release step fails opaquely.
 
 Set in `[deploy] strategy = "..."` or `--strategy`.
 
-| Strategy | Behaviour | Notes |
-|---|---|---|
-| `rolling` (default) | Replace Machines one batch at a time, waiting for each to pass checks. `max_unavailable` (default 0.33) sizes the batch. | Safe default. Forced when `--max-per-region 1`. |
-| `immediate` | Replace every Machine at once without waiting for checks. | Downtime. Fast for dev apps. |
-| `canary` | Boot one new Machine, verify it, then roll the rest. | Not usable with volumes. |
-| `bluegreen` | Boot a full new set beside the old one, shift traffic when all pass checks, then destroy the old set. | Needs at least one health check. Not usable with volumes. Briefly doubles Machine count and cost. |
+| Strategy            | Behaviour                                                                                                                | Notes                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `rolling` (default) | Replace Machines one batch at a time, waiting for each to pass checks. `max_unavailable` (default 0.33) sizes the batch. | Safe default. Forced when `--max-per-region 1`.                                                   |
+| `immediate`         | Replace every Machine at once without waiting for checks.                                                                | Downtime. Fast for dev apps.                                                                      |
+| `canary`            | Boot one new Machine, verify it, then roll the rest.                                                                     | Not usable with volumes.                                                                          |
+| `bluegreen`         | Boot a full new set beside the old one, shift traffic when all pass checks, then destroy the old set.                    | Needs at least one health check. Not usable with volumes. Briefly doubles Machine count and cost. |
 
 `--max-unavailable <n|fraction>` and `--max-concurrent <n>` tune rolling.
 
@@ -126,14 +126,14 @@ before a first deploy should use `--stage` to avoid redundant restarts. See
 
 ## Common failure modes
 
-| Symptom | Likely cause | Where to look |
-|---|---|---|
-| "app will not be reachable by fly-proxy" warning | App listens on `127.0.0.1` or the wrong port | Bind `0.0.0.0` on `internal_port`; [operate.md](operate.md) |
-| Smoke checks failed, Machine restarting | Crash on boot: missing env, bad command, missing migration | Log excerpt in deploy output, `fly logs` |
-| Health checks never pass | Check path wrong, redirect (301/302 fails), slow start | Add `grace_period`, dedicated `/healthz`; [configure.md](configure.md) |
-| Release command failed | Migration error, DB unreachable | Deploy output prints its logs; run it manually via `fly console` |
-| Build hangs | Builder issue | `--depot=false`, `--local-only`, `--recreate-builder` |
-| Timed out waiting for Machines | Slow image pull or boot | `--wait-timeout 10m`, check `fly machine status <id>` |
-| "could not find a volume" on scale or deploy | Mounts need one volume per Machine per region | [volumes.md](volumes.md) |
+| Symptom                                          | Likely cause                                               | Where to look                                                          |
+| ------------------------------------------------ | ---------------------------------------------------------- | ---------------------------------------------------------------------- |
+| "app will not be reachable by fly-proxy" warning | App listens on `127.0.0.1` or the wrong port               | Bind `0.0.0.0` on `internal_port`; [operate.md](operate.md)            |
+| Smoke checks failed, Machine restarting          | Crash on boot: missing env, bad command, missing migration | Log excerpt in deploy output, `fly logs`                               |
+| Health checks never pass                         | Check path wrong, redirect (301/302 fails), slow start     | Add `grace_period`, dedicated `/healthz`; [configure.md](configure.md) |
+| Release command failed                           | Migration error, DB unreachable                            | Deploy output prints its logs; run it manually via `fly console`       |
+| Build hangs                                      | Builder issue                                              | `--depot=false`, `--local-only`, `--recreate-builder`                  |
+| Timed out waiting for Machines                   | Slow image pull or boot                                    | `--wait-timeout 10m`, check `fly machine status <id>`                  |
+| "could not find a volume" on scale or deploy     | Mounts need one volume per Machine per region              | [volumes.md](volumes.md)                                               |
 
 Checked against flyctl v0.4.123 and docs.fly.io/launch/deploy on 2026-10-28.

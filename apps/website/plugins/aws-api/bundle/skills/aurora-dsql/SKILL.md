@@ -1,8 +1,7 @@
 ---
 name: aurora-dsql
-description: "Build and operate Amazon Aurora DSQL clusters: manage schemas, migrations, IAM auth, query plans, and cluster troubleshooting."
+description: 'Build and operate Amazon Aurora DSQL clusters: manage schemas, migrations, IAM auth, query plans, and cluster troubleshooting.'
 ---
-
 
 # Amazon Aurora DSQL Skill
 
@@ -164,8 +163,8 @@ defaults that may change — when a user's decision depends on an exact limit, v
 
 ## CLI Scripts Available
 
-Bash scripts in [scripts/](../../scripts/) for cluster management (create, delete, list, cluster info), psql connection, and bulk data loading from local/s3 csv/tsv/parquet files.
-See [scripts/README.md](../../scripts/README.md) for usage and hook configuration.
+Bash scripts in `scripts/` for cluster management (create, delete, list, cluster info), psql connection, and bulk data loading from local/s3 csv/tsv/parquet files.
+See `scripts/README.md` for usage and hook configuration.
 
 ---
 

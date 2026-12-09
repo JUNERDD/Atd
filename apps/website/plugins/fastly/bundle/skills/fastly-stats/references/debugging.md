@@ -39,9 +39,13 @@ fastly products -s "$SID"     # look for Domain Inspector / Origin Inspector = t
 RFC 7807 body, not the classic `{status, msg}`:
 
 ```json
-{"type":"https://fastly.help/metrics/validation-error","title":"Request parameters were invalid.",
- "status":400,"errors":[{"property":"start","reason":"failed to parse 'start' time"}],
- "detail":"Parameters with invalid values: 'start'"}
+{
+  "type": "https://fastly.help/metrics/validation-error",
+  "title": "Request parameters were invalid.",
+  "status": 400,
+  "errors": [{ "property": "start", "reason": "failed to parse 'start' time" }],
+  "detail": "Parameters with invalid values: 'start'"
+}
 ```
 
 `status` is `400` here and the string `"success"` on the happy path, so branch on

@@ -161,13 +161,13 @@ For more sophisticated counting (custom buckets, hashing identifiers from header
 
 ## Bot management
 
-| Goal | Use |
-| --- | --- |
-| Scripts and non-browser clients site-wide | **Bot Protection** managed rule (`off`/`log`/`challenge`, all plans) |
-| AI crawlers and assistants | **AI Bots** managed rule, per category: `managed-rulesets update ai-bots --group ai-crawlers --action deny` |
-| A bot category or named bot | Custom rule on `bot_category` / `bot_name` (priority projects) |
-| Signup, checkout, AI routes called by the app's frontend | **BotID** in code — see the `botid` skill |
-| Active flood | Attack Mode (user enables it) |
+| Goal                                                     | Use                                                                                                         |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Scripts and non-browser clients site-wide                | **Bot Protection** managed rule (`off`/`log`/`challenge`, all plans)                                        |
+| AI crawlers and assistants                               | **AI Bots** managed rule, per category: `managed-rulesets update ai-bots --group ai-crawlers --action deny` |
+| A bot category or named bot                              | Custom rule on `bot_category` / `bot_name` (priority projects)                                              |
+| Signup, checkout, AI routes called by the app's frontend | **BotID** in code — see the `botid` skill                                                                   |
+| Active flood                                             | Attack Mode (user enables it)                                                                               |
 
 - **Verified bots** (confirmed by IP, reverse DNS or Web Bot Auth) skip Bot Protection and Attack Mode. AI Bots and custom rules still apply. A UA that only claims to be a bot isn't verified
 - **`bypass`** custom rules also skip the managed bot rules — keep them narrow

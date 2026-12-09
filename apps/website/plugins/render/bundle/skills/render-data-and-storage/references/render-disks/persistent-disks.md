@@ -1,4 +1,5 @@
 <!-- shared:persistent-disks -->
+
 ## Persistent disks
 
 Use this guidance only for service-attached persistent disks and for architecture or configuration decisions directly affected by them. Do not apply it to Render Postgres or Key Value storage, object storage, build caches, or ordinary ephemeral filesystem tasks.
@@ -36,9 +37,9 @@ Mount paths must be absolute and must satisfy Render's current restrictions. Fet
 
 Prefer a managed or external store when the workload does not require single-service local filesystem persistence:
 
-| Need | Prefer |
-|------|--------|
-| Managed relational database | Render Postgres |
-| Managed cache or queue | Render Key Value |
-| Large or shared file storage | External object storage |
-| Temporary build artifacts | The default ephemeral build filesystem |
+| Need                         | Prefer                                 |
+| ---------------------------- | -------------------------------------- |
+| Managed relational database  | Render Postgres                        |
+| Managed cache or queue       | Render Key Value                       |
+| Large or shared file storage | External object storage                |
+| Temporary build artifacts    | The default ephemeral build filesystem |

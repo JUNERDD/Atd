@@ -1,4 +1,5 @@
 <!-- shared:private-networking -->
+
 ## Private networking
 
 Render services can communicate over a private network without traversing the public internet. Private-network peers must belong to the same workspace and run in the same region. An isolated project environment can additionally block traffic both to and from resources outside that environment, so workspace and region matching alone do not guarantee connectivity.

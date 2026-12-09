@@ -102,11 +102,11 @@ export RENDER_LOCAL_DEV_URL=http://localhost:8121
 Python `Render()` and `RenderAsync()` clients detect these variables. TypeScript supports the same variables or explicit configuration:
 
 ```typescript
-import { Render } from "@renderinc/sdk";
+import { Render } from '@renderinc/sdk';
 
 const render = new Render({
   useLocalDev: true,
-  localDevUrl: "http://localhost:8121",
+  localDevUrl: 'http://localhost:8121',
 });
 ```
 

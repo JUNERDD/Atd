@@ -12,9 +12,16 @@ import type { Schema } from '../amplify/data/resource';
 const client = generateClient<Schema>(); // module scope
 
 try {
-  const { data, errors } = await client.models.Todo.create({ content: 'Ship feature', priority: 'high' });
-  if (errors) { /* GraphQL field/validation errors */ }
-} catch (err) { /* network or unexpected errors */ }
+  const { data, errors } = await client.models.Todo.create({
+    content: 'Ship feature',
+    priority: 'high',
+  });
+  if (errors) {
+    /* GraphQL field/validation errors */
+  }
+} catch (err) {
+  /* network or unexpected errors */
+}
 ```
 
 - Every call returns `{ data, errors }`; you SHOULD check `errors` and catch network errors. Same shape for `.list()`, `.get({ id })`, `.update({ id, done: true })`, `.delete({ id })`; filter with `.list({ filter: { done: { eq: false } } })`.

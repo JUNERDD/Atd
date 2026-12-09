@@ -35,7 +35,7 @@ Each tool requires a name, description, and JSON Schema for its inputs:
 **Best practices for tool definitions:**
 
 - Use clear, descriptive names (e.g., `get_weather`, `search_database`, `send_email`)
-- Write detailed descriptions - Claude uses these to decide when to use the tool. Be **prescriptive about *when* to call it**, not just what it does (e.g. "Call this when the user asks about current prices or recent events"). On recent Opus models, which reach for tools more conservatively, trigger conditions in the description give measurable lift in should-call rate.
+- Write detailed descriptions - Claude uses these to decide when to use the tool. Be **prescriptive about _when_ to call it**, not just what it does (e.g. "Call this when the user asks about current prices or recent events"). On recent Opus models, which reach for tools more conservatively, trigger conditions in the description give measurable lift in should-call rate.
 - Include descriptions for each property
 - Use `enum` for parameters with a fixed set of values
 - Mark truly required parameters in `required`; make others optional with defaults
@@ -56,8 +56,8 @@ By default the API **buffers and validates each tool-input parameter** before it
   "input_schema": {
     "type": "object",
     "properties": {
-      "path": {"type": "string"},
-      "contents": {"type": "string", "description": "Full file contents"}
+      "path": { "type": "string" },
+      "contents": { "type": "string", "description": "Full file contents" }
     },
     "required": ["path", "contents"]
   }
@@ -66,7 +66,7 @@ By default the API **buffers and validates each tool-input parameter** before it
 
 Tool runner: Python `@beta_tool(eager_input_streaming=True)` passes it through. TypeScript `betaZodTool()` and `betaTool()` take it as an option in `@anthropic-ai/sdk` 0.136.0 and later; on older versions use `const tool = { ...betaZodTool({...}), eager_input_streaming: true }`. Go/Java/Ruby/C#/PHP: the field is on the tool param type (`EagerInputStreaming`, `.eagerInputStreaming(true)`, `eager_input_streaming:`).
 
-**What you give up, and how to handle it.** Without buffering the API does not validate or coerce the parameter, so the accumulated `partial_json` can be (a) cut off at `max_tokens` mid-parameter or (b) invalid JSON the model emitted. Both SDKs accumulate it with a *tolerant* partial-JSON parser, so malformed input often comes back as a silently truncated object (an unescaped inner quote ends the string early; trailing garbage is dropped) rather than an exception. Do not rely on an exception. Always:
+**What you give up, and how to handle it.** Without buffering the API does not validate or coerce the parameter, so the accumulated `partial_json` can be (a) cut off at `max_tokens` mid-parameter or (b) invalid JSON the model emitted. Both SDKs accumulate it with a _tolerant_ partial-JSON parser, so malformed input often comes back as a silently truncated object (an unescaped inner quote ends the string early; trailing garbage is dropped) rather than an exception. Do not rely on an exception. Always:
 
 1. **Validate the parsed input against the tool's schema before running the tool.** The typed runner helpers do this for you and never call `run` on input that fails: TS `betaZodTool` (Zod), Python `@beta_tool` on a function with typed parameters, Java's annotated classes, Go's struct tags, Ruby's `BaseTool`. The raw JSON-Schema helpers do **not** validate at runtime - TS `betaTool()` and PHP's `BetaRunnableTool` hand `run` whatever was parsed - so with those, validate inside `run` (or leave `eager_input_streaming` off for that tool). In a manual loop, validate yourself (`schema.safeParse(block.input)` in TS, a pydantic model or explicit type checks in Python) and treat a failure exactly like invalid JSON. A raw SSE / cURL client should `JSON.parse` the accumulated fragments strictly and then validate.
 2. Run tools only when `stop_reason == "tool_use"`. Any other stop can cut a `tool_use` off mid-input, and a truncated input usually parses as a valid partial object, so this is what catches it. On `max_tokens`, retry with a higher `max_tokens`; on `model_context_window_exceeded`, shorten the conversation; on `refusal`, stop. On `pause_turn`, continue the turn without running any tools.
@@ -111,7 +111,7 @@ Any `tool_choice` value can also include `"disable_parallel_tool_use": true` to 
 
 **Tool Runner (Recommended over the manual loop):** The SDK's tool runner handles the agentic loop automatically - it calls the API, detects tool use requests, executes your tool functions, feeds results back to Claude, and repeats until Claude stops calling tools. Available in Python, TypeScript, Java, Go, Ruby, PHP, and C# SDKs (beta). The Python SDK also provides MCP conversion helpers (`anthropic.lib.tools.mcp`) to convert MCP tools, prompts, and resources for use with the tool runner - see `python/claude-api/tool-use.md` for details. **Default to the tool runner** for any custom-tool agent on the Messages API, unless it needs human-in-the-loop approval, custom logging or conditional execution (Manual Agentic Loop, below).
 
-**The tool runner is not a black box.** Each iteration yields the assistant message *before* the tools run and lets you intervene, so many control needs are covered without hand-writing the loop:
+**The tool runner is not a black box.** Each iteration yields the assistant message _before_ the tools run and lets you intervene, so many control needs are covered without hand-writing the loop:
 
 - **Error interception** - inspect the tool result before it returns to Claude (`generate_tool_call_response()` / `generateToolResponse()`); stop early or handle it yourself.
 - **Result modification** - mutate the tool result before it goes back (e.g. add `cache_control` for prompt caching, or transform the output).
@@ -119,24 +119,24 @@ Any `tool_choice` value can also include `"disable_parallel_tool_use": true` to 
 - **Streaming and compaction** are both supported. For compaction, use server-side compaction (beta `compact-2026-01-12`, a `compact_20260112` edit in `context_management`), or compact when you choose with `compact_before_next_turn()` (`anthropic` 1.7.0 and later) / `compactBeforeNextTurn()` (`@anthropic-ai/sdk` 0.127.0 and later); these two need the beta `compact-2026-09-04` instead, and the Availability section of `https://platform.claude.com/docs/en/build-with-claude/compaction-on-demand` names its models and platforms. The runner's old client-side compaction option is gone from Python 1.0.0 and from the TypeScript and Ruby releases that send API version `2026-10-21`.
 - **Human-in-the-loop approval / gating** - the exception: use the manual loop (below). If you stay on the runner, gate inside the tool's run function (return a "user declined" result instead of executing), which works in every SDK. In some SDKs you can also deny a call from the loop (a take-over): inspect the tool call in the yielded message, then send the assistant message and a `tool_result` for every call yourself. Limit the number of turns. **In Python and C# the function still runs after a take-over, and Go has no take-over**, so gate inside the function there (table below).
 
-These hooks are SDK helper features, not separate API parameters. Each `{lang}/claude-api/tool-use.md` shows that SDK's approval gate; other helper names are in the per-language SDK repo listed in `shared/live-sources.md` -> *Claude API SDK Repositories*.
+These hooks are SDK helper features, not separate API parameters. Each `{lang}/claude-api/tool-use.md` shows that SDK's approval gate; other helper names are in the per-language SDK repo listed in `shared/live-sources.md` -> _Claude API SDK Repositories_.
 
-| SDK | Take over from the loop | Does that stop the function? |
-|---|---|---|
-| TypeScript | `runner.pushMessages({ role: "assistant", content: message.content }, { role: "user", content: toolResults })` | Yes, if you push a `tool_result` for every call. If you push only the assistant turn, the tools still run |
-| Java | `runner.setNextParams(...)` | Yes |
-| PHP | `$runner->pushMessages(['role' => 'assistant', 'content' => $message->content], ['role' => 'user', 'content' => $toolResults])` | Yes, if you push a `tool_result` for every call. If you push only the assistant turn, the tools still run |
-| Ruby | `runner.feed_messages({ role: "assistant", content: message.content }, { role: "user", content: tool_results })` inside `each_message` | Yes, but `max_iterations` doesn't count those turns, so count them yourself |
-| Python | `runner.append_messages(message, tool_results)` | No: the function runs; leaving the loop (`break`) stops it, but the call stays pending, so call `runner.close()` before you leave |
-| C# | `runner.PushMessages(...)` | No: gate in `Run` and return a "user declined" result |
-| Go | None: `AppendMessages` doesn't take over | No: gate in the tool's handler |
+| SDK        | Take over from the loop                                                                                                                | Does that stop the function?                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript | `runner.pushMessages({ role: "assistant", content: message.content }, { role: "user", content: toolResults })`                         | Yes, if you push a `tool_result` for every call. If you push only the assistant turn, the tools still run                         |
+| Java       | `runner.setNextParams(...)`                                                                                                            | Yes                                                                                                                               |
+| PHP        | `$runner->pushMessages(['role' => 'assistant', 'content' => $message->content], ['role' => 'user', 'content' => $toolResults])`        | Yes, if you push a `tool_result` for every call. If you push only the assistant turn, the tools still run                         |
+| Ruby       | `runner.feed_messages({ role: "assistant", content: message.content }, { role: "user", content: tool_results })` inside `each_message` | Yes, but `max_iterations` doesn't count those turns, so count them yourself                                                       |
+| Python     | `runner.append_messages(message, tool_results)`                                                                                        | No: the function runs; leaving the loop (`break`) stops it, but the call stays pending, so call `runner.close()` before you leave |
+| C#         | `runner.PushMessages(...)`                                                                                                             | No: gate in `Run` and return a "user declined" result                                                                             |
+| Go         | None: `AppendMessages` doesn't take over                                                                                               | No: gate in the tool's handler                                                                                                    |
 
 **Don't drop to a manual loop because of these misconceptions:**
 
 - The tool runner does not require Zod/Pydantic - `betaTool()` (TS) and `@beta_tool` (Python) accept raw JSON Schema; other SDKs use plain structs/maps/classes.
-- The runner makes detecting the final turn *easier*, not harder - iteration ends when Claude stops calling tools, and the last yielded message is the final response. Most SDKs also offer a one-shot variant (`runner.until_done()` / `runner.runUntilDone()` / `RunToCompletion()`).
+- The runner makes detecting the final turn _easier_, not harder - iteration ends when Claude stops calling tools, and the last yielded message is the final response. Most SDKs also offer a one-shot variant (`runner.until_done()` / `runner.runUntilDone()` / `RunToCompletion()`).
 
-**Manual Agentic Loop:** Use this for human-in-the-loop approval, custom logging, or conditional execution, as the tool runner page recommends (`https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner.md`). Also reach for it when you want to own the *entire* loop - you need control the runner does not expose (e.g., a custom transport, request shapes the SDK cannot build, per-token streaming on SDKs whose runner does not support it), you'd rather not take the beta dependency, or your control flow doesn't fit the runner's per-turn hooks (e.g. interleaving unrelated work mid-loop). Error interception and result modification don't require it - the tool runner covers those (above). Loop while `stop_reason == "tool_use"` (any other stop except `pause_turn`, below, can cut a tool call off: don't run it), always append the full `response.content` to preserve tool_use blocks, and ensure each `tool_result` includes the matching `tool_use_id`.
+**Manual Agentic Loop:** Use this for human-in-the-loop approval, custom logging, or conditional execution, as the tool runner page recommends (`https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner.md`). Also reach for it when you want to own the _entire_ loop - you need control the runner does not expose (e.g., a custom transport, request shapes the SDK cannot build, per-token streaming on SDKs whose runner does not support it), you'd rather not take the beta dependency, or your control flow doesn't fit the runner's per-turn hooks (e.g. interleaving unrelated work mid-loop). Error interception and result modification don't require it - the tool runner covers those (above). Loop while `stop_reason == "tool_use"` (any other stop except `pause_turn`, below, can cut a tool call off: don't run it), always append the full `response.content` to preserve tool_use blocks, and ensure each `tool_result` includes the matching `tool_use_id`.
 
 **Stop reasons for server-side tools:** When using server-side tools (code execution, web search, etc.), the API runs a server-side sampling loop. If this loop reaches its iteration limit, the response will have `stop_reason: "pause_turn"`. To continue, append the response to `messages` as a new assistant message, unchanged, and make another API request - the server will resume where it left off. Keep every paused response: a later response can open with the result of a tool call from an earlier one, and the API returns a 400 if that tool call is missing. Do NOT add an extra user message like "Continue." - the API detects the trailing `server_tool_use` block and knows to resume automatically.
 
@@ -328,7 +328,7 @@ tools = [
 
 SDK typings lag these blocks - pass them as plain dicts in Python, or add a `@ts-expect-error` in TypeScript.
 
-**Choosing between this and tool search:** tool search is for *discovery* - Claude finds what it needs from a large library on its own. Mid-conversation tool changes are for *control* - your application decides the tool set has changed (a mode switch, a resource that became available, a capability you want to revoke) and says so explicitly.
+**Choosing between this and tool search:** tool search is for _discovery_ - Claude finds what it needs from a large library on its own. Mid-conversation tool changes are for _control_ - your application decides the tool set has changed (a mode switch, a resource that became available, a capability you want to revoke) and says so explicitly.
 
 ---
 
@@ -394,10 +394,16 @@ Add `input_examples` to a tool definition to show Claude how to call it: when to
   "description": "Get the current weather for a location",
   "input_schema": {
     "type": "object",
-    "properties": {"location": {"type": "string"}, "unit": {"type": "string", "enum": ["celsius", "fahrenheit"]}},
+    "properties": {
+      "location": { "type": "string" },
+      "unit": { "type": "string", "enum": ["celsius", "fahrenheit"] }
+    },
     "required": ["location"]
   },
-  "input_examples": [{"location": "San Francisco, CA", "unit": "fahrenheit"}, {"location": "New York, NY"}]
+  "input_examples": [
+    { "location": "San Francisco, CA", "unit": "fahrenheit" },
+    { "location": "New York, NY" }
+  ]
 }
 ```
 
@@ -471,24 +477,24 @@ Optional fields on the tool definition:
 
 **The advisor model must be at least as capable as the executor.** An invalid pairing returns `400 invalid_request_error`. Valid pairs:
 
-| Executor (request `model`) | Valid advisor (tool `model`) |
-|---|---|
-| `claude-haiku-4-5` / `claude-sonnet-4-6` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-haiku-5-5`, or `claude-sonnet-4-6` |
-| `claude-sonnet-5` / `claude-haiku-5-5` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-sonnet-5-5`, `claude-sonnet-5`, or `claude-haiku-5-5` |
-| `claude-opus-4-6` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, or `claude-haiku-5-5` |
-| `claude-opus-4-7` / `claude-opus-4-8` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, or `claude-sonnet-5-5` |
-| `claude-opus-5-5` / `claude-opus-5` / `claude-fable-5` / `claude-mythos-5` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, or `claude-opus-5` |
-| `claude-fable-5-1` / `claude-mythos-5-1` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, or `claude-fable-5-1` - and these executors (like `claude-opus-5-5`) reject forced `tool_choice`, so nudge the advisor call from the prompt |
-| `claude-fable-5-2` / `claude-mythos-5-2` | `claude-mythos-5-2` or `claude-fable-5-2` only - any other advisor, `claude-fable-5-1` and `claude-mythos-5-1` included, returns a 400; these executors reject forced `tool_choice` too |
-| `claude-sonnet-5-5` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, or `claude-sonnet-5-5` - Claude Opus 4.8 / 4.7 / 4.6, Claude Sonnet 5, and Sonnet 4.6 advisors return a 400; every accepted advisor returns the encrypted `advisor_redacted_result`, and this executor rejects forced `tool_choice`, so nudge the advisor call from the prompt |
+| Executor (request `model`)                                                 | Valid advisor (tool `model`)                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `claude-haiku-4-5` / `claude-sonnet-4-6`                                   | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-haiku-5-5`, or `claude-sonnet-4-6`                                                                                                                                    |
+| `claude-sonnet-5` / `claude-haiku-5-5`                                     | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-sonnet-5-5`, `claude-sonnet-5`, or `claude-haiku-5-5`                                                                                                                                                                            |
+| `claude-opus-4-6`                                                          | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-sonnet-5-5`, `claude-sonnet-5`, or `claude-haiku-5-5`                                                                                                                                                         |
+| `claude-opus-4-7` / `claude-opus-4-8`                                      | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, or `claude-sonnet-5-5`                                                                                                                                                                                                                   |
+| `claude-opus-5-5` / `claude-opus-5` / `claude-fable-5` / `claude-mythos-5` | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, or `claude-opus-5`                                                                                                                                                                                                                                                                              |
+| `claude-fable-5-1` / `claude-mythos-5-1`                                   | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, or `claude-fable-5-1` - and these executors (like `claude-opus-5-5`) reject forced `tool_choice`, so nudge the advisor call from the prompt                                                                                                                                                                                                                                 |
+| `claude-fable-5-2` / `claude-mythos-5-2`                                   | `claude-mythos-5-2` or `claude-fable-5-2` only - any other advisor, `claude-fable-5-1` and `claude-mythos-5-1` included, returns a 400; these executors reject forced `tool_choice` too                                                                                                                                                                                                                                                   |
+| `claude-sonnet-5-5`                                                        | `claude-mythos-5-2`, `claude-fable-5-2`, `claude-mythos-5-1`, `claude-fable-5-1`, `claude-mythos-5`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, or `claude-sonnet-5-5` - Claude Opus 4.8 / 4.7 / 4.6, Claude Sonnet 5, and Sonnet 4.6 advisors return a 400; every accepted advisor returns the encrypted `advisor_redacted_result`, and this executor rejects forced `tool_choice`, so nudge the advisor call from the prompt |
 
 > Warning: **The advisor's payload shape differs by advisor model.** The response block is always `advisor_tool_result`; what varies is its **`content`**, a discriminated union:
 >
-> | `content` type | Fields | When |
-> |---|---|---|
-> | `advisor_result` | `text`, `stop_reason` | Advisor returns plaintext (e.g. Opus 4.8) |
-> | `advisor_redacted_result` | `encrypted_content`, `stop_reason` | Advisor returns encrypted output - Claude Opus 5.5, Claude Opus 5, Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Sonnet 5.5, Claude Haiku 5.5 |
-> | `advisor_tool_result_error` | `error_code` | Consultation failed - `max_uses_exceeded`, `prompt_too_long`, `too_many_requests`, `overloaded`, `unavailable`, `execution_time_exceeded`, or `model_not_found` |
+> | `content` type              | Fields                             | When                                                                                                                                                                                                              |
+> | --------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+> | `advisor_result`            | `text`, `stop_reason`              | Advisor returns plaintext (e.g. Opus 4.8)                                                                                                                                                                         |
+> | `advisor_redacted_result`   | `encrypted_content`, `stop_reason` | Advisor returns encrypted output - Claude Opus 5.5, Claude Opus 5, Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Sonnet 5.5, Claude Haiku 5.5 |
+> | `advisor_tool_result_error` | `error_code`                       | Consultation failed - `max_uses_exceeded`, `prompt_too_long`, `too_many_requests`, `overloaded`, `unavailable`, `execution_time_exceeded`, or `model_not_found`                                                   |
 >
 > So switch on `advisor_tool_result.content` type, not on the block type. Code that reads `.text` unconditionally gets nothing back from an Claude Opus 5.5 or Claude Opus 5 advisor, because the payload is under `encrypted_content` instead - and you cannot read it, only replay it.
 
@@ -528,16 +534,16 @@ Anthropic hosts no sandbox for client-side tools. Any sandbox is yours to host, 
 ### Bash tool declaration
 
 ```json
-{"type": "bash_20250124", "name": "bash"}
+{ "type": "bash_20250124", "name": "bash" }
 ```
 
-| Language | Declaration |
-|---|---|
-| Python / TypeScript / Ruby / cURL | plain object `{"type": "bash_20250124", "name": "bash"}` |
-| Go | `anthropic.ToolUnionParam{OfBashTool20250124: &anthropic.ToolBash20250124Param{}}` |
-| Java | `.addTool(ToolBash20250124.builder().build())` from `com.anthropic.models.messages` |
-| C# | `Tools = [new ToolBash20250124()]` from `Anthropic.Models.Messages` |
-| PHP | `tools: [new \Anthropic\Messages\ToolBash20250124()]` |
+| Language                          | Declaration                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
+| Python / TypeScript / Ruby / cURL | plain object `{"type": "bash_20250124", "name": "bash"}`                            |
+| Go                                | `anthropic.ToolUnionParam{OfBashTool20250124: &anthropic.ToolBash20250124Param{}}`  |
+| Java                              | `.addTool(ToolBash20250124.builder().build())` from `com.anthropic.models.messages` |
+| C#                                | `Tools = [new ToolBash20250124()]` from `Anthropic.Models.Messages`                 |
+| PHP                               | `tools: [new \Anthropic\Messages\ToolBash20250124()]`                               |
 
 Claude's `tool_use.input` contains either `{"command": "<string>"}` or `{"restart": true}`. Check for `restart` first (reset the session, return a confirmation string); otherwise run `command` and return combined stdout + stderr.
 
@@ -546,7 +552,7 @@ Claude's `tool_use.input` contains either `{"command": "<string>"}` or `{"restar
 ### Text editor tool declaration
 
 ```json
-{"type": "text_editor_20250728", "name": "str_replace_based_edit_tool"}
+{ "type": "text_editor_20250728", "name": "str_replace_based_edit_tool" }
 ```
 
 Optional field: `max_characters` to cap `view` output. Java exposes a typed `ToolTextEditor20250728` builder (`com.anthropic.models.messages`); other statically-typed SDKs follow the same naming pattern - see the Anthropic-Defined Tools section in `{lang}/claude-api/tool-use.md` for the exact class.
@@ -555,12 +561,12 @@ Optional field: `max_characters` to cap `view` output. Java exposes a typed `Too
 
 `tool_use.input.command` is one of:
 
-| `command` | Other inputs | Action |
-|---|---|---|
-| `view` | `path`, optional `view_range` | Return file contents or directory listing |
-| `create` | `path`, `file_text` | Create/overwrite file with `file_text`. Create a backup if the file already exists. |
-| `str_replace` | `path`, `old_str`, `new_str` | Replace exactly one occurrence; error if 0 or >1 matches |
-| `insert` | `path`, `insert_line`, `insert_text` | Insert `insert_text` after line `insert_line` (0 = beginning of file) |
+| `command`     | Other inputs                         | Action                                                                              |
+| ------------- | ------------------------------------ | ----------------------------------------------------------------------------------- |
+| `view`        | `path`, optional `view_range`        | Return file contents or directory listing                                           |
+| `create`      | `path`, `file_text`                  | Create/overwrite file with `file_text`. Create a backup if the file already exists. |
+| `str_replace` | `path`, `old_str`, `new_str`         | Replace exactly one occurrence; error if 0 or >1 matches                            |
+| `insert`      | `path`, `insert_line`, `insert_text` | Insert `insert_text` after line `insert_line` (0 = beginning of file)               |
 
 For both tools, on error return `{"type": "tool_result", "tool_use_id": "...", "content": "<error text>", "is_error": true}` so Claude can recover.
 

@@ -8,9 +8,9 @@ Generate staged project plans that break complex projects into manageable, resum
 
 ## Greenfield vs Brownfield Detection
 
-| Scenario | Detection | Behavior |
-|----------|-----------|----------|
-| **Greenfield** | No Dockerfiles, no `.do/app.yaml` | Create artifacts from scratch |
+| Scenario       | Detection                               | Behavior                           |
+| -------------- | --------------------------------------- | ---------------------------------- |
+| **Greenfield** | No Dockerfiles, no `.do/app.yaml`       | Create artifacts from scratch      |
 | **Brownfield** | Dockerfiles and/or `.do/app.yaml` exist | Review, validate, enhance existing |
 
 The AI assistant automatically detects the project state. Don't recreate valid artifacts. The critical validation gate is `doctl app dev build` — if that passes, artifacts are correct.
@@ -38,10 +38,10 @@ doctl app dev build --app <APP_ID>     # Build using existing deployed app
 doctl app dev build --env-file .env    # Build with environment overrides
 ```
 
-| Build Location | Feedback Time | Cost of Failure |
-|----------------|---------------|-----------------|
-| Cloud | 5-10 minutes | Wasted cycle, confusing logs |
-| Local | 30-60 seconds | Immediate fix, clear errors |
+| Build Location | Feedback Time | Cost of Failure              |
+| -------------- | ------------- | ---------------------------- |
+| Cloud          | 5-10 minutes  | Wasted cycle, confusing logs |
+| Local          | 30-60 seconds | Immediate fix, clear errors  |
 
 **Full details**: See [build-local-first.md](references/planner/build-local-first.md)
 
@@ -51,10 +51,10 @@ doctl app dev build --env-file .env    # Build with environment overrides
 
 ### Detection from User Description
 
-| User Mentions | Tier |
-|--------------|------|
-| "static", "frontend only", "no database", "SPA" | Tier 1 |
-| "PostgreSQL", "MySQL", "database", "API + frontend" | Tier 2 |
+| User Mentions                                                     | Tier   |
+| ----------------------------------------------------------------- | ------ |
+| "static", "frontend only", "no database", "SPA"                   | Tier 1 |
+| "PostgreSQL", "MySQL", "database", "API + frontend"               | Tier 2 |
 | "Kafka", "OpenSearch", "workers", "event-driven", "microservices" | Tier 3 |
 
 ### Decision Tree
@@ -70,6 +70,7 @@ Does user mention Kafka, OpenSearch, workers, or "event-driven"?
 ### Detection from app.yaml (Fallback)
 
 If `.do/app.yaml` exists:
+
 - `workers` present → Tier 3
 - `databases` with `KAFKA` or `OPENSEARCH` → Tier 3
 - `databases` present → Tier 2
@@ -133,6 +134,7 @@ Plan/
 > **CRITICAL: Tier 3 apps MUST use GitHub Actions for deployment**
 >
 > Tier 3 apps have `${SECRET_NAME}` placeholders only resolved by `digitalocean/app_action/deploy@v2`.
+>
 > - Set `deploy_on_push: false` in `.do/app.yaml`
 > - Deploy via `git push` (triggers GitHub Actions), NOT `doctl apps create`
 
@@ -142,12 +144,12 @@ Plan/
 
 Stage templates are provided in the `references/planner/templates/` directory:
 
-| Directory | Purpose |
-|-----------|---------|
-| `references/planner/templates/local/` | Local stages 1-3 (all tiers) |
-| `references/planner/templates/tier-1-simple/` | Tier 1 cloud stages |
-| `references/planner/templates/tier-2-database/` | Tier 2 cloud stages |
-| `references/planner/templates/tier-3-complex/` | Tier 3 cloud stages |
+| Directory                                       | Purpose                      |
+| ----------------------------------------------- | ---------------------------- |
+| `references/planner/templates/local/`           | Local stages 1-3 (all tiers) |
+| `references/planner/templates/tier-1-simple/`   | Tier 1 cloud stages          |
+| `references/planner/templates/tier-2-database/` | Tier 2 cloud stages          |
+| `references/planner/templates/tier-3-complex/`  | Tier 3 cloud stages          |
 
 Each stage file follows this structure:
 
@@ -158,13 +160,16 @@ Each stage file follows this structure:
 **Prerequisites**: Stage N-1 complete
 
 ## Tasks
+
 - [ ] Task description
 - [ ] Expected outcome
 
 ## Verification
+
 [Commands to verify completion]
 
 ## Next Steps
+
 Proceed to Stage N+1
 ```
 
@@ -203,16 +208,19 @@ Proceed to Stage N+1
 ## Key Features
 
 ### Session Resumability
+
 - Stage files persist in git (status tracking only)
 - All captured values stored in `.env.secrets` (gitignored)
 - AI assistants read `.env.secrets` to resume from any stage
 
 ### Artifact Storage
+
 - Plan files contain **status only**, not secrets
 - All IDs, passwords, URLs stored in `.env.secrets`
 - See [artifact-storage.md](references/planner/artifact-storage.md) for philosophy
 
 ### Pause Points
+
 - Each stage ends with verification checklist
 - Explicit "proceed to Stage N+1" guidance
 - Troubleshooting sections for common failures

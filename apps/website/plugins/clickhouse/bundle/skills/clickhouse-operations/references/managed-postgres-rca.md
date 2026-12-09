@@ -69,7 +69,7 @@ on its own. These don't need rate-of-change.
 
 A second scrape for counter deltas is **opt-in**, used only
 when Step 4 triage points at write-congestion (where deadlock
-and rollback *rates* matter and the Slow Query Patterns API
+and rollback _rates_ matter and the Slow Query Patterns API
 can't substitute). For the read-path case (the most common
 RCA shape) the single scrape is enough.
 

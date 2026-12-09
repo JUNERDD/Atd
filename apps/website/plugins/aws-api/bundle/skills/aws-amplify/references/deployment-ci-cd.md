@@ -31,12 +31,12 @@ With no value, `--prebuilt` zips the `deploy.output_directory` from `amplify.jso
 
 There are two ways to deploy on a push. Reach for the native one first.
 
-| | Native git deploys | GitHub Actions (or another CI) |
-|---|---|---|
-| Setup | One CLI command, no workflow file | A workflow file plus an IAM role for it to assume |
-| Credentials | None to manage — Amplify Gen 3 uses its own repository connection | Short-lived, through GitHub's OIDC token and `role-to-assume` |
-| Build | Server-side, in Amplify Gen 3's build environment | Wherever you choose (CI runner, or Amplify Gen 3) |
-| Use when | A push to a branch should deploy that branch | You need steps Amplify Gen 3 doesn't run: tests as a gate, artifact reuse across environments (with no per-environment browser values), matrix builds, manual approval between stages |
+|             | Native git deploys                                                | GitHub Actions (or another CI)                                                                                                                                                        |
+| ----------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setup       | One CLI command, no workflow file                                 | A workflow file plus an IAM role for it to assume                                                                                                                                     |
+| Credentials | None to manage — Amplify Gen 3 uses its own repository connection | Short-lived, through GitHub's OIDC token and `role-to-assume`                                                                                                                         |
+| Build       | Server-side, in Amplify Gen 3's build environment                 | Wherever you choose (CI runner, or Amplify Gen 3)                                                                                                                                     |
+| Use when    | A push to a branch should deploy that branch                      | You need steps Amplify Gen 3 doesn't run: tests as a gate, artifact reuse across environments (with no per-environment browser values), matrix builds, manual approval between stages |
 
 ### Native git deploys (no CI required)
 
@@ -63,30 +63,30 @@ on:
     branches: [main]
 
 permissions:
-  id-token: write   # lets the job request GitHub's OIDC token
+  id-token: write # lets the job request GitHub's OIDC token
   contents: read
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1, pinned to a commit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, pinned to a commit
         with:
-          persist-credentials: false                # no git token left on the runner
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1   # v7.1.0
+          persist-credentials: false # no git token left on the runner
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version: '22'
       - run: npm ci
-      - run: npm test                                  # the gate
-      - run: |                                          # the latest AWS CLI v2, outside the checkout that deploy uploads
+      - run: npm test # the gate
+      - run: | # the latest AWS CLI v2, outside the checkout that deploy uploads
           cd "$RUNNER_TEMP"
           curl -sSfo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip   # -aarch64 on an Arm runner
           unzip -q awscliv2.zip && sudo ./aws/install --update
           aws --version && aws amplifygen3 help > /dev/null
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e   # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::123456789012:role/github-deploy
-          aws-region: us-east-2                       # the Region the app lives in
+          aws-region: us-east-2 # the Region the app lives in
       - run: aws amplifygen3 deploy -e production
 ```
 

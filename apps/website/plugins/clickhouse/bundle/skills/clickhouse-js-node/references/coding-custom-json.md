@@ -35,7 +35,7 @@ A custom `{ parse, stringify }` lets you plug in `JSONBig`,
 ## Recipe: BigInt-safe stringify, custom Date handling
 
 ```ts
-import { createClient } from "@clickhouse/client";
+import { createClient } from '@clickhouse/client';
 
 const valueSerializer = (value: unknown): unknown => {
   // Serialize Date as a UNIX millis number (instead of toJSON's ISO string)
@@ -44,7 +44,7 @@ const valueSerializer = (value: unknown): unknown => {
   }
 
   // Serialize BigInt as a string so JSON.stringify won't throw
-  if (typeof value === "bigint") {
+  if (typeof value === 'bigint') {
     return value.toString();
   }
 
@@ -52,10 +52,8 @@ const valueSerializer = (value: unknown): unknown => {
     return value.map(valueSerializer);
   }
 
-  if (typeof value === "object" && value !== null) {
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, valueSerializer(v)]),
-    );
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, valueSerializer(v)]));
   }
 
   return value;
@@ -78,11 +76,11 @@ await client.command({
 });
 
 await client.insert({
-  table: "inserts_custom_json_handling",
-  format: "JSONEachRow",
+  table: 'inserts_custom_json_handling',
+  format: 'JSONEachRow',
   values: [
     {
-      id: BigInt("250000000000000200"), // serialized as a string
+      id: BigInt('250000000000000200'), // serialized as a string
       dt: new Date(), // serialized as ms since epoch
     },
   ],
@@ -102,8 +100,8 @@ or precision-lossy numbers), plug in a `BigInt`-aware parser such as
 [`json-bigint`](https://www.npmjs.com/package/json-bigint):
 
 ```ts
-import { createClient } from "@clickhouse/client";
-import JSONBig from "json-bigint";
+import { createClient } from '@clickhouse/client';
+import JSONBig from 'json-bigint';
 
 const bigJson = JSONBig({ useNativeBigInt: true });
 
@@ -134,11 +132,11 @@ hand-rolled reviver. This uses the `context.source` argument that
 numeric literal is available before it's coerced to a JS `number`:
 
 ```ts
-import { createClient } from "@clickhouse/client";
+import { createClient } from '@clickhouse/client';
 
 const parseBigInt = (text: string) =>
   JSON.parse(text, function (key, value, context) {
-    if (key.endsWith("__bigint")) {
+    if (key.endsWith('__bigint')) {
       return BigInt(context.source);
     }
     return value;
@@ -153,7 +151,7 @@ const client = createClient({
 });
 
 const rs = await client.query({
-  query: "SELECT toUInt64(250000000000000200) AS id__bigint",
+  query: 'SELECT toUInt64(250000000000000200) AS id__bigint',
 });
 const { data } = await rs.json();
 console.log(data[0].id__bigint); // 250000000000000200

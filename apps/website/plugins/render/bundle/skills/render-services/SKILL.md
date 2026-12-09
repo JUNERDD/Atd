@@ -1,8 +1,7 @@
 ---
 name: render-services
-description: "Configure Render web services, static sites, private services, background workers, cron jobs, Render Sandboxes, and Workflows."
+description: 'Configure Render web services, static sites, private services, background workers, cron jobs, Render Sandboxes, and Workflows.'
 ---
-
 
 # Render Web Services
 
@@ -78,13 +77,13 @@ Free Web Services have **separate limits**: services **spin down after inactivit
 
 ## References
 
-| Topic | File |
-|--------|------|
-| Health check design, timeouts, pitfalls | `references/health-check-patterns.md` |
-| Domains, DNS, TLS verification | `references/custom-domains.md` |
-| Deploy lifecycle, health checks, rollback, triggers | `references/deployments.md` |
-| Persistent disk constraints and configuration | `references/persistent-disks.md` |
-| Private-network addressing, ports, discovery, and troubleshooting | `references/private-networking.md` |
+| Topic                                                             | File                                  |
+| ----------------------------------------------------------------- | ------------------------------------- |
+| Health check design, timeouts, pitfalls                           | `references/health-check-patterns.md` |
+| Domains, DNS, TLS verification                                    | `references/custom-domains.md`        |
+| Deploy lifecycle, health checks, rollback, triggers               | `references/deployments.md`           |
+| Persistent disk constraints and configuration                     | `references/persistent-disks.md`      |
+| Private-network addressing, ports, discovery, and troubleshooting | `references/private-networking.md`    |
 
 ## Related Skills
 
@@ -94,6 +93,7 @@ Free Web Services have **separate limits**: services **spin down after inactivit
 - **render-scaling** — Instance counts, plans, and scaling constraints (including disk interactions)
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

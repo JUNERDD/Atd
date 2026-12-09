@@ -230,7 +230,7 @@ test_state() {
   local state_name=$1
   local input=$2
   local mock=$3
-  
+
   aws stepfunctions test-state \
     --definition "$(cat statemachine.asl.json)" \
     --state-name "$state_name" \

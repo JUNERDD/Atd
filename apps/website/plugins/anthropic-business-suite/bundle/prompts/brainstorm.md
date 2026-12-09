@@ -46,19 +46,23 @@ Ask one clarifying question to frame the session, then dive in. Do not front-loa
 ### 2. Pull Context (if available)
 
 If **~~knowledge base** is connected:
+
 - Search for prior research, specs, or decision documents related to the topic
 - Surface relevant user research findings or customer feedback
 - Find previous brainstorming notes or exploration documents
 
 If **~~product analytics** is connected:
+
 - Pull relevant usage data, adoption metrics, or behavioral patterns
 - Ground the brainstorm in real numbers rather than assumptions
 
 If **~~project tracker** is connected:
+
 - Check if similar ideas have been explored, attempted, or shelved before
 - Look for related tickets, epics, or strategic themes
 
 If **~~chat** is connected:
+
 - Search for recent team discussions on the topic
 - Surface relevant customer conversations or feedback threads
 
@@ -69,6 +73,7 @@ If these tools are not connected, work entirely from what the PM provides. Do no
 See the **product-brainstorming** skill for detailed guidance on brainstorming modes, frameworks, and session structure.
 
 **Key behaviors:**
+
 - Be a sparring partner, not a scribe. React to ideas. Push back. Build on them. Suggest alternatives.
 - Match the PM's energy. If they are excited about a direction, explore it before challenging it.
 - Use frameworks when they help, not as a checklist. If "How Might We" unlocks new thinking, use it. If the conversation is already flowing, do not interrupt with a framework.
@@ -78,6 +83,7 @@ See the **product-brainstorming** skill for detailed guidance on brainstorming m
 - Keep the conversation moving. Do not let it stall on one idea. If a thread is exhausted, prompt a new angle.
 
 **Session rhythm:**
+
 1. **Frame** — What are we exploring? What do we already know? What would a good outcome look like?
 2. **Diverge** — Generate ideas. Follow tangents. No judgment yet.
 3. **Provoke** — Challenge assumptions. Bring in unexpected perspectives. Play devil's advocate.
@@ -99,6 +105,7 @@ Do not generate the summary unprompted mid-conversation. Only summarize when the
 ### 5. Follow Up
 
 After the session, offer:
+
 - "Want me to turn the top idea into a one-pager?" → `/one-pager` or `/write-spec`
 - "Want me to map this into an opportunity solution tree?"
 - "Want me to draft a research plan to test the riskiest assumption?" → `/synthesize-research`

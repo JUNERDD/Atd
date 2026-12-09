@@ -29,6 +29,7 @@ rm -rf /tmp/devcontainer-ref
 ```
 
 Then customize `COMPOSE_PROFILES` in `.devcontainer/devcontainer.json`:
+
 ```json
 "containerEnv": {
   "COMPOSE_PROFILES": "app,postgres,minio"
@@ -39,29 +40,29 @@ Then customize `COMPOSE_PROFILES` in `.devcontainer/devcontainer.json`:
 
 ## Available Profiles
 
-| Profile | Service | Use When |
-|---------|---------|----------|
-| `postgres` | PostgreSQL 18 | SQL database |
-| `mysql` | MySQL 8 | MySQL database |
-| `mongo` | MongoDB 8 | Document database |
-| `valkey` | Valkey 8 | Redis-compatible cache |
-| `kafka` | Confluent Kafka 7.7 | Message streaming |
-| `minio` | RustFS | S3-compatible storage |
-| `opensearch` | OpenSearch 3.0 | Full-text search |
+| Profile      | Service             | Use When               |
+| ------------ | ------------------- | ---------------------- |
+| `postgres`   | PostgreSQL 18       | SQL database           |
+| `mysql`      | MySQL 8             | MySQL database         |
+| `mongo`      | MongoDB 8           | Document database      |
+| `valkey`     | Valkey 8            | Redis-compatible cache |
+| `kafka`      | Confluent Kafka 7.7 | Message streaming      |
+| `minio`      | RustFS              | S3-compatible storage  |
+| `opensearch` | OpenSearch 3.0      | Full-text search       |
 
 ---
 
 ## Connection Strings
 
-| Service | Connection String |
-|---------|-------------------|
-| PostgreSQL | `postgresql://postgres:password@postgres:5432/app` |
-| MySQL | `mysql://mysql:mysql@mysql:3306/app` |
-| MongoDB | `mongodb://mongodb:mongodb@mongo:27017/app?authSource=admin` |
-| Valkey | `redis://valkey:6379` |
-| Kafka | `kafka:9092` |
-| RustFS | `http://minio:9000` (creds: `rustfsadmin/rustfsadmin`) |
-| OpenSearch | `http://opensearch:9200` |
+| Service    | Connection String                                            |
+| ---------- | ------------------------------------------------------------ |
+| PostgreSQL | `postgresql://postgres:password@postgres:5432/app`           |
+| MySQL      | `mysql://mysql:mysql@mysql:3306/app`                         |
+| MongoDB    | `mongodb://mongodb:mongodb@mongo:27017/app?authSource=admin` |
+| Valkey     | `redis://valkey:6379`                                        |
+| Kafka      | `kafka:9092`                                                 |
+| RustFS     | `http://minio:9000` (creds: `rustfsadmin/rustfsadmin`)       |
+| OpenSearch | `http://opensearch:9200`                                     |
 
 **Inside container**: Use service names (e.g., `postgres:5432`)
 **From host**: Use `docker compose port` to find mapped ports
@@ -78,6 +79,7 @@ Then customize `COMPOSE_PROFILES` in `.devcontainer/devcontainer.json`:
 4. Open in VS Code/Cursor → "Reopen in Container"
 
 **devcontainer.json template:**
+
 ```json
 {
   "name": "App Platform Dev Environment",
@@ -112,15 +114,16 @@ Then customize `COMPOSE_PROFILES` in `.devcontainer/devcontainer.json`:
 1. Read `.do/app.yaml` to detect services
 2. Map App Platform → local containers:
 
-| App Platform | Local Profile |
-|--------------|---------------|
-| `databases[].engine: PG` | `postgres` |
-| `databases[].engine: MYSQL` | `mysql` |
-| `databases[].engine: MONGODB` | `mongo` |
-| `databases[].engine: REDIS` | `valkey` |
-| Spaces attachment | `minio` |
+| App Platform                  | Local Profile |
+| ----------------------------- | ------------- |
+| `databases[].engine: PG`      | `postgres`    |
+| `databases[].engine: MYSQL`   | `mysql`       |
+| `databases[].engine: MONGODB` | `mongo`       |
+| `databases[].engine: REDIS`   | `valkey`      |
+| Spaces attachment             | `minio`       |
 
 3. Generate environment mapping:
+
 ```bash
 # Production (App Platform injects)
 # DATABASE_URL=${db.DATABASE_URL}
@@ -186,41 +189,42 @@ SPACES_FORCE_PATH_STYLE=true
 
 ## Health Check Timing
 
-| Service | Ready Time |
-|---------|------------|
-| PostgreSQL, MySQL, MongoDB, Valkey, RustFS | <10s |
-| Kafka | 60s+ (KRaft init) |
-| OpenSearch | 30-60s (JVM warmup) |
+| Service                                    | Ready Time          |
+| ------------------------------------------ | ------------------- |
+| PostgreSQL, MySQL, MongoDB, Valkey, RustFS | <10s                |
+| Kafka                                      | 60s+ (KRaft init)   |
+| OpenSearch                                 | 30-60s (JVM warmup) |
 
 ---
 
 ## Quick Troubleshooting
 
-| Issue | Fix |
-|-------|-----|
-| Port conflict | Config uses dynamic ports (`127.0.0.1:0:PORT`), should not conflict |
-| Git commands fail | Rebuild container to re-run `init.sh` |
-| Kafka slow to start | Wait 60s+, check: `docker compose logs kafka` |
-| OpenSearch OOM | Increase heap: `OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g` |
-| Permission denied | Run: `sudo chown -R vscode:vscode /home/<vscode-user>` |
+| Issue               | Fix                                                                 |
+| ------------------- | ------------------------------------------------------------------- |
+| Port conflict       | Config uses dynamic ports (`127.0.0.1:0:PORT`), should not conflict |
+| Git commands fail   | Rebuild container to re-run `init.sh`                               |
+| Kafka slow to start | Wait 60s+, check: `docker compose logs kafka`                       |
+| OpenSearch OOM      | Increase heap: `OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g`                 |
+| Permission denied   | Run: `sudo chown -R vscode:vscode /home/<vscode-user>`              |
 
 ---
 
 ## Reference Files
 
-| File | Content |
-|------|---------|
-| [service-templates.md](references/devcontainers/service-templates.md) | All 7 docker-compose service blocks |
-| [s3-storage-patterns.md](references/devcontainers/s3-storage-patterns.md) | RustFS setup, local vs production |
-| [agent-verification.md](references/devcontainers/agent-verification.md) | CLI testing workflow for AI agents |
-| [cli-workflow.md](references/devcontainers/cli-workflow.md) | Port forwarding, env loading, startup |
-| [language-configurations.md](references/devcontainers/language-configurations.md) | Node, Python, Go hot reload configs |
+| File                                                                              | Content                               |
+| --------------------------------------------------------------------------------- | ------------------------------------- |
+| [service-templates.md](references/devcontainers/service-templates.md)             | All 7 docker-compose service blocks   |
+| [s3-storage-patterns.md](references/devcontainers/s3-storage-patterns.md)         | RustFS setup, local vs production     |
+| [agent-verification.md](references/devcontainers/agent-verification.md)           | CLI testing workflow for AI agents    |
+| [cli-workflow.md](references/devcontainers/cli-workflow.md)                       | Port forwarding, env loading, startup |
+| [language-configurations.md](references/devcontainers/language-configurations.md) | Node, Python, Go hot reload configs   |
 
 ---
 
 ## Limitations
 
 This skill does **not** handle:
+
 - Cloud deployment → use **deployment** skill
 - Production app specs → use **designer** skill
 - Database migrations → bring your own migration tool

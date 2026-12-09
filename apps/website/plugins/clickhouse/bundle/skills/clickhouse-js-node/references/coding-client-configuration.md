@@ -30,13 +30,13 @@ When answering configuration questions, include the relevant points:
 ## Minimal client
 
 ```ts
-import { createClient } from "@clickhouse/client";
+import { createClient } from '@clickhouse/client';
 
 const client = createClient({
   url: process.env.CLICKHOUSE_URL, // defaults to 'http://localhost:8123'
   username: process.env.CLICKHOUSE_USER, // defaults to 'default'
   password: process.env.CLICKHOUSE_PASSWORD, // defaults to ''
-  database: "analytics", // defaults to 'default'
+  database: 'analytics', // defaults to 'default'
 });
 // ... your queries ...
 await client.close();
@@ -82,7 +82,7 @@ const client = createClient({
 });
 
 const rows = await client.query({
-  query: "SELECT number FROM system.numbers LIMIT 2 FORMAT JSONEachRow",
+  query: 'SELECT number FROM system.numbers LIMIT 2 FORMAT JSONEachRow',
   clickhouse_settings: {
     output_format_json_quote_64bit_integers: 1, // overrides client default for this call
   },
@@ -96,12 +96,12 @@ query has no trailing `FORMAT …` clause, set `default_format` so the server
 knows what to send back, then wrap the response in a `ResultSet`:
 
 ```ts
-import { createClient, ResultSet } from "@clickhouse/client";
+import { createClient, ResultSet } from '@clickhouse/client';
 
 const client = createClient();
-const format = "JSONCompactEachRowWithNamesAndTypes";
+const format = 'JSONCompactEachRowWithNamesAndTypes';
 const { stream, query_id } = await client.exec({
-  query: "SELECT database, name, engine FROM system.tables LIMIT 5",
+  query: 'SELECT database, name, engine FROM system.tables LIMIT 5',
   clickhouse_settings: { default_format: format },
 });
 const rs = new ResultSet(stream, format, query_id);

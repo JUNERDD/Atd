@@ -23,45 +23,45 @@ npm install @vercel/blob
 ```
 
 ```ts
-import { put, del, list, get } from '@vercel/blob'
+import { put, del, list, get } from '@vercel/blob';
 
 // Upload from server (public)
 const blob = await put('images/photo.jpg', file, {
   access: 'public',
-})
+});
 // blob.url → public URL
 
 // Upload private file
 const privateBlob = await put('docs/secret.pdf', file, {
   access: 'private',
-})
+});
 // Read a private file by pathname
-const privateFile = await get('docs/secret.pdf', { access: 'private' })
+const privateFile = await get('docs/secret.pdf', { access: 'private' });
 if (privateFile?.statusCode === 200) {
   // privateFile.stream contains the body; privateFile.blob contains metadata
 }
 
 // Client upload (up to 5 TB)
-import { upload } from '@vercel/blob/client'
+import { upload } from '@vercel/blob/client';
 const blob = await upload('video.mp4', file, {
   access: 'public',
   handleUploadUrl: '/api/upload', // Your token endpoint
-})
+});
 
 // List blobs
-const { blobs } = await list()
+const { blobs } = await list();
 
 // Conditional get with ETags
 const response = await get('images/photo.jpg', {
   access: 'public', // `access` is required and must match the store
   ifNoneMatch: previousETag,
-})
+});
 if (response?.statusCode === 304) {
   // Not modified, use cached version
 }
 
 // Delete
-await del('images/photo.jpg')
+await del('images/photo.jpg');
 ```
 
 **Private Storage** (generally available): Create a private store with `vercel blob create-store <name> --access private`. Connected projects use short-lived OIDC credentials and `BLOB_STORE_ID` by default. Use `access: 'private'` for uploads and reads. To deliver a private file, authenticate the request in your own route, call `get(pathname, { access: 'private' })`, return 404 when the result is `null`, and otherwise stream `result.stream` to the caller. Use `presignUrl()` when a caller needs temporary direct access. Pass `useCache: false` only when a read must reflect an overwrite immediately.
@@ -79,16 +79,16 @@ npm install @vercel/global-config
 ```
 
 ```ts
-import { get, getAll, has } from '@vercel/global-config'
+import { get, getAll, has } from '@vercel/global-config';
 
 // Read a single value (< 1ms at the edge)
-const isFeatureEnabled = await get('feature-new-ui')
+const isFeatureEnabled = await get('feature-new-ui');
 
 // Read multiple values
-const config = await getAll(['feature-new-ui', 'ab-test-variant', 'redirect-rules'])
+const config = await getAll(['feature-new-ui', 'ab-test-variant', 'redirect-rules']);
 
 // Check existence
-const exists = await has('maintenance-mode')
+const exists = await has('maintenance-mode');
 ```
 
 **Use when**: Feature flags, A/B testing config, dynamic routing rules, maintenance mode toggles. Anything that must be read at the edge with near-zero latency.
@@ -115,37 +115,37 @@ npm install @neondatabase/serverless
 
 ```ts
 // Direct Neon usage
-import { neon } from '@neondatabase/serverless'
+import { neon } from '@neondatabase/serverless';
 
-const sql = neon(process.env.DATABASE_URL!)
-const users = await sql`SELECT * FROM users WHERE id = ${userId}`
+const sql = neon(process.env.DATABASE_URL!);
+const users = await sql`SELECT * FROM users WHERE id = ${userId}`;
 
 // With Drizzle ORM
-import { drizzle } from 'drizzle-orm/neon-http'
-import { neon } from '@neondatabase/serverless'
+import { drizzle } from 'drizzle-orm/neon-http';
+import { neon } from '@neondatabase/serverless';
 
-const sql = neon(process.env.DATABASE_URL!)
-const db = drizzle(sql)
+const sql = neon(process.env.DATABASE_URL!);
+const db = drizzle(sql);
 ```
 
 **Build-time safety**: The `neon()` call above throws if `DATABASE_URL` is not set. Since Next.js evaluates top-level module code at build time, this will crash `next build` when env vars aren't yet configured (e.g., first deploy before Marketplace provisioning). Use lazy initialization:
 
 ```ts
 // src/db/index.ts — lazy initialization (safe for build time)
-import { neon } from '@neondatabase/serverless'
-import { drizzle } from 'drizzle-orm/neon-http'
-import * as schema from './schema'
+import { neon } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/neon-http';
+import * as schema from './schema';
 
 function createDb() {
-  const sql = neon(process.env.DATABASE_URL!)
-  return drizzle(sql, { schema })
+  const sql = neon(process.env.DATABASE_URL!);
+  return drizzle(sql, { schema });
 }
 
-let _db: ReturnType<typeof createDb> | null = null
+let _db: ReturnType<typeof createDb> | null = null;
 
 export function getDb() {
-  if (!_db) _db = createDb()
-  return _db
+  if (!_db) _db = createDb();
+  return _db;
 }
 ```
 
@@ -182,21 +182,21 @@ npm install @upstash/redis
 ```
 
 ```ts
-import { Redis } from '@upstash/redis'
+import { Redis } from '@upstash/redis';
 
-const redis = Redis.fromEnv() // Uses UPSTASH_REDIS_REST_URL & TOKEN
+const redis = Redis.fromEnv(); // Uses UPSTASH_REDIS_REST_URL & TOKEN
 
 // Basic operations
-await redis.set('session:abc', { userId: '123' }, { ex: 3600 })
-const session = await redis.get('session:abc')
+await redis.set('session:abc', { userId: '123' }, { ex: 3600 });
+const session = await redis.get('session:abc');
 
 // Rate limiting
-import { Ratelimit } from '@upstash/ratelimit'
+import { Ratelimit } from '@upstash/ratelimit';
 const ratelimit = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(10, '10s'),
-})
-const { success } = await ratelimit.limit('user:123')
+});
+const { success } = await ratelimit.limit('user:123');
 ```
 
 Install via Vercel Marketplace for automatic environment variable provisioning.
@@ -210,14 +210,14 @@ npm install @supabase/supabase-js @supabase/ssr
 ```
 
 ```ts
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-)
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+);
 
-const { data, error } = await supabase.from('users').select('*')
+const { data, error } = await supabase.from('users').select('*');
 ```
 
 Install via Vercel Marketplace: `vercel integration add supabase`
@@ -246,18 +246,18 @@ npm install pg @vercel/functions
 ```
 
 ```ts
-import { Pool } from 'pg'
-import { attachDatabasePool } from '@vercel/functions'
+import { Pool } from 'pg';
+import { attachDatabasePool } from '@vercel/functions';
 
 // Module scope: concurrent requests on a Fluid compute instance share one pool
 const pool = new Pool({
   // Pooled string (set by the integration, or added above on older databases); falls back to the direct DATABASE_URL
   connectionString: process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL,
-})
+});
 // Closes idle connections before the instance suspends
-attachDatabasePool(pool)
+attachDatabasePool(pool);
 
-const { rows } = await pool.query('SELECT * FROM users')
+const { rows } = await pool.query('SELECT * FROM users');
 ```
 
 Install via Vercel Marketplace: `vercel integration add prisma`
@@ -271,11 +271,11 @@ npm install mongodb
 ```
 
 ```ts
-import { MongoClient } from 'mongodb'
+import { MongoClient } from 'mongodb';
 
-const client = new MongoClient(process.env.MONGODB_URI!)
-const db = client.db('myapp')
-const users = await db.collection('users').find({}).toArray()
+const client = new MongoClient(process.env.MONGODB_URI!);
+const db = client.db('myapp');
+const users = await db.collection('users').find({}).toArray();
 ```
 
 Install via Vercel Marketplace: `vercel integration add mongodbatlas`
@@ -290,15 +290,15 @@ npx convex dev
 ```
 
 ```ts
-import { query } from './_generated/server'
-import { v } from 'convex/values'
+import { query } from './_generated/server';
+import { v } from 'convex/values';
 
 export const getUsers = query({
   args: {},
   handler: async (ctx) => {
-    return await ctx.db.query('users').collect()
+    return await ctx.db.query('users').collect();
   },
-})
+});
 ```
 
 ### Turso (libSQL)
@@ -310,37 +310,38 @@ npm install @libsql/client
 ```
 
 ```ts
-import { createClient } from '@libsql/client'
+import { createClient } from '@libsql/client';
 
 const turso = createClient({
   url: process.env.TURSO_DATABASE_URL!,
   authToken: process.env.TURSO_AUTH_TOKEN!,
-})
+});
 
-const result = await turso.execute('SELECT * FROM users')
+const result = await turso.execute('SELECT * FROM users');
 ```
 
 Install via Vercel Marketplace: `vercel integration add tursocloud`
 
 ## Storage Decision Matrix
 
-| Need | Use | Package |
-|------|-----|---------|
-| File uploads, media, documents | Vercel Blob | `@vercel/blob` |
-| Feature flags, A/B config | Global Config | `@vercel/global-config` |
-| Relational data, SQL queries | Neon Postgres | `@neondatabase/serverless` |
-| Key-value cache, sessions, rate limiting | Upstash Redis | `@upstash/redis` |
-| Postgres + auth + realtime + storage | Supabase | `@supabase/supabase-js` |
-| Postgres for a Prisma ORM app | Prisma Postgres | `@prisma/client` |
-| Document database, flexible schemas | MongoDB Atlas | `mongodb` |
-| Reactive backend with real-time sync | Convex | `convex` |
-| Edge-native SQLite with replicas | Turso | `@libsql/client` |
-| Full-text search | Neon Postgres (pg_trgm) or Elasticsearch (Marketplace) | varies |
-| Vector embeddings | Neon Postgres (pgvector) or Pinecone (Marketplace) | varies |
+| Need                                     | Use                                                    | Package                    |
+| ---------------------------------------- | ------------------------------------------------------ | -------------------------- |
+| File uploads, media, documents           | Vercel Blob                                            | `@vercel/blob`             |
+| Feature flags, A/B config                | Global Config                                          | `@vercel/global-config`    |
+| Relational data, SQL queries             | Neon Postgres                                          | `@neondatabase/serverless` |
+| Key-value cache, sessions, rate limiting | Upstash Redis                                          | `@upstash/redis`           |
+| Postgres + auth + realtime + storage     | Supabase                                               | `@supabase/supabase-js`    |
+| Postgres for a Prisma ORM app            | Prisma Postgres                                        | `@prisma/client`           |
+| Document database, flexible schemas      | MongoDB Atlas                                          | `mongodb`                  |
+| Reactive backend with real-time sync     | Convex                                                 | `convex`                   |
+| Edge-native SQLite with replicas         | Turso                                                  | `@libsql/client`           |
+| Full-text search                         | Neon Postgres (pg_trgm) or Elasticsearch (Marketplace) | varies                     |
+| Vector embeddings                        | Neon Postgres (pgvector) or Pinecone (Marketplace)     | varies                     |
 
 ## Migration Guide
 
 ### From @vercel/postgres → Neon
+
 ```diff
 - import { sql } from '@vercel/postgres'
 + import { neon } from '@neondatabase/serverless'
@@ -349,6 +350,7 @@ Install via Vercel Marketplace: `vercel integration add tursocloud`
 ```
 
 ### From @vercel/kv → Upstash Redis
+
 ```diff
 - import { kv } from '@vercel/kv'
 - await kv.set('key', 'value')
@@ -383,7 +385,7 @@ vercel install neon --name my-db --no-connect
 vercel integration list
 ```
 
-`vercel install <slug>` (or `vercel i <slug>`) is an alias for `vercel integration add <slug>`. Either form also installs the provider's own agent skills from [skills.sh](https://skills.sh) for providers that publish them — follow those instead of recalling the provider's API from memory. If the database provisions but only the skill install fails, don't re-run the command — that can create a *second* database. Have the user run the `npx skills add …` recovery command the CLI prints instead.
+`vercel install <slug>` (or `vercel i <slug>`) is an alias for `vercel integration add <slug>`. Either form also installs the provider's own agent skills from [skills.sh](https://skills.sh) for providers that publish them — follow those instead of recalling the provider's API from memory. If the database provisions but only the skill install fails, don't re-run the command — that can create a _second_ database. Have the user run the `npx skills add …` recovery command the CLI prints instead.
 
 After provisioning, `vercel storage` works across first-party and Marketplace stores:
 

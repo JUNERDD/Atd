@@ -2,11 +2,11 @@
 
 ## Quick Reference
 
-| Intent | Workflow | Primary tools |
-|--------|----------|---------------|
+| Intent              | Workflow                                     | Primary tools                                                  |
+| ------------------- | -------------------------------------------- | -------------------------------------------------------------- |
 | Check budget status | [Budget health](references/budget-health.md) | `list_budgets`, `forecast_costs`, `query_costs`, `list_alerts` |
-| Configure a budget | [Budget setup](references/budget-setup.md) | Cost tools, `create_budget` |
-| Review guardrails | [Guardrails](references/guardrails.md) | Resource Graph, `list_budgets` |
+| Configure a budget  | [Budget setup](references/budget-setup.md)   | Cost tools, `create_budget`                                    |
+| Review guardrails   | [Guardrails](references/guardrails.md)       | Resource Graph, `list_budgets`                                 |
 
 ## When to Use This Skill
 
@@ -28,10 +28,10 @@ confirmed scope, amount, thresholds, and recipients. Fallback:
 
 ## Error Handling
 
-| Error | Action |
-|-------|--------|
-| Access denied | Name missing permission. |
-| No budget or forecast | Report unavailable data, not zero. |
-| Multiple currencies | Never sum or compare across currencies. |
-| Write conflict | Preserve the budget. |
-| Server error | Retry once; then stop with the trace ID. |
+| Error                 | Action                                   |
+| --------------------- | ---------------------------------------- |
+| Access denied         | Name missing permission.                 |
+| No budget or forecast | Report unavailable data, not zero.       |
+| Multiple currencies   | Never sum or compare across currencies.  |
+| Write conflict        | Preserve the budget.                     |
+| Server error          | Retry once; then stop with the trace ID. |

@@ -64,6 +64,7 @@ make help
 ## Build Output
 
 After `make build`:
+
 ```
 bin/fastlike  # The compiled binary
 ```

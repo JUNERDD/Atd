@@ -4,11 +4,11 @@ An environment keeps its backend data in branches, each with its own database, s
 
 An account created in one branch doesn't sign in to another. `aws amplifygen3 branch list --env <env>` lists an environment's branches, and `branch get --name <branch> --env <env>` shows one's ARN, git branch, backend URL and status (`Status: READY` when it serves), and its database usage: BCU-hours this month, storage, connections, last use and when the service sampled them (`Backend.DatabaseUsage` with `--output json`).
 
-| Deployment | Branch it uses |
-|---|---|
-| Any deployment to `production` | `production` |
-| `deploy` from the CLI to another environment | `source-upload`, which every CLI deploy to that environment shares, unless `--branch-arn` names another branch (below) |
-| A git push's deployment, or a same-repository pull request's, to another environment | the git branch's own branch, named after it; a PR uses the branch of its source git branch and shares its database |
+| Deployment                                                                           | Branch it uses                                                                                                         |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Any deployment to `production`                                                       | `production`                                                                                                           |
+| `deploy` from the CLI to another environment                                         | `source-upload`, which every CLI deploy to that environment shares, unless `--branch-arn` names another branch (below) |
+| A git push's deployment, or a same-repository pull request's, to another environment | the git branch's own branch, named after it; a PR uses the branch of its source git branch and shares its database     |
 
 - **A CLI deploy against another branch:** every CLI `deploy` is a source upload (the working tree, or a `--prebuilt` build). `aws amplifygen3 deploy -e <env> --branch-arn <branch-arn>` runs that one deployment against another branch of the same app and environment instead of `source-upload`, for example the one a git branch's pushes use, so local changes deploy against its data; the next deploy without the flag goes back to `source-upload`. `branch get` shows the ARN (`.../environment/<env>/branch/<name>`, not a `backend-branch` ARN). The branch must already exist: the deploy never creates one, and stops before the upload when it is missing. The app must already have a backend, `production` accepts only its `production` branch, and the flag can't be combined with `--allow-destroy`. A waited deploy names the branch it ran against, as `deployment get --id <id>` does.
 - **A branch named with a long id and no git branch (`-` in `branch list`) can hold the environment's earlier data.** No deployment uses it. Show the user what it holds before deleting it.

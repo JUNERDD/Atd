@@ -43,6 +43,7 @@
 - `drive +inspect` / `drive +upload` 遇到 `not found`、`permission denied`、`missing scope` 时，默认停止重试；只有 `rate limit` 或临时网络错误才适合有限重试。
 
 ## 修改标题
+
 - 用户要**重命名 / 改标题 / 改文件名**，使用 `lark-cli drive +update-title`，用法见 [`references/lark-drive-update-title.md`](references/lark-drive-update-title.md)。
 
 ## 核心概念
@@ -53,14 +54,14 @@
 
 ### 文档 URL 格式与 Token 处理
 
-| URL 格式 | 示例                                                      | Token 类型 | 处理方式 |
-|----------|---------------------------------------------------------|-----------|----------|
-| `/docx/` | `https://example.larksuite.com/docx/doxcnxxxxxxxxx`    | `file_token` | URL 路径中的 token 直接作为 `file_token` 使用 |
-| `/doc/` | `https://example.larksuite.com/doc/doccnxxxxxxxxx`     | `file_token` | URL 路径中的 token 直接作为 `file_token` 使用 |
-| `/wiki/` | `https://example.larksuite.com/wiki/wikcnxxxxxxxxx`    | `wiki_token` | 不能直接当底层 `file_token`；优先用 `drive +inspect` 解包获取 `obj_token` |
-| `/sheets/` | `https://example.larksuite.com/sheets/shtcnxxxxxxxxx`  | `file_token` | URL 路径中的 token 直接作为 `file_token` 使用 |
-| `/page/` | `https://example.feishu.cn/page/pagcnxxxxxxxx/`        | apps token | URL 路径中的 token 直接使用，资源类型为 `apps` |
-| `/drive/folder/` | `https://example.larksuite.com/drive/folder/fldcnxxxx` | `folder_token` | URL 路径中的 token 作为文件夹 token 使用 |
+| URL 格式         | 示例                                                   | Token 类型     | 处理方式                                                                  |
+| ---------------- | ------------------------------------------------------ | -------------- | ------------------------------------------------------------------------- |
+| `/docx/`         | `https://example.larksuite.com/docx/doxcnxxxxxxxxx`    | `file_token`   | URL 路径中的 token 直接作为 `file_token` 使用                             |
+| `/doc/`          | `https://example.larksuite.com/doc/doccnxxxxxxxxx`     | `file_token`   | URL 路径中的 token 直接作为 `file_token` 使用                             |
+| `/wiki/`         | `https://example.larksuite.com/wiki/wikcnxxxxxxxxx`    | `wiki_token`   | 不能直接当底层 `file_token`；优先用 `drive +inspect` 解包获取 `obj_token` |
+| `/sheets/`       | `https://example.larksuite.com/sheets/shtcnxxxxxxxxx`  | `file_token`   | URL 路径中的 token 直接作为 `file_token` 使用                             |
+| `/page/`         | `https://example.feishu.cn/page/pagcnxxxxxxxx/`        | apps token     | URL 路径中的 token 直接使用，资源类型为 `apps`                            |
+| `/drive/folder/` | `https://example.larksuite.com/drive/folder/fldcnxxxx` | `folder_token` | URL 路径中的 token 作为文件夹 token 使用                                  |
 
 ### Wiki 链接特殊处理
 
@@ -72,19 +73,19 @@ lark-cli drive +inspect --url 'https://xxx.feishu.cn/wiki/wikcnXXX'
 
 ### 常见操作 Token 需求
 
-| 操作 | 需要的 Token | 说明 |
-|------|-------------|------|
+| 操作         | 需要的 Token                               | 说明                           |
+| ------------ | ------------------------------------------ | ------------------------------ |
 | 读取文档内容 | `file_token` / 通过 `docs +fetch` 自动处理 | `docs +fetch` 支持直接传入 URL |
-| 下载文件 | `file_token` | 从文件 URL 中直接提取 |
-| 上传文件 | `folder_token` / `wiki_node_token` | 目标位置的 token |
+| 下载文件     | `file_token`                               | 从文件 URL 中直接提取          |
+| 上传文件     | `folder_token` / `wiki_node_token`         | 目标位置的 token               |
 
 ### 典型错误与解决方案
 
-| 错误信息 | 原因 | 解决方案 |
-|----------|------|----------|
-| `not exist` | 使用了错误的 token | 检查 token 类型，wiki 链接必须先查询获取 `obj_token` |
-| `permission denied` | 没有相关操作权限 | 引导用户检查当前身份对文档/文件是否有相应操作权限；如果需要，可以授予相应权限 |
-| `invalid file_type` | file_type 参数错误 | 根据 `obj_type` 传入正确的 file_type（docx/doc/sheet/slides/bitable/apps） |
+| 错误信息                                                                             | 原因                              | 解决方案                                                                                                                                    |
+| ------------------------------------------------------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `not exist`                                                                          | 使用了错误的 token                | 检查 token 类型，wiki 链接必须先查询获取 `obj_token`                                                                                        |
+| `permission denied`                                                                  | 没有相关操作权限                  | 引导用户检查当前身份对文档/文件是否有相应操作权限；如果需要，可以授予相应权限                                                               |
+| `invalid file_type`                                                                  | file_type 参数错误                | 根据 `obj_type` 传入正确的 file_type（docx/doc/sheet/slides/bitable/apps）                                                                  |
 | `232140101` / `232140100` / `233523001`（常见于 `drive +import` 的 `job_error_msg`） | 同一位置下存在并发导入 / 创建操作 | 批量导入到同一文件夹、根目录或同一 `--target-token` 时改为串行执行；每个失败项每次重试前等待几秒，总共最多重试 3 次，仍失败就停止并报告冲突 |
 
 ### 权限能力入口
@@ -106,50 +107,49 @@ lark-cli drive +inspect --url 'https://xxx.feishu.cn/wiki/wikcnXXX'
 
 Shortcut 是对常用操作的高级封装（`lark-cli drive +<verb> [flags]`）。有 Shortcut 的操作优先使用。
 
-| Shortcut | 说明 |
-|----------|----------|
-| [`+search`](references/lark-drive-search.md) | 搜索文档、Wiki、表格、文件夹等云空间对象；支持 `--edited-since`、`--created-by-me`、`--mine`、`--doc-types` 等扁平 flag；区分 original creator 与 owner 语义。 |
-| [`+upload`](references/lark-drive-upload.md) | 上传本地文件到 Drive 文件夹或 wiki 节点；修改/重写/更新已有文件时优先覆盖上传，而不是直接上传一个新文件。 |
-| [`+create-folder`](references/lark-drive-create-folder.md) | 新建 Drive 文件夹，支持父文件夹与 bot 创建后自动授权。 |
-| [`+download`](references/lark-drive-download.md) | 下载 Drive 文件到本地。 |
-| [`+preview`](references/lark-drive-preview.md) | 查看或下载文件内容，或者查看文件可用预览格式并获取 PDF / HTML / 文本 / 图片等转换预览产物。 |
-| [`+cover`](references/lark-drive-cover.md) | 查看或下载文件封面图规格。 |
-| [`+status`](references/lark-drive-status.md) | 比较本地目录与 Drive 文件夹差异；默认按 SHA-256 精确比较，`--quick` 使用修改时间近似比较。 |
-| [`+pull`](references/lark-drive-pull.md) | 从 Drive 拉取文件到本地目录，支持重复远端路径处理和增量模式。 |
-| `+sync` | 双向同步本地目录与 Drive 文件夹：拉取 `new_remote`、推送 `new_local`，`modified` 按 `--on-conflict=remote-wins\|local-wins\|keep-both\|ask` 处理；`--quick` 用修改时间近似比较；`--on-duplicate-remote` 支持 `fail` / `newest` / `oldest`；只同步 `type=file`，跳过在线文档和 shortcut，且不会删除两端多余文件。 |
-| [`+push`](references/lark-drive-push.md) | 将本地目录推送到 Drive 文件夹，支持 skip / smart / overwrite 与确认后删除远端。 |
-| [`+create-shortcut`](references/lark-drive-create-shortcut.md) | 在另一个文件夹里创建现有 Drive 文件的快捷方式。 |
-| [`+copy`](references/lark-drive-copy.md) | 复制资源到目标文件夹；如果要复制到知识库，使用 `wiki +node-copy`； |
-| [`+add-comment`](references/lark-drive-add-comment.md) | 给 doc/docx/file/sheet/slides/base(bitable) 添加全文/局部评论；不支持妙搭 apps。 |
-| [`+list-comments`](references/lark-drive-list-comments.md) | 分页获取评论列表。 |
-| [`+batch-query-comments`](references/lark-drive-batch-query-comments.md) | 按评论 ID 批量获取评论。 |
-| [`+resolve-comment`](references/lark-drive-resolve-comment.md) | 把评论标记为已解决（`is_solved=true`）。 |
-| [`+restore-comment`](references/lark-drive-restore-comment.md) | 恢复/重新打开已解决评论（`is_solved=false`）。 |
-| [`+add-reply`](references/lark-drive-add-reply.md) | 给已有评论添加回复。 |
-| [`+list-replies`](references/lark-drive-list-replies.md) | 分页获取某条评论下的回复。 |
-| [`+update-reply`](references/lark-drive-update-reply.md) | 整体替换某条回复的内容。 |
-| [`+delete-reply`](references/lark-drive-delete-reply.md) | 删除评论下的某条回复（高风险，需 `--yes`）。 |
-| [`+react-reply`](references/lark-drive-react-reply.md) | 给回复加/删表情回应。 |
-| [`+export`](references/lark-drive-export.md) | 将 doc/docx/sheet/bitable/slides 导出为本地文件。 |
-| [`+export-download`](references/lark-drive-export-download.md) | 根据导出产物的 file_token 下载文件。 |
-| [`+import`](references/lark-drive-import.md) | 将本地文件导入为飞书在线文档、表格、多维表格或幻灯片。 |
-| [`+version-history`](references/lark-drive-version-history.md) | 查看文件历史版本。 |
-| [`+version-get`](references/lark-drive-version-get.md) | 下载指定历史版本。 |
-| [`+version-revert`](references/lark-drive-version-revert.md) | 回滚到指定历史版本。 |
-| [`+version-delete`](references/lark-drive-version-delete.md) | 删除指定历史版本。 |
-| [`+move`](references/lark-drive-move.md) | 移动 Drive 文件或文件夹；Wiki 层级移动走 `lark-wiki`。 |
-| [`+update-title`](references/lark-drive-update-title.md) | 重命名文件、文件夹、在线文档或知识库。 |
-| [`+delete`](references/lark-drive-delete.md) | 删除 Drive 文件或文件夹，文件夹删除会轮询异步任务。 |
-| [`+task_result`](references/lark-drive-task-result.md) | 查询 import/export/move/delete 等异步任务结果。 |
-| [`+inspect`](references/lark-drive-inspect.md) | 检视 URL 的类型、标题和 canonical token；wiki URL 会自动解包到底层文档。 |
-| [`+apply-permission`](references/lark-drive-apply-permission.md) | 以 user 身份向文档 owner 申请访问权限。 |
-| [`+member-add`](references/lark-drive-member-add.md) | 添加一个或最多 10 个 Drive 文档、文件、文件夹或 wiki 节点协作者/授权成员；封装 Drive permission member create/batch_create，真实写入需要 `--yes`。 |
-| [`+member-list`](references/lark-drive-member-list.md) | 查询 Drive 文档、文件、文件夹或 wiki 节点的协作者/授权成员列表。 |
-| [`+member-remove`](references/lark-drive-member-remove.md) | 移除一个 Drive 文档、文件、文件夹或 wiki 节点协作者；封装 Drive permission member delete，真实写入需要 `--yes`。 |
-| [`+permission-get-setting`](references/lark-drive-permission-get-setting.md) | 查询文件、文件夹或云文档自身的公开访问、分享、协作者管理、安全与评论权限设置；支持 URL 或裸 token + `--type`；不递归读取文件夹子文档权限。 |
-| [`+secure-label-list`](references/lark-drive-secure-label.md) | 列出当前用户可用的密级标签。 |
-| [`+secure-label-update`](references/lark-drive-secure-label.md) | 更新 Drive 文件或文档的密级标签。 |
-
+| Shortcut                                                                     | 说明                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`+search`](references/lark-drive-search.md)                                 | 搜索文档、Wiki、表格、文件夹等云空间对象；支持 `--edited-since`、`--created-by-me`、`--mine`、`--doc-types` 等扁平 flag；区分 original creator 与 owner 语义。                                                                                                                                                   |
+| [`+upload`](references/lark-drive-upload.md)                                 | 上传本地文件到 Drive 文件夹或 wiki 节点；修改/重写/更新已有文件时优先覆盖上传，而不是直接上传一个新文件。                                                                                                                                                                                                        |
+| [`+create-folder`](references/lark-drive-create-folder.md)                   | 新建 Drive 文件夹，支持父文件夹与 bot 创建后自动授权。                                                                                                                                                                                                                                                           |
+| [`+download`](references/lark-drive-download.md)                             | 下载 Drive 文件到本地。                                                                                                                                                                                                                                                                                          |
+| [`+preview`](references/lark-drive-preview.md)                               | 查看或下载文件内容，或者查看文件可用预览格式并获取 PDF / HTML / 文本 / 图片等转换预览产物。                                                                                                                                                                                                                      |
+| [`+cover`](references/lark-drive-cover.md)                                   | 查看或下载文件封面图规格。                                                                                                                                                                                                                                                                                       |
+| [`+status`](references/lark-drive-status.md)                                 | 比较本地目录与 Drive 文件夹差异；默认按 SHA-256 精确比较，`--quick` 使用修改时间近似比较。                                                                                                                                                                                                                       |
+| [`+pull`](references/lark-drive-pull.md)                                     | 从 Drive 拉取文件到本地目录，支持重复远端路径处理和增量模式。                                                                                                                                                                                                                                                    |
+| `+sync`                                                                      | 双向同步本地目录与 Drive 文件夹：拉取 `new_remote`、推送 `new_local`，`modified` 按 `--on-conflict=remote-wins\|local-wins\|keep-both\|ask` 处理；`--quick` 用修改时间近似比较；`--on-duplicate-remote` 支持 `fail` / `newest` / `oldest`；只同步 `type=file`，跳过在线文档和 shortcut，且不会删除两端多余文件。 |
+| [`+push`](references/lark-drive-push.md)                                     | 将本地目录推送到 Drive 文件夹，支持 skip / smart / overwrite 与确认后删除远端。                                                                                                                                                                                                                                  |
+| [`+create-shortcut`](references/lark-drive-create-shortcut.md)               | 在另一个文件夹里创建现有 Drive 文件的快捷方式。                                                                                                                                                                                                                                                                  |
+| [`+copy`](references/lark-drive-copy.md)                                     | 复制资源到目标文件夹；如果要复制到知识库，使用 `wiki +node-copy`；                                                                                                                                                                                                                                               |
+| [`+add-comment`](references/lark-drive-add-comment.md)                       | 给 doc/docx/file/sheet/slides/base(bitable) 添加全文/局部评论；不支持妙搭 apps。                                                                                                                                                                                                                                 |
+| [`+list-comments`](references/lark-drive-list-comments.md)                   | 分页获取评论列表。                                                                                                                                                                                                                                                                                               |
+| [`+batch-query-comments`](references/lark-drive-batch-query-comments.md)     | 按评论 ID 批量获取评论。                                                                                                                                                                                                                                                                                         |
+| [`+resolve-comment`](references/lark-drive-resolve-comment.md)               | 把评论标记为已解决（`is_solved=true`）。                                                                                                                                                                                                                                                                         |
+| [`+restore-comment`](references/lark-drive-restore-comment.md)               | 恢复/重新打开已解决评论（`is_solved=false`）。                                                                                                                                                                                                                                                                   |
+| [`+add-reply`](references/lark-drive-add-reply.md)                           | 给已有评论添加回复。                                                                                                                                                                                                                                                                                             |
+| [`+list-replies`](references/lark-drive-list-replies.md)                     | 分页获取某条评论下的回复。                                                                                                                                                                                                                                                                                       |
+| [`+update-reply`](references/lark-drive-update-reply.md)                     | 整体替换某条回复的内容。                                                                                                                                                                                                                                                                                         |
+| [`+delete-reply`](references/lark-drive-delete-reply.md)                     | 删除评论下的某条回复（高风险，需 `--yes`）。                                                                                                                                                                                                                                                                     |
+| [`+react-reply`](references/lark-drive-react-reply.md)                       | 给回复加/删表情回应。                                                                                                                                                                                                                                                                                            |
+| [`+export`](references/lark-drive-export.md)                                 | 将 doc/docx/sheet/bitable/slides 导出为本地文件。                                                                                                                                                                                                                                                                |
+| [`+export-download`](references/lark-drive-export-download.md)               | 根据导出产物的 file_token 下载文件。                                                                                                                                                                                                                                                                             |
+| [`+import`](references/lark-drive-import.md)                                 | 将本地文件导入为飞书在线文档、表格、多维表格或幻灯片。                                                                                                                                                                                                                                                           |
+| [`+version-history`](references/lark-drive-version-history.md)               | 查看文件历史版本。                                                                                                                                                                                                                                                                                               |
+| [`+version-get`](references/lark-drive-version-get.md)                       | 下载指定历史版本。                                                                                                                                                                                                                                                                                               |
+| [`+version-revert`](references/lark-drive-version-revert.md)                 | 回滚到指定历史版本。                                                                                                                                                                                                                                                                                             |
+| [`+version-delete`](references/lark-drive-version-delete.md)                 | 删除指定历史版本。                                                                                                                                                                                                                                                                                               |
+| [`+move`](references/lark-drive-move.md)                                     | 移动 Drive 文件或文件夹；Wiki 层级移动走 `lark-wiki`。                                                                                                                                                                                                                                                           |
+| [`+update-title`](references/lark-drive-update-title.md)                     | 重命名文件、文件夹、在线文档或知识库。                                                                                                                                                                                                                                                                           |
+| [`+delete`](references/lark-drive-delete.md)                                 | 删除 Drive 文件或文件夹，文件夹删除会轮询异步任务。                                                                                                                                                                                                                                                              |
+| [`+task_result`](references/lark-drive-task-result.md)                       | 查询 import/export/move/delete 等异步任务结果。                                                                                                                                                                                                                                                                  |
+| [`+inspect`](references/lark-drive-inspect.md)                               | 检视 URL 的类型、标题和 canonical token；wiki URL 会自动解包到底层文档。                                                                                                                                                                                                                                         |
+| [`+apply-permission`](references/lark-drive-apply-permission.md)             | 以 user 身份向文档 owner 申请访问权限。                                                                                                                                                                                                                                                                          |
+| [`+member-add`](references/lark-drive-member-add.md)                         | 添加一个或最多 10 个 Drive 文档、文件、文件夹或 wiki 节点协作者/授权成员；封装 Drive permission member create/batch_create，真实写入需要 `--yes`。                                                                                                                                                               |
+| [`+member-list`](references/lark-drive-member-list.md)                       | 查询 Drive 文档、文件、文件夹或 wiki 节点的协作者/授权成员列表。                                                                                                                                                                                                                                                 |
+| [`+member-remove`](references/lark-drive-member-remove.md)                   | 移除一个 Drive 文档、文件、文件夹或 wiki 节点协作者；封装 Drive permission member delete，真实写入需要 `--yes`。                                                                                                                                                                                                 |
+| [`+permission-get-setting`](references/lark-drive-permission-get-setting.md) | 查询文件、文件夹或云文档自身的公开访问、分享、协作者管理、安全与评论权限设置；支持 URL 或裸 token + `--type`；不递归读取文件夹子文档权限。                                                                                                                                                                       |
+| [`+secure-label-list`](references/lark-drive-secure-label.md)                | 列出当前用户可用的密级标签。                                                                                                                                                                                                                                                                                     |
+| [`+secure-label-update`](references/lark-drive-secure-label.md)              | 更新 Drive 文件或文档的密级标签。                                                                                                                                                                                                                                                                                |
 
 ## API Resources
 
@@ -164,43 +164,43 @@ lark-cli drive <resource> <method> [flags] # 调用 API
 
 ### files
 
-  - `copy` — 复制文件；优先使用 [`drive +copy`](references/lark-drive-copy.md)
-  - `create_folder` — 新建文件夹
-  - `list` — 获取文件夹下的清单；使用前阅读 [`references/lark-drive-files-list.md`](references/lark-drive-files-list.md)
-  - `patch` — 修改文件标题；优先使用 [`drive +update-title`](references/lark-drive-update-title.md) shortcut
+- `copy` — 复制文件；优先使用 [`drive +copy`](references/lark-drive-copy.md)
+- `create_folder` — 新建文件夹
+- `list` — 获取文件夹下的清单；使用前阅读 [`references/lark-drive-files-list.md`](references/lark-drive-files-list.md)
+- `patch` — 修改文件标题；优先使用 [`drive +update-title`](references/lark-drive-update-title.md) shortcut
 
 ### permission.members
 
-  - `auth` — 
-  - `create` — 增加协作者权限
-  - `transfer_owner` — 
+- `auth` —
+- `create` — 增加协作者权限
+- `transfer_owner` —
 
 ### metas
 
-  - `batch_query` — 获取文档元数据
+- `batch_query` — 获取文档元数据
 
 ### user
 
-  - `remove_subscription` — 取消订阅用户、应用维度事件
-  - `subscription` — 订阅用户、应用维度事件（本次开放评论添加事件）
-  - `subscription_status` — 查询用户、应用对指定事件的订阅状态
+- `remove_subscription` — 取消订阅用户、应用维度事件
+- `subscription` — 订阅用户、应用维度事件（本次开放评论添加事件）
+- `subscription_status` — 查询用户、应用对指定事件的订阅状态
 
 ### file.statistics
 
-  - `get` — 获取文件统计信息
-    - 获取 docx / 文件统计信息时，建议优先使用 typed flags：`lark-cli drive file.statistics get --file-token <token> --file-type <type> --format json`；`--params` JSON 也支持，适合批量拼装或 raw 参数场景。
+- `get` — 获取文件统计信息
+  - 获取 docx / 文件统计信息时，建议优先使用 typed flags：`lark-cli drive file.statistics get --file-token <token> --file-type <type> --format json`；`--params` JSON 也支持，适合批量拼装或 raw 参数场景。
 
 ### file.view_records
 
-  - `list` — 获取文档的访问者记录
-    - 查看 docx 最近访问记录、返回 open_id、最多 N 条时，建议优先使用 typed flags：`lark-cli drive file.view_records list --file-token <docx_token> --file-type docx --page-size <N> --viewer-id-type open_id --format json`；`--params` JSON 也支持，适合批量拼装、分页续跑或 raw 参数场景。
+- `list` — 获取文档的访问者记录
+  - 查看 docx 最近访问记录、返回 open_id、最多 N 条时，建议优先使用 typed flags：`lark-cli drive file.view_records list --file-token <docx_token> --file-type docx --page-size <N> --viewer-id-type open_id --format json`；`--params` JSON 也支持，适合批量拼装、分页续跑或 raw 参数场景。
 
 ### file.comment.reply.reactions
 
-  - `update_reaction` — 添加/删除 reaction；优先使用 `drive +react-reply`
+- `update_reaction` — 添加/删除 reaction；优先使用 `drive +react-reply`
 
 ### quota_details
 
-  - `get` — 获取当前用户的容量信息，包含各业务使用量、租户配额是否超限、用户配额、所在部门配额
-    - 仅支持 `--as user`，不要使用默认的 bot 身份
-    - `quota_detail_id` 传当前用户的 `user_id`
+- `get` — 获取当前用户的容量信息，包含各业务使用量、租户配额是否超限、用户配额、所在部门配额
+  - 仅支持 `--as user`，不要使用默认的 bot 身份
+  - `quota_detail_id` 传当前用户的 `user_id`

@@ -10,10 +10,10 @@ dbt show --limit -1 --inline "describe select * from {{ info_schema('<view>') }}
 
 ## Graph
 
-| View | Columns |
-|---|---|
-| `dag_nodes` | `unique_id`, `resource_type`, `ingested_at`. Enabled DAG participants only (models, tests, sources, seeds, snapshots, exposures, metrics, unit tests, analyses). |
-| `edges` | `parent_unique_id`, `child_unique_id`, `ingested_at`. Also holds macro → macro edges. Tests and unit tests only ever appear as children. |
+| View             | Columns                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dag_nodes`      | `unique_id`, `resource_type`, `ingested_at`. Enabled DAG participants only (models, tests, sources, seeds, snapshots, exposures, metrics, unit tests, analyses).          |
+| `edges`          | `parent_unique_id`, `child_unique_id`, `ingested_at`. Also holds macro → macro edges. Tests and unit tests only ever appear as children.                                  |
 | `column_lineage` | `parent_node_unique_id`, `parent_column_name`, `child_node_unique_id`, `child_column_name`, `evolution`, `ingested_at`. Empty unless `--static-analysis strict` was used. |
 
 ## Resources

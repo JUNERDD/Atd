@@ -173,13 +173,13 @@ See [references/aws-lambda-managed-instances/infrastructure-setup.md](references
 
 ## Troubleshooting Quick Reference
 
-| Issue                      | Cause                             | Fix                                                                  |
-| -------------------------- | --------------------------------- | -------------------------------------------------------------------- |
-| 429 throttles              | Traffic exceeds scaling speed     | Increase MinExecutionEnvironments or lower TargetResourceUtilization |
-| Function stuck PENDING     | Provisioning instances            | Wait; check VPC/IAM config                                           |
-| Architecture mismatch      | Function ≠ capacity provider arch | Align both to same architecture                                      |
-| Cannot terminate instances | Managed by capacity provider      | Delete capacity provider instead                                     |
-| Race conditions            | Code not thread-safe              | See [references/aws-lambda-managed-instances/thread-safety.md](references/aws-lambda-managed-instances/thread-safety.md)       |
+| Issue                      | Cause                             | Fix                                                                                                                      |
+| -------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 429 throttles              | Traffic exceeds scaling speed     | Increase MinExecutionEnvironments or lower TargetResourceUtilization                                                     |
+| Function stuck PENDING     | Provisioning instances            | Wait; check VPC/IAM config                                                                                               |
+| Architecture mismatch      | Function ≠ capacity provider arch | Align both to same architecture                                                                                          |
+| Cannot terminate instances | Managed by capacity provider      | Delete capacity provider instead                                                                                         |
+| Race conditions            | Code not thread-safe              | See [references/aws-lambda-managed-instances/thread-safety.md](references/aws-lambda-managed-instances/thread-safety.md) |
 
 See [references/aws-lambda-managed-instances/troubleshooting.md](references/aws-lambda-managed-instances/troubleshooting.md) for detailed resolution steps.
 

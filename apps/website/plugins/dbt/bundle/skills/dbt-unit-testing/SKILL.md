@@ -1,6 +1,6 @@
 ---
 name: dbt-unit-testing
-description: "Write reliable mocked dbt unit tests for SQL models, incremental logic, macros, and edge cases."
+description: 'Write reliable mocked dbt unit tests for SQL models, incremental logic, macros, and edge cases.'
 ---
 
 # Add unit test for a dbt model
@@ -28,17 +28,19 @@ dbt unit tests validate SQL modeling logic on static inputs before materializing
 ## When to use
 
 You should unit test a model:
+
 - Adding Model-Input-Output scenarios for the intended functionality of the model as well as edge cases to prevent regressions if the model logic is changed at a later date.
 - Verifying that a bug fix solves a bug report for an existing dbt model.
 
 More examples:
+
 - When your SQL contains complex logic:
-    - Regex
-    - Date math
-    - Window functions
-    - `case when` statements when there are many `when`s
-    - Truncation
-    - Complex joins (multiple joins, self-joins, or joins with non-trivial conditions)
+  - Regex
+  - Date math
+  - Window functions
+  - `case when` statements when there are many `when`s
+  - Truncation
+  - Complex joins (multiple joins, self-joins, or joins with non-trivial conditions)
 - When you're writing custom logic to process input data, similar to creating a function.
 - Logic for which you had bugs reported before.
 - Edge cases not yet seen in your actual data that you want to be confident you are handling properly.
@@ -48,8 +50,9 @@ More examples:
 ## When not to use
 
 Cases we don't recommend creating unit tests for:
+
 - Built-in functions that are tested extensively by the warehouse provider. If an unexpected issue arises, it's more likely a result of issues in the underlying data rather than the function itself. Therefore, fixture data in the unit test won't provide valuable information.
-    - common SQL spec functions like `min()`, etc.
+  - common SQL spec functions like `min()`, etc.
 
 ## General format
 
@@ -137,7 +140,7 @@ unit_tests:
     # Expected output can have zero to many rows
     expect:
       rows:
-        - {hello: world}
+        - { hello: world }
 ```
 
 ## Executing unit tests
@@ -166,13 +169,12 @@ dbt test --select test_is_valid_email_address
 
 dbt Labs strongly recommends only running unit tests in development or CI environments. Since the inputs of the unit tests are static, there's no need to use additional compute cycles running them in production. Use them when doing development for a test-driven approach and CI to ensure changes don't break them.
 
-Use the `--resource-type` flag `--exclude-resource-type` or the `DBT_EXCLUDE_RESOURCE_TYPES` environment variable to exclude unit tests from your production builds and save compute. 
+Use the `--resource-type` flag `--exclude-resource-type` or the `DBT_EXCLUDE_RESOURCE_TYPES` environment variable to exclude unit tests from your production builds and save compute.
 
 ## More realistic example
 
 ```yaml
 unit_tests:
-
   - name: test_order_items_count_drink_items_with_zero_drinks
     description: >
       Scenario: Order without any drinks
@@ -187,11 +189,7 @@ unit_tests:
     given:
       - input: ref('order_items')
         rows:
-          - {
-              order_id: 76,
-              order_item_id: 3,
-              is_drink_item: false,
-            }
+          - { order_id: 76, order_item_id: 3, is_drink_item: false }
       - input: ref('stg_orders')
         rows:
           - { order_id: 76 }
@@ -199,10 +197,7 @@ unit_tests:
     # Output
     expect:
       rows:
-        - {
-            order_id: 76,
-            count_drink_items: 0,
-          }
+        - { order_id: 76, count_drink_items: 0 }
 ```
 
 For more examples of unit tests, see [references/examples.md](references/examples.md)
@@ -210,10 +205,10 @@ For more examples of unit tests, see [references/examples.md](references/example
 ## Supported and unsupported scenarios
 
 - dbt only supports unit testing SQL models.
-    - Unit testing Python models is not supported.
-    - Unit testing non-model nodes like snapshots, seeds, sources, analyses, etc. is not supported.
+  - Unit testing Python models is not supported.
+  - Unit testing non-model nodes like snapshots, seeds, sources, analyses, etc. is not supported.
 - dbt only supports adding unit tests to models in your _current_ project.
-    - Unit testing cross-project models or models imported from a package is not supported.
+  - Unit testing cross-project models or models imported from a package is not supported.
 - dbt _does not_ support unit testing models that use the `materialized view` materialization.
 - dbt _does not_ support unit testing models that use recursive SQL.
 - dbt _does not_ support unit testing models that use introspective queries.
@@ -225,7 +220,7 @@ For more examples of unit tests, see [references/examples.md](references/example
 - Unit tests must be defined in a YAML file in your `model-paths` directory (`models/` by default)
 - Fixture files for unit tests must be defined in a SQL or CSV file in your `test-paths` directory (`tests/fixtures` by default)
 - Include all `ref` or `source` model references in the unit test configuration as `input`s to avoid "node not found" errors during compilation.
-- If your model has multiple versions, by default the unit test will run on *all* versions of your model.
+- If your model has multiple versions, by default the unit test will run on _all_ versions of your model.
 - If you want to unit test a model that depends on an ephemeral model, you must use `format: sql` for the ephemeral model input.
 - Table names within the model must be aliased in order to unit test `join` logic
 
@@ -237,36 +232,35 @@ For more examples of unit tests, see [references/examples.md](references/example
 
 Use `input`s in your unit tests to reference a specific model or source for the test:
 
--  For `input:`, use a string that represents a `ref` or `source` call:
-    - `ref('my_model')` or `ref('my_model', v='2')` or `ref('dougs_project', 'users')`
-    - `source('source_schema', 'source_name')`
+- For `input:`, use a string that represents a `ref` or `source` call:
+  - `ref('my_model')` or `ref('my_model', v='2')` or `ref('dougs_project', 'users')`
+  - `source('source_schema', 'source_name')`
 - For seed inputs:
-    - If you do not supply an input for a seed, we will use the seed's CSV file _as_ the input.
-    - If you do supply an input for a seed, we will use that input instead.
+  - If you do not supply an input for a seed, we will use the seed's CSV file _as_ the input.
+  - If you do supply an input for a seed, we will use that input instead.
 - Use “empty” inputs by setting rows to an empty list `rows: []`
-    - This is useful if the model has a `ref` or `source` dependency, but its values are irrelevant to this particular unit test. Just beware if the model has a join on that input that would cause rows to drop out!
+  - This is useful if the model has a `ref` or `source` dependency, but its values are irrelevant to this particular unit test. Just beware if the model has a join on that input that would cause rows to drop out!
 
 `models/schema.yml`
 
 ```yaml
 unit_tests:
-  - name: test_is_valid_email_address  # this is the unique name of the test
-    model: dim_customers  # name of the model I'm unit testing
-    given:  # the mock data for your inputs
+  - name: test_is_valid_email_address # this is the unique name of the test
+    model: dim_customers # name of the model I'm unit testing
+    given: # the mock data for your inputs
       - input: ref('stg_customers')
         rows:
-         - {email: cool@example.com,     email_top_level_domain: example.com}
-         - {email: cool@unknown.com,     email_top_level_domain: unknown.com}
-         - {email: badgmail.com,         email_top_level_domain: gmail.com}
-         - {email: missingdot@gmailcom,  email_top_level_domain: gmail.com}
+          - { email: cool@example.com, email_top_level_domain: example.com }
+          - { email: cool@unknown.com, email_top_level_domain: unknown.com }
+          - { email: badgmail.com, email_top_level_domain: gmail.com }
+          - { email: missingdot@gmailcom, email_top_level_domain: gmail.com }
       - input: ref('top_level_email_domains')
         rows:
-         - {tld: example.com}
-         - {tld: gmail.com}
-      - input: ref('irrelevant_dependency')  # dependency that we need to acknowlege, but does not need any data
+          - { tld: example.com }
+          - { tld: gmail.com }
+      - input: ref('irrelevant_dependency') # dependency that we need to acknowlege, but does not need any data
         rows: []
 ...
-
 ```
 
 # Data `format`s for unit tests
@@ -280,17 +274,17 @@ given:
   - input: ref('orders')
     # no format: key needed — dict is the default
     rows:
-      - {order_id: 1, status: completed, amount: 100}
-      - {order_id: 2, status: pending, amount: 50}
+      - { order_id: 1, status: completed, amount: 100 }
+      - { order_id: 2, status: pending, amount: 50 }
 ```
 
 ## How to choose the `format`
 
-| Use `dict` (default) | Use `sql` | Use `csv` |
-|---------------------|-----------|-----------|
-| Everything else — this is the starting point | Model depends on an **ephemeral** model | Using an external fixture file |
-| | Column data type not supported by dict/csv | Column data type not supported by dict |
-| | External fixture file with unsupported types | |
+| Use `dict` (default)                         | Use `sql`                                    | Use `csv`                              |
+| -------------------------------------------- | -------------------------------------------- | -------------------------------------- |
+| Everything else — this is the starting point | Model depends on an **ephemeral** model      | Using an external fixture file         |
+|                                              | Column data type not supported by dict/csv   | Column data type not supported by dict |
+|                                              | External fixture file with unsupported types |                                        |
 
 **Critical `sql` note**: `sql` format requires specifying **ALL columns** in the mock data. `dict` and `csv` only require the columns relevant to the test — much more concise.
 
@@ -305,6 +299,7 @@ dbt supports three formats for mock data within unit tests:
 To see examples of each of the formats, see [references/examples.md](references/examples.md)
 
 Notes:
+
 - For the `sql` format you must supply mock data for _all columns_ whereas `dict` and `csv` may supply only a subset.
 - Only the `sql` format allows you to unit test a model that depends on an ephemeral model -- `dict` and `csv` can't be used in that case.
 - There are no formats that support Jinja.
@@ -348,14 +343,15 @@ Read the data types file for your database:
 By default, all specified unit tests are enabled and will be included according to the `--select` flag.
 
 To disable a unit test from being executed, set:
+
 ```yaml
-    config: 
-      enabled: false
+config:
+  enabled: false
 ```
 
 This is helpful if a unit test is incorrectly failing and it needs to be disabled until it is fixed.
 
-### When a unit test fails 
+### When a unit test fails
 
 When a unit test fails, there will be a log message of "actual differs from expected", and it will show a "data diff" between the two:
 
@@ -378,7 +374,7 @@ It takes expert judgement to determine one from the other.
 
 The direct parents of the model that you’re unit testing need to exist in the warehouse before you can execute the unit test. The `run` and `build` commands supports the `--empty` flag for building schema-only dry runs. The `--empty` flag limits the `ref`s and `sources` to zero rows. dbt will still execute the model SQL against the target data warehouse but will avoid expensive reads of input data. This validates dependencies and ensures your models will build properly.
 
-Use the `--empty` flag to build an empty version of the models to save warehouse spend. 
+Use the `--empty` flag to build an empty version of the models to save warehouse spend.
 
 ```bash
 
@@ -388,14 +384,13 @@ dbt run --select "stg_customers top_level_email_domains" --empty
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
+| Mistake                                     | Fix                                                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Testing simple SQL using built-in functions | Only unit test complex logic: regex, date math, window functions, multi-condition case statements |
-| Mocking all columns in input data | Only include columns relevant to the test case |
-| Using `sql` format when `dict` works | Prefer `dict` (most readable), fall back to `csv` or `sql` only when needed |
-| Missing `input` for a `ref` or `source` | Include all model dependencies to avoid "node not found" errors |
-| Testing Python models or snapshots | Unit tests only support SQL models |
-
+| Mocking all columns in input data           | Only include columns relevant to the test case                                                    |
+| Using `sql` format when `dict` works        | Prefer `dict` (most readable), fall back to `csv` or `sql` only when needed                       |
+| Missing `input` for a `ref` or `source`     | Include all model dependencies to avoid "node not found" errors                                   |
+| Testing Python models or snapshots          | Unit tests only support SQL models                                                                |
 
 ## Bundled References
 
@@ -417,4 +412,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from dbt-labs/dbt-agent-skills (Apache-2.0 License).*
+_Adapted from dbt-labs/dbt-agent-skills (Apache-2.0 License)._

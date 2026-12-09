@@ -73,6 +73,7 @@ fastly tls-subscription delete --id SUBSCRIPTION_ID
 | `failed`     | Issuance failed (CAA conflict, DNS issue, CA rejection) |
 
 Authorization states (within each subscription's `tls_authorizations`):
+
 - `blocked`: Cannot proceed (e.g., missing DNS records, CAA mismatch)
 - `passing`: Challenge verified, DNS records correct
 - `authorized`: Fully authorized by CA
@@ -88,6 +89,7 @@ fastly tls-subscription describe --id SUBSCRIPTION_ID --include tls_authorizatio
 **IMPORTANT**: The `--include` flag only affects `--json` output. Without `--json`, the text output omits challenge details even with `--include`.
 
 In the JSON response, look for `Authorizations[].Challenges[]` — each challenge has:
+
 - `Type`: `managed-dns`, `managed-http-cname`, or `managed-http-a`
 - `RecordType`: `CNAME` or `A`
 - `RecordName`: DNS record name to create (e.g., `_acme-challenge.example.com`)
@@ -298,17 +300,20 @@ fastly tls-subscription update --id SUBSCRIPTION_ID --force \
 ## Certificate Requirements
 
 ### Custom Certificate Format
+
 - PEM-encoded X.509 certificate
 - RSA (2048-bit minimum) or ECDSA key
 - Include intermediate certificates for platform TLS via `--intermediates-blob`
 
 ### Domain Validation
+
 - DNS CNAME validation for Let's Encrypt
 - Domain must be routed through Fastly before activation
 
 ## Propagation Delays
 
 TLS changes can take up to 5 minutes to propagate globally:
+
 - Certificate uploads and activations: 1-5 minutes
 - TLS subscription creation: Minutes to hours (includes DNS validation and certificate issuance)
 - Certificate renewals: Automatic, no propagation delay once issued

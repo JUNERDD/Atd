@@ -54,8 +54,11 @@ Under `--output json` (or `--query`), each prints one document of what it sent i
 `Changes` is `{}` when the edit sent nothing, as `--backend remove` on an app with no backend. The document says what was sent, not the result: read it back with `app get`, `env get --output json` or `logs-config get`.
 
 ```json
-{"AppName": "shop-web", "EnvironmentName": "staging",
- "Changes": {"auto-promote": "disable", "access-log-cwl-sampling-rate": 25}}
+{
+  "AppName": "shop-web",
+  "EnvironmentName": "staging",
+  "Changes": { "auto-promote": "disable", "access-log-cwl-sampling-rate": 25 }
+}
 ```
 
 ## app list, app get
@@ -71,12 +74,23 @@ Under `--output json` (or `--query`), each prints one document of what it sent i
 
 ```json
 {
-  "App": {"AppName": "shop-web", "AppArn": "arn:aws:amplifygen3:us-east-1:111122223333:app/shop-web",
-          "Web": {"BuildConfig": {"InstallCommand": "npm install", "BuildCommand": "npm run build", "OutputDirectory": "dist"}}},
+  "App": {
+    "AppName": "shop-web",
+    "AppArn": "arn:aws:amplifygen3:us-east-1:111122223333:app/shop-web",
+    "Web": {
+      "BuildConfig": {
+        "InstallCommand": "npm install",
+        "BuildCommand": "npm run build",
+        "OutputDirectory": "dist"
+      }
+    }
+  },
   "Backend": null,
-  "Security": {"Firewall": "Secured by default"},
-  "Environments": [{"name": "preview", "type": "PREVIEW", "url": "https://preview-ab12--shop-web.amplify.app"},
-                   {"name": "production", "type": "PRODUCTION", "url": "-"}]
+  "Security": { "Firewall": "Secured by default" },
+  "Environments": [
+    { "name": "preview", "type": "PREVIEW", "url": "https://preview-ab12--shop-web.amplify.app" },
+    { "name": "production", "type": "PRODUCTION", "url": "-" }
+  ]
 }
 ```
 
@@ -88,14 +102,18 @@ Under `--output json` (or `--query`), each prints one document of what it sent i
 
 ```json
 {
-  "AppName": "shop-web", "EnvironmentName": "preview", "Type": "PREVIEW",
+  "AppName": "shop-web",
+  "EnvironmentName": "preview",
+  "Type": "PREVIEW",
   "EnvironmentRoleArn": "arn:aws:iam::111122223333:role/Amplify-shop-web-preview-role-1a2b3c4d",
   "EnvironmentRolePermissionMode": "SCOPED",
-  "GradualRolloutConfig": {"PresetConfig": {"Preset": "ALL_AT_ONCE"}},
-  "Web": {"EnvironmentAliasConfig": {"RoutingMode": "AUTO_ROUTE_TO_LATEST"},
-          "SkewProtectionConfig": {"Status": "ENABLED", "CookieMaxAgeSeconds": 86400}},
+  "GradualRolloutConfig": { "PresetConfig": { "Preset": "ALL_AT_ONCE" } },
+  "Web": {
+    "EnvironmentAliasConfig": { "RoutingMode": "AUTO_ROUTE_TO_LATEST" },
+    "SkewProtectionConfig": { "Status": "ENABLED", "CookieMaxAgeSeconds": 86400 }
+  },
   "Url": "https://preview-ab12--shop-web.amplify.app",
-  "ActiveDeployment": {"DeploymentId": "k3x9w2q7mz", "Status": "SUCCEEDED"}
+  "ActiveDeployment": { "DeploymentId": "k3x9w2q7mz", "Status": "SUCCEEDED" }
 }
 ```
 
@@ -113,11 +131,21 @@ With `--watch`, the JSON is printed once the deployment settles, and `Watching t
 
 ```json
 {
-  "DeploymentId": "k3x9w2q7mz", "EnvironmentName": "preview", "Status": "SUCCEEDED",
+  "DeploymentId": "k3x9w2q7mz",
+  "EnvironmentName": "preview",
+  "Status": "SUCCEEDED",
   "DomainName": "https://k3x9w2q7mz--shop-web.amplify.app",
-  "SourceConfig": {"ManualUploadSource": {"SourceUploadId": "<id>", "SourceType": "PREBUILT_ARTIFACT"}},
-  "Aliases": [{"AliasName": "preview", "Type": "ENVIRONMENT", "Url": "https://preview-ab12--shop-web.amplify.app",
-               "RoutingConfig": [{"DeploymentId": "k3x9w2q7mz", "Weight": 100}]}],
+  "SourceConfig": {
+    "ManualUploadSource": { "SourceUploadId": "<id>", "SourceType": "PREBUILT_ARTIFACT" }
+  },
+  "Aliases": [
+    {
+      "AliasName": "preview",
+      "Type": "ENVIRONMENT",
+      "Url": "https://preview-ab12--shop-web.amplify.app",
+      "RoutingConfig": [{ "DeploymentId": "k3x9w2q7mz", "Weight": 100 }]
+    }
+  ],
   "SessionPolicy": "{\"Version\":\"2012-10-17\",\"Statement\":[...]}"
 }
 ```
@@ -135,9 +163,16 @@ With `--watch`, the JSON is printed once the deployment settles, and `Watching t
 `domain list`: `{"domains": [...], "defaultDomains": [...]}`. Each `defaultDomains` entry is `{"DomainName", "EnvironmentName", "Url"}`, for an environment that has been deployed; the key is left out until one has been, and with `--all-apps`. `domain get <domain>` on a domain the app does not have exits `249`.
 
 ```json
-{"domains": [],
- "defaultDomains": [{"DomainName": "preview-ab12--shop-web.amplify.app", "EnvironmentName": "preview",
-                     "Url": "https://preview-ab12--shop-web.amplify.app"}]}
+{
+  "domains": [],
+  "defaultDomains": [
+    {
+      "DomainName": "preview-ab12--shop-web.amplify.app",
+      "EnvironmentName": "preview",
+      "Url": "https://preview-ab12--shop-web.amplify.app"
+    }
+  ]
+}
 ```
 
 `domain edit`: `{"DomainName", "AppName", "Routing", "DomainStatus", "DnsRecords"}`. `Routing` is what was sent, shaped as `domain get` shows it; `DnsRecords` is left out when the read-back after the update failed or had none. Its menu and prompts, without a routing flag, go to stderr.
@@ -161,10 +196,17 @@ With `--watch`, the JSON is printed once the deployment settles, and `Watching t
 `access-control enable` and `disable`: `{"AppName", "Environments": [{"EnvironmentName", "Status", "Error"}]}`, one entry per `--env`, in place of the summary and the per-environment lines. `Status` is `SUCCEEDED`, `FAILED` or `IN_PROGRESS`, with `Error` for each environment that did not succeed. `IN_PROGRESS` means accepted and still provisioning, as after a `--watch` the agent cap stopped, and the exit code is then `10`. `access-control edit --env` has no document: it prints its per-environment lines under `--output json` too, so read the result back with `access-control get --env <env>` ([access-control.md](access-control.md#confirming-a-change)). `env delete`, `var unset`, `domain remove` and `deployment abort` print one document too.
 
 ```json
-{"AppName": "shop-web",
- "Environments": [{"EnvironmentName": "preview", "Status": "SUCCEEDED"},
-                  {"EnvironmentName": "staging", "Status": "FAILED",
-                   "Error": "Access control is already enabled on environment 'staging'. Use 'aws amplifygen3 access-control edit --env staging' to modify its scope, rule, or conditions."}]}
+{
+  "AppName": "shop-web",
+  "Environments": [
+    { "EnvironmentName": "preview", "Status": "SUCCEEDED" },
+    {
+      "EnvironmentName": "staging",
+      "Status": "FAILED",
+      "Error": "Access control is already enabled on environment 'staging'. Use 'aws amplifygen3 access-control edit --env staging' to modify its scope, rule, or conditions."
+    }
+  ]
+}
 ```
 
 ## migration list

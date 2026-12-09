@@ -98,13 +98,13 @@ Kubelet/service inspection through privileged node access requires explicit appr
 
 **Condition decision tree:**
 
-| Condition | Value | Evidence boundary | Next investigation |
-|---|---|---|---|
-| `Ready` | `False` | Compare the transition time and reason with VMSS instance and extension statuses | Determine whether the failure is kubelet, host, provisioning, or network related before requesting node access |
-| `MemoryPressure` | `True` | Review allocated resources, pod requests/limits, eviction events, and metrics | Identify the workload or node-pool capacity constraint |
-| `DiskPressure` | `True` | Review eviction events, pod ephemeral-storage requests/limits, and node image/OS state | Determine whether workload storage use or node storage capacity is responsible |
-| `PIDPressure` | `True` | Correlate condition transitions with workload placement and process evidence | Use IG `snapshot_process` if process-level evidence is required |
-| `NetworkUnavailable` | `True` | Review CNI pod state and logs plus node NIC routes and NSG evidence | Continue with [Networking Troubleshooting](networking.md) |
+| Condition            | Value   | Evidence boundary                                                                      | Next investigation                                                                                             |
+| -------------------- | ------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `Ready`              | `False` | Compare the transition time and reason with VMSS instance and extension statuses       | Determine whether the failure is kubelet, host, provisioning, or network related before requesting node access |
+| `MemoryPressure`     | `True`  | Review allocated resources, pod requests/limits, eviction events, and metrics          | Identify the workload or node-pool capacity constraint                                                         |
+| `DiskPressure`       | `True`  | Review eviction events, pod ephemeral-storage requests/limits, and node image/OS state | Determine whether workload storage use or node storage capacity is responsible                                 |
+| `PIDPressure`        | `True`  | Correlate condition transitions with workload placement and process evidence           | Use IG `snapshot_process` if process-level evidence is required                                                |
+| `NetworkUnavailable` | `True`  | Review CNI pod state and logs plus node NIC routes and NSG evidence                    | Continue with [Networking Troubleshooting](networking.md)                                                      |
 
 Do not infer that a `Ready=False` condition requires a kubelet restart or node replacement. The Kubernetes condition reason, node events, VMSS provisioning state, and extension substatus determine the next branch.
 
@@ -227,12 +227,12 @@ kubectl get pods -A --field-selector spec.nodeName=<node> \
 kubectl describe node <node>
 ```
 
-| Signal | Meaning |
-|---|---|
-| `MemoryPressure=True` plus eviction events | Node-wide memory pressure; identify consumers and reservation/capacity before changing pod limits |
-| Container `OOMKilled` without node pressure | Container crossed its cgroup memory limit; compare the affected container, sidecars, and previous logs |
-| CPU usage near a container limit with throttling telemetry | Limit-induced throttling is plausible; CPU usage alone does not prove throttling |
-| Requests near allocatable but low live usage | Scheduler capacity constraint, not runtime pressure |
+| Signal                                                     | Meaning                                                                                                |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `MemoryPressure=True` plus eviction events                 | Node-wide memory pressure; identify consumers and reservation/capacity before changing pod limits      |
+| Container `OOMKilled` without node pressure                | Container crossed its cgroup memory limit; compare the affected container, sidecars, and previous logs |
+| CPU usage near a container limit with throttling telemetry | Limit-induced throttling is plausible; CPU usage alone does not prove throttling                       |
+| Requests near allocatable but low live usage               | Scheduler capacity constraint, not runtime pressure                                                    |
 
 `kubectl top` requires Metrics Server and is a current sample, not historical
 evidence. If unavailable, use already-configured Azure Monitor or Prometheus

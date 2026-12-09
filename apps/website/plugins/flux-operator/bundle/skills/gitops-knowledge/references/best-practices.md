@@ -90,25 +90,26 @@ Opt-in, configured only through controller env vars and flags (no CRD fields or 
 With Flux Operator, apply them as FluxInstance `spec.kustomize.patches` on the controller
 Deployments; with bootstrap, as patches in `flux-system/kustomization.yaml`.
 
-- **Prerequisite:** a SPIFFE runtime (e.g. SPIRE) deployed *before* Flux — `flux bootstrap` does
+- **Prerequisite:** a SPIFFE runtime (e.g. SPIRE) deployed _before_ Flux — `flux bootstrap` does
   not install it; the Flux Operator bootstrap Terraform module can. Each controller needs the
   Workload API socket: env `SPIFFE_ENDPOINT_SOCKET=unix:///spiffe-workload-api/<socket>` plus a
   volume mount, e.g. a CSI volume (`driver: csi.spiffe.io`, `readOnly: true`) at `/spiffe-workload-api`.
 - **Inter-controller mTLS:** each traffic type is enabled by passing at least one of its repeatable
   flags, each taking the authorized peer's SPIFFE ID:
 
-| Flag | Set on |
-|------|--------|
-| `--authorized-artifact-client-spiffe-id` | source-controller, source-watcher (artifact servers) |
+| Flag                                     | Set on                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| `--authorized-artifact-client-spiffe-id` | source-controller, source-watcher (artifact servers)                     |
 | `--authorized-artifact-server-spiffe-id` | kustomize-controller, helm-controller, source-watcher (artifact clients) |
-| `--authorized-notifier-spiffe-id` | notification-controller (event server) |
-| `--authorized-event-server-spiffe-id` | all controllers except notification-controller |
-| `--authorized-receiver-spiffe-id` | notification-controller (ingress/gateway peer of the webhook receiver) |
-| `--authorized-kube-apiserver-spiffe-id` | all controllers (optional) |
+| `--authorized-notifier-spiffe-id`        | notification-controller (event server)                                   |
+| `--authorized-event-server-spiffe-id`    | all controllers except notification-controller                           |
+| `--authorized-receiver-spiffe-id`        | notification-controller (ingress/gateway peer of the webhook receiver)   |
+| `--authorized-kube-apiserver-spiffe-id`  | all controllers (optional)                                               |
 
-  The source-controller, source-watcher, notification-controller and webhook-receiver Services
-  expose port `443` (`https`); clients rewrite artifact URLs to HTTPS in memory, so
-  `.status.artifact.url` is unchanged.
+The source-controller, source-watcher, notification-controller and webhook-receiver Services
+expose port `443` (`https`); clients rewrite artifact URLs to HTTPS in memory, so
+`.status.artifact.url` is unchanged.
+
 - **Object identity via `spiffe`:** set `--spiffe-broker-endpoint=dns:///<svc>.<ns>.svc.cluster.local:443`
   and one or more `--spiffe-broker-id=spiffe://<trust-domain>/<path>` (trailing `/` = prefix) on the
   controllers, then annotate the object's ServiceAccount with

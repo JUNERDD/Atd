@@ -3,15 +3,15 @@
 Use ARM MCP first. If the required operation is unavailable, name the API and
 use an already authenticated Azure CLI, Azure PowerShell, or REST client.
 
-| Workflow | Fallback API |
-|---|---|
-| Cost baseline | Cost Management Query API |
-| Inventory or configuration | Azure Resource Graph Resources API |
-| Optimization recommendations | Azure Advisor Recommendations API |
-| Utilization evidence | Azure Monitor Metrics API |
-| Commitment recommendations | Cost Management Benefit Recommendations API |
-| Commitment utilization | Cost Management Benefit Utilization Summaries API |
-| Reservation history | Reservations Transactions API |
+| Workflow                     | Fallback API                                      |
+| ---------------------------- | ------------------------------------------------- |
+| Cost baseline                | Cost Management Query API                         |
+| Inventory or configuration   | Azure Resource Graph Resources API                |
+| Optimization recommendations | Azure Advisor Recommendations API                 |
+| Utilization evidence         | Azure Monitor Metrics API                         |
+| Commitment recommendations   | Cost Management Benefit Recommendations API       |
+| Commitment utilization       | Cost Management Benefit Utilization Summaries API |
+| Reservation history          | Reservations Transactions API                     |
 
 Prefer native commands when they expose the required fields; otherwise use
 `az rest`, `Invoke-AzRestMethod`, or authenticated REST. Preserve scope,

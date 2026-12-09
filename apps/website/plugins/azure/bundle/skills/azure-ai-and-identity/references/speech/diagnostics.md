@@ -32,6 +32,7 @@ Not a backend RCA analyzer or for coding questions. Read [source boundaries](sou
    same flags (`0` success, `1` file error, `2` usage error, `3` Node.js 22+
    missing or older, with a JSON `error` saying so). Offline: reads one UTF-8
    log, writes JSON to stdout, never modifies inputs.
+
 4. Read coverage first ([output fields](output.md)): format, versions, source
    compatibility, skipped records, output limits. Unknown versions/formats keep
    literal observations only; verify matching public source before applying
@@ -66,6 +67,7 @@ items in the user's language:
 Default output is bounded; `--max-observations <1-10000>` raises the cap locally.
 Check `coverage.omittedObservations` before calling a report complete; `ids`
 inventories retained observations only. Inputs >256 MiB are rejected and records
->256 Ki chars are not parsed; split large logs locally. Unknown formats return
-`format: unrecognized`, never a healthy verdict. UTF-16 files (for example saved
-as "Unicode" by Notepad) are also unrecognized: make a UTF-8 copy and rerun.
+
+> 256 Ki chars are not parsed; split large logs locally. Unknown formats return
+> `format: unrecognized`, never a healthy verdict. UTF-16 files (for example saved
+> as "Unicode" by Notepad) are also unrecognized: make a UTF-8 copy and rerun.

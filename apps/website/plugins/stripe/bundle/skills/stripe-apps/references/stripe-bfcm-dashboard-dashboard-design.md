@@ -9,12 +9,27 @@ Page background is white `#FFFFFF`. Cards are white with a 1-pixel `var(--sc-col
 Use `--sc-*` tokens from `@stripe/charts` for non-chart elements so everything shares one theme:
 
 ```css
-body { background: #FFFFFF; color: var(--sc-color-text-primary, #1A2C44); }
-.card { background: var(--sc-color-surface, #FFFFFF); border: 1px solid var(--sc-color-divider, #D4DEE9); border-radius: 8px; }
-.secondary { color: var(--sc-color-text-secondary, #3C4F69); }
-.increase { color: var(--sc-color-good, #217005); }
-.decrease { color: var(--sc-color-bad, #C0123C); }
-.accent { color: #533AFD; }
+body {
+  background: #ffffff;
+  color: var(--sc-color-text-primary, #1a2c44);
+}
+.card {
+  background: var(--sc-color-surface, #ffffff);
+  border: 1px solid var(--sc-color-divider, #d4dee9);
+  border-radius: 8px;
+}
+.secondary {
+  color: var(--sc-color-text-secondary, #3c4f69);
+}
+.increase {
+  color: var(--sc-color-good, #217005);
+}
+.decrease {
+  color: var(--sc-color-bad, #c0123c);
+}
+.accent {
+  color: #533afd;
+}
 ```
 
 `#533AFD` is for buttons, links, and country bars — not chart series. The copy icon uses secondary text color. Use sentence case everywhere.
@@ -50,8 +65,13 @@ Style buttons and date pills alike: 32px high, 1-pixel `var(--sc-color-divider)`
 When `@stripe/charts` is available (npm or CDN), every chart and KPI tile is rendered by `StripeCharts.render`. When using inline SVG as the last resort, follow the inline SVG specs in Charts below instead. The page card is the frame — one card container per panel. Strip the library’s own card styling so there’s no double border:
 
 ```css
-.card .sc-root, .card .sc-root.sc-tile {
-  border: none; padding: 0; background: none; border-radius: 0; box-shadow: none;
+.card .sc-root,
+.card .sc-root.sc-tile {
+  border: none;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 ```
 
@@ -71,13 +91,13 @@ Panel data rules:
 
 ## States
 
-| State | What to use |
-| --- | --- |
-| Loading | stripe-charts: `{loading: true}` shows a skeleton. Update with `handle.update(fullSpec)` when data arrives. |
-| Empty | As **Empty panels** below describes: stripe-charts’ empty state for charts, custom HTML for KPI tiles and tables. |
-| Refreshing (manual) | stripe-charts: `handle.update({...spec, loading: true})` for charts and tables. KPI tiles: keep prior spec. |
-| Refreshing (auto) | Keep prior spec in all panels — no loading states. |
-| Failed | Custom HTML (stripe-charts has no error state): hide the chart `<div>`, show “Couldn’t load this panel.” with a **Retry** button in the card container. On retry success, hide the error, show the chart `<div>`, and call `handle.update(fullSpec)`. |
+| State               | What to use                                                                                                                                                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading             | stripe-charts: `{loading: true}` shows a skeleton. Update with `handle.update(fullSpec)` when data arrives.                                                                                                                                           |
+| Empty               | As **Empty panels** below describes: stripe-charts’ empty state for charts, custom HTML for KPI tiles and tables.                                                                                                                                     |
+| Refreshing (manual) | stripe-charts: `handle.update({...spec, loading: true})` for charts and tables. KPI tiles: keep prior spec.                                                                                                                                           |
+| Refreshing (auto)   | Keep prior spec in all panels — no loading states.                                                                                                                                                                                                    |
+| Failed              | Custom HTML (stripe-charts has no error state): hide the chart `<div>`, show “Couldn’t load this panel.” with a **Retry** button in the card container. On retry success, hide the error, show the chart `<div>`, and call `handle.update(fullSpec)`. |
 
 ### Empty panels
 
@@ -112,19 +132,19 @@ Each source block shows:
 
 1. **One-sentence description** of what the metric measures, in secondary text above the code area:
 
-| Panel | Description |
-| --- | --- |
-| Payment volume | Succeeded payment intent volume, or attributed line-item volume for product or price queries. |
-| Average order value | Average succeeded payment amount, or average line-item amount for product or price queries. |
-| New customers | Count of customers created, by day. |
-| Successful payments | Count of succeeded PaymentIntents, by day. |
-| Checkout Sessions | Checkout sessions whose payment page was initialized, and those that completed successfully. |
-| Payment volume by country | Succeeded payment intent volume grouped by country. |
-| MRR | Monthly recurring revenue from active and past-due subscriptions. |
-| ARR | Annual recurring revenue from active and past-due subscriptions. |
-| MRR growth | Net change in MRR over time. |
-| MRR movements | Net change in MRR over time, broken down by change type. |
-| Checkout conversion | Succeeded session count divided by initiated session count for each aggregate bucket, in basis points. |
+| Panel                     | Description                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Payment volume            | Succeeded payment intent volume, or attributed line-item volume for product or price queries.          |
+| Average order value       | Average succeeded payment amount, or average line-item amount for product or price queries.            |
+| New customers             | Count of customers created, by day.                                                                    |
+| Successful payments       | Count of succeeded PaymentIntents, by day.                                                             |
+| Checkout Sessions         | Checkout sessions whose payment page was initialized, and those that completed successfully.           |
+| Payment volume by country | Succeeded payment intent volume grouped by country.                                                    |
+| MRR                       | Monthly recurring revenue from active and past-due subscriptions.                                      |
+| ARR                       | Annual recurring revenue from active and past-due subscriptions.                                       |
+| MRR growth                | Net change in MRR over time.                                                                           |
+| MRR movements             | Net change in MRR over time, broken down by change type.                                               |
+| Checkout conversion       | Succeeded session count divided by initiated session count for each aggregate bucket, in basis points. |
 
 1. **The request** — the endpoint (`POST /v2/data/analytics/metric_query` or `POST /v2/data/query_runs`) and the params or SQL. Pretty-print JSON params (indented, one key per line) and format SQL with line breaks and indentation for readability. Show the code area with a gray background and rounded corners. In the top-right corner of the code area, a 16-pixel clipboard icon inside a 32-pixel button (no text label). When selected, copy the code text, swap the icon to a check mark, and show “Copied” for 4 seconds, then restore. If the clipboard isn’t available, select the text instead.
 
@@ -145,7 +165,7 @@ npm install @stripe/charts
 ```
 
 ```js
-import {render} from '@stripe/charts';
+import { render } from '@stripe/charts';
 render(el, spec);
 ```
 
@@ -157,8 +177,10 @@ If install fails (package not yet published), fall through to CDN.
 <div id="sc-fallback" style="display:none;text-align:center;padding:40px;color:#3C4F69">
   Charts couldn't load — check your connection and reload the page.
 </div>
-<script src="https://cdn.jsdelivr.net/gh/stripe/charts@0.0.1-preview.1/dist/stripe-charts.min.js"
-  onerror="document.getElementById('sc-fallback').style.display='block'"></script>
+<script
+  src="https://cdn.jsdelivr.net/gh/stripe/charts@0.0.1-preview.1/dist/stripe-charts.min.js"
+  onerror="document.getElementById('sc-fallback').style.display='block'"
+></script>
 ```
 
 Works in browsers (local HTML), Claude artifacts, ChatGPT Sites, and Cursor. May not work in sandboxed environments (Codex containers) or offline.
@@ -256,16 +278,16 @@ handle.update({version: 1, title: 'Payment volume', format: {...}, series: [...]
 
 ### Panel-to-chart mapping
 
-| Panel | `chart.type` | `format.style` | `kpi.basis` |
-| --- | --- | --- | --- |
-| Payment volume | `bar` (≤14d) or `line` | `currency` | `total` |
-| MRR | `line` | `currency` | `latest` |
-| ARR | `line` | `currency` | `latest` |
-| MRR growth | `bar` grouped | `currency` | `total` |
-| Average order value | `line` | `currency` | `custom` |
-| New customers | `kpi` | `number` | `total` |
-| Successful payments | `kpi` | `number` | `total` |
-| Checkout Sessions | `kpi` | `number` | `total` |
-| Checkout conversion | `kpi` | `percent`, `unit: 'ratio'` | `custom` |
+| Panel               | `chart.type`           | `format.style`             | `kpi.basis` |
+| ------------------- | ---------------------- | -------------------------- | ----------- |
+| Payment volume      | `bar` (≤14d) or `line` | `currency`                 | `total`     |
+| MRR                 | `line`                 | `currency`                 | `latest`    |
+| ARR                 | `line`                 | `currency`                 | `latest`    |
+| MRR growth          | `bar` grouped          | `currency`                 | `total`     |
+| Average order value | `line`                 | `currency`                 | `custom`    |
+| New customers       | `kpi`                  | `number`                   | `total`     |
+| Successful payments | `kpi`                  | `number`                   | `total`     |
+| Checkout Sessions   | `kpi`                  | `number`                   | `total`     |
+| Checkout conversion | `kpi`                  | `percent`, `unit: 'ratio'` | `custom`    |
 
 Comparison series use `comparison: true` and align by position (index), not date. When the window includes today, set `chart.incomplete.from` to today’s date. All Stripe amounts are minor units — always set `unit: 'minor'`. Use `stacking: 'grouped'` only on bar charts — omit it when the chart type is `line`.

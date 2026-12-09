@@ -42,6 +42,7 @@ sub vcl_recv {
 ```
 
 **Return actions:**
+
 - `lookup` - Check cache
 - `pass` - Bypass cache, fetch from origin
 - `error` - Trigger vcl_error
@@ -81,6 +82,7 @@ sub vcl_hit {
 ```
 
 **Return actions:**
+
 - `deliver` - Serve cached response
 - `pass` - Revalidate with origin
 
@@ -98,6 +100,7 @@ sub vcl_miss {
 ```
 
 **Return actions:**
+
 - `fetch` - Fetch from origin
 - `pass` - Fetch without caching
 - `error` - Trigger error
@@ -144,6 +147,7 @@ sub vcl_fetch {
 ```
 
 **Return actions:**
+
 - `deliver` - Cache and deliver
 - `pass` - Deliver without caching
 - `error` - Trigger error
@@ -171,6 +175,7 @@ sub vcl_deliver {
 ```
 
 **Return actions:**
+
 - `deliver` - Send response to client
 
 ### vcl_error
@@ -205,6 +210,7 @@ sub vcl_error {
 ```
 
 **Return actions:**
+
 - `deliver` - Send error response
 
 ### vcl_log
@@ -299,14 +305,14 @@ sub vcl_fetch {
 
 Different subroutines have access to different variables:
 
-| Variable Prefix | recv  | hash  |  hit  | miss  | pass  | fetch | deliver | error |  log  |
-| --------------- | :---: | :---: | :---: | :---: | :---: | :---: | :-----: | :---: | :---: |
-| `req.*`         |   ✓   |   ✓   |   ✓   |   ✓   |   ✓   |   ✓   |    ✓    |   ✓   |   ✓   |
-| `bereq.*`       |   -   |   -   |   -   |   ✓   |   ✓   |   ✓   |    -    |   -   |   -   |
-| `beresp.*`      |   -   |   -   |   -   |   -   |   -   |   ✓   |    -    |   -   |   -   |
-| `obj.*`         |   -   |   -   |   ✓   |   -   |   -   |   -   |    ✓    |   ✓   |   -   |
-| `resp.*`        |   -   |   -   |   -   |   -   |   -   |   -   |    ✓    |   -   |   ✓   |
-| `client.*`      |   ✓   |   ✓   |   ✓   |   ✓   |   ✓   |   ✓   |    ✓    |   ✓   |   ✓   |
+| Variable Prefix | recv | hash | hit | miss | pass | fetch | deliver | error | log |
+| --------------- | :--: | :--: | :-: | :--: | :--: | :---: | :-----: | :---: | :-: |
+| `req.*`         |  ✓   |  ✓   |  ✓  |  ✓   |  ✓   |   ✓   |    ✓    |   ✓   |  ✓  |
+| `bereq.*`       |  -   |  -   |  -  |  ✓   |  ✓   |   ✓   |    -    |   -   |  -  |
+| `beresp.*`      |  -   |  -   |  -  |  -   |  -   |   ✓   |    -    |   -   |  -  |
+| `obj.*`         |  -   |  -   |  ✓  |  -   |  -   |   -   |    ✓    |   ✓   |  -  |
+| `resp.*`        |  -   |  -   |  -  |  -   |  -   |   -   |    ✓    |   -   |  ✓  |
+| `client.*`      |  ✓   |  ✓   |  ✓  |  ✓   |  ✓   |   ✓   |    ✓    |   ✓   |  ✓  |
 
 ## Common Patterns
 

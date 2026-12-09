@@ -59,6 +59,7 @@ See the 'Official Adapters', 'Vendor-Official Adapters', and 'Community Adapters
 Agents can import `listAdapters`, `getCatalogEntry`, `getFeatureSupport`, `ADAPTERS`, `ADAPTER_NAMES`, `getAdapter`, `isAdapterSlug`, `listEnvVars`, `getSecretEnvVars`, and metadata types like `CatalogAdapter`, `CatalogEntry`, and `AdapterSlug` without importing any adapter implementation package.
 
 Use it for:
+
 - Listing adapter slugs, names, npm packages, maintainers, groups, and platform vs state types.
 - Checking which capabilities an adapter supports, such as streaming, modals, or distributed locking.
 - Building setup or onboarding flows that need package names, peer dependencies, and install guidance before any adapter is installed.

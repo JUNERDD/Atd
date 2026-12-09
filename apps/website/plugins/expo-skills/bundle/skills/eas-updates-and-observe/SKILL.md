@@ -1,6 +1,6 @@
 ---
 name: eas-updates-and-observe
-description: "Ship over-the-air JavaScript updates safely with EAS Update, inspect rollout insights, and monitor mobile performance with EAS Observe."
+description: 'Ship over-the-air JavaScript updates safely with EAS Update, inspect rollout insights, and monitor mobile performance with EAS Observe.'
 ---
 
 # EAS Update
@@ -137,6 +137,7 @@ Never bypass a compatibility or anti-bricking safeguard merely to make an update
 - Current EAS CLI reference: https://docs.expo.dev/eas/cli.md
 
 ## Submitting Feedback
+
 If this skill has an error, or misleading or outdated information, tell the user and offer to report it to Expo. A report is optional, and the user decides. Do not send a report before the user agrees.
 The `feedback` command of the agent CLI sends a report. Its `--help` lists the categories (`skills` with the subject "eas-update", `agent-cli` for a problem with the agent CLI, `evals` when an agent repeatedly fails at an Expo task) and the data that a report sends. Show the user the message, and tell the user that the report also carries project and environment details. If you cannot ask the user, put the command with your message in your final summary, so the user can send it. Do not include secrets or personal data.
 

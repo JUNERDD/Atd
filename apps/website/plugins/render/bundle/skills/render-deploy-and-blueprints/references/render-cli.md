@@ -79,16 +79,16 @@ Override the configuration directory with `RENDER_CLI_CONFIG_DIR`. `RENDER_CLI_C
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
+| Mistake                          | Fix                                             |
+| -------------------------------- | ----------------------------------------------- |
 | Deploying without `--wait` in CI | Add `--wait` so the job fails on deploy failure |
 
 ## References
 
-| Document | Contents |
-|----------|----------|
-| `references/render-cli/render-access.md` | Current CLI authentication, workspace, documentation, output, and authorization workflow |
-| `references/render-cli/command-cheatsheet.md` | Common operational command examples and scripting patterns |
+| Document                                      | Contents                                                                                 |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `references/render-cli/render-access.md`      | Current CLI authentication, workspace, documentation, output, and authorization workflow |
+| `references/render-cli/command-cheatsheet.md` | Common operational command examples and scripting patterns                               |
 
 ## Related Skills
 
@@ -98,6 +98,7 @@ Override the configuration directory with `RENDER_CLI_CONFIG_DIR`. `RENDER_CLI_C
 - **render-debug** — Using `render logs` and `render ssh` for troubleshooting
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

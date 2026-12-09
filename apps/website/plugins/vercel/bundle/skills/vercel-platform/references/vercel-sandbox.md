@@ -37,28 +37,17 @@ sandboxes with **named, persistent** sandboxes. Key differences from v1:
 
 ```typescript
 // Core SDK
-import {
-  Sandbox,
-  Session,
-  Snapshot,
-  Drive,
-  Command,
-  CommandFinished,
-} from "@vercel/sandbox";
-import { APIError, StreamError } from "@vercel/sandbox";
+import { Sandbox, Session, Snapshot, Drive, Command, CommandFinished } from '@vercel/sandbox';
+import { APIError, StreamError } from '@vercel/sandbox';
 
 // For advanced network policy with credential brokering and L7 matchers
-import type {
-  NetworkPolicy,
-  NetworkPolicyRule,
-  NetworkTransformer,
-} from "@vercel/sandbox";
+import type { NetworkPolicy, NetworkPolicyRule, NetworkTransformer } from '@vercel/sandbox';
 
 // For implementing a request-forwarding proxy (forwardURL)
-import { defineSandboxProxy } from "@vercel/sandbox/proxy";
+import { defineSandboxProxy } from '@vercel/sandbox/proxy';
 
 // For timeouts
-import ms from "ms"; // e.g., ms("5m"), ms("1h")
+import ms from 'ms'; // e.g., ms("5m"), ms("1h")
 ```
 
 **Default image:** Sandboxes use `vercel/sandbox/universal:latest`, an
@@ -70,20 +59,20 @@ development and debugging utilities.
 ### Basic Creation
 
 ```typescript
-import { Sandbox } from "@vercel/sandbox";
+import { Sandbox } from '@vercel/sandbox';
 
 const sandbox = await Sandbox.create({
-  name: "my-dev-env", // Optional, random if omitted. Unique per project.
+  name: 'my-dev-env', // Optional, random if omitted. Unique per project.
   resources: { vcpus: 4 }, // 2048 MB RAM per vCPU
   ports: [3000], // Expose up to 15 ports
-  timeout: ms("10m"), // Default: 5 minutes
-  env: { NODE_ENV: "production" }, // Env vars inherited by all commands
-  tags: { env: "staging", team: "infra" }, // Up to 5 key:value tags
+  timeout: ms('10m'), // Default: 5 minutes
+  env: { NODE_ENV: 'production' }, // Env vars inherited by all commands
+  tags: { env: 'staging', team: 'infra' }, // Up to 5 key:value tags
   persistent: true, // Default: true. Auto-snapshots on stop, restores on resume.
-  snapshotExpiration: ms("7d"), // Default TTL for snapshots. Use 0 for no expiration.
-  region: "<region>", // Optional, defaults to iad1. Any Vercel region, e.g. sfo1, fra1, hnd1, syd1.
-  failoverRegions: ["<region>"], // Optional, e.g. ["sfo1", "fra1"]. Must not include `region`.
-  architecture: "arm64", // Optional, "amd64" or "arm64".
+  snapshotExpiration: ms('7d'), // Default TTL for snapshots. Use 0 for no expiration.
+  region: '<region>', // Optional, defaults to iad1. Any Vercel region, e.g. sfo1, fra1, hnd1, syd1.
+  failoverRegions: ['<region>'], // Optional, e.g. ["sfo1", "fra1"]. Must not include `region`.
+  architecture: 'arm64', // Optional, "amd64" or "arm64".
 });
 
 console.log(sandbox.name);
@@ -94,7 +83,7 @@ console.log(sandbox.name);
 ```typescript
 // Retrieve by name. The sandbox will resume automatically the next time
 // you run a command.
-const sandbox = await Sandbox.get({ name: "my-dev-env" });
+const sandbox = await Sandbox.get({ name: 'my-dev-env' });
 ```
 
 ### Get-or-Create (Idempotent)
@@ -103,17 +92,15 @@ const sandbox = await Sandbox.get({ name: "my-dev-env" });
 
 ```typescript
 const sandbox = await Sandbox.getOrCreate({
-  name: "my-workspace",
+  name: 'my-workspace',
   // Runs only the first time the sandbox is created.
   onCreate: async (sbx) => {
-    await sbx.writeFiles([
-      { path: "README.md", content: Buffer.from("# Hello") },
-    ]);
-    await sbx.runCommand("npm", ["install"]);
+    await sbx.writeFiles([{ path: 'README.md', content: Buffer.from('# Hello') }]);
+    await sbx.runCommand('npm', ['install']);
   },
   // Runs every time the sandbox session is resumed (including after auto-resume).
   onResume: async (sbx) => {
-    await sbx.runCommand({ cmd: "npm", args: ["run", "dev"], detached: true });
+    await sbx.runCommand({ cmd: 'npm', args: ['run', 'dev'], detached: true });
   },
 });
 ```
@@ -132,9 +119,9 @@ persistent sandbox's session is resumed:
 
 ```typescript
 const sandbox = await Sandbox.get({
-  name: "my-workspace",
+  name: 'my-workspace',
   onResume: async (sbx) => {
-    await sbx.runCommand({ cmd: "npm", args: ["run", "dev"], detached: true });
+    await sbx.runCommand({ cmd: 'npm', args: ['run', 'dev'], detached: true });
   },
 });
 ```
@@ -147,10 +134,10 @@ auto-resumes a stopped sandbox.
 ```typescript
 const sandbox = await Sandbox.create({
   source: {
-    type: "git",
-    url: "https://github.com/vercel/sandbox-example-next.git",
+    type: 'git',
+    url: 'https://github.com/vercel/sandbox-example-next.git',
     depth: 1, // Shallow clone (optional)
-    revision: "main", // Branch, tag, or commit (optional)
+    revision: 'main', // Branch, tag, or commit (optional)
   },
   ports: [3000],
 });
@@ -164,8 +151,8 @@ example above, run commands with `cwd: "sandbox-example-next"`.
 ```typescript
 const sandbox = await Sandbox.create({
   source: {
-    type: "git",
-    url: "https://github.com/org/private-repo.git",
+    type: 'git',
+    url: 'https://github.com/org/private-repo.git',
     username: process.env.GIT_USERNAME!,
     password: process.env.GIT_TOKEN!, // Use PAT for password
   },
@@ -178,7 +165,7 @@ Pass `credentials: { npm: true }` when the sandbox runs a coding agent or instal
 
 ```typescript
 const sandbox = await Sandbox.create({ credentials: { npm: true } });
-await sandbox.runCommand("npm", ["install"]);
+await sandbox.runCommand('npm', ['install']);
 ```
 
 - Covers installs with npm, pnpm, and Bun. Publishing from the sandbox stays unauthenticated.
@@ -190,8 +177,8 @@ await sandbox.runCommand("npm", ["install"]);
 ```typescript
 const sandbox = await Sandbox.create({
   source: {
-    type: "tarball",
-    url: "https://example.com/project.tar.gz",
+    type: 'tarball',
+    url: 'https://example.com/project.tar.gz',
   },
   ports: [3000],
 });
@@ -202,8 +189,8 @@ const sandbox = await Sandbox.create({
 ```typescript
 const sandbox = await Sandbox.create({
   source: {
-    type: "snapshot",
-    snapshotId: "snap_abc123",
+    type: 'snapshot',
+    snapshotId: 'snap_abc123',
   },
   ports: [3000],
 });
@@ -220,7 +207,7 @@ custom image over installing packages when the sandbox starts.
 
 ```typescript
 const sandbox = await Sandbox.create({
-  image: "my-repo:v1",
+  image: 'my-repo:v1',
   ports: [3000],
 });
 ```
@@ -230,11 +217,11 @@ digest, or a fully-qualified VCR URL. A bare repository name resolves to the
 `latest` tag:
 
 ```typescript
-await Sandbox.create({ image: "my-repo" }); // latest tag
-await Sandbox.create({ image: "my-repo:v1" }); // specific tag
-await Sandbox.create({ image: "my-repo@sha256:..." }); // specific digest
+await Sandbox.create({ image: 'my-repo' }); // latest tag
+await Sandbox.create({ image: 'my-repo:v1' }); // specific tag
+await Sandbox.create({ image: 'my-repo@sha256:...' }); // specific digest
 await Sandbox.create({
-  image: "vcr.vercel.com/my-team/my-project/my-repo:v1", // fully-qualified
+  image: 'vcr.vercel.com/my-team/my-project/my-repo:v1', // fully-qualified
 });
 ```
 
@@ -256,13 +243,13 @@ to override it.
 
 ```typescript
 // Inherit everything from the source (env included)
-const fork = await Sandbox.fork({ sourceSandbox: "prod-agent" });
+const fork = await Sandbox.fork({ sourceSandbox: 'prod-agent' });
 
 // Override specific fields; the rest are copied from the source.
 // A provided `env` fully replaces the source's env (no per-key merge).
 const fork = await Sandbox.fork({
-  sourceSandbox: "prod-agent",
-  name: "forked-prod-agent",
+  sourceSandbox: 'prod-agent',
+  name: 'forked-prod-agent',
   resources: { vcpus: 4 },
   env: { OPENAI_API_KEY: process.env.OPENAI_API_KEY! },
 });
@@ -283,23 +270,23 @@ same region. Write to a read-write mount once before forking a drive or
 mounting its snapshot.
 
 ```typescript
-import { Drive, Sandbox } from "@vercel/sandbox";
+import { Drive, Sandbox } from '@vercel/sandbox';
 
-const baseDrive = await Drive.getOrCreate({ name: "agent-base-files" });
+const baseDrive = await Drive.getOrCreate({ name: 'agent-base-files' });
 const seed = await Sandbox.create({
   region: baseDrive.region,
-  mounts: { "/workspace": baseDrive },
+  mounts: { '/workspace': baseDrive },
 });
-await seed.writeFiles([{ path: "/workspace/README.md", content: "starter" }]);
+await seed.writeFiles([{ path: '/workspace/README.md', content: 'starter' }]);
 await seed.stop();
 
 // The source drive has now been written to and can be forked.
-const workerDrive = await baseDrive.fork({ name: "agent-worker-1-files" });
+const workerDrive = await baseDrive.fork({ name: 'agent-worker-1-files' });
 const worker = await Sandbox.create({
   region: workerDrive.region,
-  mounts: { "/workspace": workerDrive },
+  mounts: { '/workspace': workerDrive },
 });
-await worker.writeFiles([{ path: "/workspace/result.txt", content: "worker" }]);
+await worker.writeFiles([{ path: '/workspace/result.txt', content: 'worker' }]);
 await worker.stop();
 ```
 
@@ -314,7 +301,7 @@ Use `await using` for automatic cleanup:
 async function runInSandbox() {
   await using sandbox = await Sandbox.create();
   // Sandbox automatically stopped when scope exits
-  await sandbox.runCommand("echo", ["Hello"]);
+  await sandbox.runCommand('echo', ['Hello']);
 }
 ```
 
@@ -323,9 +310,9 @@ async function runInSandbox() {
 ### Basic Command Execution
 
 ```typescript
-const result = await sandbox.runCommand("npm", ["install"]);
+const result = await sandbox.runCommand('npm', ['install']);
 if (result.exitCode !== 0) {
-  console.error("Install failed:", await result.stderr());
+  console.error('Install failed:', await result.stderr());
 }
 ```
 
@@ -333,10 +320,10 @@ if (result.exitCode !== 0) {
 
 ```typescript
 const result = await sandbox.runCommand({
-  cmd: "npm",
-  args: ["run", "build"],
-  cwd: "/vercel/sandbox/app",
-  env: { NODE_ENV: "production" },
+  cmd: 'npm',
+  args: ['run', 'build'],
+  cwd: '/vercel/sandbox/app',
+  env: { NODE_ENV: 'production' },
   sudo: false,
   stdout: process.stdout, // Stream output
   stderr: process.stderr,
@@ -348,8 +335,8 @@ const result = await sandbox.runCommand({
 ```typescript
 // Start dev server in background
 const devServer = await sandbox.runCommand({
-  cmd: "npm",
-  args: ["run", "dev"],
+  cmd: 'npm',
+  args: ['run', 'dev'],
   detached: true, // Returns immediately
   stdout: process.stdout,
 });
@@ -357,20 +344,20 @@ const devServer = await sandbox.runCommand({
 // Later: wait for completion or kill
 const finished = await devServer.wait();
 // Supported signals: SIGHUP, SIGINT, SIGQUIT, SIGKILL, SIGTERM, SIGCONT, SIGSTOP (or numeric)
-await devServer.kill("SIGTERM");
+await devServer.kill('SIGTERM');
 ```
 
 ### Root Access
 
 ```typescript
 await sandbox.runCommand({
-  cmd: "apt-get",
-  args: ["update"],
+  cmd: 'apt-get',
+  args: ['update'],
   sudo: true,
 });
 await sandbox.runCommand({
-  cmd: "apt-get",
-  args: ["install", "-y", "golang-go"],
+  cmd: 'apt-get',
+  args: ['install', '-y', 'golang-go'],
   sudo: true, // Execute as root
 });
 ```
@@ -382,11 +369,11 @@ await sandbox.runCommand({
 ```typescript
 await sandbox.writeFiles([
   {
-    path: "/vercel/sandbox/config.json",
-    content: Buffer.from(JSON.stringify({ key: "value" })),
+    path: '/vercel/sandbox/config.json',
+    content: Buffer.from(JSON.stringify({ key: 'value' })),
   },
   {
-    path: "/vercel/sandbox/script.sh",
+    path: '/vercel/sandbox/script.sh',
     content: Buffer.from("#!/bin/bash\necho 'Hello'"),
     mode: 0o755,
   },
@@ -398,12 +385,12 @@ await sandbox.writeFiles([
 ```typescript
 // Returns a Buffer object
 const buffer = await sandbox.readFileToBuffer({
-  path: "/vercel/sandbox/output.txt",
+  path: '/vercel/sandbox/output.txt',
 });
 
 // Returns a NodeJS.ReadableStream
 const stream = await sandbox.readFile({
-  path: "/vercel/sandbox/large-file.bin",
+  path: '/vercel/sandbox/large-file.bin',
 });
 ```
 
@@ -411,8 +398,8 @@ const stream = await sandbox.readFile({
 
 ```typescript
 const localPath = await sandbox.downloadFile(
-  { path: "/vercel/sandbox/report.pdf" }, // source path on the sandbox
-  { path: "./downloads/report.pdf" }, // destination path on the local machine
+  { path: '/vercel/sandbox/report.pdf' }, // source path on the sandbox
+  { path: './downloads/report.pdf' }, // destination path on the local machine
   { mkdirRecursive: true },
 );
 ```
@@ -420,16 +407,16 @@ const localPath = await sandbox.downloadFile(
 ### Create Directories
 
 ```typescript
-await sandbox.mkDir("/vercel/sandbox/my-app/src");
+await sandbox.mkDir('/vercel/sandbox/my-app/src');
 ```
 
 ### `sandbox.fs` — `node:fs/promises`-compatible API
 
 ```typescript
-const content = await sandbox.fs.readFile("/etc/hostname", "utf8");
-await sandbox.fs.writeFile("/tmp/hello.txt", "Hello, world!");
-const files = await sandbox.fs.readdir("/tmp");
-const stats = await sandbox.fs.stat("/tmp/hello.txt");
+const content = await sandbox.fs.readFile('/etc/hostname', 'utf8');
+await sandbox.fs.writeFile('/tmp/hello.txt', 'Hello, world!');
+const files = await sandbox.fs.readdir('/tmp');
+const stats = await sandbox.fs.stat('/tmp/hello.txt');
 ```
 
 ## Multi-User and Groups
@@ -445,33 +432,33 @@ sandbox. Usernames and group names are validated to prevent command injection.
 user's context.
 
 ```typescript
-const alice = await sandbox.createUser("alice");
+const alice = await sandbox.createUser('alice');
 alice.username; // "alice"
 alice.homeDir; // user home directory
 
 // Commands run as alice; cwd defaults to the user's home directory
-const whoami = await alice.runCommand("whoami");
+const whoami = await alice.runCommand('whoami');
 await whoami.stdout(); // "alice\n"
 
 // Env vars, custom cwd, sudo escalation, and detached mode all work
 await alice.runCommand({
-  cmd: "node",
-  args: ["-e", "console.log(process.env.SECRET)"],
-  env: { SECRET: "hunter2" },
+  cmd: 'node',
+  args: ['-e', 'console.log(process.env.SECRET)'],
+  env: { SECRET: 'hunter2' },
 });
 await alice.runCommand({
-  cmd: "apt-get",
-  args: ["update"],
+  cmd: 'apt-get',
+  args: ['update'],
   sudo: true,
 });
 await alice.runCommand({
-  cmd: "apt-get",
-  args: ["install", "-y", "git"],
+  cmd: 'apt-get',
+  args: ['install', '-y', 'git'],
   sudo: true,
 });
 const server = await alice.runCommand({
-  cmd: "node",
-  args: ["server.js"],
+  cmd: 'node',
+  args: ['server.js'],
   detached: true,
 });
 ```
@@ -479,8 +466,8 @@ const server = await alice.runCommand({
 Get a handle to a pre-existing user (e.g. `root`) without creating it:
 
 ```typescript
-const existing = sandbox.asUser("bob");
-await existing.runCommand("whoami");
+const existing = sandbox.asUser('bob');
+await existing.runCommand('whoami');
 ```
 
 ### File Operations Scoped to a User
@@ -491,13 +478,13 @@ that user. Absolute paths are also supported.
 ```typescript
 // Written to the user's home directory, owned by alice:alice
 await alice.writeFiles([
-  { path: "app.js", content: Buffer.from('console.log("hi")') },
-  { path: "data/config.json", content: Buffer.from("{}") },
+  { path: 'app.js', content: Buffer.from('console.log("hi")') },
+  { path: 'data/config.json', content: Buffer.from('{}') },
 ]);
 
-const buf = await alice.readFileToBuffer({ path: "app.js" });
-const stream = await alice.readFile({ path: "app.js" });
-await alice.mkDir("projects/my-app");
+const buf = await alice.readFileToBuffer({ path: 'app.js' });
+const stream = await alice.readFile({ path: 'app.js' });
+await alice.mkDir('projects/my-app');
 ```
 
 Files are isolated between users — one user cannot read, list, or write another
@@ -512,17 +499,17 @@ inherit group ownership. Group members can read and write there; non-members
 are blocked.
 
 ```typescript
-const devs = await sandbox.createGroup("devs");
+const devs = await sandbox.createGroup('devs');
 devs.sharedDir; // "/shared/devs"
 
-await sandbox.addUserToGroup("alice", "devs");
-await sandbox.addUserToGroup("bob", "devs");
+await sandbox.addUserToGroup('alice', 'devs');
+await sandbox.addUserToGroup('bob', 'devs');
 
 // Or via convenience methods on SandboxUser
-await alice.addToGroup("devs");
-await alice.removeFromGroup("devs");
+await alice.addToGroup('devs');
+await alice.removeFromGroup('devs');
 
-await sandbox.removeUserFromGroup("alice", "devs");
+await sandbox.removeUserFromGroup('alice', 'devs');
 ```
 
 ## Network Policy
@@ -531,7 +518,7 @@ await sandbox.removeUserFromGroup("alice", "devs");
 
 ```typescript
 const sandbox = await Sandbox.create({
-  networkPolicy: "allow-all",
+  networkPolicy: 'allow-all',
 });
 ```
 
@@ -539,7 +526,7 @@ const sandbox = await Sandbox.create({
 
 ```typescript
 const sandbox = await Sandbox.create({
-  networkPolicy: "deny-all",
+  networkPolicy: 'deny-all',
 });
 ```
 
@@ -548,10 +535,10 @@ const sandbox = await Sandbox.create({
 ```typescript
 const sandbox = await Sandbox.create({
   networkPolicy: {
-    allow: ["*.npmjs.org", "github.com", "registry.yarnpkg.com"],
+    allow: ['*.npmjs.org', 'github.com', 'registry.yarnpkg.com'],
     subnets: {
-      allow: ["10.0.0.0/8"],
-      deny: ["10.1.0.0/16"], // Takes precedence over allowed
+      allow: ['10.0.0.0/8'],
+      deny: ['10.1.0.0/16'], // Takes precedence over allowed
     },
   },
 });
@@ -563,16 +550,16 @@ const sandbox = await Sandbox.create({
 const sandbox = await Sandbox.create({
   networkPolicy: {
     allow: {
-      "ai-gateway.vercel.sh": [
+      'ai-gateway.vercel.sh': [
         {
           transform: [
             {
-              headers: { authorization: "Bearer ..." },
+              headers: { authorization: 'Bearer ...' },
             },
           ],
         },
       ],
-      "*": [], // Allow all other domains without transforms
+      '*': [], // Allow all other domains without transforms
     },
   },
 });
@@ -588,16 +575,14 @@ query-string matchers are ANDed.
 const sandbox = await Sandbox.create({
   networkPolicy: {
     allow: {
-      "ai-gateway.vercel.sh": [
+      'ai-gateway.vercel.sh': [
         {
           match: {
-            method: ["POST"],
-            path: { startsWith: "/v1/" },
-            headers: [
-              { key: { exact: "x-api-key" }, value: { exact: "placeholder" } },
-            ],
+            method: ['POST'],
+            path: { startsWith: '/v1/' },
+            headers: [{ key: { exact: 'x-api-key' }, value: { exact: 'placeholder' } }],
           },
-          transform: [{ headers: { authorization: "Bearer ..." } }],
+          transform: [{ headers: { authorization: 'Bearer ...' } }],
         },
       ],
     },
@@ -617,10 +602,10 @@ forwarded headers.
 const sandbox = await Sandbox.create({
   networkPolicy: {
     allow: {
-      "api.example.com": [
+      'api.example.com': [
         {
-          match: { path: { startsWith: "/secure/" } },
-          forwardURL: "https://my-proxy.example.com",
+          match: { path: { startsWith: '/secure/' } },
+          forwardURL: 'https://my-proxy.example.com',
         },
       ],
     },
@@ -634,23 +619,17 @@ proxy's own project (`VERCEL_PROJECT_ID`):
 
 ```typescript
 // app/api/sandbox-proxy/route.ts
-import { defineSandboxProxy } from "@vercel/sandbox/proxy";
+import { defineSandboxProxy } from '@vercel/sandbox/proxy';
 
 const handler = defineSandboxProxy(async (request, meta) => {
   // meta: { host, teamId, projectId, sandboxId, sandboxName }
-  console.log("Proxied from sandbox", meta.sandboxName);
+  console.log('Proxied from sandbox', meta.sandboxName);
   return fetch(request);
 });
 
 // Sandboxes forward requests using their original method, so the handler
 // must be exposed under every verb the network policy can route.
-export {
-  handler as GET,
-  handler as POST,
-  handler as PUT,
-  handler as PATCH,
-  handler as DELETE,
-};
+export { handler as GET, handler as POST, handler as PUT, handler as PATCH, handler as DELETE };
 ```
 
 Pass `allow` to decide which sandboxes may use the proxy. It replaces the own-project rule, so include every check you
@@ -658,8 +637,7 @@ need:
 
 ```typescript
 defineSandboxProxy(handler, {
-  allow: (sandbox) =>
-    sandbox.projectId === "prj_123" || sandbox.teamId === "team_123",
+  allow: (sandbox) => sandbox.projectId === 'prj_123' || sandbox.teamId === 'team_123',
 });
 ```
 
@@ -672,7 +650,7 @@ Use `sandbox.update` (preferred). `updateNetworkPolicy` is deprecated but still
 works.
 
 ```typescript
-await sandbox.update({ networkPolicy: { allow: ["api.openai.com"] } });
+await sandbox.update({ networkPolicy: { allow: ['api.openai.com'] } });
 ```
 
 ## Updating Sandbox Configuration
@@ -685,16 +663,16 @@ deregistered.
 ```typescript
 await sandbox.update({
   resources: { vcpus: 4 }, // Memory auto-scales to 2048 MB per vCPU
-  timeout: ms("30m"),
-  networkPolicy: "deny-all",
+  timeout: ms('30m'),
+  networkPolicy: 'deny-all',
   ports: [3000, 8000],
-  tags: { env: "prod" },
+  tags: { env: 'prod' },
   persistent: false,
-  snapshotExpiration: ms("14d"),
+  snapshotExpiration: ms('14d'),
   keepLastSnapshots: { count: 1 },
-  currentSnapshotId: "snap_xyz", // Rollback to a previous snapshot
-  region: "sfo1", // Applies to the next session
-  failoverRegions: ["cle1"], // Replaces the list; pass [] to remove them
+  currentSnapshotId: 'snap_xyz', // Rollback to a previous snapshot
+  region: 'sfo1', // Applies to the next session
+  failoverRegions: ['cle1'], // Replaces the list; pass [] to remove them
 });
 ```
 
@@ -729,9 +707,9 @@ Sandboxes support up to 5 key-value tags. Tags can be set at creation, updated
 via `sandbox.update({ tags })`, and used as filters when listing.
 
 ```typescript
-await Sandbox.create({ tags: { env: "staging", team: "infra" } });
+await Sandbox.create({ tags: { env: 'staging', team: 'infra' } });
 
-const result = await Sandbox.list({ tags: { env: "staging" } });
+const result = await Sandbox.list({ tags: { env: 'staging' } });
 ```
 
 ## Listing Sandboxes, Sessions, and Snapshots
@@ -744,10 +722,10 @@ collect all items at once.
 
 ```typescript
 const result = await Sandbox.list({
-  namePrefix: "ci-", // Filter by name prefix
-  tags: { env: "staging" }, // Filter by tags
-  sortBy: "createdAt", // "createdAt" (default), "name", or "statusUpdatedAt"
-  sortOrder: "desc", // "asc" or "desc" (default)
+  namePrefix: 'ci-', // Filter by name prefix
+  tags: { env: 'staging' }, // Filter by tags
+  sortBy: 'createdAt', // "createdAt" (default), "name", or "statusUpdatedAt"
+  sortOrder: 'desc', // "asc" or "desc" (default)
   limit: 50,
 });
 
@@ -788,8 +766,8 @@ for await (const snapshot of snapshots) {
 
 ```typescript
 const snapshots = await Snapshot.list({
-  name: "my-dev-env", // Filter by sandbox name
-  sortOrder: "desc",
+  name: 'my-dev-env', // Filter by sandbox name
+  sortOrder: 'desc',
   limit: 50,
 });
 for await (const snapshot of snapshots) {
@@ -823,13 +801,13 @@ in a region where the snapshot is not available fails with a
 
 ```typescript
 const sandbox = await Sandbox.create();
-await sandbox.runCommand("npm", ["install"]);
+await sandbox.runCommand('npm', ['install']);
 
 // Create snapshot (stops the sandbox)
 const snapshot = await sandbox.snapshot({
-  expiration: ms("14d"), // Default: 30 days, use 0 for no expiration
+  expiration: ms('14d'), // Default: 30 days, use 0 for no expiration
 });
-console.log("Snapshot ID:", snapshot.snapshotId);
+console.log('Snapshot ID:', snapshot.snapshotId);
 ```
 
 ### Default Snapshot Expiration and Retention
@@ -838,11 +816,11 @@ Configure default expiration and retention policy per sandbox:
 
 ```typescript
 await Sandbox.create({
-  name: "my-app",
-  snapshotExpiration: ms("7d"), // Default TTL for any snapshot of this sandbox
+  name: 'my-app',
+  snapshotExpiration: ms('7d'), // Default TTL for any snapshot of this sandbox
   keepLastSnapshots: {
     count: 1, // Keep only the most recent snapshot (1-10)
-    expiration: ms("30d"), // Override expiration for kept snapshots
+    expiration: ms('30d'), // Override expiration for kept snapshots
     deleteEvicted: true, // Delete evicted snapshots immediately (default)
   },
 });
@@ -861,7 +839,7 @@ for await (const snapshot of snapshots) {
 }
 
 // Get a specific snapshot
-const snapshot = await Snapshot.get({ snapshotId: "snap_abc123" });
+const snapshot = await Snapshot.get({ snapshotId: 'snap_abc123' });
 
 // Delete a snapshot
 await snapshot.delete();
@@ -876,8 +854,8 @@ a given snapshot.
 ```typescript
 // Walk ancestors (default direction)
 const ancestors = await Snapshot.tree({
-  snapshotId: "snap_abc",
-  sortOrder: "desc",
+  snapshotId: 'snap_abc',
+  sortOrder: 'desc',
 });
 for await (const node of ancestors) {
   console.log(node.snapshotId, node.parentId);
@@ -885,8 +863,8 @@ for await (const node of ancestors) {
 
 // Walk descendants
 const descendants = await Snapshot.tree({
-  snapshotId: "snap_abc",
-  sortOrder: "asc",
+  snapshotId: 'snap_abc',
+  sortOrder: 'asc',
 });
 ```
 
@@ -896,7 +874,7 @@ Point an existing sandbox at a previous snapshot by updating
 `currentSnapshotId`. New sessions will resume from that snapshot.
 
 ```typescript
-await sandbox.update({ currentSnapshotId: "snap_previous" });
+await sandbox.update({ currentSnapshotId: 'snap_previous' });
 ```
 
 ## Exposed Ports
@@ -920,11 +898,11 @@ await sandbox.update({ ports: [3000, 8443] });
 
 ```typescript
 const sandbox = await Sandbox.create({
-  timeout: ms("10m"), // Initial timeout, default of 5 minutes
+  timeout: ms('10m'), // Initial timeout, default of 5 minutes
 });
 
 // Extend timeout by 5 more minutes
-await sandbox.extendTimeout(ms("5m"));
+await sandbox.extendTimeout(ms('5m'));
 // New total: 15 minutes
 ```
 
@@ -954,15 +932,15 @@ const sandbox = await Sandbox.create({
 ## Error Handling
 
 ```typescript
-import { APIError, StreamError } from "@vercel/sandbox";
+import { APIError, StreamError } from '@vercel/sandbox';
 
 try {
   const sandbox = await Sandbox.create();
 } catch (error) {
   if (error instanceof APIError) {
-    console.error("API Error:", error.message, error.response.status);
+    console.error('API Error:', error.message, error.response.status);
   } else if (error instanceof StreamError) {
-    console.error("Stream Error:", error.message);
+    console.error('Stream Error:', error.message);
   }
   throw error;
 }
@@ -981,8 +959,8 @@ const sandbox = await Sandbox.create({
 });
 
 const result = await sandbox.runCommand({
-  cmd: "npm",
-  args: ["test"],
+  cmd: 'npm',
+  args: ['test'],
   signal: controller.signal,
 });
 ```
@@ -1010,13 +988,13 @@ Install additional packages with sudo:
 
 ```typescript
 await sandbox.runCommand({
-  cmd: "apt-get",
-  args: ["update"],
+  cmd: 'apt-get',
+  args: ['update'],
   sudo: true,
 });
 await sandbox.runCommand({
-  cmd: "apt-get",
-  args: ["install", "-y", "package-name"],
+  cmd: 'apt-get',
+  args: ['install', '-y', 'package-name'],
   sudo: true,
 });
 ```
@@ -1046,18 +1024,18 @@ sandbox exec desktop -- screen-relay up -d --public $(sandbox domain desktop 808
 
 ```typescript
 const sandbox = await Sandbox.getOrCreate({
-  name: "desktop",
-  image: "vercel-labs/screen-relay/sandbox-desktop:0.1.3",
+  name: 'desktop',
+  image: 'vercel-labs/screen-relay/sandbox-desktop:0.1.3',
   ports: [8080],
   timeout: 30 * 60 * 1000,
 });
 
 const result = await sandbox.runCommand({
-  cmd: "screen-relay",
-  args: ["up", "-d", "--public", sandbox.domain(8080)],
+  cmd: 'screen-relay',
+  args: ['up', '-d', '--public', sandbox.domain(8080)],
 });
 if (result.exitCode !== 0) {
-  throw new Error("screen-relay did not start");
+  throw new Error('screen-relay did not start');
 }
 const viewerLink = (await result.stdout()).trim();
 ```
@@ -1296,55 +1274,55 @@ printed with the reconnect command.
 
 ```typescript
 const sandbox = await Sandbox.getOrCreate({
-  name: "my-dev-env",
-  source: { type: "git", url: "https://github.com/org/repo.git" },
+  name: 'my-dev-env',
+  source: { type: 'git', url: 'https://github.com/org/repo.git' },
   ports: [3000],
-  timeout: ms("30m"),
+  timeout: ms('30m'),
   onCreate: async (sbx) => {
-    await sbx.runCommand({ cmd: "npm", args: ["install"], cwd: "repo" });
+    await sbx.runCommand({ cmd: 'npm', args: ['install'], cwd: 'repo' });
   },
   onResume: async (sbx) => {
     await sbx.runCommand({
-      cmd: "npm",
-      args: ["run", "dev"],
-      cwd: "repo",
+      cmd: 'npm',
+      args: ['run', 'dev'],
+      cwd: 'repo',
       detached: true,
     });
   },
 });
 
-console.log("App running at:", sandbox.domain(3000));
+console.log('App running at:', sandbox.domain(3000));
 ```
 
 ### Build and Test Pattern (Ephemeral)
 
 ```typescript
-const repoUrl = "https://github.com/org/repo.git";
-const repoDir = "repo";
+const repoUrl = 'https://github.com/org/repo.git';
+const repoDir = 'repo';
 
 await using sandbox = await Sandbox.create({
-  source: { type: "git", url: repoUrl },
+  source: { type: 'git', url: repoUrl },
   persistent: false, // Skip snapshotting on shutdown
-  snapshotExpiration: ms("1d"), // Short TTL for any incidental snapshot
+  snapshotExpiration: ms('1d'), // Short TTL for any incidental snapshot
 });
 
 const install = await sandbox.runCommand({
-  cmd: "npm",
-  args: ["ci"],
+  cmd: 'npm',
+  args: ['ci'],
   cwd: repoDir,
 });
-if (install.exitCode !== 0) throw new Error("Install failed");
+if (install.exitCode !== 0) throw new Error('Install failed');
 
 const build = await sandbox.runCommand({
-  cmd: "npm",
-  args: ["run", "build"],
+  cmd: 'npm',
+  args: ['run', 'build'],
   cwd: repoDir,
 });
-if (build.exitCode !== 0) throw new Error("Build failed");
+if (build.exitCode !== 0) throw new Error('Build failed');
 
 const test = await sandbox.runCommand({
-  cmd: "npm",
-  args: ["test"],
+  cmd: 'npm',
+  args: ['test'],
   cwd: repoDir,
 });
 process.exit(test.exitCode);
@@ -1360,23 +1338,21 @@ your code. New base snapshots are picked up automatically on the next fork.
 ```typescript
 // Once: bootstrap the base sandbox
 await Sandbox.getOrCreate({
-  name: "my-base",
+  name: 'my-base',
   keepLastSnapshots: { count: 5 }, // Keep storage flat
   onCreate: async (sbx) => {
-    await sbx.runCommand("npm", ["install", "-g", "typescript", "tsx"]);
+    await sbx.runCommand('npm', ['install', '-g', 'typescript', 'tsx']);
   },
 });
 
 // On every run: fork the base sandbox
 async function runFromBase(code: string) {
   await using sandbox = await Sandbox.fork({
-    sourceSandbox: "my-base",
+    sourceSandbox: 'my-base',
     persistent: false,
   });
-  await sandbox.writeFiles([
-    { path: "/vercel/sandbox/index.ts", content: Buffer.from(code) },
-  ]);
-  return sandbox.runCommand("tsx", ["index.ts"]);
+  await sandbox.writeFiles([{ path: '/vercel/sandbox/index.ts', content: Buffer.from(code) }]);
+  return sandbox.runCommand('tsx', ['index.ts']);
 }
 ```
 
@@ -1386,13 +1362,13 @@ async function runFromBase(code: string) {
 // Idempotent: first call creates, subsequent calls resume
 const sandbox = await Sandbox.getOrCreate({
   name: `workspace-${userId}`,
-  keepLastSnapshots: { count: 1, expiration: ms("5d") },
+  keepLastSnapshots: { count: 1, expiration: ms('5d') },
   onCreate: async (sbx) => {
-    await sbx.runCommand("git", ["clone", repoUrl, "."]);
-    await sbx.runCommand("npm", ["install"]);
+    await sbx.runCommand('git', ['clone', repoUrl, '.']);
+    await sbx.runCommand('npm', ['install']);
   },
 });
 
 // Use the sandbox — auto-resumes if it was stopped
-await sandbox.runCommand("git", ["pull"]);
+await sandbox.runCommand('git', ['pull']);
 ```

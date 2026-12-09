@@ -28,6 +28,7 @@ gh variable set DO_PROJECT_ID --env staging --body "your-project-id"
 ### Push Mode (This Skill)
 
 AI assistant drives deployment via CLI commands and GitHub Actions:
+
 - App spec lives in repo (`.do/app.yaml`)
 - GitHub Actions + `app_action` handle deployment
 - Secrets flow: User → GitHub Secrets → App Platform (AI never sees values)
@@ -49,6 +50,7 @@ DigitalOcean Projects
 ### Primary Action: `digitalocean/app_action/deploy@v2`
 
 Handles everything in one step:
+
 - Creates app if doesn't exist
 - Updates spec if changed
 - Triggers deployment
@@ -65,13 +67,13 @@ Handles everything in one step:
 
 ## Workflows
 
-| Workflow | Use Case | Key Feature |
-|----------|----------|-------------|
-| Basic Deploy | Push to main | Auto-deploy to staging |
-| Multi-Environment | staging + production | Environment selection |
-| PR Preview | Pull requests | Temporary preview apps |
-| Production Approval | Protected deploys | Required reviewers |
-| Rollback | Revert bad deploy | Deploy specific commit |
+| Workflow            | Use Case             | Key Feature            |
+| ------------------- | -------------------- | ---------------------- |
+| Basic Deploy        | Push to main         | Auto-deploy to staging |
+| Multi-Environment   | staging + production | Environment selection  |
+| PR Preview          | Pull requests        | Temporary preview apps |
+| Production Approval | Protected deploys    | Required reviewers     |
+| Rollback            | Revert bad deploy    | Deploy specific commit |
 
 ## Debug Component Pattern
 

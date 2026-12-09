@@ -71,8 +71,8 @@ Opening hours can include:
 ```javascript
 // Request contacts and opening hours
 const command = new amazonLocationClient.places.SearchTextCommand({
-  QueryText: "coffee shops in Austin",
-  AdditionalFeatures: ["Contact"],
+  QueryText: 'coffee shops in Austin',
+  AdditionalFeatures: ['Contact'],
   MaxResults: 5,
 });
 
@@ -80,9 +80,9 @@ const response = await client.send(command);
 
 response.ResultItems.forEach((place) => {
   console.log(place.Title);
-  console.log("Phone:", place.Contacts?.Phones?.[0]?.Value);
-  console.log("Website:", place.Contacts?.Websites?.[0]?.Value);
-  console.log("Hours:", place.OpeningHours);
+  console.log('Phone:', place.Contacts?.Phones?.[0]?.Value);
+  console.log('Website:', place.Contacts?.Websites?.[0]?.Value);
+  console.log('Hours:', place.OpeningHours);
 });
 ```
 
@@ -96,9 +96,7 @@ For exact request parameters and response structure, see the [SearchText API Ref
 
 ```javascript
 const authHelper = amazonLocationClient.withAPIKey(API_KEY, REGION);
-const client = new amazonLocationClient.GeoPlacesClient(
-  authHelper.getClientConfig(),
-);
+const client = new amazonLocationClient.GeoPlacesClient(authHelper.getClientConfig());
 
 async function searchPlaces(query) {
   try {
@@ -121,13 +119,13 @@ async function searchPlaces(query) {
 
     return response.ResultItems;
   } catch (error) {
-    console.error("Search error:", error);
+    console.error('Search error:', error);
     return [];
   }
 }
 
 // Usage
-searchPlaces("coffee shops in Austin");
+searchPlaces('coffee shops in Austin');
 ```
 
 ### Search with Geographic Bias
@@ -146,7 +144,7 @@ async function searchNear(query, biasPosition) {
 }
 
 // Usage - find tacos near Austin
-searchNear("tacos", [-97.7431, 30.2747]);
+searchNear('tacos', [-97.7431, 30.2747]);
 ```
 
 ### Search with Category Filter
@@ -170,7 +168,7 @@ async function searchByCategory(position, categories) {
 }
 
 // Usage - find only restaurants and coffee shops near a location
-searchByCategory([-97.7431, 30.2747], ["restaurant", "coffee_shop"]);
+searchByCategory([-97.7431, 30.2747], ['restaurant', 'coffee_shop']);
 ```
 
 ### Search with Bounding Box
@@ -192,7 +190,7 @@ async function searchInBounds(query, boundingBox) {
 
 // Usage - find hotels in downtown Austin area
 const austinDowntown = [-97.7535, 30.2586, -97.7327, 30.2747];
-searchInBounds("hotels", austinDowntown);
+searchInBounds('hotels', austinDowntown);
 ```
 
 ## SearchNearby Examples
@@ -226,20 +224,20 @@ async function searchNearby(position, radius, categories = null) {
     // Results are already sorted by distance
     response.ResultItems.forEach((place) => {
       console.log(place.Title);
-      console.log(place.Distance, "meters away");
+      console.log(place.Distance, 'meters away');
       console.log(place.Position);
     });
 
     return response.ResultItems;
   } catch (error) {
-    console.error("Nearby search error:", error);
+    console.error('Nearby search error:', error);
     return [];
   }
 }
 
 // Usage - find restaurants within 5km
 const userLocation = [-97.7431, 30.2747];
-searchNearby(userLocation, 5000, ["restaurant"]);
+searchNearby(userLocation, 5000, ['restaurant']);
 ```
 
 ### Find Nearest of Type
@@ -263,7 +261,7 @@ async function findNearest(position, category) {
 }
 
 // Usage - find nearest fueling station
-const nearest = await findNearest([-97.7431, 30.2747], "fueling_station");
+const nearest = await findNearest([-97.7431, 30.2747], 'fueling_station');
 if (nearest) {
   console.log(`Nearest: ${nearest.Title}, ${nearest.Distance}m away`);
 }
@@ -277,22 +275,22 @@ async function showNearbyOnMap(map, position, category) {
   const results = await searchNearby(position, 2000, [category]);
 
   // Clear existing markers
-  document.querySelectorAll(".nearby-marker").forEach((el) => el.remove());
+  document.querySelectorAll('.nearby-marker').forEach((el) => el.remove());
 
   // Add markers for each result
   results.forEach((place, index) => {
-    const marker = new maplibregl.Marker({ color: "#FF0000" })
+    const marker = new maplibregl.Marker({ color: '#FF0000' })
       .setLngLat(place.Position)
       .setPopup(
         new maplibregl.Popup().setHTML(`
           <h4>${place.Title}</h4>
-          <p>${place.Address?.Label || ""}</p>
+          <p>${place.Address?.Label || ''}</p>
           <p>${Math.round(place.Distance)}m away</p>
         `),
       )
       .addTo(map);
 
-    marker.getElement().classList.add("nearby-marker");
+    marker.getElement().classList.add('nearby-marker');
   });
 
   // Fit map to show all results
@@ -345,13 +343,13 @@ async function suggestPlaces(partialQuery, biasPosition = null) {
 
     return response.ResultItems;
   } catch (error) {
-    console.error("Suggest error:", error);
+    console.error('Suggest error:', error);
     return [];
   }
 }
 
 // Usage - type-ahead for place search
-document.getElementById("place-search").addEventListener("input", async (e) => {
+document.getElementById('place-search').addEventListener('input', async (e) => {
   const query = e.target.value;
 
   if (query.length < 3) return;
@@ -374,7 +372,7 @@ function parsePlaceResult(place) {
   return {
     id: place.PlaceId,
     name: place.Title,
-    address: place.Address?.Label || "Address not available",
+    address: place.Address?.Label || 'Address not available',
     coordinates: {
       lat: place.Position[1],
       lon: place.Position[0],
@@ -393,7 +391,7 @@ function parsePlaceResult(place) {
 }
 
 // Usage
-const results = await searchPlaces("coffee");
+const results = await searchPlaces('coffee');
 const parsed = results.map(parsePlaceResult);
 ```
 
@@ -424,7 +422,7 @@ async function getPlaceDetails(placeId) {
       timeZone: response.TimeZone,
     };
   } catch (error) {
-    console.error("GetPlace error:", error);
+    console.error('GetPlace error:', error);
     return null;
   }
 }
@@ -434,8 +432,8 @@ async function showPlaceDetails(placeId) {
   const details = await getPlaceDetails(placeId);
 
   if (details) {
-    console.log("Phone:", details.contacts.phones[0]?.Value);
-    console.log("Hours:", details.openingHours);
+    console.log('Phone:', details.contacts.phones[0]?.Value);
+    console.log('Hours:', details.openingHours);
   }
 }
 ```
@@ -456,24 +454,24 @@ async function searchWithErrorHandling(query) {
 
     if (response.ResultItems.length === 0) {
       // No results found
-      showMessage("No places found. Try a different search.");
+      showMessage('No places found. Try a different search.');
       return [];
     }
 
     return response.ResultItems;
   } catch (error) {
     // API errors
-    if (error.name === "ValidationException") {
-      showMessage("Invalid search query. Please check your input.");
-    } else if (error.name === "AccessDeniedException") {
-      showMessage("API key lacks permission for place search.");
-    } else if (error.name === "ThrottlingException") {
-      showMessage("Too many requests. Please wait and try again.");
+    if (error.name === 'ValidationException') {
+      showMessage('Invalid search query. Please check your input.');
+    } else if (error.name === 'AccessDeniedException') {
+      showMessage('API key lacks permission for place search.');
+    } else if (error.name === 'ThrottlingException') {
+      showMessage('Too many requests. Please wait and try again.');
     } else {
-      showMessage("Search failed. Please try again.");
+      showMessage('Search failed. Please try again.');
     }
 
-    console.error("Search error:", error);
+    console.error('Search error:', error);
     return [];
   }
 }
@@ -488,7 +486,7 @@ async function searchWithFallback(query, position) {
   let results = await searchNearby(position, 5000);
 
   if (results.length === 0) {
-    console.log("No nearby results, trying text search...");
+    console.log('No nearby results, trying text search...');
     // Fall back to text search with position bias
     results = await searchNear(query, position);
   }

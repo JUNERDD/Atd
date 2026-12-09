@@ -6,14 +6,15 @@ Isolate infrastructure from application issues in ~30-45 seconds.
 
 ## Why Use It
 
-| Aspect | Debug Container | Full App Redeploy |
-|--------|-----------------|-------------------|
-| Deploy time | ~30-45 seconds | 5-7 minutes |
-| DB clients | Pre-installed | None |
-| Network tools | Pre-installed | None |
-| Purpose | Infrastructure validation | Everything |
+| Aspect        | Debug Container           | Full App Redeploy |
+| ------------- | ------------------------- | ----------------- |
+| Deploy time   | ~30-45 seconds            | 5-7 minutes       |
+| DB clients    | Pre-installed             | None              |
+| Network tools | Pre-installed             | None              |
+| Purpose       | Infrastructure validation | Everything        |
 
 **Available Images**:
+
 - `ghcr.io/bikramkgupta/debug-python:latest`
 - `ghcr.io/bikramkgupta/debug-node:latest`
 
@@ -72,6 +73,7 @@ doctl apps get <app-id> -o json | jq -r '.[0].active_deployment.phase'
 ```
 
 **SDK (for AI assistants)**:
+
 ```python
 from do_app_sandbox import Sandbox
 
@@ -80,6 +82,7 @@ result = debug.exec("whoami")
 ```
 
 **Console (for humans)**:
+
 ```bash
 doctl apps console <app-id> debug
 ```
@@ -102,15 +105,15 @@ validate-infra env           # Environment variables
 
 **What it validates**:
 
-| Command | Checks |
-|---------|--------|
-| `database` | SSL, auth, CREATE/INSERT/UPDATE/DELETE |
-| `cache` | PING, SET/GET/DELETE |
-| `kafka` | SASL auth, topics, produce/consume |
-| `opensearch` | Health, index CRUD, search |
-| `spaces` | Bucket access, object operations |
-| `network` | DNS, HTTPS, registry access |
-| `env` | Required vars set, bindables resolved |
+| Command      | Checks                                 |
+| ------------ | -------------------------------------- |
+| `database`   | SSL, auth, CREATE/INSERT/UPDATE/DELETE |
+| `cache`      | PING, SET/GET/DELETE                   |
+| `kafka`      | SASL auth, topics, produce/consume     |
+| `opensearch` | Health, index CRUD, search             |
+| `spaces`     | Bucket access, object operations       |
+| `network`    | DNS, HTTPS, registry access            |
+| `env`        | Required vars set, bindables resolved  |
 
 ## Built-in Scripts
 
@@ -133,24 +136,26 @@ export SPACES_ENDPOINT="${SPACES_ENDPOINT#https://}"
 
 ## Interpreting Results
 
-| Symptom | Cause | Fix |
-|---------|-------|-----|
-| Variables empty | Database not attached | Check `databases` section |
-| Variables show `${name.X}` literally | Name mismatch | Match database `name` field |
-| DNS fails | Network/region mismatch | Check VPC settings |
-| Connection refused | Trusted sources | Add VPC CIDR to trusted sources |
-| Auth failed | SQL-created user | Recreate via `doctl databases user create` |
-| SSL error | Missing sslmode | Use bindable variable |
+| Symptom                              | Cause                   | Fix                                        |
+| ------------------------------------ | ----------------------- | ------------------------------------------ |
+| Variables empty                      | Database not attached   | Check `databases` section                  |
+| Variables show `${name.X}` literally | Name mismatch           | Match database `name` field                |
+| DNS fails                            | Network/region mismatch | Check VPC settings                         |
+| Connection refused                   | Trusted sources         | Add VPC CIDR to trusted sources            |
+| Auth failed                          | SQL-created user        | Recreate via `doctl databases user create` |
+| SSL error                            | Missing sslmode         | Use bindable variable                      |
 
 ## Lifecycle Management
 
 **Archive when done** (preserve config, stop charges):
+
 ```yaml
 maintenance:
   archive: true
 ```
 
 **Delete when complete**:
+
 ```bash
 doctl apps delete <debug-app-id>
 ```
@@ -158,12 +163,14 @@ doctl apps delete <debug-app-id>
 ## When to Use
 
 **Use when:**
+
 - App deploys but can't connect to database
 - Setting up new managed database
 - Troubleshooting connection refused errors
 - Testing VPC connectivity
 
 **Skip when:**
+
 - Using dev database
 - Issue is clearly application-level
 - Infrastructure already verified

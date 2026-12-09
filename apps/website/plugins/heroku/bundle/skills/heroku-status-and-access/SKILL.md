@@ -1,14 +1,14 @@
 ---
 name: heroku-status-and-access
-description: "Inspect Heroku deploy and dyno status, diagnose build or runtime failures, claim anonymous apps, and generate access codes."
+description: 'Inspect Heroku deploy and dyno status, diagnose build or runtime failures, claim anonymous apps, and generate access codes.'
 ---
-
 
 # Check Deploy Status
 
 ## Step 1 — Load context
 
 Get `conversation_id`, `app_uuid`, `build_id`, and `target_dir` from:
+
 1. Provided arguments
 2. `.heroku-plugin-session.json` in the current directory
 
@@ -29,13 +29,13 @@ Use `build.log` from the `get_deployment_status` response.
 
 Analyze `build.log` from the MCP response for:
 
-| Pattern | Diagnosis |
-|---------|-----------|
-| `Build succeeded` / `Launching` | Deployment succeeded |
-| `Build failed` / ` ! ` lines | Build error — check log for root cause |
-| `ModuleNotFoundError` / `ImportError` | Missing dependency |
-| `no such file or directory` | Missing file/binary |
-| `Error R10` | App didn't bind to $PORT in time |
+| Pattern                               | Diagnosis                              |
+| ------------------------------------- | -------------------------------------- |
+| `Build succeeded` / `Launching`       | Deployment succeeded                   |
+| `Build failed` / `!` lines            | Build error — check log for root cause |
+| `ModuleNotFoundError` / `ImportError` | Missing dependency                     |
+| `no such file or directory`           | Missing file/binary                    |
+| `Error R10`                           | App didn't bind to $PORT in time       |
 
 Read `../heroku-scaffold-and-preflight/references/heroku/deploy-contract.md` for the full
 error reference. Read `../heroku-scaffold-and-preflight/references/stacks/<stack>.md` for
@@ -79,6 +79,7 @@ Do not attempt an automatic fix or retry. Surface the information and let the us
 ## Step 4c — App deployed but not responding
 
 If HTTP probe returns non-2xx on the preview URL:
+
 - Surface the URL and status code
 - Show the last 20 lines of `build.log`
 - Do not attempt auto-fix for runtime errors — surface to user
@@ -86,6 +87,7 @@ If HTTP probe returns non-2xx on the preview URL:
 ## Step 5 — Update session state
 
 If deployment succeeded, update `.heroku-plugin-session.json`:
+
 ```json
 {
   "deployed": true,

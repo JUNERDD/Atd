@@ -70,7 +70,7 @@ Adjust its environment-dependent values (see [`sdk-docs.md`](sdk-docs.md)).
 > [!NOTE]
 > If you are sending onboarding status updates,
 > [`setup-verification.md`](setup-verification.md) covers three unskippable stages:
-> 
+>
 > - `plan_test_error`: choose a representative test error and plan how to trigger it
 >   safely. Report `active` while planning, `waiting` for required input or permission,
 >   and `completed` when the path is ready.
@@ -102,7 +102,7 @@ Not done until the real error is seen in Sentry.
 > If deployment is deferred, use a concise note stating the agreed next step.
 
 A verified local error just proves the wiring works; the value is capturing errors from
-*real users*. Don’t end on “it works locally.”
+_real users_. Don’t end on “it works locally.”
 **Work with the user to get it into production — advocate for it plainly, but don’t take
 deploy actions without their consent:**
 
@@ -136,7 +136,7 @@ deploy actions without their consent:**
 Local frames often look fine while production builds mangle them — minified JavaScript,
 stripped native symbols — so an issue from a real user can be unreadable even though the
 verified test error wasn’t. This is per-platform: the platform’s Sentry docs name what
-*this* stack needs — e.g. **source maps** for JavaScript/TypeScript, **debug symbols**
+_this_ stack needs — e.g. **source maps** for JavaScript/TypeScript, **debug symbols**
 (dSYM, ProGuard/R8) for native/mobile.
 Frame it proactively, tied to the platform you detected:
 

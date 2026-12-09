@@ -90,13 +90,13 @@ services:
 
 ## Bindable Variables
 
-| Variable | Description |
-|----------|-------------|
-| `${kafka.HOSTNAME}` | Kafka broker hostname |
-| `${kafka.PORT}` | Kafka broker port |
+| Variable            | Description             |
+| ------------------- | ----------------------- |
+| `${kafka.HOSTNAME}` | Kafka broker hostname   |
+| `${kafka.PORT}`     | Kafka broker port       |
 | `${kafka.USERNAME}` | Authentication username |
 | `${kafka.PASSWORD}` | Authentication password |
-| `${kafka.CA_CERT}` | CA certificate for TLS |
+| `${kafka.CA_CERT}`  | CA certificate for TLS  |
 
 **Note**: Combine hostname and port for broker address: `${kafka.HOSTNAME}:${kafka.PORT}`
 
@@ -216,17 +216,17 @@ Schema Registry validates message structures and prevents data corruption.
 
 ## Constraints and Defaults
 
-| Constraint | Details |
-|------------|---------|
-| Minimum size | `db-s-2vcpu-4gb` (Kafka requires more resources) |
-| Trusted sources | IP-based only (`ip_addr:`); app-based (`app:`) NOT supported |
-| Public + TS | **NOT SUPPORTED** — use VPC or disable trusted sources |
-| VPC + TS | Supported — use VPC egress IP |
-| Authentication | SASL/SCRAM-SHA-256 required |
-| Default retention | 7 days |
-| Topic management | `doctl databases topics` commands |
-| Schema Registry | General Purpose plans only, port 25065 |
-| Default user | `doadmin` (cannot be deleted) |
+| Constraint        | Details                                                      |
+| ----------------- | ------------------------------------------------------------ |
+| Minimum size      | `db-s-2vcpu-4gb` (Kafka requires more resources)             |
+| Trusted sources   | IP-based only (`ip_addr:`); app-based (`app:`) NOT supported |
+| Public + TS       | **NOT SUPPORTED** — use VPC or disable trusted sources       |
+| VPC + TS          | Supported — use VPC egress IP                                |
+| Authentication    | SASL/SCRAM-SHA-256 required                                  |
+| Default retention | 7 days                                                       |
+| Topic management  | `doctl databases topics` commands                            |
+| Schema Registry   | General Purpose plans only, port 25065                       |
+| Default user      | `doadmin` (cannot be deleted)                                |
 
 ---
 
@@ -235,6 +235,7 @@ Schema Registry validates message structures and prevents data corruption.
 ### "Connection refused" with trusted sources
 
 Kafka doesn't support `app:` rules. Either:
+
 1. Disable trusted sources, or
 2. Use VPC with IP-based rule: `doctl databases firewalls append $CLUSTER_ID --rule ip_addr:<vpc-egress-ip>`
 

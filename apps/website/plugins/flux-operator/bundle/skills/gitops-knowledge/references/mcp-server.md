@@ -7,6 +7,7 @@ to guide users through setting up, configuring, and effectively using the MCP Se
 ## Installation
 
 **Homebrew (macOS/Linux):**
+
 ```shell
 brew install controlplaneio-fluxcd/tap/flux-operator-mcp
 ```
@@ -136,16 +137,19 @@ To report on the current state of a cluster:
 ### Reconciliation Workflows
 
 **Force reconciliation of a pipeline:**
+
 1. Reconcile the source first: `reconcile_flux_source` with the source kind, name, namespace.
 2. Then reconcile the applier: `reconcile_flux_kustomization` or `reconcile_flux_helmrelease`.
 3. Use `with_source: true` on Kustomization/HelmRelease to do both in one call.
 
 **Reconcile in dependency order:**
+
 1. Get all Kustomizations in `flux-system` namespace.
 2. Read their `dependsOn` fields to determine the order.
 3. Reconcile from leaf dependencies to root, verifying `Ready` status after each.
 
 **Suspend all failing resources:**
+
 1. Get all Kustomizations or HelmReleases with failing status.
 2. Call `suspend_flux_reconciliation` for each, using the correct `apiVersion` and `kind`.
 3. After fixing the underlying issue, call `resume_flux_reconciliation` to re-enable them.

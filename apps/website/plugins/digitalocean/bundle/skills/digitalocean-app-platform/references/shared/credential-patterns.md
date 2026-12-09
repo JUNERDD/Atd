@@ -89,7 +89,7 @@ echo "# You'll be prompted to enter the value securely"
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}  # Selects secrets from this environment
+    environment: ${{ inputs.environment }} # Selects secrets from this environment
 
     steps:
       - uses: digitalocean/app_action/deploy@v2
@@ -164,7 +164,7 @@ services:
     envs:
       - key: DATABASE_URL
         scope: RUN_TIME
-        value: ${db.DATABASE_URL}  # Auto-populated by App Platform!
+        value: ${db.DATABASE_URL} # Auto-populated by App Platform!
 ```
 
 ### Benefits
@@ -176,14 +176,14 @@ services:
 
 ### Supported Services
 
-| Service | Bindable Variable Pattern |
-|---------|---------------------------|
-| PostgreSQL | `${db.DATABASE_URL}` |
-| MySQL | `${db.DATABASE_URL}` |
-| Valkey | `${cache.DATABASE_URL}` |
-| MongoDB | `${db.DATABASE_URL}` |
-| OpenSearch | `${search.DATABASE_URL}` |
-| Kafka | `${kafka.BROKERS}` |
+| Service    | Bindable Variable Pattern |
+| ---------- | ------------------------- |
+| PostgreSQL | `${db.DATABASE_URL}`      |
+| MySQL      | `${db.DATABASE_URL}`      |
+| Valkey     | `${cache.DATABASE_URL}`   |
+| MongoDB    | `${db.DATABASE_URL}`      |
+| OpenSearch | `${search.DATABASE_URL}`  |
+| Kafka      | `${kafka.BROKERS}`        |
 
 ## Pattern 3: Ephemeral/Zero-Knowledge Setup
 
@@ -266,17 +266,17 @@ echo "gh secret set STRIPE_API_KEY --env production"
 
 ### Common Secrets by Category
 
-| Category | Secret Name | Source | Pattern |
-|----------|-------------|--------|---------|
-| **Infrastructure** | `DIGITALOCEAN_ACCESS_TOKEN` | DO Console | GitHub Secrets |
-| **Databases** | `DATABASE_URL` | DO Managed | Bindable or GitHub Secrets |
-| **Caching** | `VALKEY_URL` | DO Managed | Bindable |
-| **Storage** | `SPACES_ACCESS_KEY_ID` | DO Console | GitHub Secrets |
-| **Storage** | `SPACES_SECRET_ACCESS_KEY` | DO Console | GitHub Secrets |
-| **AI Services** | `MODEL_ACCESS_KEY` | DO Console → Serverless Inference | GitHub Secrets |
-| **External APIs** | `STRIPE_API_KEY` | Stripe Dashboard | GitHub Secrets |
-| **Auth** | `JWT_SECRET` | Generated | GitHub Secrets |
-| **App** | `SECRET_KEY` | Generated | GitHub Secrets |
+| Category           | Secret Name                 | Source                            | Pattern                    |
+| ------------------ | --------------------------- | --------------------------------- | -------------------------- |
+| **Infrastructure** | `DIGITALOCEAN_ACCESS_TOKEN` | DO Console                        | GitHub Secrets             |
+| **Databases**      | `DATABASE_URL`              | DO Managed                        | Bindable or GitHub Secrets |
+| **Caching**        | `VALKEY_URL`                | DO Managed                        | Bindable                   |
+| **Storage**        | `SPACES_ACCESS_KEY_ID`      | DO Console                        | GitHub Secrets             |
+| **Storage**        | `SPACES_SECRET_ACCESS_KEY`  | DO Console                        | GitHub Secrets             |
+| **AI Services**    | `MODEL_ACCESS_KEY`          | DO Console → Serverless Inference | GitHub Secrets             |
+| **External APIs**  | `STRIPE_API_KEY`            | Stripe Dashboard                  | GitHub Secrets             |
+| **Auth**           | `JWT_SECRET`                | Generated                         | GitHub Secrets             |
+| **App**            | `SECRET_KEY`                | Generated                         | GitHub Secrets             |
 
 ### Generating Application Secrets
 
@@ -293,11 +293,11 @@ gh secret set JWT_SECRET --env production
 
 ## Environment Variable Scopes
 
-| Scope | Available | Use Case |
-|-------|-----------|----------|
-| `RUN_TIME` | Only at runtime | Secrets, DB URLs, API keys |
-| `BUILD_TIME` | Only during build | Public API URLs, feature flags |
-| `RUN_AND_BUILD_TIME` | Both | NPM tokens, shared config |
+| Scope                | Available         | Use Case                       |
+| -------------------- | ----------------- | ------------------------------ |
+| `RUN_TIME`           | Only at runtime   | Secrets, DB URLs, API keys     |
+| `BUILD_TIME`         | Only during build | Public API URLs, feature flags |
+| `RUN_AND_BUILD_TIME` | Both              | NPM tokens, shared config      |
 
 ### Example
 
@@ -368,6 +368,7 @@ workers:
 Then connect and verify length/format.
 
 **For AI Assistants** — Use the SDK:
+
 ```python
 from do_app_sandbox import Sandbox
 
@@ -379,6 +380,7 @@ print(result.stdout)
 ```
 
 **For Humans**:
+
 ```bash
 doctl apps console $APP_ID debug
 echo "DATABASE_URL length: ${#DATABASE_URL}"
@@ -388,12 +390,14 @@ echo "DATABASE_URL starts with: ${DATABASE_URL:0:15}..."
 ### Test Database Connectivity
 
 **For AI Assistants**:
+
 ```python
 result = debug.exec('psql "$DATABASE_URL" -c "SELECT 1;"')
 print("Connection successful" if result.exit_code == 0 else result.stderr)
 ```
 
 **For Humans**:
+
 ```bash
 psql "$DATABASE_URL" -c "SELECT 1;" && echo "Connection successful"
 ```

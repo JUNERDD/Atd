@@ -30,12 +30,12 @@ docker images test-image --format "{{.Size}}"
 
 Expected baselines for a minimal application:
 
-| Language | Reasonable upper bound |
-|---|---|
-| Go (distroless/scratch) | < 30 MB |
-| Node.js (Alpine) | < 200 MB |
-| Python (slim) | < 250 MB |
-| Java (JRE Alpine) | < 300 MB |
+| Language                | Reasonable upper bound |
+| ----------------------- | ---------------------- |
+| Go (distroless/scratch) | < 30 MB                |
+| Node.js (Alpine)        | < 200 MB               |
+| Python (slim)           | < 250 MB               |
+| Java (JRE Alpine)       | < 300 MB               |
 
 If the image exceeds these bounds, check for:
 

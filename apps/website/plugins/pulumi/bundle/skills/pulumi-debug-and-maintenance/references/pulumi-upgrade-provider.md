@@ -73,6 +73,7 @@ Stop iterating and report failure if any of these conditions are met:
 5. **Requires human judgment**: The fix needs user input, such as choosing between multiple valid implementation approaches or making an architectural decision about module organization. Upstream breaking changes, deprecations, or framework migrations do not by themselves require stopping; stop only when implementing the upgrade presents an unresolved choice.
 
 When stopping, report:
+
 1. The error(s) encountered.
 2. What fixes were attempted (with file paths and changes).
 3. Why human intervention is needed.
@@ -117,6 +118,7 @@ fi
 ```
 
 If any `TODO` is found in `provider/replacements.json`:
+
 - Treat it as a pre-submission blocker; replacement values render into generated docs.
 - Inspect each `old`/`new` pair and replace `TODO` with concrete Pulumi-facing wording, usually `Pulumi`, `this provider`, or `the provider`.
 - Run focused validation if the repo has the test:
@@ -147,7 +149,7 @@ The local-completion report lists the proposed PR metadata and every skipped act
 2. If fixes unblocked the upgrade, append this section to the proposed body before submission when practical:
 
 ```markdown
----
+***
 
 ### Fixes applied to unblock upgrade
 

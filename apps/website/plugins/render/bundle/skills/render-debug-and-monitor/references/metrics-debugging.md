@@ -5,6 +5,7 @@ Use Render metrics to diagnose performance issues, resource constraints, and app
 ## When to Use Metrics
 
 Use metrics debugging when you see:
+
 - Out of memory errors (OOM, exit code 137)
 - Slow response times
 - Service crashes or restarts
@@ -25,19 +26,21 @@ get_metrics(
 
 ### Interpreting CPU
 
-| CPU Usage | Status | Action |
-|-----------|--------|--------|
-| <70% | Healthy | No action needed |
-| 70-85% | Warning | Monitor trends |
+| CPU Usage      | Status   | Action                   |
+| -------------- | -------- | ------------------------ |
+| <70%           | Healthy  | No action needed         |
+| 70-85%         | Warning  | Monitor trends           |
 | >85% sustained | Critical | Optimize or upgrade plan |
 
 **High CPU causes:**
+
 - Inefficient algorithms
 - Missing database indexes (N+1 queries)
 - Synchronous blocking operations
 - Large JSON parsing/serialization
 
 **CPU Fixes:**
+
 1. Profile code to find hot paths
 2. Add caching for repeated computations
 3. Optimize database queries
@@ -58,16 +61,17 @@ get_metrics(
 
 ### Interpreting Memory
 
-| Memory % of Limit | Status | Action |
-|-------------------|--------|--------|
-| <70% | Healthy | No action needed |
-| 70-85% | Warning | Monitor for leaks |
-| 85-95% | Danger | Investigate immediately |
-| >95% | Critical | OOM imminent |
+| Memory % of Limit | Status   | Action                  |
+| ----------------- | -------- | ----------------------- |
+| <70%              | Healthy  | No action needed        |
+| 70-85%            | Warning  | Monitor for leaks       |
+| 85-95%            | Danger   | Investigate immediately |
+| >95%              | Critical | OOM imminent            |
 
 Use the resource's reported memory limit instead of inferring capacity from a legacy plan name. When the current plan specification matters, fetch it using [compute-plans.md](compute-plans.md).
 
 **High memory causes:**
+
 - Memory leaks (objects not garbage collected)
 - Large in-memory caches
 - Processing large files/datasets in memory
@@ -76,6 +80,7 @@ Use the resource's reported memory limit instead of inferring capacity from a le
 **Memory Fixes:**
 
 **Node.js:**
+
 ```javascript
 // Increase heap size (if on paid plan)
 // Set NODE_OPTIONS=--max-old-space-size=2048
@@ -86,6 +91,7 @@ stream.pipe(parser).on('data', processChunk);
 ```
 
 **Python:**
+
 ```python
 # Process data in chunks
 for chunk in pd.read_csv('large_file.csv', chunksize=1000):
@@ -111,19 +117,20 @@ get_metrics(
 ```
 
 **Common quantiles:**
+
 - `0.5` (p50) - Median, typical experience
 - `0.95` (p95) - Most users' worst experience
 - `0.99` (p99) - Tail latency, outliers
 
 ### Interpreting Latency
 
-| p95 Latency | Status | Likely Cause |
-|-------------|--------|--------------|
-| <200ms | Excellent | - |
-| 200-500ms | Good | Complex queries |
-| 500ms-1s | Concerning | DB or external API |
-| 1-2s | Poor | Multiple slow operations |
-| >2s | Critical | Major bottleneck |
+| p95 Latency | Status     | Likely Cause             |
+| ----------- | ---------- | ------------------------ |
+| <200ms      | Excellent  | -                        |
+| 200-500ms   | Good       | Complex queries          |
+| 500ms-1s    | Concerning | DB or external API       |
+| 1-2s        | Poor       | Multiple slow operations |
+| >2s         | Critical   | Major bottleneck         |
 
 ### Get Request Count
 
@@ -136,6 +143,7 @@ get_metrics(
 ```
 
 **Aggregate by status code to find error rates:**
+
 ```
 get_metrics(
   resourceId: "<service-id>",
@@ -145,9 +153,11 @@ get_metrics(
 ```
 
 **Calculate error rate:**
+
 ```
 error_rate = 5xx_count / total_count * 100
 ```
+
 Target: <0.1% error rate
 
 ### Filter by Endpoint
@@ -175,12 +185,12 @@ get_metrics(
 
 ### Interpreting Instance Changes
 
-| Pattern | Meaning |
-|---------|---------|
-| Increasing | Autoscaling up (traffic increase) |
-| Decreasing | Autoscaling down (traffic decrease) |
-| Stuck at 1 | Autoscaling may not be enabled |
-| Rapid fluctuation | Possible instability |
+| Pattern           | Meaning                             |
+| ----------------- | ----------------------------------- |
+| Increasing        | Autoscaling up (traffic increase)   |
+| Decreasing        | Autoscaling down (traffic decrease) |
+| Stuck at 1        | Autoscaling may not be enabled      |
+| Rapid fluctuation | Possible instability                |
 
 ### Check Autoscaling Targets
 
@@ -204,12 +214,14 @@ get_metrics(
 ```
 
 **High bandwidth causes:**
+
 - Large API responses
 - Uncompressed responses
 - File downloads
 - Verbose logging to external services
 
 **Bandwidth fixes:**
+
 1. Enable gzip/brotli compression
 2. Paginate large responses
 3. Use CDN for static assets

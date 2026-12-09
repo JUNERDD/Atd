@@ -1,6 +1,6 @@
 # Browser App Coding Standards
 
-*Standards-based front-end development: accessible, secure, resilient, and fast*
+_Standards-based front-end development: accessible, secure, resilient, and fast_
 
 ---
 
@@ -164,9 +164,7 @@ main {
 test('shows an accessible error when the catalog request fails', async () => {
   renderCatalog({ loadCatalog: () => Promise.reject(new Error('offline')) });
 
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Unable to load the catalog'
-  );
+  expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load the catalog');
   expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
 });
 ```

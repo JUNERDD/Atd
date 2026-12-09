@@ -61,12 +61,12 @@ export default function Email() {
         }}
       >
         <Body className="bg-gray-100 font-sans">
-          <Container className="max-w-xl mx-auto p-5">
-            <Heading className="text-2xl font-bold text-brand mb-4">Welcome!</Heading>
-            <Text className="text-base text-gray-700 mb-4">Your content here.</Text>
+          <Container className="mx-auto max-w-xl p-5">
+            <Heading className="text-brand mb-4 text-2xl font-bold">Welcome!</Heading>
+            <Text className="mb-4 text-base text-gray-700">Your content here.</Text>
             <Button
               href="https://example.com"
-              className="bg-brand text-white px-6 py-3 rounded-lg block text-center box-border"
+              className="bg-brand box-border block rounded-lg px-6 py-3 text-center text-white"
             >
               Get Started
             </Button>
@@ -143,7 +143,7 @@ A layout component that centers your content horizontally on a breaking point. H
 ```tsx
 import { Container } from 'react-email';
 
-<Container className="max-w-xl mx-auto p-5">{/* centered content */}</Container>;
+<Container className="mx-auto max-w-xl p-5">{/* centered content */}</Container>;
 ```
 
 ### Section
@@ -153,7 +153,7 @@ Display a section that can also be formatted using rows and columns.
 ```tsx
 import { Section } from 'react-email';
 
-<Section className="p-5 bg-white">{/* section content */}</Section>;
+<Section className="bg-white p-5">{/* section content */}</Section>;
 ```
 
 Layout components (`<Section>`, `<Row>`, `<Container>`, `<Markdown>` tables) render `<table role="presentation">` by default so screen readers don't announce them as data tables. If you drop in a raw `<table>` for layout, add `role="presentation"` yourself.
@@ -224,7 +224,7 @@ A block of text separated by blank spaces.
 ```tsx
 import { Text } from 'react-email';
 
-<Text className="text-base leading-6 text-gray-800 my-4">Your paragraph content here.</Text>;
+<Text className="my-4 text-base leading-6 text-gray-800">Your paragraph content here.</Text>;
 ```
 
 ### Button
@@ -237,7 +237,7 @@ import { Button } from 'react-email';
 <Button
   href="https://example.com/verify"
   target="_blank"
-  className="bg-blue-600 text-white px-5 py-3 rounded block text-center no-underline font-medium box-border"
+  className="box-border block rounded bg-blue-600 px-5 py-3 text-center font-medium text-white no-underline"
 >
   Verify Email Address
 </Button>;
@@ -283,7 +283,7 @@ import { Img } from 'react-email';
   alt="Company Logo"
   width="150"
   height="50"
-  className="block mx-auto"
+  className="mx-auto block"
 />;
 ```
 
@@ -310,7 +310,7 @@ Display a divider that separates content areas in your email.
 ```tsx
 import { Hr } from 'react-email';
 
-<Hr className="border-solid border-gray-200 my-5" />;
+<Hr className="my-5 border-solid border-gray-200" />;
 ```
 
 ## Specialized Components
@@ -363,7 +363,7 @@ Display a predictable inline code HTML element that works on all email clients.
 import { Text, CodeInline } from 'react-email';
 
 <Text className="text-base text-gray-800">
-  Run <CodeInline className="bg-gray-100 px-1 rounded">npm install</CodeInline> to get started.
+  Run <CodeInline className="rounded bg-gray-100 px-1">npm install</CodeInline> to get started.
 </Text>;
 ```
 

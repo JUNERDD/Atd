@@ -1,8 +1,7 @@
 ---
 name: runpod-migrations
-description: "Migrate codebases from Runpod GraphQL or REST v1 to REST v2, or migrate GPU workloads from Modal, AWS, Vast.ai, or Replicate."
+description: 'Migrate codebases from Runpod GraphQL or REST v1 to REST v2, or migrate GPU workloads from Modal, AWS, Vast.ai, or Replicate.'
 ---
-
 
 # Migrate to Runpod REST v2
 
@@ -20,18 +19,18 @@ their actual code. Don't recite them now:
 - **Mistakes fail loudly** — unknown request fields are rejected by name, with structured
   errors and honest status codes.
 
-The full set, organized as *if their code does X → v2 offers Y*:
+The full set, organized as _if their code does X → v2 offers Y_:
 **[reference/unlocks.md](reference/unlocks.md)** — open it at step 6.
 
 ## Before you touch any code
 
 **Infer the scope, state it, and move** — do not open with a questionnaire:
 
-| The user says | Scope |
-| --- | --- |
-| "migrate to v2" / nothing specific | `all` — REST v1 **and** GraphQL |
-| "just the REST stuff", "leave GraphQL alone" | `rest` — REST v1 only |
-| "get us off GraphQL" | `graphql` — GraphQL only |
+| The user says                                | Scope                           |
+| -------------------------------------------- | ------------------------------- |
+| "migrate to v2" / nothing specific           | `all` — REST v1 **and** GraphQL |
+| "just the REST stuff", "leave GraphQL alone" | `rest` — REST v1 only           |
+| "get us off GraphQL"                         | `graphql` — GraphQL only        |
 
 The table resolves every phrasing, so scope is not the thing to interrupt for. Say which
 row you matched and carry on. **The question that does need asking comes later** — at
@@ -44,7 +43,7 @@ leaves those calls in place — say so up front rather than letting the user dis
 the end.
 
 **Never rewrite the serverless job API.** `https://api.runpod.ai/v2/<endpointId>/run`,
-`/runsync`, `/status`, `/stream`, `/cancel` is a *different API* that happens to have
+`/runsync`, `/status`, `/stream`, `/cancel` is a _different API_ that happens to have
 `v2` in its path. It is unchanged and out of scope. The inventory reports it separately
 so you do not touch it.
 
@@ -93,7 +92,7 @@ It is regex line-scanning, but the classification is what makes it usable — pl
 - **`api.runpod.ai/v2` vs `api.runpod.io/v2`.** One letter apart. `.ai` is the serverless
   job API and must not be touched; `.io` is the control plane you are migrating to.
   Grepping for `v2` tells you the codebase is "already migrated" when it is not.
-- **Names legal in both versions.** `/pods` is a v1 path *and* a v2 path; `["pods"]` is
+- **Names legal in both versions.** `/pods` is a v1 path _and_ a v2 path; `["pods"]` is
   v2 envelope-unwrapping; `idleTimeout` is top-level in v1 and nested under `workers` in
   v2. The scanner suppresses a hit when the same line carries v2 context, so it reports
   work that remains rather than every occurrence of a word.
@@ -104,12 +103,12 @@ no URL, no import, no operation name — and is exactly what a v2 rename breaks 
 
 Four things it genuinely cannot resolve. Check them by hand, every time:
 
-| Blind spot | How to close it |
-| --- | --- |
-| **Base URL lives in config**, not code (`settings.yaml`, `.env`, a ConfigMap, Terraform) | The scanner does read those files, so the URL surfaces — but the *call sites* using it are elsewhere. Grep for whoever reads that config key. |
-| **Paths assembled by a helper** — `_url("pods", pod_id, "stop")` | Reported under *possible indirect call sites*. Advisory, because `resp.json()["pods"]` looks identical. Open each one. |
-| **SDK wrappers** (`import runpod`) | The API generation is a property of the installed *version*, not the code. Check `requirements.txt` / lockfile and the SDK's own release notes. |
-| **Generated clients** | The OpenAPI/GraphQL document is the real source. Regenerate from the v2 spec instead of editing generated files. |
+| Blind spot                                                                               | How to close it                                                                                                                                 |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Base URL lives in config**, not code (`settings.yaml`, `.env`, a ConfigMap, Terraform) | The scanner does read those files, so the URL surfaces — but the _call sites_ using it are elsewhere. Grep for whoever reads that config key.   |
+| **Paths assembled by a helper** — `_url("pods", pod_id, "stop")`                         | Reported under _possible indirect call sites_. Advisory, because `resp.json()["pods"]` looks identical. Open each one.                          |
+| **SDK wrappers** (`import runpod`)                                                       | The API generation is a property of the installed _version_, not the code. Check `requirements.txt` / lockfile and the SDK's own release notes. |
+| **Generated clients**                                                                    | The OpenAPI/GraphQL document is the real source. Regenerate from the v2 spec instead of editing generated files.                                |
 
 Then read the code the scanner flagged. It finds call sites; it does not understand your
 wrappers. Trace who calls them — a renamed response field like `costPerHr → cost` breaks
@@ -119,7 +118,7 @@ LSP index earns its keep, if one is already available.
 ### 2. Brief the breaking changes — before the diff, not after
 
 Read **[reference/breaking-changes.md](reference/breaking-changes.md)** and tell the
-user which ones actually apply to *their* code. Two classes, and the second is the one
+user which ones actually apply to _their_ code. Two classes, and the second is the one
 they are afraid of:
 
 1. **Renames and moves** — loud. v2 rejects unknown request fields with `422` listing
@@ -128,7 +127,7 @@ they are afraid of:
    proof. The reference enumerates every one of them; the two that bite hardest:
    `flashboot` went from boolean to a three-value enum, and v1's `/billing/endpoints`
    (serverless spend) is v2's `/billing/serverless` — v2's `/billing/endpoints` bills a
-   *different product* (public endpoints) and answers `200` with a correct total for
+   _different product_ (public endpoints) and answers `200` with a correct total for
    that product, which is not the one the caller asked for.
 
 ### 3. Plan, split into required vs cleanup
@@ -178,7 +177,7 @@ Per file:
   or **[reference/graphql-to-v2.md](reference/graphql-to-v2.md)**. If a field isn't in
   the tables, or the API disagrees with them, check the spec directly —
   [Ground truth](#ground-truth-check-the-spec-yourself).
-- **`gpuTypeIds` + `gpuTypePriority` on a *pod* means you are writing new code, not
+- **`gpuTypeIds` + `gpuTypePriority` on a _pod_ means you are writing new code, not
   renaming fields.** A v2 pod takes one GPU type, so the server-side fallback becomes a
   client-side loop over the catalog. Working implementation:
   [breaking-changes.md → Replacing the GPU fallback list](reference/breaking-changes.md#replacing-the-gpu-fallback-list-pods-only).
@@ -200,12 +199,13 @@ Per file:
   ```
   GET /v2/catalog/gpus?include=AVAILABILITY&product=POD
   ```
+
 - Offer the **rollback flag** (`RUNPOD_API_V1=1`) while v2 is new to them:
   **[reference/rollback-flag.md](reference/rollback-flag.md)**. Worth it for a service
   in production; skip it for a one-off script.
 - **Never change behavior and API version in the same commit** — including the
   improvements v2 makes possible. Failing fast on `status == "ERROR"` instead of timing
-  out is a genuine win and it belongs in the *next* commit; folding it into the
+  out is a genuine win and it belongs in the _next_ commit; folding it into the
   migration commit means a rollback has to give up both. Land those in the **cleanup**
   bucket, separately.
 
@@ -224,10 +224,10 @@ python3 "$SCAN" . --scope rest --fail-on-legacy   # exit 1 if v1 remains
 
 Two markers, and they mean different things — do not reach for the wrong one:
 
-| Marker | Use it for |
-| --- | --- |
-| `rp-migrate: keep-v1` | legacy code kept **on purpose** — a `RUNPOD_API_V1` rollback branch, or a GraphQL call with no v2 equivalent. Reported under *kept on purpose*. |
-| `rp-migrate: ignore` | a **false positive** on code that is already correct. Says "this isn't legacy", not "this is legacy I'm keeping". Reported under *marked false positives*. |
+| Marker                | Use it for                                                                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rp-migrate: keep-v1` | legacy code kept **on purpose** — a `RUNPOD_API_V1` rollback branch, or a GraphQL call with no v2 equivalent. Reported under _kept on purpose_.            |
+| `rp-migrate: ignore`  | a **false positive** on code that is already correct. Says "this isn't legacy", not "this is legacy I'm keeping". Reported under _marked false positives_. |
 
 Both accept `line`, `start`/`end` region, or `file` scope, and both drop out of the plan
 and out of `--fail-on-legacy`. Using `keep-v1` to silence a false positive records a lie
@@ -249,13 +249,13 @@ weakening the gate.
   its assertion passes) and a cost bound: the hourly price from a catalog read times the
   longest each resource will exist. Create nothing until they say go; when nobody can reply
   in this conversation, create nothing and put the plan and the cost bound in the output
-  ([development loop, step 3](../runpod-usage/reference/development-loop.md#3-plan-resources)).
+  (see [runpod-usage](../runpod-cost-and-usage/references/runpod-usage.md), development loop step 3).
   Then create → assert → delete, on the smallest thing that proves the shape. Never test
   against resources the user already has.
 - Decode `422`s with the table in
   [reference/breaking-changes.md](reference/breaking-changes.md#reading-a-422) — including
-  the confusing one where a *missing required field* makes the validator report your
-  *valid* fields as "additional properties not allowed".
+  the confusing one where a _missing required field_ makes the validator report your
+  _valid_ fields as "additional properties not allowed".
 
 ### 6. Summarize — this is the artifact they will actually read
 
@@ -283,7 +283,7 @@ look at what this user has been building and struggling with, including anything
 already know from the session, and name where v2 changes it. "Your `wait_until_running`
 loop times out on failed pods; v2's `ERROR` status lets it fail in seconds" beats "v2 has
 richer status values". [reference/unlocks.md](reference/unlocks.md) is organized as
-*if the code does X → v2 offers Y* for exactly this.
+_if the code does X → v2 offers Y_ for exactly this.
 
 ## Ground truth: check the spec yourself
 
@@ -350,7 +350,7 @@ The inventory scanner is deliberately a **grep-class script, not a code-graph in
 API generation is a property of URL strings and field names, it must work on any
 language in an arbitrary customer repo, and it has to give the same answer for every
 user with zero setup. A code-intelligence index (LSP, or an MCP graph server if one is
-already running) earns its keep at a different step — step 1's *blast radius* question,
+already running) earns its keep at a different step — step 1's _blast radius_ question,
 "who calls this wrapper whose response field just got renamed" — not at detection.
 Use one there if it is already available; do not stand one up just for this.
 

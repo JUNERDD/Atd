@@ -11,12 +11,12 @@ Every Amplify Gen 3 app is served on a default `amplify.app` domain; a custom do
 
 Every app gets a default domain the moment it is created — the user sets nothing up, and it cannot be removed or renamed. Each environment and each deployment is reachable on its own `amplify.app` URL:
 
-| URL | Points at | Shape |
-|---|---|---|
-| Production leader | the environment's active deployment | `<app>.amplify.app` |
-| Preview leader | the environment's active deployment | `preview-<id>--<app>.amplify.app` |
+| URL                                        | Points at                           | Shape                                                                            |
+| ------------------------------------------ | ----------------------------------- | -------------------------------------------------------------------------------- |
+| Production leader                          | the environment's active deployment | `<app>.amplify.app`                                                              |
+| Preview leader                             | the environment's active deployment | `preview-<id>--<app>.amplify.app`                                                |
 | Custom-environment leader (e.g. `staging`) | the environment's active deployment | `env-<env>--<app>.amplify.app` (the name in lower case, other characters as `-`) |
-| Deployment | one immutable deployment | `<deployment-id>--<app>.amplify.app` |
+| Deployment                                 | one immutable deployment            | `<deployment-id>--<app>.amplify.app`                                             |
 
 A **leader URL** is stable and always points at whatever deployment is currently active in that environment, so a promotion or rollback moves the leader with no URL change. A **deployment URL** is pinned to one immutable deployment and never moves; it keeps serving that deployment until the deployment ages out ([core-app.md](core-app.md#deployments)). Production's leader has no environment prefix, preview's is `preview-<id>`, and a custom environment's is `env-<env>` with no id, so anyone who knows the app and environment names can work out its URL: put unreleased work behind access control ([access-control.md](access-control.md)). `<app>` is the app name in lower case with other characters as `-`, plus a random suffix when another app already has that name.
 
@@ -48,11 +48,11 @@ aws amplifygen3 domain add acme.com -e production --dns-type ns-delegation
 
 `--dns-type` picks who manages the DNS records. When it is omitted, Amplify Gen 3 auto-detects `route53` if a matching hosted zone exists in the account and otherwise falls back to `manual`.
 
-| Mode | Who manages DNS | Behavior |
-|---|---|---|
-| `route53` | Amplify Gen 3 | Auto-detected when a hosted zone for the domain exists in the account. Records are created for you. |
-| `ns-delegation` | Amplify Gen 3 | You delegate the domain's nameservers to Amplify Gen 3 at your registrar; it then manages all records. Never auto-detected — always pass `--dns-type ns-delegation`. |
-| `manual` | You | Amplify Gen 3 prints the DNS records to add at your external provider. The domain stays unverified until those records resolve. |
+| Mode            | Who manages DNS | Behavior                                                                                                                                                             |
+| --------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `route53`       | Amplify Gen 3   | Auto-detected when a hosted zone for the domain exists in the account. Records are created for you.                                                                  |
+| `ns-delegation` | Amplify Gen 3   | You delegate the domain's nameservers to Amplify Gen 3 at your registrar; it then manages all records. Never auto-detected — always pass `--dns-type ns-delegation`. |
+| `manual`        | You             | Amplify Gen 3 prints the DNS records to add at your external provider. The domain stays unverified until those records resolve.                                      |
 
 In `manual` mode the records the CLI prints are the authoritative set — add them verbatim at your provider. Do not hand-write Route 53 records yourself in `route53` mode; Amplify Gen 3 creates them.
 

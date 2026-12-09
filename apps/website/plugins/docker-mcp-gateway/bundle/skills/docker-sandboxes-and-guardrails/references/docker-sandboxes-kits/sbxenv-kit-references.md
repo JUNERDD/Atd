@@ -13,17 +13,17 @@ page. Provenance is in `sources.md`.
 ## `agent:` and `kits:`
 
 ```yaml
-schemaVersion: "1"
-agent: shell                                   # built-in agent, or a workload kit's handle
+schemaVersion: '1'
+agent: shell # built-in agent, or a workload kit's handle
 kits:
-  - sbx/example:1.2.3                          # OCI, tag
-  - sbx/example:1.2.3@sha256:<digest>          # OCI, tag + digest (reproducible)
-  - source: sbx/example-mixin:4.5.6            # OCI with kit args
+  - sbx/example:1.2.3 # OCI, tag
+  - sbx/example:1.2.3@sha256:<digest> # OCI, tag + digest (reproducible)
+  - source: sbx/example-mixin:4.5.6 # OCI with kit args
     args:
       model: ${{ env.args.model }}
-  - ./kits/dev-tools                           # local directory, built on create
-  - ./dist/tool.zip                            # local ZIP
-  - git+https://github.com/org/repo.git#ref=<commit>&dir=kits/tool   # git, pinned (or git+ssh://)
+  - ./kits/dev-tools # local directory, built on create
+  - ./dist/tool.zip # local ZIP
+  - git+https://github.com/org/repo.git#ref=<commit>&dir=kits/tool # git, pinned (or git+ssh://)
 workspace: .
 ```
 
@@ -106,14 +106,14 @@ public kit catalog.
 
 ## Where a kit's capabilities surface in the file
 
-| Kit declares | Consumer's `sbxenv.yaml` |
-|---|---|
-| `credential@1` (required) | A `bindings.<service>` entry naming only the mechanism used: `apiKey` with the kit's inject domains (an `apiKey` read only through `apiKeyEnv`, with no inject rules, has an empty domain list), or `oauth` (a one-time host sign-in, no secret). Without it, create fails. An optional credential without a binding is skipped silently. The secret value lives in the sbx credential store (see `docker-sandboxes-network-credentials`), never in the file. A service or domain that references a kit arg resolves from the value the file sets; never copy a `${{ … }}` expression into a binding. |
-| `host-mount@1` | A grant the user is asked to approve. The runtime owns the host location by default; an optional top-level `mounts:` entry binds the kit's sandbox path to a chosen existing host directory instead (local only). |
-| `port@1` | Optional `ports:` entry to pin the host port; otherwise the host port is ephemeral. |
-| `ssh-agent@1` (required) | A prerequisite: an SSH agent with a key loaded on the host (`ssh-add -l`). |
-| `privileged@1`, `dockerd@1`, `host-port@1`, `host-mount@1` | Grants the user is asked to approve; explain them before asking. |
-| A private kit image | A `registries:` entry for that registry. |
+| Kit declares                                               | Consumer's `sbxenv.yaml`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `credential@1` (required)                                  | A `bindings.<service>` entry naming only the mechanism used: `apiKey` with the kit's inject domains (an `apiKey` read only through `apiKeyEnv`, with no inject rules, has an empty domain list), or `oauth` (a one-time host sign-in, no secret). Without it, create fails. An optional credential without a binding is skipped silently. The secret value lives in the sbx credential store (see `docker-sandboxes-network-credentials`), never in the file. A service or domain that references a kit arg resolves from the value the file sets; never copy a `${{ … }}` expression into a binding. |
+| `host-mount@1`                                             | A grant the user is asked to approve. The runtime owns the host location by default; an optional top-level `mounts:` entry binds the kit's sandbox path to a chosen existing host directory instead (local only).                                                                                                                                                                                                                                                                                                                                                                                     |
+| `port@1`                                                   | Optional `ports:` entry to pin the host port; otherwise the host port is ephemeral.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `ssh-agent@1` (required)                                   | A prerequisite: an SSH agent with a key loaded on the host (`ssh-add -l`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `privileged@1`, `dockerd@1`, `host-port@1`, `host-mount@1` | Grants the user is asked to approve; explain them before asking.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| A private kit image                                        | A `registries:` entry for that registry.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ## What a clean plan does and does not prove
 

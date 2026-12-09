@@ -13,12 +13,12 @@ runpod-templates. Return here when the
 exact Hugging Face repository/file is already known and the task is simply to
 download, cache, or bake that artifact.
 
-| CLI | Use it to | Full reference |
-|-----|-----------|----------------|
-| `hf` (HuggingFace) | Download models from the Hub to cache/bake into images | [reference/huggingface.md](reference/huggingface.md) |
-| `gh` (GitHub) | Manage worker repos + cut releases (Hub indexes releases) | [reference/github.md](reference/github.md) |
-| `docker` | Build/validate/push images to Docker Hub for Runpod to pull | [reference/docker.md](reference/docker.md) |
-| `aws` (S3) | Read/write network-volume storage over Runpod's S3 API | [reference/aws.md](reference/aws.md) |
+| CLI                | Use it to                                                   | Full reference                                       |
+| ------------------ | ----------------------------------------------------------- | ---------------------------------------------------- |
+| `hf` (HuggingFace) | Download models from the Hub to cache/bake into images      | [reference/huggingface.md](reference/huggingface.md) |
+| `gh` (GitHub)      | Manage worker repos + cut releases (Hub indexes releases)   | [reference/github.md](reference/github.md)           |
+| `docker`           | Build/validate/push images to Docker Hub for Runpod to pull | [reference/docker.md](reference/docker.md)           |
+| `aws` (S3)         | Read/write network-volume storage over Runpod's S3 API      | [reference/aws.md](reference/aws.md)                 |
 
 Each requires credentials before use. Read the per-tool reference for auth steps and commands; install is a separate one-time `<cli>-setup.md`.
 

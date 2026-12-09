@@ -15,8 +15,8 @@ Configure DigitalOcean Managed MySQL, MongoDB, Valkey (Redis), Kafka, and OpenSe
 # Add managed database to app spec
 databases:
   - name: db
-    engine: MYSQL        # or MONGODB, REDIS, KAFKA, OPENSEARCH
-    production: true     # REQUIRED for bindable variables
+    engine: MYSQL # or MONGODB, REDIS, KAFKA, OPENSEARCH
+    production: true # REQUIRED for bindable variables
     cluster_name: my-cluster
     db_user: myappuser
 
@@ -30,12 +30,12 @@ services:
 
 ## Key Decisions This Skill Makes
 
-| Decision | Default | Rationale |
-|----------|---------|-----------|
-| Dev databases | PostgreSQL only | Other engines require `production: true` |
-| Trusted sources | VPC CIDR for VPC apps | `app:` rules whitelist public IP only |
-| Kafka access | IP-based rules | `app:` rules not supported for Kafka |
-| SSL mode | Required | All engines require TLS |
+| Decision        | Default               | Rationale                                |
+| --------------- | --------------------- | ---------------------------------------- |
+| Dev databases   | PostgreSQL only       | Other engines require `production: true` |
+| Trusted sources | VPC CIDR for VPC apps | `app:` rules whitelist public IP only    |
+| Kafka access    | IP-based rules        | `app:` rules not supported for Kafka     |
+| SSL mode        | Required              | All engines require TLS                  |
 
 ## Files
 
@@ -48,12 +48,12 @@ services:
 
 ## Integration
 
-| Direction | Skill | Integration |
-|-----------|-------|-------------|
-| → | designer | Generates `databases:` block |
-| → | deployment | Bindable vars handle credentials |
-| → | networking | VPC + trusted sources |
-| → | troubleshooting | Debug container for connectivity |
+| Direction | Skill           | Integration                      |
+| --------- | --------------- | -------------------------------- |
+| →         | designer        | Generates `databases:` block     |
+| →         | deployment      | Bindable vars handle credentials |
+| →         | networking      | VPC + trusted sources            |
+| →         | troubleshooting | Debug container for connectivity |
 
 ## Related Skills
 

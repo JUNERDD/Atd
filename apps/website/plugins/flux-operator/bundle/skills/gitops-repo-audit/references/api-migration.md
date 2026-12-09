@@ -6,6 +6,7 @@ Source: https://github.com/fluxcd/flux2/discussions/5572
 ## Deprecated API Removals
 
 **Removed in Flux v2.7:**
+
 - `source.toolkit.fluxcd.io/v1beta1`
 - `kustomize.toolkit.fluxcd.io/v1beta1`
 - `helm.toolkit.fluxcd.io/v2beta1`
@@ -13,12 +14,14 @@ Source: https://github.com/fluxcd/flux2/discussions/5572
 - `notification.toolkit.fluxcd.io/v1beta1`
 
 **Removed in Flux v2.8:**
+
 - `source.toolkit.fluxcd.io/v1beta2`
 - `kustomize.toolkit.fluxcd.io/v1beta2`
 - `helm.toolkit.fluxcd.io/v2beta2`
 - `notification.toolkit.fluxcd.io/v1beta2`
 
 **Deprecated in Flux v2.10** (still served, scheduled for removal in a future release):
+
 - `notification.toolkit.fluxcd.io/v1beta3` (`Alert`, `Provider`) — migrate to `notification.toolkit.fluxcd.io/v1`
 
 ## Fields Removed in Notification v1
@@ -27,11 +30,11 @@ Source: https://github.com/fluxcd/flux2/discussions/5572
 `v1beta3`. The API server drops them when objects are read or written at `v1` (the new storage version), and
 `flux migrate -f .` (Flux CLI 2.10+) removes them from manifests, reporting each removal:
 
-| Kind | Removed field | Replacement |
-|------|---------------|-------------|
-| Alert | `spec.summary` | `spec.eventMetadata.summary` (or the `event.toolkit.fluxcd.io/summary` annotation on the source object) |
-| Provider | `spec.proxy` | `spec.proxySecretRef` (Secret with `address`, optional `username`/`password`) |
-| Provider | `spec.interval` | none |
+| Kind     | Removed field   | Replacement                                                                                             |
+| -------- | --------------- | ------------------------------------------------------------------------------------------------------- |
+| Alert    | `spec.summary`  | `spec.eventMetadata.summary` (or the `event.toolkit.fluxcd.io/summary` annotation on the source object) |
+| Provider | `spec.proxy`    | `spec.proxySecretRef` (Secret with `address`, optional `username`/`password`)                           |
+| Provider | `spec.interval` | none                                                                                                    |
 
 When auditing, report these fields as findings even on `v1beta3` objects: they are silently
 dropped on upgrade, so an Alert summary or Provider proxy stops working without an error.
@@ -107,8 +110,8 @@ metadata:
   namespace: flux-system
 spec:
   distribution:
-    version: "2.10.x"
-    registry: "ghcr.io/fluxcd"
+    version: '2.10.x'
+    registry: 'ghcr.io/fluxcd'
 ```
 
 The operator automatically handles in-cluster API migrations.

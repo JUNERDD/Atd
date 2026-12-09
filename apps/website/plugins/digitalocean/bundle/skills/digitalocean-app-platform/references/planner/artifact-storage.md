@@ -16,6 +16,7 @@ Plan/05-cloud-config.md          .env.secrets (gitignored)
 ```
 
 **Benefits**:
+
 1. Plan files are **commitable** - no secrets, reusable across projects
 2. Single source of truth for artifacts - `.env.secrets`
 3. AI can resume by reading `.env.secrets` for context

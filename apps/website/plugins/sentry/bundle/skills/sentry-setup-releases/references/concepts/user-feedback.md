@@ -2,7 +2,7 @@
 
 Qualitative reports from real users, linked to Sentry context — the surrounding error,
 replay, trace, release, and user.
-The one signal that captures *what the human thinks went wrong*, which the machine
+The one signal that captures _what the human thinks went wrong_, which the machine
 signals can’t tell you.
 
 ## What a feedback entry is worth
@@ -10,7 +10,7 @@ signals can’t tell you.
 Its value is the **linked context**, not the prose.
 A feedback entry carries a pivot to the moment it’s about: a widget submission attaches
 the user’s replay (roughly the minute before they hit submit) and the page URL; a
-crash-report submission links straight to the **issue**. So feedback is a way *into* the
+crash-report submission links straight to the **issue**. So feedback is a way _into_ the
 machine signals from the human side — and it surfaces as its own issue category
 (`Feedback`) rather than living in a separate silo.
 

@@ -1,7 +1,7 @@
 ## Stripe Connect Account Configuration (Accounts v2)
 
 > **IMPORTANT: Use Accounts v2 API**
-> 
+>
 > Do NOT use the legacy `type` parameter (`standard`, `express`, `custom`) when creating connected accounts. These are v1 terms and are no longer the recommended path. Instead, use the Accounts v2 API (`stripe.v2.core.accounts`) and configure each account along three independent dimensions: **dashboard access**, **fee collection**, and **loss liability**. This gives platforms precise control without being locked into a rigid archetype.
 
 ### Account Configuration Dimensions
@@ -12,23 +12,23 @@ Accounts v2 replaces the three fixed account types with three independent config
 
 Controls what connected accounts see when they log in.
 
-| Value | Dashboard access | Use when |
-| --- | --- | --- |
-| `express` | Lightweight dashboard showing earnings, payouts, and basic tax information. Stripe-branded with platform name. | Marketplace sellers, gig workers, or any connected account that needs visibility but not full Stripe control. |
-| `full` | Full, independent Stripe Dashboard. Connected accounts can manage their own settings, view all transactions, and install apps. | SaaS platforms where connected accounts are established businesses that want to operate independently. |
-| `none` | No Stripe dashboard. The platform owns the connected-account UI — use **[Embedded Components](https://docs.stripe.com/connect/supported-embedded-components.md)** (`@stripe/connect-js`) for prebuilt widgets (account management, payouts, tax forms, and more) or build fully custom. | White-label platforms where connected accounts must never see Stripe branding. Use embedded components for prebuilt functionality with white-label feel. **Fully custom (no embedded components)** adds significant complexity — the platform must build and maintain all connected account UX including onboarding remediation, refund and dispute flows, and ongoing requirement collection. |
+| Value     | Dashboard access                                                                                                                                                                                                                                                                        | Use when                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `express` | Lightweight dashboard showing earnings, payouts, and basic tax information. Stripe-branded with platform name.                                                                                                                                                                          | Marketplace sellers, gig workers, or any connected account that needs visibility but not full Stripe control.                                                                                                                                                                                                                                                                                  |
+| `full`    | Full, independent Stripe Dashboard. Connected accounts can manage their own settings, view all transactions, and install apps.                                                                                                                                                          | SaaS platforms where connected accounts are established businesses that want to operate independently.                                                                                                                                                                                                                                                                                         |
+| `none`    | No Stripe dashboard. The platform owns the connected-account UI — use **[Embedded Components](https://docs.stripe.com/connect/supported-embedded-components.md)** (`@stripe/connect-js`) for prebuilt widgets (account management, payouts, tax forms, and more) or build fully custom. | White-label platforms where connected accounts must never see Stripe branding. Use embedded components for prebuilt functionality with white-label feel. **Fully custom (no embedded components)** adds significant complexity — the platform must build and maintain all connected account UX including onboarding remediation, refund and dispute flows, and ongoing requirement collection. |
 
 #### 2. Fee collection (defaults.responsibilities.fees_collector)
 
 Determines who is responsible for collecting Stripe processing fees from connected accounts.
 
-| Value | Behavior | Use when |
-| --- | --- | --- |
-| `stripe` | Stripe bills connected accounts directly for processing fees. The platform doesn’t need to handle fee logistics. | Most platforms. Simpler to operate. Connected accounts see Stripe fees on their own statements. |
+| Value         | Behavior                                                                                                                                                  | Use when                                                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `stripe`      | Stripe bills connected accounts directly for processing fees. The platform doesn’t need to handle fee logistics.                                          | Most platforms. Simpler to operate. Connected accounts see Stripe fees on their own statements.                                           |
 | `application` | The platform is responsible for collecting fees from connected accounts and remitting them to Stripe. The platform receives a single invoice from Stripe. | Enterprise or white-label platforms that want full control over billing relationships, or that bundle Stripe fees into their own pricing. |
 
 > **Fee collection behavior depends on charge type.** The `fees_collector` setting interacts with the charge pattern:
-> 
+>
 > - **Direct charges:** `fees_collector` determines who pays Stripe processing fees. With `fees_collector: "stripe"`, the connected account pays fees directly. The `fee_payer` parameter can further control this — see [direct charges fee payer behavior](https://docs.stripe.com/connect/direct-charges-fee-payer-behavior.md).
 > - **Destination charges and separate charges and transfers:** The platform always pays Stripe processing fees regardless of the `fees_collector` setting, because the charge lives on the platform account. The `fees_collector` setting in these cases governs the platform-level billing relationship with Stripe (single invoice vs per-account), not per-transaction fee deduction.
 
@@ -36,28 +36,28 @@ Determines who is responsible for collecting Stripe processing fees from connect
 
 Determines who bears financial responsibility for negative balances, disputes, and refunds on connected account activity.
 
-| Value | Behavior | Use when |
-| --- | --- | --- |
-| `stripe` | Stripe bears financial responsibility for negative balances on connected accounts that remain unresolved (for example, from disputes or fraud). | Most platforms. Reduces financial risk from unrecoverable negative balances. |
-| `application` | The platform bears losses from unresolved negative balances, and is responsible for managing disputes. | Platforms with sophisticated risk management, high-risk verticals, or those that want to internalize loss economics for better unit economics. |
+| Value         | Behavior                                                                                                                                        | Use when                                                                                                                                       |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stripe`      | Stripe bears financial responsibility for negative balances on connected accounts that remain unresolved (for example, from disputes or fraud). | Most platforms. Reduces financial risk from unrecoverable negative balances.                                                                   |
+| `application` | The platform bears losses from unresolved negative balances, and is responsible for managing disputes.                                          | Platforms with sophisticated risk management, high-risk verticals, or those that want to internalize loss economics for better unit economics. |
 
 ### Common Configurations
 
-| Business Shape | Dashboard | Fees Collector | Losses Collector | Notes |
-| --- | --- | --- | --- | --- |
-| **Marketplace** | `express` | `application` | `application` | Platform owns fees and losses. Sellers get a lightweight dashboard. Required for Express dashboard + destination charges. Common for two-sided marketplace models. |
-| **Self-serve SaaS, Stripe-managed pricing** | `express` | `stripe` | `stripe` | Low-operations default for self-serve SaaS platforms using direct charges: Stripe-managed pricing and Stripe-managed negative balance liability, with a lightweight Express dashboard for connected accounts. |
-| **Self-serve SaaS, platform-managed pricing** | `express` | `application` | `stripe` | For self-serve SaaS platforms using direct charges that want to control their own pricing (using the Platform Pricing Tool) while keeping Stripe-managed negative balance liability. |
-| **SaaS enabling payments (established merchants)** | `full` | `stripe` | `stripe` | Connected accounts are independent businesses that need full, independent Stripe operations, with their own full Stripe Dashboard. Platform collects revenue through application fees. **Use direct charges only** — other charge types with `losses_collector: 'stripe'` cause the platform to silently carry negative balance liabilities. |
-| **White-label / enterprise** | `none` | `application` | `application` | Platform owns the entire connected-account UI. No Stripe branding. Platform manages all billing and risk. Full control with higher operational responsibility. Compatible with all charge types. |
-| **Managed marketplace** | `express` | `application` | `application` | Platform wants seller-facing dashboard and also owns risk. Express dashboard requires platform to own both fees and losses. Compatible with all charge types — destination and separate charges require webhook-driven recovery flows for refunds and disputes (CAUTION: connected accounts have limited dispute and refund visibility from their dashboard). |
+| Business Shape                                     | Dashboard | Fees Collector | Losses Collector | Notes                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------- | --------- | -------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Marketplace**                                    | `express` | `application`  | `application`    | Platform owns fees and losses. Sellers get a lightweight dashboard. Required for Express dashboard + destination charges. Common for two-sided marketplace models.                                                                                                                                                                                            |
+| **Self-serve SaaS, Stripe-managed pricing**        | `express` | `stripe`       | `stripe`         | Low-operations default for self-serve SaaS platforms using direct charges: Stripe-managed pricing and Stripe-managed negative balance liability, with a lightweight Express dashboard for connected accounts.                                                                                                                                                 |
+| **Self-serve SaaS, platform-managed pricing**      | `express` | `application`  | `stripe`         | For self-serve SaaS platforms using direct charges that want to control their own pricing (using the Platform Pricing Tool) while keeping Stripe-managed negative balance liability.                                                                                                                                                                          |
+| **SaaS enabling payments (established merchants)** | `full`    | `stripe`       | `stripe`         | Connected accounts are independent businesses that need full, independent Stripe operations, with their own full Stripe Dashboard. Platform collects revenue through application fees. **Use direct charges only** — other charge types with `losses_collector: 'stripe'` cause the platform to silently carry negative balance liabilities.                  |
+| **White-label / enterprise**                       | `none`    | `application`  | `application`    | Platform owns the entire connected-account UI. No Stripe branding. Platform manages all billing and risk. Full control with higher operational responsibility. Compatible with all charge types.                                                                                                                                                              |
+| **Managed marketplace**                            | `express` | `application`  | `application`    | Platform wants seller-facing dashboard and also owns risk. Express dashboard requires platform to own both fees and losses. Compatible with all charge types — destination and separate charges require webhook-driven recovery flows for refunds and disputes (CAUTION: connected accounts have limited dispute and refund visibility from their dashboard). |
 
 #### Configuration Compatibility Warnings
 
 > **CRITICAL: `losses_collector: 'stripe'` restricts you to direct charges only — but only when `dashboard: "full"` or `dashboard: "express"`.**
-> 
+>
 > For `dashboard: "none"`, the only allowed path is `fees_collector: 'application'` + `losses_collector: 'application'`. All other responsibility combinations with `none` are BLOCKED, including direct charges with Stripe-owned responsibilities.
-> 
+>
 > When Stripe owns loss liability but the platform uses destination charges, separate charges and transfers, or `on_behalf_of` variants, the liability model doesn’t align with how these charge flows are debited and recovered. See `compatibility-matrix.md` for the full compatibility matrix.
 
 Key rules:
@@ -238,20 +238,20 @@ configuration: {
 
 The terms **Standard**, **Express**, and **Custom** refer to the v1 Accounts API and its `type` parameter. They’re no longer the recommended way to create connected accounts. Here is how they roughly map to v2 dimensions:
 
-| Legacy v1 Type | Approximate v2 Equivalent |
-| --- | --- |
-| Standard | `dashboard: 'full'`, `fees_collector: 'stripe'`, `losses_collector: 'stripe'` |
-| Express | `dashboard: 'express'`, `fees_collector: 'application'`, `losses_collector: 'application'` |
-| Custom | `dashboard: 'none'`, `fees_collector: 'application'`, `losses_collector: 'application'` |
+| Legacy v1 Type | Approximate v2 Equivalent                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------ |
+| Standard       | `dashboard: 'full'`, `fees_collector: 'stripe'`, `losses_collector: 'stripe'`              |
+| Express        | `dashboard: 'express'`, `fees_collector: 'application'`, `losses_collector: 'application'` |
+| Custom         | `dashboard: 'none'`, `fees_collector: 'application'`, `losses_collector: 'application'`    |
 
 The mapping is approximate because legacy types have behavioral nuances that don’t carry over to their explicit-field “equivalents.” For example, the fee payer behavior in the approximate configuration equivalent differs from what the legacy type provided. The legacy Express approximation remains `dashboard: 'express'` + `fees_collector: 'application'` + `losses_collector: 'application'`. The Accounts v1 and v2 APIs both expose explicit fields for additional combinations, including an Express dashboard with Stripe responsible for connected-account negative balances on direct charges (Stripe-managed pricing or platform-managed pricing), but those combinations don’t correspond to a legacy `type` value.
 
 Stripe docs also expose legacy fee-payer variants for direct charges:
 
-| Legacy fee-payer value (docs) | Meaning |
-| --- | --- |
-| `application_express` | Historical billing behavior for legacy Express accounts |
-| `application_custom` | Historical billing behavior for legacy Custom accounts |
+| Legacy fee-payer value (docs) | Meaning                                                 |
+| ----------------------------- | ------------------------------------------------------- |
+| `application_express`         | Historical billing behavior for legacy Express accounts |
+| `application_custom`          | Historical billing behavior for legacy Custom accounts  |
 
 These are external Stripe-doc terms tied to legacy account behavior. For new integrations, use Accounts v2 responsibilities (`fees_collector`, `losses_collector`) instead.
 

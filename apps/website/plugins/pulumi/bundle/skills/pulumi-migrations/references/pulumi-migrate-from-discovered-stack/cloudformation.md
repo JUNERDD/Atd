@@ -43,6 +43,7 @@ npm install @pulumi/aws
 These help during Phase 5 (NotFound / NoMatch triage) when you need to verify a resource exists or look up an ID our API didn't already capture, and during Phase 7 (optional refactor) to fetch the original template as a structural reference.
 
 ### Get the original CF template
+
 ```bash
 aws cloudformation get-template \
   --region <region> \
@@ -52,10 +53,12 @@ aws cloudformation get-template \
 ```
 
 Two uses:
-- **Phase 5 triage**: when `NoMatch`, see what a resource was *supposed* to be (original type, properties, relationships).
+
+- **Phase 5 triage**: when `NoMatch`, see what a resource was _supposed_ to be (original type, properties, relationships).
 - **Phase 7 refactor**: a concrete reference for resource grouping, parameters, conditional logic, intrinsic-function references. Save it in `.migration/` so it's committed alongside the code.
 
 ### Verify a single resource
+
 ```bash
 aws cloudformation describe-stack-resource \
   --region <region> \
@@ -83,6 +86,7 @@ Works for any CloudFormation resource type. For the Pulumi type's expected impor
 **Default to `aws` (classic)** for our flow. The discovered-stacks API maps most CF types to classic provider tokens (e.g. `AWS::S3::Bucket` → `aws:s3/bucket:Bucket`), and that's what we trust by default.
 
 **Use `aws-native` when:**
+
 - The classic provider doesn't expose the resource (e.g. some recent AWS service launches).
 - The classic provider has a known import bug for that type (rare; document in the migration report when you hit one).
 - The user specifically requests it for downstream consistency.
@@ -120,18 +124,18 @@ Use this when consolidating into ComponentResources or splitting into files — 
 
 CDK uses Lambda-backed custom resources for things CloudFormation doesn't natively support. In our discovered data they appear as `AWS::CloudFormation::CustomResource` or `Custom::*`, often with a `cdkPath` like `aws-s3/auto-delete-objects-handler`. Many have native Pulumi replacements:
 
-| CDK handler | Pulumi replacement |
-|---|---|
+| CDK handler                                                | Pulumi replacement                                                             |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `aws-certificatemanager/dns-validated-certificate-handler` | `aws.acm.Certificate` + `aws.route53.Record` + `aws.acm.CertificateValidation` |
-| `aws-ec2/restrict-default-security-group-handler` | `aws.ec2.DefaultSecurityGroup` with empty ingress/egress |
-| `aws-ecr/auto-delete-images-handler` | `aws.ecr.Repository` with `forceDelete: true` |
-| `aws-s3/auto-delete-objects-handler` | `aws.s3.Bucket` with `forceDestroy: true` |
-| `aws-s3/notifications-resource-handler` | `aws.s3.BucketNotification` |
-| `aws-logs/log-retention-handler` | `aws.cloudwatch.LogGroup` with `retentionInDays` |
-| `aws-iam/oidc-handler` | `aws.iam.OpenIdConnectProvider` |
-| `aws-route53/delete-existing-record-set-handler` | `aws.route53.Record` with `allowOverwrite: true` |
-| `aws-dynamodb/replica-handler` | `aws.dynamodb.TableReplica` |
-| `aws-cloudfront/edge-function` | `aws.lambda.Function` with `region: "us-east-1"` |
+| `aws-ec2/restrict-default-security-group-handler`          | `aws.ec2.DefaultSecurityGroup` with empty ingress/egress                       |
+| `aws-ecr/auto-delete-images-handler`                       | `aws.ecr.Repository` with `forceDelete: true`                                  |
+| `aws-s3/auto-delete-objects-handler`                       | `aws.s3.Bucket` with `forceDestroy: true`                                      |
+| `aws-s3/notifications-resource-handler`                    | `aws.s3.BucketNotification`                                                    |
+| `aws-logs/log-retention-handler`                           | `aws.cloudwatch.LogGroup` with `retentionInDays`                               |
+| `aws-iam/oidc-handler`                                     | `aws.iam.OpenIdConnectProvider`                                                |
+| `aws-route53/delete-existing-record-set-handler`           | `aws.route53.Record` with `allowOverwrite: true`                               |
+| `aws-dynamodb/replica-handler`                             | `aws.dynamodb.TableReplica`                                                    |
+| `aws-cloudfront/edge-function`                             | `aws.lambda.Function` with `region: "us-east-1"`                               |
 
 **For unknown handlers:** surface to the user with a note describing what the handler does. Don't annotate `Migrated` without user confirmation — the custom resource may be doing something important. If the user wants the same behaviour, recommend the equivalent native resource and add it to the Pulumi program directly.
 
@@ -154,17 +158,17 @@ The generic removed/added/changed diagnostic workflow is in SKILL.md Phase 6. Be
 
 A single CF type sometimes maps to several valid Pulumi classic types. Our discovery service picks a **primary** mapping, but it can be wrong for your specific resource. When `pulumi import` fails with a schema mismatch for a NotFound resource, consult this table before giving up — the alternative is often the right answer.
 
-| CF type | Primary (what the API returns) | Alternative | When to use the alternative |
-|---|---|---|---|
-| `AWS::EC2::VPCGatewayAttachment` | `aws:ec2/internetGatewayAttachment:InternetGatewayAttachment` | `aws:ec2/vpnGatewayAttachment:VpnGatewayAttachment` | attachment is a virtual private gateway (VGW) |
-| `AWS::EC2::VPCCidrBlock` | `aws:ec2/vpcIpv4CidrBlockAssociation:VpcIpv4CidrBlockAssociation` | `aws:ec2/vpcIpv6CidrBlockAssociation:VpcIpv6CidrBlockAssociation` | the associated block is IPv6 |
-| `AWS::RDS::DBInstance` | `aws:rds/instance:Instance` | `aws:rds/clusterInstance:ClusterInstance` | instance is a member of an Aurora cluster (writer/reader) |
-| `AWS::S3::Bucket` | `aws:s3/bucket:Bucket` | `aws:s3control/bucket:Bucket`, or any `aws:s3/bucket<Aspect>` resource | S3 on Outposts; or managing a single facet (ACL, CORS, lifecycle, logging, notification, versioning, website, replication, SSE, etc.) separately |
-| `AWS::S3::BucketPolicy` | `aws:s3/bucketPolicy:BucketPolicy` | `aws:s3control/bucketPolicy:BucketPolicy` | S3 on Outposts bucket policy |
-| `AWS::SES::ConfigurationSet` | `aws:sesv2/configurationSet:ConfigurationSet` | `aws:ses/configurationSet:ConfigurationSet` | existing code base uses SES v1 (legacy) |
-| `AWS::SES::EmailIdentity` | `aws:sesv2/emailIdentity:EmailIdentity` | `aws:ses/emailIdentity:EmailIdentity` | existing code base uses SES v1 (legacy) |
-| `AWS::APS::Workspace` | `aws:amp/workspace:Workspace` | `aws:amp/workspaceConfiguration:WorkspaceConfiguration` | managing per-workspace logging/labels as a separate resource |
-| `AWS::ElasticLoadBalancingV2::*` | `aws:lb/*` | `aws:alb/*` | `alb` is an alias of `lb` with identical behavior — only relevant when matching an existing code base |
+| CF type                          | Primary (what the API returns)                                    | Alternative                                                            | When to use the alternative                                                                                                                      |
+| -------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AWS::EC2::VPCGatewayAttachment` | `aws:ec2/internetGatewayAttachment:InternetGatewayAttachment`     | `aws:ec2/vpnGatewayAttachment:VpnGatewayAttachment`                    | attachment is a virtual private gateway (VGW)                                                                                                    |
+| `AWS::EC2::VPCCidrBlock`         | `aws:ec2/vpcIpv4CidrBlockAssociation:VpcIpv4CidrBlockAssociation` | `aws:ec2/vpcIpv6CidrBlockAssociation:VpcIpv6CidrBlockAssociation`      | the associated block is IPv6                                                                                                                     |
+| `AWS::RDS::DBInstance`           | `aws:rds/instance:Instance`                                       | `aws:rds/clusterInstance:ClusterInstance`                              | instance is a member of an Aurora cluster (writer/reader)                                                                                        |
+| `AWS::S3::Bucket`                | `aws:s3/bucket:Bucket`                                            | `aws:s3control/bucket:Bucket`, or any `aws:s3/bucket<Aspect>` resource | S3 on Outposts; or managing a single facet (ACL, CORS, lifecycle, logging, notification, versioning, website, replication, SSE, etc.) separately |
+| `AWS::S3::BucketPolicy`          | `aws:s3/bucketPolicy:BucketPolicy`                                | `aws:s3control/bucketPolicy:BucketPolicy`                              | S3 on Outposts bucket policy                                                                                                                     |
+| `AWS::SES::ConfigurationSet`     | `aws:sesv2/configurationSet:ConfigurationSet`                     | `aws:ses/configurationSet:ConfigurationSet`                            | existing code base uses SES v1 (legacy)                                                                                                          |
+| `AWS::SES::EmailIdentity`        | `aws:sesv2/emailIdentity:EmailIdentity`                           | `aws:ses/emailIdentity:EmailIdentity`                                  | existing code base uses SES v1 (legacy)                                                                                                          |
+| `AWS::APS::Workspace`            | `aws:amp/workspace:Workspace`                                     | `aws:amp/workspaceConfiguration:WorkspaceConfiguration`                | managing per-workspace logging/labels as a separate resource                                                                                     |
+| `AWS::ElasticLoadBalancingV2::*` | `aws:lb/*`                                                        | `aws:alb/*`                                                            | `alb` is an alias of `lb` with identical behavior — only relevant when matching an existing code base                                            |
 
 **Troubleshooting flow:** when a NotFound import fails with a schema mismatch or produces unexpected diffs:
 
@@ -176,37 +180,37 @@ A single CF type sometimes maps to several valid Pulumi classic types. Our disco
 
 ## 8. Reading a CF template (refactor phase only)
 
-After Phase 6 (zero-diff achieved, PR created), if the user wants the imported program to *look* like the original CF/CDK code (component grouping, parameterization, references), the template is the reference. **This is optional polish, not part of the migration itself.**
+After Phase 6 (zero-diff achieved, PR created), if the user wants the imported program to _look_ like the original CF/CDK code (component grouping, parameterization, references), the template is the reference. **This is optional polish, not part of the migration itself.**
 
 ### CF intrinsic functions → Pulumi equivalents
 
-| CloudFormation | Pulumi |
-|---|---|
-| `!Ref <resource>` | resource output (e.g. `bucket.id`) |
-| `!Ref <param>` | Pulumi config (`config.require(...)`) |
-| `!GetAtt <resource>.<attr>` | resource property (e.g. `bucket.arn`) |
-| `!Sub "...${X}..."` | `pulumi.interpolate\`...${x}...\`` |
-| `!Join [delim, [...]]` | template literal or `.apply(parts => parts.join(delim))` |
-| `!If [cond, true, false]` | `cond ? a : b` |
-| `!Equals [a, b]` | `a === b` |
-| `!Select [idx, list]` | `list.apply(l => l[idx])` |
-| `!Split [delim, str]` | `str.apply(s => s.split(delim))` |
-| `Fn::ImportValue` | stack reference or config |
+| CloudFormation              | Pulumi                                                   |
+| --------------------------- | -------------------------------------------------------- |
+| `!Ref <resource>`           | resource output (e.g. `bucket.id`)                       |
+| `!Ref <param>`              | Pulumi config (`config.require(...)`)                    |
+| `!GetAtt <resource>.<attr>` | resource property (e.g. `bucket.arn`)                    |
+| `!Sub "...${X}..."`         | `pulumi.interpolate\`...${x}...\``                       |
+| `!Join [delim, [...]]`      | template literal or `.apply(parts => parts.join(delim))` |
+| `!If [cond, true, false]`   | `cond ? a : b`                                           |
+| `!Equals [a, b]`            | `a === b`                                                |
+| `!Select [idx, list]`       | `list.apply(l => l[idx])`                                |
+| `!Split [delim, str]`       | `str.apply(s => s.split(delim))`                         |
+| `Fn::ImportValue`           | stack reference or config                                |
 
 ### CF Parameters → Pulumi config
 
 ```ts
 // CF: "Parameters": {"InstanceType": {"Type": "String", "Default": "t3.micro"}}
 const config = new pulumi.Config();
-const instanceType = config.get("instanceType") || "t3.micro";
+const instanceType = config.get('instanceType') || 't3.micro';
 ```
 
 ### CF Mappings → TS objects
 
 ```ts
-const regionMap: Record<string, {ami: string}> = {
-  "us-east-1": {ami: "ami-12345"},
-  "us-west-2": {ami: "ami-67890"},
+const regionMap: Record<string, { ami: string }> = {
+  'us-east-1': { ami: 'ami-12345' },
+  'us-west-2': { ami: 'ami-67890' },
 };
 const ami = regionMap[aws.config.region!].ami;
 ```
@@ -214,7 +218,7 @@ const ami = regionMap[aws.config.region!].ami;
 ### CF Conditions → TS conditionals
 
 ```ts
-const createProdResources = environment === "prod";
+const createProdResources = environment === 'prod';
 if (createProdResources) {
   // ...
 }

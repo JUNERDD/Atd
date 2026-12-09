@@ -114,17 +114,17 @@ CDK uses Lambda-backed Custom Resources for functionality not available in Cloud
 
 **Migration strategies by handler type:**
 
-| Handler | Strategy |
-|---------|----------|
+| Handler                                                    | Strategy                                                                                      |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `aws-certificatemanager/dns-validated-certificate-handler` | Replace with `aws.acm.Certificate`, `aws.route53.Record`, and `aws.acm.CertificateValidation` |
-| `aws-ec2/restrict-default-security-group-handler` | Replace with `aws.ec2.DefaultSecurityGroup` resource with empty ingress/egress rules |
-| `aws-ecr/auto-delete-images-handler` | Replace `aws-native:ecr:Repository` with `aws.ecr.Repository` with `forceDelete: true` |
-| `aws-s3/auto-delete-objects-handler` | Replace `aws-native:s3:Bucket` with `aws.s3.Bucket` with `forceDestroy: true` |
-| `aws-s3/notifications-resource-handler` | Replace with `aws.s3.BucketNotification` |
-| `aws-logs/log-retention-handler` | Replace with `aws.cloudwatch.LogGroup` with explicit `retentionInDays` |
-| `aws-iam/oidc-handler` | Replace with `aws.iam.OpenIdConnectProvider` |
-| `aws-route53/delete-existing-record-set-handler` | Replace with `aws.route53.Record` with `allowOverwrite: true` |
-| `aws-dynamodb/replica-handler` | Replace with `aws.dynamodb.TableReplica` |
+| `aws-ec2/restrict-default-security-group-handler`          | Replace with `aws.ec2.DefaultSecurityGroup` resource with empty ingress/egress rules          |
+| `aws-ecr/auto-delete-images-handler`                       | Replace `aws-native:ecr:Repository` with `aws.ecr.Repository` with `forceDelete: true`        |
+| `aws-s3/auto-delete-objects-handler`                       | Replace `aws-native:s3:Bucket` with `aws.s3.Bucket` with `forceDestroy: true`                 |
+| `aws-s3/notifications-resource-handler`                    | Replace with `aws.s3.BucketNotification`                                                      |
+| `aws-logs/log-retention-handler`                           | Replace with `aws.cloudwatch.LogGroup` with explicit `retentionInDays`                        |
+| `aws-iam/oidc-handler`                                     | Replace with `aws.iam.OpenIdConnectProvider`                                                  |
+| `aws-route53/delete-existing-record-set-handler`           | Replace with `aws.route53.Record` with `allowOverwrite: true`                                 |
+| `aws-dynamodb/replica-handler`                             | Replace with `aws.dynamodb.TableReplica`                                                      |
 
 **Cross-account/region handlers:**
 
@@ -155,12 +155,12 @@ jq '.files, .dockerImages' cdk.out/*.assets.json
 
 **Migration strategies by asset type:**
 
-| Asset Type | Detection | Pulumi Migration |
-|------------|-----------|------------------|
-| **Docker Image** | `dockerImages` in assets.json | Use `docker-build.Image` to build and push. Replace hard-coded ECR URI with image output. |
-| **File with build command** | `files` with `executable` field | **Flag to user** - build command needs setup in Pulumi |
-| **Static file** | `files` without `executable`, no bundling in CDK source | Use `pulumi.FileArchive` or `pulumi.FileAsset` |
-| **Bundled file** | `files` without `executable`, but CDK source uses bundling | **Flag to user** - bundling needs setup in Pulumi |
+| Asset Type                  | Detection                                                  | Pulumi Migration                                                                          |
+| --------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Docker Image**            | `dockerImages` in assets.json                              | Use `docker-build.Image` to build and push. Replace hard-coded ECR URI with image output. |
+| **File with build command** | `files` with `executable` field                            | **Flag to user** - build command needs setup in Pulumi                                    |
+| **Static file**             | `files` without `executable`, no bundling in CDK source    | Use `pulumi.FileArchive` or `pulumi.FileAsset`                                            |
+| **Bundled file**            | `files` without `executable`, but CDK source uses bundling | **Flag to user** - bundling needs setup in Pulumi                                         |
 
 **Detecting Bundling in CDK Source:**
 

@@ -49,15 +49,15 @@ A rollout moves traffic from a stable deployment, so an environment with no acti
 
 The preset catalog is fixed. `--rollout` on `env edit` accepts exactly these values:
 
-| Preset | Strategy | Traffic is 100% on the new deployment after |
-|--------|----------|------|
-| `instant` | No gradual rollout — immediate 100% flip (the default behavior) | at once |
-| `canary-10pct-5m` | 10% to the canary, hold 5 minutes, then 100% | 5 minutes |
-| `canary-10pct-15m` | 10% to the canary, hold 15 minutes, then 100% | 15 minutes |
-| `canary-10pct-30m` | 10% to the canary, hold 30 minutes, then 100% | 30 minutes |
-| `linear-10pct-1m` | Add 10% every 1 minute until 100% | 9 minutes |
-| `linear-10pct-3m` | Add 10% every 3 minutes until 100% | 27 minutes |
-| `linear-10pct-10m` | Add 10% every 10 minutes until 100% | 90 minutes |
+| Preset             | Strategy                                                        | Traffic is 100% on the new deployment after |
+| ------------------ | --------------------------------------------------------------- | ------------------------------------------- |
+| `instant`          | No gradual rollout — immediate 100% flip (the default behavior) | at once                                     |
+| `canary-10pct-5m`  | 10% to the canary, hold 5 minutes, then 100%                    | 5 minutes                                   |
+| `canary-10pct-15m` | 10% to the canary, hold 15 minutes, then 100%                   | 15 minutes                                  |
+| `canary-10pct-30m` | 10% to the canary, hold 30 minutes, then 100%                   | 30 minutes                                  |
+| `linear-10pct-1m`  | Add 10% every 1 minute until 100%                               | 9 minutes                                   |
+| `linear-10pct-3m`  | Add 10% every 3 minutes until 100%                              | 27 minutes                                  |
+| `linear-10pct-10m` | Add 10% every 10 minutes until 100%                             | 90 minutes                                  |
 
 - **Canary presets** hold a small slice on the new deployment for a bake period, then shift the rest at once.
 - **Linear presets** step traffic up in ten stages: 10% when the rollout starts, then 10% more every interval, so the last step comes nine intervals after the start. To fit a time the user names, take the "after" column, not the interval.

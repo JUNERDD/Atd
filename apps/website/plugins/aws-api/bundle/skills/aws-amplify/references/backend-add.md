@@ -15,5 +15,6 @@ For an app that is already online without a backend (`aws amplifygen3 app get --
    - **`aws amplifygen3 app edit --app <name> --backend add`** creates the backend without a deployment, which fits an app that deploys from git: then commit `amplify.jsonc` and `migrations/` (never `.secrets/`) and push, and that deployment applies them. It changes no local file, and its note to run `local init --type fullstack` is covered by step 1.
 
    Outside `production`, each git branch's deployments get a database of their own ([Environments and branches](backend-environments.md)).
+
 7. **Check it.** `aws amplifygen3 app get --app <name> --output json` shows `Backend.Status` `READY` (within seconds of a `deploy`; after `app edit --backend add`, it reads `CREATING` first; a deployment then waits `Queued`, up to an hour (then fails), while the branch's database is created: [Getting the backend into the cloud](backend-deploy.md)), `GET <AMPLIFY_BACKEND_URL>/health` returns `200`, and `aws amplifygen3 migration list` shows each migration `applied`.
 8. **Production last,** with the user's go-ahead: `aws amplifygen3 deploy -e production` gives production its own empty database and sign-in users. Review the firewall rules for the backend's traffic ([firewall.md](firewall.md#recommending-rules-for-an-app)).

@@ -33,15 +33,16 @@ Foundry model/agent Guardrails to `microsoft-foundry`.
    `shield-prompt`. [Bash](../../scripts/validate-content-safety-request.sh) and
    [PowerShell](../../scripts/validate-content-safety-request.ps1) launchers use
    exit codes `0` report/`--help`, `1` file/JSON error, `2` usage error, `3` Node 22+ missing.
+
 3. Check payload limits and semantics (`2024-09-01`):
 
-| Operation / field | Public contract check |
-|---|---|
-| `text:analyze` | `text <= 10,000` characters (chunk longer text). Categories: `Hate`, `SelfHarm`, `Sexual`, `Violence`; omit `categories` for the default set. `outputType`: `"FourSeverityLevels"` (`0,2,4,6`, default) or `"EightSeverityLevels"` (`0..7`); with four levels, equality checks against odd values never match. |
-| Blocklists | `blocklistNames` allow `0-9 A-Z a-z - . _ ~` (`<= 64` chars). `haltOnBlocklistHit: true` skips harm-category analysis when a blocklist matches. |
-| `image:analyze` | Image `<= 4 MB`, at least `50x50` px; the maximum is `2048x2048` in the 2024-09-01 API reference and `7200x7200` in the input-requirements table. `JPEG`/`PNG`/`GIF`/`BMP`/`TIFF`/`WEBP`. Send raw base64 (no `data:` prefix). `outputType` supports `"FourSeverityLevels"` only. |
-| `text:shieldPrompt` | `userPrompt <= 10,000` chars; `documents` `<= 5` strings and `<= 10,000` combined chars. Returns `attackDetected` booleans for prompt/indirect injection (not general harm moderation). |
-| Auth & region | Entra ID requires a custom subdomain and `Cognitive Services User`. Features vary by region; on `404`/`400` check region support and record the error `code` and `apim-request-id`. |
+| Operation / field   | Public contract check                                                                                                                                                                                                                                                                                          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text:analyze`      | `text <= 10,000` characters (chunk longer text). Categories: `Hate`, `SelfHarm`, `Sexual`, `Violence`; omit `categories` for the default set. `outputType`: `"FourSeverityLevels"` (`0,2,4,6`, default) or `"EightSeverityLevels"` (`0..7`); with four levels, equality checks against odd values never match. |
+| Blocklists          | `blocklistNames` allow `0-9 A-Z a-z - . _ ~` (`<= 64` chars). `haltOnBlocklistHit: true` skips harm-category analysis when a blocklist matches.                                                                                                                                                                |
+| `image:analyze`     | Image `<= 4 MB`, at least `50x50` px; the maximum is `2048x2048` in the 2024-09-01 API reference and `7200x7200` in the input-requirements table. `JPEG`/`PNG`/`GIF`/`BMP`/`TIFF`/`WEBP`. Send raw base64 (no `data:` prefix). `outputType` supports `"FourSeverityLevels"` only.                              |
+| `text:shieldPrompt` | `userPrompt <= 10,000` chars; `documents` `<= 5` strings and `<= 10,000` combined chars. Returns `attackDetected` booleans for prompt/indirect injection (not general harm moderation).                                                                                                                        |
+| Auth & region       | Entra ID requires a custom subdomain and `Cognitive Services User`. Features vary by region; on `404`/`400` check region support and record the error `code` and `apim-request-id`.                                                                                                                            |
 
 ## Sources
 

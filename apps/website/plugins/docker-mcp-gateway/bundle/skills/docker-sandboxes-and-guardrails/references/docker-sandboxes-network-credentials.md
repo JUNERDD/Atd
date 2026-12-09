@@ -12,6 +12,7 @@ once leaked outside the sandbox; revoke or rotate a leaked credential.
 ## When to use this skill
 
 Activate this skill when:
+
 - The user wants to allow, deny, or inspect which hosts a sandbox (or all
   sandboxes) can reach.
 - The user wants to give an agent an API key, OAuth token, or other service
@@ -24,6 +25,7 @@ Activate this skill when:
 ## Do not use this skill when
 
 Do not use this skill when:
+
 - The task is running `docker agent run --sandbox` or managing its
   `docker agent sandbox` allowlist — use `docker-agent-run`. If the CLI
   is unclear, establish whether the user runs Docker Agent or standalone
@@ -222,7 +224,7 @@ Do not use this skill when:
   `sbxenv.yaml` file that provisions them at environment-create time, use
   `docker-docs`; no skill in this catalog owns that file.
 - For a kit's own `credentials:` and `permissions.network:` declarations
-  (what a kit *asks for*, as opposed to what the user has *approved*), use
+  (what a kit _asks for_, as opposed to what the user has _approved_), use
   `docker-sandboxes-kits`.
 
 ## References

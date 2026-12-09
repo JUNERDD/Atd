@@ -97,6 +97,6 @@ If using Fastlane, replace the install/upload steps with the project’s existin
 setup and lane, for example:
 
 ```yaml
-      - name: Upload snapshots to Sentry
-        run: bundle exec fastlane ios upload_sentry_snapshots path:"${SNAPSHOT_EXPORT_DIR}"
+- name: Upload snapshots to Sentry
+  run: bundle exec fastlane ios upload_sentry_snapshots path:"${SNAPSHOT_EXPORT_DIR}"
 ```

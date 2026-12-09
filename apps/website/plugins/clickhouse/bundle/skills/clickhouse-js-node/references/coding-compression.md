@@ -40,7 +40,7 @@ When answering compression questions, include the relevant points:
 ## gzip (default, all versions)
 
 ```ts
-import { createClient } from "@clickhouse/client";
+import { createClient } from '@clickhouse/client';
 
 const client = createClient({
   compression: {
@@ -58,8 +58,8 @@ const client = createClient({
 ```ts
 const client = createClient({
   compression: {
-    request: { codec: "zstd" },
-    response: { codec: "zstd" },
+    request: { codec: 'zstd' },
+    response: { codec: 'zstd' },
   },
 });
 ```
@@ -69,7 +69,7 @@ You can mix codecs and directions, e.g. zstd inserts with uncompressed reads:
 ```ts
 const client = createClient({
   compression: {
-    request: { codec: "zstd" },
+    request: { codec: 'zstd' },
     // response omitted → uncompressed reads
   },
 });
@@ -80,8 +80,8 @@ const client = createClient({
 ```ts
 const client = createClient({
   compression: {
-    request: { codec: "br" }, // brotli insert bodies (quality 4 by default)
-    response: { codec: "br" }, // ask the server for a brotli-compressed response
+    request: { codec: 'br' }, // brotli insert bodies (quality 4 by default)
+    response: { codec: 'br' }, // ask the server for a brotli-compressed response
   },
 });
 ```
@@ -94,7 +94,7 @@ work on the web client, decompressed by the browser. Its tuning option is
 ```ts
 const client = createClient({
   compression: {
-    request: { codec: "br", quality: 6 },
+    request: { codec: 'br', quality: 6 },
   },
 });
 ```
@@ -110,7 +110,7 @@ compression options are chosen by the ClickHouse server.
 ```ts
 const client = createClient({
   compression: {
-    request: { codec: "zstd", level: 19 }, // higher ratio, more CPU
+    request: { codec: 'zstd', level: 19 }, // higher ratio, more CPU
   },
 });
 ```

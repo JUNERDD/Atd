@@ -15,7 +15,7 @@ app = Workflows()
 For TypeScript snippets, assume:
 
 ```typescript
-import { task, type TaskContext } from "@renderinc/sdk/workflows";
+import { task, type TaskContext } from '@renderinc/sdk/workflows';
 ```
 
 ## Fan-Out and Fan-In
@@ -49,27 +49,22 @@ TypeScript:
 
 ```typescript
 const processImage = task(
-  { name: "processImage" },
+  { name: 'processImage' },
   function processImage(_ctx: TaskContext, url: string) {
     return { url, success: true };
   },
 );
 
-task(
-  { name: "processBatch" },
-  async function processBatch(ctx: TaskContext, imageUrls: string[]) {
-    const results = await Promise.all(
-      imageUrls.map((url) => ctx.run(processImage, url)),
-    );
-    const successful = results.filter((result) => result.success).length;
-    return {
-      total: imageUrls.length,
-      processed: successful,
-      failed: imageUrls.length - successful,
-      results,
-    };
-  },
-);
+task({ name: 'processBatch' }, async function processBatch(ctx: TaskContext, imageUrls: string[]) {
+  const results = await Promise.all(imageUrls.map((url) => ctx.run(processImage, url)));
+  const successful = results.filter((result) => result.success).length;
+  return {
+    total: imageUrls.length,
+    processed: successful,
+    failed: imageUrls.length - successful,
+    results,
+  };
+});
 ```
 
 Avoid unbounded fan-out when the input can be arbitrarily large. Batch inputs or add application-level concurrency control when downstream systems, rate limits, or cost require it.
@@ -107,18 +102,17 @@ async def etl_pipeline(
 TypeScript:
 
 ```typescript
-const extract = task(
-  { name: "extract" },
-  (_ctx: TaskContext, source: string) => ({ source, records: [] as object[] }),
-);
+const extract = task({ name: 'extract' }, (_ctx: TaskContext, source: string) => ({
+  source,
+  records: [] as object[],
+}));
 
-const transform = task(
-  { name: "transform" },
-  (_ctx: TaskContext, data: { records: object[] }) => ({ records: data.records }),
-);
+const transform = task({ name: 'transform' }, (_ctx: TaskContext, data: { records: object[] }) => ({
+  records: data.records,
+}));
 
 const load = task(
-  { name: "load" },
+  { name: 'load' },
   (_ctx: TaskContext, destination: string, data: { records: object[] }) => ({
     destination,
     loaded: data.records.length,
@@ -126,12 +120,8 @@ const load = task(
 );
 
 task(
-  { name: "etlPipeline" },
-  async function etlPipeline(
-    ctx: TaskContext,
-    source: string,
-    destination: string,
-  ) {
+  { name: 'etlPipeline' },
+  async function etlPipeline(ctx: TaskContext, source: string, destination: string) {
     const rawData = await ctx.run(extract, source);
     const transformed = await ctx.run(transform, rawData);
     return ctx.run(load, destination, transformed);
@@ -169,7 +159,7 @@ TypeScript:
 ```typescript
 task(
   {
-    name: "fetchDocument",
+    name: 'fetchDocument',
     retry: {
       maxRetries: 5,
       waitDurationMs: 2000,
@@ -206,11 +196,11 @@ TypeScript:
 const noSubtasks = {
   metadata: {},
   run: async () => {
-    throw new Error("unexpected chained run");
+    throw new Error('unexpected chained run');
   },
 };
 
-const result = processImage.func(noSubtasks, "https://example.com/a.png");
+const result = processImage.func(noSubtasks, 'https://example.com/a.png');
 ```
 
 For orchestration tests, supply a fake `TaskContext.run` that records task definitions and returns controlled results.
@@ -236,10 +226,10 @@ if __name__ == "__main__":
 TypeScript:
 
 ```typescript
-import { Render } from "@renderinc/sdk";
+import { Render } from '@renderinc/sdk';
 
 const render = new Render();
-const result = await render.workflows.runTask("my-workflow/daily-cleanup", []);
+const result = await render.workflows.runTask('my-workflow/daily-cleanup', []);
 console.log(result.status);
 ```
 
@@ -267,16 +257,13 @@ async def orchestrate(_ctx: TaskContext, data: dict) -> object:
 TypeScript:
 
 ```typescript
-import { Render } from "@renderinc/sdk";
+import { Render } from '@renderinc/sdk';
 
 task(
-  { name: "orchestrate" },
+  { name: 'orchestrate' },
   async function orchestrate(_ctx: TaskContext, data: object): Promise<unknown> {
     const render = new Render();
-    const result = await render.workflows.runTask(
-      "other-workflow/process",
-      [data],
-    );
+    const result = await render.workflows.runTask('other-workflow/process', [data]);
     return result.results;
   },
 );

@@ -1,6 +1,6 @@
 ---
 name: legal-review
-description: "Review commercial contracts clause by clause, triage NDAs, run compliance checks, assess legal risk, and draft structured legal responses."
+description: 'Review commercial contracts clause by clause, triage NDAs, run compliance checks, assess legal risk, and draft structured legal responses.'
 ---
 
 # Legal Review

@@ -63,17 +63,17 @@ Vertical changes restart every Machine in the group (rolling). If `fly.toml`
 has a `[[vm]]` section, the next `fly deploy` resets Machines to it, so update
 the file too or the change is lost.
 
-| Size | CPUs | Default memory | Kind |
-|---|---|---|---|
-| `shared-cpu-1x` | 1 | 256 MB | shared |
-| `shared-cpu-2x` | 2 | 512 MB | shared |
-| `shared-cpu-4x` | 4 | 1024 MB | shared |
-| `shared-cpu-8x` | 8 | 2048 MB | shared |
-| `performance-1x` | 1 | 2048 MB | performance |
-| `performance-2x` | 2 | 4096 MB | performance |
-| `performance-4x` | 4 | 8192 MB | performance |
-| `performance-8x` | 8 | 16384 MB | performance |
-| `performance-16x` | 16 | 32768 MB | performance |
+| Size              | CPUs | Default memory | Kind        |
+| ----------------- | ---- | -------------- | ----------- |
+| `shared-cpu-1x`   | 1    | 256 MB         | shared      |
+| `shared-cpu-2x`   | 2    | 512 MB         | shared      |
+| `shared-cpu-4x`   | 4    | 1024 MB        | shared      |
+| `shared-cpu-8x`   | 8    | 2048 MB        | shared      |
+| `performance-1x`  | 1    | 2048 MB        | performance |
+| `performance-2x`  | 2    | 4096 MB        | performance |
+| `performance-4x`  | 4    | 8192 MB        | performance |
+| `performance-8x`  | 8    | 16384 MB       | performance |
+| `performance-16x` | 16   | 32768 MB       | performance |
 
 `fly platform vm-sizes` is authoritative (it also lists 6x, 10x, 12x, 14x).
 Memory can be raised above the default with `--vm-memory` within limits

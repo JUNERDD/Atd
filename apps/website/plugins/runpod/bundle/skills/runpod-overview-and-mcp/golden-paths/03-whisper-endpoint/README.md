@@ -3,7 +3,7 @@ lanes: [runpodctl, flash]
 mcp: partial
 concepts: [hub-repo, flash, serverless-endpoint, worker, job, serverless-handler]
 status: live-verified
-verified: "2026-07-07"
+verified: '2026-07-07'
 evals: [runpodctl/evals/hub-deploy-serverless]
 ---
 
@@ -26,7 +26,7 @@ Whisper is a request/response inference API → **serverless** (invoked via
 and the serverless specialization in
 [../../../runpod-usage/reference/endpoint-workflows.md](../../../runpod-usage/reference/endpoint-workflows.md).
 
-The least-fragile way to stand up a *known* worker is the **Runpod Hub**. This walkthrough
+The least-fragile way to stand up a _known_ worker is the **Runpod Hub**. This walkthrough
 uses **runpodctl** (`serverless create --hub-id …`); with the MCP server connected,
 `deploy-hub-repo` does the same thing in one tool call. A ready Hub worker means no handler code, no
 `docker build --platform=linux/amd64`, no registry auth, no cloudpickle/import
@@ -34,23 +34,24 @@ gotchas — just `serverless create --hub-id …`. That's why **Variant A (Hub) 
 default**.
 
 Rejected:
-- **flash** — great for *custom/small* code-first handlers you iterate on, but for a
+
+- **flash** — great for _custom/small_ code-first handlers you iterate on, but for a
   heavy, prebuilt model you'd be re-implementing a faster-whisper handler that the
   Hub already ships and maintains. More moving parts, no upside here. (Still fully
-  covered as [Variant B](variant-b-flash.md) for when you *do* want to own the code.)
+  covered as [Variant B](variant-b-flash.md) for when you _do_ want to own the code.)
 - **Custom image + endpoint** — most fragile (write handler → build amd64 → push →
   maybe registry auth → create endpoint). Only worth it if no good Hub worker exists.
 
 ## Which variant should I use?
 
-| | [Variant A — Hub](variant-a-hub.md) | [Variant B — flash](variant-b-flash.md) |
-| --- | --- | --- |
-| Approach | Deploy a maintained Hub worker | Write your own faster-whisper handler |
-| Effort | ~2 min, zero code | ~15 min, you own the handler |
-| Customization | Take the worker's model + I/O schema | Own the model size, I/O schema, pre/post-processing |
-| Image | Heavy prebuilt WhisperX image | Lighter/cheaper image you control |
-| Iteration | None needed (prebuilt) | `rp flash dev` on a real remote GPU (re-runs on save) |
-| Pick when | A **heavy, prebuilt, known** model has a good Hub worker | **Custom/small** workload, or no good Hub worker fits |
+|               | [Variant A — Hub](variant-a-hub.md)                      | [Variant B — flash](variant-b-flash.md)               |
+| ------------- | -------------------------------------------------------- | ----------------------------------------------------- |
+| Approach      | Deploy a maintained Hub worker                           | Write your own faster-whisper handler                 |
+| Effort        | ~2 min, zero code                                        | ~15 min, you own the handler                          |
+| Customization | Take the worker's model + I/O schema                     | Own the model size, I/O schema, pre/post-processing   |
+| Image         | Heavy prebuilt WhisperX image                            | Lighter/cheaper image you control                     |
+| Iteration     | None needed (prebuilt)                                   | `rp flash dev` on a real remote GPU (re-runs on save) |
+| Pick when     | A **heavy, prebuilt, known** model has a good Hub worker | **Custom/small** workload, or no good Hub worker fits |
 
 Rule of thumb: for a big prebuilt model with a solid Hub worker, flash is just
 re-implementing it — stay on the Hub. Reach for flash when you need your own model
@@ -71,14 +72,14 @@ Both variants speak the Runpod job API. Body is always `{"input": { ... }}`.
 
 Key input fields (WhisperX Hub worker, Variant A):
 
-| Field | Type | Req | Notes |
-| --- | --- | --- | --- |
-| `audio_file` | string | yes | **HTTP(S) URL** to the audio, **or base64-encoded audio** (optionally a `data:audio/wav;base64,…` data-URI prefix). Both verified. |
-| `language` | string | no | ISO code (`en`, `fr`, …); auto-detected if omitted |
-| `align_output` | bool | no | word-level timestamps (default false) |
-| `diarization` | bool | no | speaker labels; needs `HF_TOKEN` env / `huggingface_access_token` |
-| `batch_size` | int | no | default 64 |
-| `initial_prompt`, `temperature`, `vad_onset`, `vad_offset`, `min_speakers`, `max_speakers` | — | no | see worker README |
+| Field                                                                                      | Type   | Req | Notes                                                                                                                              |
+| ------------------------------------------------------------------------------------------ | ------ | --- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `audio_file`                                                                               | string | yes | **HTTP(S) URL** to the audio, **or base64-encoded audio** (optionally a `data:audio/wav;base64,…` data-URI prefix). Both verified. |
+| `language`                                                                                 | string | no  | ISO code (`en`, `fr`, …); auto-detected if omitted                                                                                 |
+| `align_output`                                                                             | bool   | no  | word-level timestamps (default false)                                                                                              |
+| `diarization`                                                                              | bool   | no  | speaker labels; needs `HF_TOKEN` env / `huggingface_access_token`                                                                  |
+| `batch_size`                                                                               | int    | no  | default 64                                                                                                                         |
+| `initial_prompt`, `temperature`, `vad_onset`, `vad_offset`, `min_speakers`, `max_speakers` | —      | no  | see worker README                                                                                                                  |
 
 **Output:** `{"output": {"detected_language": "en", "segments": [{"start","end","text", ...}]}}`.
 The transcript is the concatenation of `segments[].text`.

@@ -1,8 +1,7 @@
 ---
 name: pulumi-agents-and-automation
-description: "Create reusable Pulumi Agents, configure scheduled or event-driven agent automations, and hand off tasks to Pulumi Neo."
+description: 'Create reusable Pulumi Agents, configure scheduled or event-driven agent automations, and hand off tasks to Pulumi Neo.'
 ---
-
 
 # Create a Pulumi Agent
 

@@ -4,11 +4,11 @@ Add one plugin per feature, then call `configure()`; Flutter MUST use `amplify_o
 
 **Mobile (Flutter, Swift, Android).** Plugins MUST be added before `configure()` (reversed: runtime exception), one per feature:
 
-| Feature | Flutter `Amplify.addPlugins([...])` | Swift `Amplify.add(plugin:)` | Android `Amplify.addPlugin(...)` |
-|---|---|---|---|
-| Auth | `AmplifyAuthCognito()` | `AWSCognitoAuthPlugin()` | `AWSCognitoAuthPlugin()` |
-| Data (API) | `AmplifyAPI(options: APIPluginOptions(modelProvider: ModelProvider.instance))` | `AWSAPIPlugin(modelRegistration: AmplifyModels())` | `AWSApiPlugin()` |
-| Storage | `AmplifyStorageS3()` | `AWSS3StoragePlugin()` | `AWSS3StoragePlugin()` |
+| Feature    | Flutter `Amplify.addPlugins([...])`                                            | Swift `Amplify.add(plugin:)`                       | Android `Amplify.addPlugin(...)` |
+| ---------- | ------------------------------------------------------------------------------ | -------------------------------------------------- | -------------------------------- |
+| Auth       | `AmplifyAuthCognito()`                                                         | `AWSCognitoAuthPlugin()`                           | `AWSCognitoAuthPlugin()`         |
+| Data (API) | `AmplifyAPI(options: APIPluginOptions(modelProvider: ModelProvider.instance))` | `AWSAPIPlugin(modelRegistration: AmplifyModels())` | `AWSApiPlugin()`                 |
+| Storage    | `AmplifyStorageS3()`                                                           | `AWSS3StoragePlugin()`                             | `AWSS3StoragePlugin()`           |
 
 ```dart
 // Flutter lib/main.dart. Flutter MUST use amplify_outputs.dart, generated with

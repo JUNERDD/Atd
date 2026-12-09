@@ -32,8 +32,11 @@ fs.writeFileSync('/tmp/output.json', JSON.stringify(data));
 
 // AFTER (request-unique path)
 const path = `/tmp/output-${event.requestContext?.requestId}.json`;
-try { fs.writeFileSync(path, JSON.stringify(data)); }
-finally { fs.unlinkSync(path); }
+try {
+  fs.writeFileSync(path, JSON.stringify(data));
+} finally {
+  fs.unlinkSync(path);
+}
 ```
 
 ### Database
@@ -47,7 +50,7 @@ exports.handler = async (event) => {
 };
 
 // AFTER (shared pool)
-const pool = mysql.createPool({ connectionLimit: 10, /*...*/ });
+const pool = mysql.createPool({ connectionLimit: 10 /*...*/ });
 exports.handler = async (event) => {
   const [rows] = await pool.execute('SELECT ...');
   return rows;

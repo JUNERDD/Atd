@@ -46,28 +46,31 @@ include_paths:
   - ./includes
 
 linter:
-  verbose: "warning"  # or "info" for all messages
+  verbose: 'warning' # or "info" for all messages
   rules:
     # Override rule severities: ERROR, WARNING, INFO, IGNORE
     acl/syntax: ERROR
     backend/notfound: WARNING
   ignore_subroutines:
-    - vcl_pipe  # Skip linting these subroutines
+    - vcl_pipe # Skip linting these subroutines
 ```
 
 ## Common patterns
 
 **Lint all VCL in a directory:**
+
 ```bash
 falco -I ./vcl ./vcl/main.vcl
 ```
 
 **Check before deployment:**
+
 ```bash
 falco -vv -I . main.vcl && echo "VCL is valid"
 ```
 
 **CI integration:**
+
 ```bash
 falco -json -I . main.vcl > lint-results.json
 ```

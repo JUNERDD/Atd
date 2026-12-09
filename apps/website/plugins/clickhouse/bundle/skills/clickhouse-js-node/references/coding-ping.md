@@ -28,7 +28,7 @@ When answering "how do I health-check / readiness-probe ClickHouse?":
 ## Successful ping
 
 ```ts
-import { createClient } from "@clickhouse/client";
+import { createClient } from '@clickhouse/client';
 
 const client = createClient({
   url: process.env.CLICKHOUSE_URL,
@@ -37,9 +37,9 @@ const client = createClient({
 
 const pingResult = await client.ping();
 if (pingResult.success) {
-  console.info("ClickHouse is reachable");
+  console.info('ClickHouse is reachable');
 } else {
-  console.error("Ping failed:", pingResult.error);
+  console.error('Ping failed:', pingResult.error);
 }
 await client.close();
 ```
@@ -57,29 +57,27 @@ Use `ping()` to:
 `{ success: false, error: Error }`, so you can branch without `try/catch`:
 
 ```ts
-import type { PingResult } from "@clickhouse/client";
-import { createClient } from "@clickhouse/client";
+import type { PingResult } from '@clickhouse/client';
+import { createClient } from '@clickhouse/client';
 
 const client = createClient({
-  url: "http://localhost:8100", // non-existing host
+  url: 'http://localhost:8100', // non-existing host
   request_timeout: 50, // keep failure fast
 });
 
 const pingResult = await client.ping();
 if (hasConnectionRefusedError(pingResult)) {
-  console.info("Connection refused, as expected");
+  console.info('Connection refused, as expected');
 } else {
-  console.error("Ping expected ECONNREFUSED, got:", pingResult);
+  console.error('Ping expected ECONNREFUSED, got:', pingResult);
 }
 await client.close();
 
 function hasConnectionRefusedError(
   pingResult: PingResult,
-): pingResult is PingResult & { error: { code: "ECONNREFUSED" } } {
+): pingResult is PingResult & { error: { code: 'ECONNREFUSED' } } {
   return (
-    !pingResult.success &&
-    "code" in pingResult.error &&
-    pingResult.error.code === "ECONNREFUSED"
+    !pingResult.success && 'code' in pingResult.error && pingResult.error.code === 'ECONNREFUSED'
   );
 }
 ```
@@ -87,7 +85,7 @@ function hasConnectionRefusedError(
 ## Mapping to an HTTP health endpoint
 
 ```ts
-app.get("/healthz", async (_req, res) => {
+app.get('/healthz', async (_req, res) => {
   const r = await client.ping();
   if (r.success) {
     res.status(200).json({ ok: true });

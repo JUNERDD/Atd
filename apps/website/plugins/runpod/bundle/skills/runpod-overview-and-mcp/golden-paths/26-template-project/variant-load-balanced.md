@@ -3,7 +3,7 @@ lanes: [docker, runpod-mcp, runpodctl, console]
 mcp: partial
 concepts: [container-image, serverless-endpoint, worker, endpoint-build, template]
 status: spec-checked
-verified: "2026-10-06"
+verified: '2026-10-06'
 evals: [runpod-build-template/evals/runtime-contracts]
 ---
 
@@ -37,15 +37,15 @@ The app reads `PORT`: Docker-local runs fall back to `8080`, while Runpod suppli
 `PORT=80` by default. Use the endpoint's default for this fixture; do not copy the
 local `8080` setting into the endpoint.
 
-| Setting | Fixture value | Evidence |
-| --- | --- | --- |
-| Target | Load-balanced Serverless | Required by direct HTTP use |
-| Image/command | HTTP image; inherit `python3 app.py` | Source-inspected; record built/deployed identity |
-| App route | `POST /analyze` | Local HTTP tests included |
-| App/health port | Runpod default `PORT=80`; `PORT_HEALTH` uses the same listener for `/ping` | App reads `PORT`; [platform defaults](https://docs.runpod.io/serverless/load-balancing/overview#environment-variables) |
-| Readiness | `GET /ping` → 200 once this dependency-free app listens; a model app returns 204 during loading, then 200 | [Health contract](https://docs.runpod.io/serverless/load-balancing/overview#health-checks); other codes are unhealthy |
-| Compute/storage | CPU; stateless, no models/persistent storage | Live sizing unverified |
-| Workers | Min 0, max 1 for disposable acceptance | Suggested; check scaler/timeout fields live |
+| Setting         | Fixture value                                                                                             | Evidence                                                                                                               |
+| --------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Target          | Load-balanced Serverless                                                                                  | Required by direct HTTP use                                                                                            |
+| Image/command   | HTTP image; inherit `python3 app.py`                                                                      | Source-inspected; record built/deployed identity                                                                       |
+| App route       | `POST /analyze`                                                                                           | Local HTTP tests included                                                                                              |
+| App/health port | Runpod default `PORT=80`; `PORT_HEALTH` uses the same listener for `/ping`                                | App reads `PORT`; [platform defaults](https://docs.runpod.io/serverless/load-balancing/overview#environment-variables) |
+| Readiness       | `GET /ping` → 200 once this dependency-free app listens; a model app returns 204 during loading, then 200 | [Health contract](https://docs.runpod.io/serverless/load-balancing/overview#health-checks); other codes are unhealthy  |
+| Compute/storage | CPU; stateless, no models/persistent storage                                                              | Live sizing unverified                                                                                                 |
+| Workers         | Min 0, max 1 for disposable acceptance                                                                    | Suggested; check scaler/timeout fields live                                                                            |
 
 Supply the endpoint type, current port/health settings, image, secret names and disk
 requirements through a supported configuration form. Refer to

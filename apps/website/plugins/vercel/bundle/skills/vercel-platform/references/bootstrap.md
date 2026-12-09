@@ -124,6 +124,7 @@ Use the repository package manager (`npm`, `pnpm`, `bun`, or `yarn`) and run onl
 ## UI Baseline for Next.js + shadcn Projects
 
 After linkage and env verification, establish the UI foundation before feature work:
+
 1. Add a baseline primitive set: `npx shadcn@latest add button card input label textarea select switch tabs dialog alert-dialog sheet dropdown-menu badge separator skeleton table`
 2. Apply the Geist font fix in `layout.tsx` and `globals.css`.
 3. Confirm the app shell uses `bg-background text-foreground`.
@@ -149,6 +150,7 @@ Return a final bootstrap summary in this format:
 
 ```md
 ## Bootstrap Result
+
 - **Linked Project**: <team>/<project>
 - **Resource Path**: vercel-integration-prisma | vercel-integration-neon | dashboard-neon | neon-cli
 - **Env Keys**: <count> required, <count> present, <count> missing

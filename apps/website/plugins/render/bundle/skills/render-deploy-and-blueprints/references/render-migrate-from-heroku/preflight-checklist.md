@@ -20,10 +20,10 @@ Before creating any resources, validate the migration plan and present it to the
 
    If the URL is SSH format, convert it to HTTPS for service creation and deeplinks:
 
-   | SSH Format | HTTPS Format |
-   |---|---|
-   | `git@github.com:user/repo.git` | `https://github.com/user/repo` |
-   | `git@gitlab.com:user/repo.git` | `https://gitlab.com/user/repo` |
+   | SSH Format                        | HTTPS Format                      |
+   | --------------------------------- | --------------------------------- |
+   | `git@github.com:user/repo.git`    | `https://github.com/user/repo`    |
+   | `git@gitlab.com:user/repo.git`    | `https://gitlab.com/user/repo`    |
    | `git@bitbucket.org:user/repo.git` | `https://bitbucket.org/user/repo` |
 
    **Conversion pattern:** Replace `git@<host>:` with `https://<host>/` and remove the `.git` suffix.

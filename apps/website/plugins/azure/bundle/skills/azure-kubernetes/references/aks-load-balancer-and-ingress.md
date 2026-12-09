@@ -75,13 +75,13 @@ az network lb address-pool list -g "$NODE_RG" --lb-name <lb> -o json
 az network lb outbound-rule list -g "$NODE_RG" --lb-name <lb> -o json
 ```
 
-| Evidence | Interpretation |
-|---|---|
-| `externalTrafficPolicy: Local` | The probe uses the Service's `healthCheckNodePort`; only nodes with local ready endpoints should pass |
-| Probe port/path differs from Service health behavior | The Azure backend can be unhealthy while ClusterIP traffic works |
-| Effective NSG denies `AzureLoadBalancer` on the probe port | Probe traffic cannot mark the node healthy |
-| No outbound rule and cluster `outboundType` is not load balancer | Do not diagnose LB SNAT; follow the configured NAT gateway or UDR path |
-| Failed SNAT metrics in the incident window | Supports exhaustion; node count or connection volume alone does not |
+| Evidence                                                         | Interpretation                                                                                        |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `externalTrafficPolicy: Local`                                   | The probe uses the Service's `healthCheckNodePort`; only nodes with local ready endpoints should pass |
+| Probe port/path differs from Service health behavior             | The Azure backend can be unhealthy while ClusterIP traffic works                                      |
+| Effective NSG denies `AzureLoadBalancer` on the probe port       | Probe traffic cannot mark the node healthy                                                            |
+| No outbound rule and cluster `outboundType` is not load balancer | Do not diagnose LB SNAT; follow the configured NAT gateway or UDR path                                |
+| Failed SNAT metrics in the incident window                       | Supports exhaustion; node count or connection volume alone does not                                   |
 
 For an inbound Service whose backend replies follow a UDR to Azure Firewall or
 an NVA, check for asymmetric routing: a stateful appliance or load balancer that
@@ -112,13 +112,13 @@ kubectl get service,endpoints,endpointslice -n <ns>
 kubectl get pods -A -l 'app in (ingress-appgw,ingress-azure)' -o wide
 ```
 
-| Backend-health reason | Next evidence |
-|---|---|
-| Timeout / cannot connect | AKS endpoint readiness, backend port, App Gateway-subnet-to-AKS NSG and UDR |
-| Status code mismatch | Probe host/path and accepted status range versus the actual backend response |
-| DNS resolution failure | Resolver path visible to the Application Gateway VNet, not only pod DNS |
-| Certificate / hostname failure | Backend HTTP settings host name, SNI, certificate SAN, chain, and trusted root |
-| Healthy, but reported 502 | Incident-window access/metrics evidence; request timestamp, client IP, host, and path rather than inventing a transient cause |
+| Backend-health reason          | Next evidence                                                                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Timeout / cannot connect       | AKS endpoint readiness, backend port, App Gateway-subnet-to-AKS NSG and UDR                                                   |
+| Status code mismatch           | Probe host/path and accepted status range versus the actual backend response                                                  |
+| DNS resolution failure         | Resolver path visible to the Application Gateway VNet, not only pod DNS                                                       |
+| Certificate / hostname failure | Backend HTTP settings host name, SNI, certificate SAN, chain, and trusted root                                                |
+| Healthy, but reported 502      | Incident-window access/metrics evidence; request timestamp, client IP, host, and path rather than inventing a transient cause |
 
 If AGIC is absent, restarting, or logging authorization/resource lookup errors,
 separate controller reconciliation from the Application Gateway data plane.

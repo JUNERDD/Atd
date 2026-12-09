@@ -130,22 +130,22 @@ name. Build a session-scoped map `{ role: actual_field_name }`.
 
 Roles to identify:
 
-| Role | Identify by description containing |
-|---|---|
-| `query_id` | "identifier for the query pattern" |
-| `query_text` | "normalized query text" |
-| `db_operation` | "SQL operation type" / "SELECT, INSERT, ..." |
-| `call_count` | "Number of times the pattern executed" |
-| `error_count` | "executions ... that raised an error" |
-| `total_duration` | "Total execution time across all calls" |
-| `avg_duration` | "Average execution time per call" |
-| `max_duration` | "Maximum execution time" |
-| `p50` / `p95` / `p99` | "percentile execution time" |
-| `total_rows` | "rows returned or affected" |
-| `blocks_read_from_disk` | "blocks read from disk" / "cache misses" |
-| `blocks_served_from_cache` | "blocks hit" / "cache hits" |
-| `total_cpu_time` | "Total CPU time" |
-| `total_wal_bytes` | "WAL" / "write-ahead log" |
+| Role                       | Identify by description containing           |
+| -------------------------- | -------------------------------------------- |
+| `query_id`                 | "identifier for the query pattern"           |
+| `query_text`               | "normalized query text"                      |
+| `db_operation`             | "SQL operation type" / "SELECT, INSERT, ..." |
+| `call_count`               | "Number of times the pattern executed"       |
+| `error_count`              | "executions ... that raised an error"        |
+| `total_duration`           | "Total execution time across all calls"      |
+| `avg_duration`             | "Average execution time per call"            |
+| `max_duration`             | "Maximum execution time"                     |
+| `p50` / `p95` / `p99`      | "percentile execution time"                  |
+| `total_rows`               | "rows returned or affected"                  |
+| `blocks_read_from_disk`    | "blocks read from disk" / "cache misses"     |
+| `blocks_served_from_cache` | "blocks hit" / "cache hits"                  |
+| `total_cpu_time`           | "Total CPU time"                             |
+| `total_wal_bytes`          | "WAL" / "write-ahead log"                    |
 
 When you reference these in your reasoning, use the **resolved
 actual name** (e.g., the spec's current camelCase or snake_case

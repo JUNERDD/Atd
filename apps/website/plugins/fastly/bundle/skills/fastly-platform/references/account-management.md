@@ -6,7 +6,7 @@ Base: `https://api.fastly.com` | Auth: `Fastly-Key: $FASTLY_API_TOKEN` | Docs: h
 
 **Token types: personal vs automation.** Personal tokens (created via `POST /tokens`) are tied to the user who creates them and inherit that user's permissions. If the user is deleted or locked, their tokens stop working. Automation tokens (created via `POST /automation-tokens`) are not tied to a user lifecycle -- they survive user account changes and are designed for CI/CD and machine-to-machine use. Automation tokens require a superuser in sudo mode to create.
 
-**IAM model: user groups + service groups + roles.** Access control is built on three primitives. A *user group* contains users (and pending invitations). A *service group* contains services. A *role* defines a set of permissions. You grant access by associating a user group with one or more roles and one or more service groups. Members of the user group then receive the role's permissions on the services in those service groups.
+**IAM model: user groups + service groups + roles.** Access control is built on three primitives. A _user group_ contains users (and pending invitations). A _service group_ contains services. A _role_ defines a set of permissions. You grant access by associating a user group with one or more roles and one or more service groups. Members of the user group then receive the role's permissions on the services in those service groups.
 
 **Superuser vs non-superuser.** Superusers can manage IAM resources, create automation tokens, delete other users, and invite with any role. Non-superusers cannot manage IAM resources, create automation tokens, or delete other users.
 

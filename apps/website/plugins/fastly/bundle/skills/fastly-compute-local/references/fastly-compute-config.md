@@ -11,7 +11,7 @@ authors = ["Your Name <you@example.com>"]
 language = "rust"
 
 [local_server]
-  # Configuration sections go here
+# Configuration sections go here
 ```
 
 ## Backends
@@ -20,12 +20,12 @@ Define origin servers that your Compute service communicates with.
 
 ```toml
 [local_server.backends]
-  [local_server.backends.origin]
-  url = "http://localhost:8000"
+[local_server.backends.origin]
+url = "http://localhost:8000"
 
-  [local_server.backends.api]
-  url = "https://api.example.com"
-  override_host = "api.example.com"
+[local_server.backends.api]
+url = "https://api.example.com"
+override_host = "api.example.com"
 ```
 
 `fastly compute serve` defaults missing/empty `override_host` to the URL hostname plus explicit port: `http://localhost:8000` becomes `localhost:8000`.
@@ -34,15 +34,15 @@ Direct `viceroy` requires explicit `override_host` for equivalent behavior.
 
 ### Backend Options
 
-| Field                | Required | Description                                        |
-| -------------------- | -------- | -------------------------------------------------- |
-| `url`                | Yes      | Backend URL (http or https)                        |
-| `override_host`      | No       | Override the Host header                           |
-| `cert_host`          | No       | Hostname for TLS certificate validation            |
-| `use_sni`            | No       | Enable SNI (default: `true`)                       |
-| `grpc`               | No       | Enable gRPC support (default: `false`)             |
-| `client_certificate` | No       | Client certificate for mTLS                        |
-| `ca_certificate`     | No       | Custom CA certificate (inline PEM, file, or array) |
+| Field                | Required | Description                                                        |
+| -------------------- | -------- | ------------------------------------------------------------------ |
+| `url`                | Yes      | Backend URL (http or https)                                        |
+| `override_host`      | No       | Override the Host header                                           |
+| `cert_host`          | No       | Hostname for TLS certificate validation                            |
+| `use_sni`            | No       | Enable SNI (default: `true`)                                       |
+| `grpc`               | No       | Enable gRPC support (default: `false`)                             |
+| `client_certificate` | No       | Client certificate for mTLS                                        |
+| `ca_certificate`     | No       | Custom CA certificate (inline PEM, file, or array)                 |
 | `health`             | No       | Mock health status: `unknown` (default), `healthy`, or `unhealthy` |
 
 ### With TLS/mTLS
@@ -120,6 +120,7 @@ format = "json"
 ```
 
 Where `config/settings.json`:
+
 ```json
 {
   "api_key": "secret123",
@@ -142,11 +143,12 @@ format = "json"
 ```
 
 The JSON file contains an array of entries. Each entry has a `key` and either inline `data` or a `file` path, plus optional `metadata`:
+
 ```json
 [
-  {"key": "user:123", "data": "John Doe"},
-  {"key": "config", "data": "{\"theme\": \"dark\"}"},
-  {"key": "large-object", "file": "data/large.bin", "metadata": "binary"}
+  { "key": "user:123", "data": "John Doe" },
+  { "key": "config", "data": "{\"theme\": \"dark\"}" },
+  { "key": "large-object", "file": "data/large.bin", "metadata": "binary" }
 ]
 ```
 
@@ -161,12 +163,13 @@ format = "json"
 ```
 
 Where `secrets/local.json` contains an array of entries, each with a `key` and one of `data` (inline), `file` (path), or `env` (environment variable):
+
 ```json
 [
-  {"key": "api_secret", "data": "supersecret"},
-  {"key": "db_password", "data": "localdev"},
-  {"key": "from_file", "file": "secrets/token.txt"},
-  {"key": "from_env", "env": "MY_SECRET_VAR"}
+  { "key": "api_secret", "data": "supersecret" },
+  { "key": "db_password", "data": "localdev" },
+  { "key": "from_file", "file": "secrets/token.txt" },
+  { "key": "from_env", "env": "MY_SECRET_VAR" }
 ]
 ```
 
@@ -235,11 +238,12 @@ format = "json"
 ```
 
 Where `acls/allowed.json`:
+
 ```json
 {
   "entries": [
-    {"ip": "192.168.1.0", "prefix": 24, "action": "allow"},
-    {"ip": "10.0.0.0", "prefix": 8, "action": "block"}
+    { "ip": "192.168.1.0", "prefix": 24, "action": "allow" },
+    { "ip": "10.0.0.0", "prefix": 8, "action": "block" }
   ]
 }
 ```
@@ -253,31 +257,31 @@ authors = ["Developer <dev@example.com>"]
 language = "rust"
 
 [local_server]
-  [local_server.backends]
-    [local_server.backends.origin]
-    url = "http://localhost:3000"
+[local_server.backends]
+[local_server.backends.origin]
+url = "http://localhost:3000"
 
-    [local_server.backends.api]
-    url = "https://api.example.com"
-    override_host = "api.example.com"
+[local_server.backends.api]
+url = "https://api.example.com"
+override_host = "api.example.com"
 
-  [local_server.dictionaries.config]
-  format = "inline-toml"
-  contents = { feature_flag = "true", version = "1.0" }
+[local_server.dictionaries.config]
+format = "inline-toml"
+contents = { feature_flag = "true", version = "1.0" }
 
-  [local_server.object_stores.cache]
-  file = "data/cache.json"
-  format = "json"
+[local_server.object_stores.cache]
+file = "data/cache.json"
+format = "json"
 
-  [local_server.secret_stores.secrets]
-  file = "secrets/local.json"
-  format = "json"
+[local_server.secret_stores.secrets]
+file = "secrets/local.json"
+format = "json"
 
-  [local_server.geolocation]
-  format = "inline-toml"
-  [local_server.geolocation.addresses."127.0.0.1"]
-  country_code = "US"
-  city = "San Francisco"
+[local_server.geolocation]
+format = "inline-toml"
+[local_server.geolocation.addresses."127.0.0.1"]
+country_code = "US"
+city = "San Francisco"
 ```
 
 ## Validation

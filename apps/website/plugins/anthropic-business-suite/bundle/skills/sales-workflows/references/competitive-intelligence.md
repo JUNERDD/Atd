@@ -1,6 +1,7 @@
 # Competitive Intelligence
 
 **Rules (apply to every step of this skill):**
+
 - Work silently between tool calls and batch independent reads. When the user asks for an action (update a record, send an email, post to chat, book a meeting), take it through the connector. When the skill suggests a change the user did not ask for, show the change and its evidence and let the user decide. Permissions live in each connector's own settings (allow, ask or block per tool): never add a restriction the connector does not impose, and never refuse an action the user asked for on the plugin's own authority.
 - Ground field, stage and picklist names on the live CRM's own schema. Never assume one vendor's shapes on another.
 - Cite every value as read, link the record, show human labels not API names, and say "blank" versus "not queried".
@@ -20,12 +21,12 @@ comparison artifact when it's a scan, not a read).
 
 ## Tools used
 
-| Tool type | Used for | Required? |
-|---|---|---|
-| enrichment | competitor public signals - launches, pricing moves, news | no (web primary; unverifiable items named) |
-| crm | deals tagged competitive; win/loss by competitor | no (files fallback: closed-opps export with a competitor column) |
-| transcripts | what customers actually say about the competitor | no (cross-reference customer-voice; pasted excerpts) |
-| email | competitor mentions in threads | no |
+| Tool type   | Used for                                                  | Required?                                                        |
+| ----------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
+| enrichment  | competitor public signals - launches, pricing moves, news | no (web primary; unverifiable items named)                       |
+| crm         | deals tagged competitive; win/loss by competitor          | no (files fallback: closed-opps export with a competitor column) |
+| transcripts | what customers actually say about the competitor          | no (cross-reference customer-voice; pasted excerpts)             |
+| email       | competitor mentions in threads                            | no                                                               |
 
 ## Step 1 - Ground
 

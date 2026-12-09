@@ -1,6 +1,6 @@
 ---
 name: dbt-semantic-layer
-description: "Build and query the dbt Semantic Layer (MetricFlow): semantic models, metrics, natural-language analytics, and information schema."
+description: 'Build and query the dbt Semantic Layer (MetricFlow): semantic models, metrics, natural-language analytics, and information schema.'
 ---
 
 # Building the dbt Semantic Layer
@@ -29,6 +29,7 @@ There are two versions of the Semantic Layer YAML spec:
 ### Step 1: Check for Existing Semantic Layer Config
 
 Look for existing semantic layer configuration in the project:
+
 - Top-level `semantic_models:` key in YAML files → **legacy spec**
 - `semantic_model:` block nested under a model → **latest spec**
 
@@ -181,7 +182,6 @@ Measure how often one event leads to another for a specific entity within a time
 
 Filters can be added to simple metrics or metric inputs to advanced metrics. Use Jinja template syntax:
 
-
 ```
 filter: |
   {{ Entity('entity_name') }} = 'value'
@@ -234,13 +234,13 @@ When modifying existing semantic layer config:
 
 ## Common Pitfalls (Both Specs)
 
-| Pitfall | Fix |
-|---------|-----|
-| Missing time dimension | Every semantic model with metrics/measures needs a default time dimension |
-| Using `window` and `grain_to_date` together | Cumulative metrics can only have one |
-| Mixing spec syntax | Don't use `type_params` in latest spec or direct keys in legacy spec |
-| Filtering on non-dimension columns | Filter expressions can only use declared dimensions/entities, not raw columns |
-| `mf validate-configs` shows stale results | Re-run `dbt parse` / `dbtf parse` first to regenerate the manifest |
+| Pitfall                                             | Fix                                                                                    |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Missing time dimension                              | Every semantic model with metrics/measures needs a default time dimension              |
+| Using `window` and `grain_to_date` together         | Cumulative metrics can only have one                                                   |
+| Mixing spec syntax                                  | Don't use `type_params` in latest spec or direct keys in legacy spec                   |
+| Filtering on non-dimension columns                  | Filter expressions can only use declared dimensions/entities, not raw columns          |
+| `mf validate-configs` shows stale results           | Re-run `dbt parse` / `dbtf parse` first to regenerate the manifest                     |
 | MetricFlow install breaks `dbt-semantic-interfaces` | Install `dbt-metricflow` (not bare `metricflow`) to get compatible dependency versions |
 
 ## Bundled References
@@ -257,4 +257,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from dbt-labs/dbt-agent-skills (Apache-2.0 License).*
+_Adapted from dbt-labs/dbt-agent-skills (Apache-2.0 License)._

@@ -4,27 +4,25 @@
 
 ## Core commands
 
-| Command | Purpose |
-|------|------|
-| `lark-cli event list [--json]` | List all subscribable EventKeys |
-| `lark-cli event schema <EventKey> [--json]` | Show an EventKey's params and output schema |
-| `lark-cli event consume <EventKey> [flags]` | Blocking consume; events → stdout NDJSON |
-| `lark-cli event status [--json] [--fail-on-orphan]` | Inspect the local bus daemon status |
-| `lark-cli event stop [--all] [--force]` | Stop the bus daemon |
-
+| Command                                             | Purpose                                     |
+| --------------------------------------------------- | ------------------------------------------- |
+| `lark-cli event list [--json]`                      | List all subscribable EventKeys             |
+| `lark-cli event schema <EventKey> [--json]`         | Show an EventKey's params and output schema |
+| `lark-cli event consume <EventKey> [flags]`         | Blocking consume; events → stdout NDJSON    |
+| `lark-cli event status [--json] [--fail-on-orphan]` | Inspect the local bus daemon status         |
+| `lark-cli event stop [--all] [--force]`             | Stop the bus daemon                         |
 
 ## Common flags
 
-| Flag | Description |
-|---|---|
-| `--param key=value` / `-p` | Business params (repeatable; comma-separated for multi-value). Unknown keys fail with valid names listed inline |
-| `--jq <expr>` | jq expression to filter / transform each event; empty output skips the event |
-| `--max-events N` | Exit after N events. Default 0 = unlimited |
-| `--timeout D` | Exit after duration D (e.g. `30s`, `2m`). Default 0 = no timeout. Whichever of `--max-events` / `--timeout` fires first wins |
-| `--output-dir <dir>` | Write each event as a file (relative paths only; prevents traversal) |
-| `--quiet` | Suppress ready/exit markers and per-event stderr diagnostics, including drop warnings. This can hide event loss. **AI should not use this** — it removes readiness and integrity signals |
-| `--as user\|bot\|auto` | Identity for the session (see lark-shared) |
-
+| Flag                       | Description                                                                                                                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--param key=value` / `-p` | Business params (repeatable; comma-separated for multi-value). Unknown keys fail with valid names listed inline                                                                          |
+| `--jq <expr>`              | jq expression to filter / transform each event; empty output skips the event                                                                                                             |
+| `--max-events N`           | Exit after N events. Default 0 = unlimited                                                                                                                                               |
+| `--timeout D`              | Exit after duration D (e.g. `30s`, `2m`). Default 0 = no timeout. Whichever of `--max-events` / `--timeout` fires first wins                                                             |
+| `--output-dir <dir>`       | Write each event as a file (relative paths only; prevents traversal)                                                                                                                     |
+| `--quiet`                  | Suppress ready/exit markers and per-event stderr diagnostics, including drop warnings. This can hide event loss. **AI should not use this** — it removes readiness and integrity signals |
+| `--as user\|bot\|auto`     | Identity for the session (see lark-shared)                                                                                                                                               |
 
 ## Examples
 
@@ -71,15 +69,15 @@ wait
 
 On exit, the last stderr line is `[event] exited — received N event(s) in Xs (reason: ...)`.
 
-| exit code | reason | Trigger |
-|---|---|---|
-| 0 | `reason: limit` | `--max-events` reached |
-| 0 | `reason: timeout` | `--timeout` reached |
-| 0 | `reason: signal` | Ctrl+C / SIGTERM / stdin EOF (stdin EOF applies to unbounded runs only) |
-| 1 | JSON error envelope on stderr | Lark API business failure during pre-consume setup (for example subscription create/delete) |
-| 2 | JSON error envelope on stderr (no `exited` line) | Validation failure (unknown EventKey, bad `--param` / `--jq`, another bus already connected) |
-| 3 | JSON error envelope on stderr | Auth failure (missing token, missing scopes) |
-| 4 / 5 | JSON error envelope on stderr | Network / internal failure (bus startup, handshake, file I/O) |
+| exit code | reason                                           | Trigger                                                                                      |
+| --------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| 0         | `reason: limit`                                  | `--max-events` reached                                                                       |
+| 0         | `reason: timeout`                                | `--timeout` reached                                                                          |
+| 0         | `reason: signal`                                 | Ctrl+C / SIGTERM / stdin EOF (stdin EOF applies to unbounded runs only)                      |
+| 1         | JSON error envelope on stderr                    | Lark API business failure during pre-consume setup (for example subscription create/delete)  |
+| 2         | JSON error envelope on stderr (no `exited` line) | Validation failure (unknown EventKey, bad `--param` / `--jq`, another bus already connected) |
+| 3         | JSON error envelope on stderr                    | Auth failure (missing token, missing scopes)                                                 |
+| 4 / 5     | JSON error envelope on stderr                    | Network / internal failure (bus startup, handshake, file I/O)                                |
 
 Startup and runtime failures emit a structured JSON envelope on stderr: `{"ok":false,"error":{"type","subtype","param","message","hint",...}}` (the envelope may also carry top-level `identity` / `_notice` siblings). Parse `error.type` / `error.subtype` to branch (e.g. `missing_scope` carries a `missing_scopes` list), `error.param` to find the offending flag, and `error.hint` for the recovery action — do not regex-match message text.
 
@@ -114,9 +112,17 @@ Each field carries `type` / `description`, and some also have `format`. Snippet 
 
 ```json
 {
-  "chat_id":     {"type":"string", "format":"chat_id",      "description":"Chat ID, prefixed with oc_"},
-  "sender_id":   {"type":"string", "format":"open_id",      "description":"Sender open_id, prefixed with ou_"},
-  "create_time": {"type":"string", "format":"timestamp_ms", "description":"Send time as ms-epoch string"}
+  "chat_id": { "type": "string", "format": "chat_id", "description": "Chat ID, prefixed with oc_" },
+  "sender_id": {
+    "type": "string",
+    "format": "open_id",
+    "description": "Sender open_id, prefixed with ou_"
+  },
+  "create_time": {
+    "type": "string",
+    "format": "timestamp_ms",
+    "description": "Send time as ms-epoch string"
+  }
 }
 ```
 
@@ -138,13 +144,13 @@ Lark-defined semantic tags (**not** JSON Schema's standard `format`). Common val
 
 ## Topic index
 
-| Topic      | Reference                                                                    | Coverage |
-|------------|------------------------------------------------------------------------------|---|
-| Application | [`references/lark-event-application.md`](references/lark-event-application.md) | Catalog of Application EventKeys, including `application.bot.menu_v6` for custom bot menu push events + flattened `event_key` / operator fields + jq recipe |
-| Approval   | [`references/lark-event-approval.md`](references/lark-event-approval.md)     | Catalog of 2 Approval EventKeys (`approval.instance.status_changed_v4`, `approval.task.status_changed_v4`) + optional/multi `subscription_type` pre-registration + user-auth subscription lifecycle + flat output field reference |
-| Drive      | [`references/lark-event-drive.md`](references/lark-event-drive.md)           | Catalog of 1 Drive EventKey (`drive.notice.comment_add_v1`) for doc comment / reply notices (@bot or @me) + user vs bot receiver semantics + durable subscription + flat field reference + follow-up comment read |
-| IM         | [`references/lark-event-im.md`](references/lark-event-im.md)                 | Catalog of 12 IM EventKeys + shape notes (flat vs V2 envelope) + `im.message.receive_v1` field gotchas (`sender_id` is open_id only; `.content` is plain text except for `interactive` cards) + common jq recipes (filter by chat_type / message_type / sender); for `card.action.trigger` see also [`../lark-im/references/lark-im-card-action-reply.md`](../lark-im/references/lark-im-card-action-reply.md) |
-| Task       | [`references/lark-event-task.md`](references/lark-event-task.md)             | Catalog of 1 Task EventKey (`task.task.update_user_access_v2`) + Native V2 envelope shape + task commit types + user/bot subscription notes |
-| VC         | [`references/lark-event-vc.md`](references/lark-event-vc.md)                 | Catalog of 7 VC EventKeys (meeting lifecycle `participant_meeting_started/joined/ended_v1`, `vc.note.generated_v1`, recording `recording_started/transcript_generated/ended_v1`) + field reference + source type semantics; the live list is always `lark-cli event list --domain vc --json` |
-| Minutes    | [`references/lark-event-minutes.md`](references/lark-event-minutes.md)       | Catalog of 1 Minutes EventKey (`minutes.minute.generated_v1`) + field reference + source type semantics (meeting only) |
-| Whiteboard | [`references/lark-event-whiteboard.md`](references/lark-event-whiteboard.md) | Catalog of 1 Board EventKey (`board.whiteboard.updated_v1`) + per-whiteboard subscription model (requires `-p whiteboard_id=<token>`) + payload field reference (whiteboard_id / operator_ids triple-id) |
+| Topic       | Reference                                                                      | Coverage                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Application | [`references/lark-event-application.md`](references/lark-event-application.md) | Catalog of Application EventKeys, including `application.bot.menu_v6` for custom bot menu push events + flattened `event_key` / operator fields + jq recipe                                                                                                                                                                                                                                                    |
+| Approval    | [`references/lark-event-approval.md`](references/lark-event-approval.md)       | Catalog of 2 Approval EventKeys (`approval.instance.status_changed_v4`, `approval.task.status_changed_v4`) + optional/multi `subscription_type` pre-registration + user-auth subscription lifecycle + flat output field reference                                                                                                                                                                              |
+| Drive       | [`references/lark-event-drive.md`](references/lark-event-drive.md)             | Catalog of 1 Drive EventKey (`drive.notice.comment_add_v1`) for doc comment / reply notices (@bot or @me) + user vs bot receiver semantics + durable subscription + flat field reference + follow-up comment read                                                                                                                                                                                              |
+| IM          | [`references/lark-event-im.md`](references/lark-event-im.md)                   | Catalog of 12 IM EventKeys + shape notes (flat vs V2 envelope) + `im.message.receive_v1` field gotchas (`sender_id` is open_id only; `.content` is plain text except for `interactive` cards) + common jq recipes (filter by chat_type / message_type / sender); for `card.action.trigger` see also [`../lark-im/references/lark-im-card-action-reply.md`](../lark-im/references/lark-im-card-action-reply.md) |
+| Task        | [`references/lark-event-task.md`](references/lark-event-task.md)               | Catalog of 1 Task EventKey (`task.task.update_user_access_v2`) + Native V2 envelope shape + task commit types + user/bot subscription notes                                                                                                                                                                                                                                                                    |
+| VC          | [`references/lark-event-vc.md`](references/lark-event-vc.md)                   | Catalog of 7 VC EventKeys (meeting lifecycle `participant_meeting_started/joined/ended_v1`, `vc.note.generated_v1`, recording `recording_started/transcript_generated/ended_v1`) + field reference + source type semantics; the live list is always `lark-cli event list --domain vc --json`                                                                                                                   |
+| Minutes     | [`references/lark-event-minutes.md`](references/lark-event-minutes.md)         | Catalog of 1 Minutes EventKey (`minutes.minute.generated_v1`) + field reference + source type semantics (meeting only)                                                                                                                                                                                                                                                                                         |
+| Whiteboard  | [`references/lark-event-whiteboard.md`](references/lark-event-whiteboard.md)   | Catalog of 1 Board EventKey (`board.whiteboard.updated_v1`) + per-whiteboard subscription model (requires `-p whiteboard_id=<token>`) + payload field reference (whiteboard_id / operator_ids triple-id)                                                                                                                                                                                                       |

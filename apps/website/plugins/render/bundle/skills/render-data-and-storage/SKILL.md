@@ -1,8 +1,7 @@
 ---
 name: render-data-and-storage
-description: "Provision and manage Render Postgres, Render Key Value (Redis-compatible), persistent disks, and environment variable groups."
+description: 'Provision and manage Render Postgres, Render Key Value (Redis-compatible), persistent disks, and environment variable groups.'
 ---
-
 
 # Render Managed PostgreSQL
 
@@ -26,10 +25,10 @@ Before configuring or troubleshooting an internal database connection, read `ref
 
 Render exposes **two connection URLs** for the same logical database:
 
-| URL | Use when | TLS |
-|-----|----------|-----|
+| URL          | Use when                                                      | TLS                            |
+| ------------ | ------------------------------------------------------------- | ------------------------------ |
 | **Internal** | App or service on Render in the **same region and workspace** | Not required (private network) |
-| **External** | Local development, CI, or tools outside Render | **Required** (TLS 1.2+) |
+| **External** | Local development, CI, or tools outside Render                | **Required** (TLS 1.2+)        |
 
 **Always prefer the internal URL for Render-hosted apps** so traffic stays on Render’s network and avoids extra latency and public egress patterns.
 
@@ -83,12 +82,12 @@ Always treat `readReplicas` as **authoritative** desired state, not additive-onl
 
 Use the Render MCP tools (names may vary slightly by integration; align with your server’s tool list):
 
-| Goal | Tool / pattern |
-|------|----------------|
-| List databases | `list_postgres_instances` |
-| Instance details | `get_postgres` with `postgresId` |
-| Read-only SQL | `query_render_postgres` with `postgresId` and `sql` |
-| Connection load | `get_metrics` with `resourceId` (Postgres ID) and `metricTypes: ["active_connections"]` |
+| Goal             | Tool / pattern                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| List databases   | `list_postgres_instances`                                                               |
+| Instance details | `get_postgres` with `postgresId`                                                        |
+| Read-only SQL    | `query_render_postgres` with `postgresId` and `sql`                                     |
+| Connection load  | `get_metrics` with `resourceId` (Postgres ID) and `metricTypes: ["active_connections"]` |
 
 `query_render_postgres` runs in a **read-only** transaction and opens a **new connection per query**—do not use it as a substitute for app pooling.
 
@@ -101,13 +100,13 @@ Shorthand (same tools): `list_postgres_instances()`, `get_postgres(postgresId)`,
 
 ## References
 
-| Document | Contents |
-|----------|----------|
-| `references/compute-plans.md` | Current Postgres Plan IDs, connection limits, downtime, HA, and legacy-plan migration |
-| `references/private-networking.md` | Current private-network scope, internal addressing, isolation, and troubleshooting |
-| `references/connection-guide.md` | Internal vs external URLs, SSL, allow list, Blueprint wiring, pooling, multi-database URLs, troubleshooting |
-| `references/backup-and-recovery.md` | Snapshots, PITR, `pg_dump` / `pg_restore`, restore flows, deletion, cross-region |
-| `references/performance-tuning.md` | `pg_stat_statements`, indexes, bloat, `EXPLAIN ANALYZE`, metrics, scaling |
+| Document                            | Contents                                                                                                    |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `references/compute-plans.md`       | Current Postgres Plan IDs, connection limits, downtime, HA, and legacy-plan migration                       |
+| `references/private-networking.md`  | Current private-network scope, internal addressing, isolation, and troubleshooting                          |
+| `references/connection-guide.md`    | Internal vs external URLs, SSL, allow list, Blueprint wiring, pooling, multi-database URLs, troubleshooting |
+| `references/backup-and-recovery.md` | Snapshots, PITR, `pg_dump` / `pg_restore`, restore flows, deletion, cross-region                            |
+| `references/performance-tuning.md`  | `pg_stat_statements`, indexes, bloat, `EXPLAIN ANALYZE`, metrics, scaling                                   |
 
 ## Related Skills
 
@@ -117,6 +116,7 @@ Shorthand (same tools): `list_postgres_instances()`, `get_postgres(postgresId)`,
 - **render-env-vars** — Storing `DATABASE_URL` and secret wiring patterns
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

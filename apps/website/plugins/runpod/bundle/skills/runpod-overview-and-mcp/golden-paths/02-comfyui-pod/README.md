@@ -3,8 +3,9 @@ lanes: [runpodctl, ssh]
 mcp: partial
 concepts: [pod, template, container-image, network-volume, exposed-port, gpu-type]
 status: live-verified
-verified: "2026-07-07"
-evals: [runpod/evals/route-templates, runpod-usage/evals/pod-service-loop, runpod/evals/prefer-prebuilt]
+verified: '2026-07-07'
+evals:
+  [runpod/evals/route-templates, runpod-usage/evals/pod-service-loop, runpod/evals/prefer-prebuilt]
 ---
 
 # Golden path 02 — ComfyUI server on a pod + access URL
@@ -29,14 +30,14 @@ the 2026-07-07 live verification, so feature-detect the live image and its route
 
 ## Which variant should I use?
 
-| | Variant A — from scratch | Variant B — prebuilt official image |
-| --- | --- | --- |
-| **What you deploy** | Official PyTorch template; you `git clone` + install ComfyUI | Runpod's official prebuilt ComfyUI image (auto-starts) |
-| **Steps** | create → SSH install → detached start → poll | create → poll (no SSH/install/run step) |
-| **First-boot wait** | ~30–60s of proxy 502s after you start it | ~4 min of proxy 502s (copies ComfyUI to the volume on first boot) |
-| **Control** | Full — pick versions, custom nodes, a lighter footprint | What ships (ComfyUI 0.26.2, torch 2.10.0+cu128, ComfyUI-Manager, FileBrowser, JupyterLab) |
-| **Gotchas you must handle** | PEP 668 `--break-system-packages`, `setsid` detach, bind `0.0.0.0` | Larger image (150 GB container disk); only the checkpoint needs SSH |
-| **Pick when** | You need something custom/lighter, or specific versions/nodes | You just want ComfyUI up reliably with the least effort — **default** |
+|                             | Variant A — from scratch                                           | Variant B — prebuilt official image                                                       |
+| --------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| **What you deploy**         | Official PyTorch template; you `git clone` + install ComfyUI       | Runpod's official prebuilt ComfyUI image (auto-starts)                                    |
+| **Steps**                   | create → SSH install → detached start → poll                       | create → poll (no SSH/install/run step)                                                   |
+| **First-boot wait**         | ~30–60s of proxy 502s after you start it                           | ~4 min of proxy 502s (copies ComfyUI to the volume on first boot)                         |
+| **Control**                 | Full — pick versions, custom nodes, a lighter footprint            | What ships (ComfyUI 0.26.2, torch 2.10.0+cu128, ComfyUI-Manager, FileBrowser, JupyterLab) |
+| **Gotchas you must handle** | PEP 668 `--break-system-packages`, `setsid` detach, bind `0.0.0.0` | Larger image (150 GB container disk); only the checkpoint needs SSH                       |
+| **Pick when**               | You need something custom/lighter, or specific versions/nodes      | You just want ComfyUI up reliably with the least effort — **default**                     |
 
 **Default recommendation: Variant B (prefer prebuilt).** Per the development loop,
 [prefer a prebuilt/known option before building from scratch](../../../runpod-usage/reference/development-loop.md#2-prefer-a-prebuilt--known-option-before-building-from-scratch)

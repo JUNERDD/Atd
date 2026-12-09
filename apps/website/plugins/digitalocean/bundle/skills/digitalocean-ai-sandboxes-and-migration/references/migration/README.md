@@ -10,14 +10,14 @@
 
 ## Supported Platforms
 
-| Platform | Support |
-|----------|---------|
-| Heroku | ✅ Full |
-| Docker Compose | ✅ Full |
-| Render | ✅ Full |
-| Railway | ✅ Full |
-| Fly.io | ✅ Full |
-| AWS ECS | ⚠️ Partial |
+| Platform       | Support    |
+| -------------- | ---------- |
+| Heroku         | ✅ Full    |
+| Docker Compose | ✅ Full    |
+| Render         | ✅ Full    |
+| Railway        | ✅ Full    |
+| Fly.io         | ✅ Full    |
+| AWS ECS        | ⚠️ Partial |
 | AWS App Runner | ⚠️ Partial |
 
 ## What It Does
@@ -31,6 +31,7 @@
 ## Philosophy
 
 This skill is an **honest partner**:
+
 - Maps what it can confidently
 - Clearly reports what it cannot map
 - Asks for decisions when multiple options exist
@@ -46,6 +47,7 @@ This skill is an **honest partner**:
 ## Next Steps
 
 After migration, use:
+
 - **deployment skill** → Set up CI/CD with GitHub Actions
 - **postgres skill** → Complex database setup
 - **devcontainers skill** → Local development environment

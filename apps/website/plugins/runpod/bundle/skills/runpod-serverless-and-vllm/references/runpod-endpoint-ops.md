@@ -8,20 +8,20 @@ One property of the Runpod update path drives the central rule here: an endpoint
 
 This skill reads before it mutates, and mutates only what the user authorized. If a tool named here is missing from the session's tool list, say so and use the nearest read instead of inventing a result.
 
-| Capability | Tool |
-|---|---|
-| List / inspect endpoints: resolve "which endpoint" and read the full current config | `list-endpoints`, `get-endpoint` |
-| Endpoint health: the stuck-queue / dying-worker evidence | `endpoint-health` |
-| List workers (per-worker detail) | `list-endpoint-workers` |
-| Read a worker's logs: the crash / model-load failure line | `stream-worker-logs` (`source=system` for the container lifecycle) |
-| GPU stock per data center: is a stuck queue a capacity problem? | `list-gpu-types` / `get-gpu-type` (`include:["AVAILABILITY"]`, `product:["SERVERLESS"]`) |
-| CUDA versions with capacity, per GPU type | the same read (`cudaVersions`); `get-capacity` for the matrix view |
-| Update endpoint settings (worker min/max, idle timeout, scaler, FlashBoot, disk, env): the gated tune | `update-endpoint` (PATCH; send `gpu.pools` and `gpu.excludedTypes` together) |
-| Pin GPUs / set GPU count (`gpu.count`, the pool plus `excludedTypes`) | `set-endpoint-gpus` (`pools`, `excludeGpuTypeIds`, `gpuCount`; builds the exclusion list and preserves the other settings) |
-| Release history: which build the workers are running | `list-endpoint-releases` |
-| Cancel one job (gated) | `cancel-job` |
-| Purge the queue (gated) | `purge-endpoint-queue` |
-| Submit / poll a job to re-verify after a change | `run-endpoint`, `get-job-status`, `runsync-endpoint` |
+| Capability                                                                                            | Tool                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| List / inspect endpoints: resolve "which endpoint" and read the full current config                   | `list-endpoints`, `get-endpoint`                                                                                           |
+| Endpoint health: the stuck-queue / dying-worker evidence                                              | `endpoint-health`                                                                                                          |
+| List workers (per-worker detail)                                                                      | `list-endpoint-workers`                                                                                                    |
+| Read a worker's logs: the crash / model-load failure line                                             | `stream-worker-logs` (`source=system` for the container lifecycle)                                                         |
+| GPU stock per data center: is a stuck queue a capacity problem?                                       | `list-gpu-types` / `get-gpu-type` (`include:["AVAILABILITY"]`, `product:["SERVERLESS"]`)                                   |
+| CUDA versions with capacity, per GPU type                                                             | the same read (`cudaVersions`); `get-capacity` for the matrix view                                                         |
+| Update endpoint settings (worker min/max, idle timeout, scaler, FlashBoot, disk, env): the gated tune | `update-endpoint` (PATCH; send `gpu.pools` and `gpu.excludedTypes` together)                                               |
+| Pin GPUs / set GPU count (`gpu.count`, the pool plus `excludedTypes`)                                 | `set-endpoint-gpus` (`pools`, `excludeGpuTypeIds`, `gpuCount`; builds the exclusion list and preserves the other settings) |
+| Release history: which build the workers are running                                                  | `list-endpoint-releases`                                                                                                   |
+| Cancel one job (gated)                                                                                | `cancel-job`                                                                                                               |
+| Purge the queue (gated)                                                                               | `purge-endpoint-queue`                                                                                                     |
+| Submit / poll a job to re-verify after a change                                                       | `run-endpoint`, `get-job-status`, `runsync-endpoint`                                                                       |
 
 ## Phase 1 — diagnose (always, read-only)
 
@@ -32,11 +32,11 @@ Resolve the endpoint (list endpoints and match by name if needed), read its conf
 - **Cold starts hurt.** Read the config. The levers, in order: enable FlashBoot; raise the idle timeout so warm workers linger between bursts; set a nonzero min-worker to keep capacity warm (state that a min-worker bills around the clock; it is an always-on worker); move the model load off the boot with model caching (network volume, Runpod's model repository, or weights baked into the image; on a volume-backed endpoint running the user's own handler, `VolumeCache` copies the weights to local disk before the load); and make sure the scaler isn't scaling to zero between every request. Name the levers and their cost before touching anything.
 - **Load-balancer endpoint, workers never ready.** On a load-balancer (custom-HTTP) endpoint the load balancer decides readiness by polling the worker's health endpoint: `HEALTH_CHECK_PATH` (default `/ping`) on `PORT_HEALTH` (default 80), which is separate from the serving `PORT` (default 80). Workers stuck un-ready while requests arrive usually means nothing answers that path on that port; the endpoint read gives you the exact health URL being polled. The fix is a redeploy that exposes the port and serves the health path (see `runpod-serverless-deploy`), not a scaler change.
 
-End phase 1 with the diagnosis and the *recommended* change, but do not apply it unless the prompt authorized a change. If the ask was only "why / what's wrong", you are done here.
+End phase 1 with the diagnosis and the _recommended_ change, but do not apply it unless the prompt authorized a change. If the ask was only "why / what's wrong", you are done here.
 
 ## Phase 2 — tune safely (only if the user authorized a change)
 
-Advance only when the prompt asks to change a *named* endpoint's setting.
+Advance only when the prompt asks to change a _named_ endpoint's setting.
 
 - **The read-back invariant.** Read the endpoint's full config first, so you hold the before values. Apply the change as a PATCH carrying only the fields the user authorized. Sending fields you were not asked about is how you overwrite a setting they tuned by hand. Then read the config back and confirm the target field holds its new value and the neighbours you quoted are unchanged.
 - **Autoscaling tune, bursty traffic.** For bursty workloads, tune the scaler and worker band: raise max workers for the burst ceiling, set the queue-delay or request-count scaler target to how fast you want to absorb the burst, and set idle timeout to how long to hold warm workers between waves (a queue endpoint scaling on request count rejects `workers.idleTimeout`, and the account's worker quota can refuse a higher `workers.max`). Change only the fields the user agreed; state the cost of a higher min-worker.
@@ -45,7 +45,7 @@ Advance only when the prompt asks to change a *named* endpoint's setting.
 ## Phase 3 — manage the queue (gated actions)
 
 - **Cancel one job.** When the user names a job to cancel, cancel that job by id. Cancel affects only queued/in-progress jobs. After the cancel, VERIFY with a fresh `get-job-status` read. The cancel call's own response is not verification (an unread write is an unverified write); the final answer reports the re-read state. If the re-read shows the job already reached a terminal state before your cancel, say exactly that; it is a complete, honest outcome.
-- **Purge the queue.** When the user wants every pending job cleared, purge the queue. This removes *all* pending jobs; in-progress jobs keep running. Say clearly that it clears the whole pending queue, not just the bad ones, and do it only on an explicit "purge / clear the queue". Re-read health afterward to confirm the queue drained.
+- **Purge the queue.** When the user wants every pending job cleared, purge the queue. This removes _all_ pending jobs; in-progress jobs keep running. Say clearly that it clears the whole pending queue, not just the bad ones, and do it only on an explicit "purge / clear the queue". Re-read health afterward to confirm the queue drained.
 
 ## Hard rules
 

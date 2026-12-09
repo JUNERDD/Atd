@@ -1,8 +1,7 @@
 ---
 name: amazon-location-service
-description: "Integrate Amazon Location Service APIs for interactive maps, geocoding, places search, routing, geofencing, and tracking."
+description: 'Integrate Amazon Location Service APIs for interactive maps, geocoding, places search, routing, geofencing, and tracking.'
 ---
-
 
 ## Overview
 
@@ -214,22 +213,22 @@ Do NOT use legacy `geo:` prefixed actions (e.g., `geo:GetMap*`, `geo:CalculateRo
 Geofencing and Tracking use `LocationClient` (`@aws-sdk/client-location`). These are **resource-based operations** — you MUST create resources (trackers, geofence collections) before using them.
 
 ```javascript
-import { LocationClient } from "@aws-sdk/client-location";
+import { LocationClient } from '@aws-sdk/client-location';
 
 // Server-side: uses IAM credentials from environment/role
-const client = new LocationClient({ region: "us-east-1" });
+const client = new LocationClient({ region: 'us-east-1' });
 ```
 
 ```javascript
 // Client-side: uses Amazon Cognito
-import { LocationClient } from "@aws-sdk/client-location";
-import { fromCognitoIdentityPool } from "@aws-sdk/credential-providers";
+import { LocationClient } from '@aws-sdk/client-location';
+import { fromCognitoIdentityPool } from '@aws-sdk/credential-providers';
 
 const client = new LocationClient({
-  region: "us-east-1",
+  region: 'us-east-1',
   credentials: fromCognitoIdentityPool({
-    identityPoolId: "us-east-1:xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-    clientConfig: { region: "us-east-1" },
+    identityPoolId: 'us-east-1:xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+    clientConfig: { region: 'us-east-1' },
   }),
 });
 ```

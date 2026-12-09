@@ -3,7 +3,7 @@ lanes: [runpodctl]
 mcp: full
 concepts: [hub-repo, serverless-endpoint, worker, job, gpu-pool]
 status: live-verified
-verified: "2026-07-07"
+verified: '2026-07-07'
 evals: [runpodctl/evals/hub-deploy-serverless]
 ---
 
@@ -30,9 +30,11 @@ cost notes live in the [folder README](README.md).
 ## Walkthrough
 
 1. **Search the Hub for a Whisper worker.**
+
    ```bash
    runpodctl hub search whisper --type SERVERLESS   # find deployable transcription workers
    ```
+
    There is **no** official `runpod-workers/worker-faster_whisper` in the Hub; the
    dedicated transcription workers are community WhisperX images.
 
@@ -43,12 +45,14 @@ cost notes live in the [folder README](README.md).
 
 3. **Deploy it scale-to-zero with runpodctl.** The Hub config supplies the GPU
    pool, container disk, and CUDA version automatically — you only set scaling.
+
    ```bash
    runpodctl serverless create \
      --hub-id cmpo4s6ma000008jl2x6y49hh \
      --name whisperx-v2 \
      --workers-min 0 --workers-max 3        # min 0 = scale-to-zero, ~0 idle cost
    ```
+
    Returns an endpoint id (this run: `tlftkn7v2ixdw0`).
 
 4. **First call cold-starts — use `/run` + poll for it, then `runsync` once warm.**
@@ -59,10 +63,10 @@ cost notes live in the [folder README](README.md).
 
 Two workers were tried:
 
-| Worker | hub-id | GPU pool | Result |
-| --- | --- | --- | --- |
-| `hapnan/whisperx-worker` v1.0.6 | `cmh98s0m8000002jpc7gz8v0i` | pinned `ADA_48_PRO` | **Failed** — workers reported `ready` but never consumed the queue (in-progress stuck at 0 for >8 min); pool also threw `throttled` workers. Deleted. |
-| **`kodxana/whisperx-worker_v2` v1.0.7** | **`cmpo4s6ma000008jl2x6y49hh`** | `AMPERE_16,AMPERE_24,ADA_24` | **Works** — first job COMPLETED in ~27s total (18s cold-start delay + 9s exec). Chosen. |
+| Worker                                  | hub-id                          | GPU pool                     | Result                                                                                                                                                |
+| --------------------------------------- | ------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hapnan/whisperx-worker` v1.0.6         | `cmh98s0m8000002jpc7gz8v0i`     | pinned `ADA_48_PRO`          | **Failed** — workers reported `ready` but never consumed the queue (in-progress stuck at 0 for >8 min); pool also threw `throttled` workers. Deleted. |
+| **`kodxana/whisperx-worker_v2` v1.0.7** | **`cmpo4s6ma000008jl2x6y49hh`** | `AMPERE_16,AMPERE_24,ADA_24` | **Works** — first job COMPLETED in ~27s total (18s cold-start delay + 9s exec). Chosen.                                                               |
 
 **Lesson:** prefer the actively-maintained worker on a **broad, high-availability
 GPU pool** (16–24 GB tiers) over one pinned to a scarce 48 GB tier. WhisperX
@@ -120,7 +124,7 @@ curl -s https://api.runpod.ai/v2/<endpoint-id>/status/<job-id> \
 - **`serverless update` has no `--gpu-id` flag.** To change an existing endpoint's
   GPU pools, `PATCH https://api.runpod.io/v2/serverless/<id>` with
   `{"gpu":{"pools":["ADA_24"]}}` (MCP: `set-endpoint-gpus`). Sending `pools` without
-  `excludedTypes` clears any exclusions. (To *override* the pool at create time, pass
+  `excludedTypes` clears any exclusions. (To _override_ the pool at create time, pass
   `--gpu-id` on `serverless create`; it accepts a GPU name such as
   `"NVIDIA GeForce RTX 4090"` and stores the matching pool.)
 - **`--workers-min 0` is scale-to-zero** and is the default when omitted; the Hub

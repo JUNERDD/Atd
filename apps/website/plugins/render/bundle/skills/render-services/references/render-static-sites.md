@@ -16,37 +16,37 @@ When choosing between a static site and a web service, read `references/render-s
 
 ## Static Site vs Web Service
 
-| Need | Use | Why |
-|------|-----|-----|
-| Pure HTML/CSS/JS, SPA, docs, blog | **Static Site** | Free, global CDN, instant cache invalidation |
-| SSR (Next.js `next start`, Nuxt server) | **Web Service** | Needs a running Node/Python/etc. process |
-| Static export from SSR framework | **Static Site** | If the framework supports full static export (`next export`, `nuxt generate`) |
-| API backend | **Web Service** | Static sites cannot run server code |
+| Need                                    | Use             | Why                                                                           |
+| --------------------------------------- | --------------- | ----------------------------------------------------------------------------- |
+| Pure HTML/CSS/JS, SPA, docs, blog       | **Static Site** | Free, global CDN, instant cache invalidation                                  |
+| SSR (Next.js `next start`, Nuxt server) | **Web Service** | Needs a running Node/Python/etc. process                                      |
+| Static export from SSR framework        | **Static Site** | If the framework supports full static export (`next export`, `nuxt generate`) |
+| API backend                             | **Web Service** | Static sites cannot run server code                                           |
 
 **Key constraint:** Static sites are **not on the private network**. They cannot communicate with other Render services over internal hostnames.
 
 ## Build and Publish
 
-| Setting | Purpose |
-|---------|---------|
-| `buildCommand` | Installs dependencies and builds assets (e.g. `npm ci && npm run build`) |
-| `staticPublishPath` | Directory of built output to serve (e.g. `build`, `dist`, `public`) |
+| Setting             | Purpose                                                                  |
+| ------------------- | ------------------------------------------------------------------------ |
+| `buildCommand`      | Installs dependencies and builds assets (e.g. `npm ci && npm run build`) |
+| `staticPublishPath` | Directory of built output to serve (e.g. `build`, `dist`, `public`)      |
 
 Render auto-detects and installs dependencies. Set `SKIP_INSTALL_DEPS=true` to handle installation yourself in the build command.
 
 ### Common frameworks
 
-| Framework | Build command | Publish path |
-|-----------|--------------|--------------|
-| Create React App | `npm ci && npm run build` | `build` |
-| Vite (React/Vue/Svelte) | `npm ci && npm run build` | `dist` |
-| Next.js (static export) | `npm ci && next build` | `out` |
-| Nuxt (static) | `npm ci && nuxt generate` | `.output/public` |
-| Hugo | `hugo --minify` | `public` |
-| Gatsby | `npm ci && gatsby build` | `public` |
-| Docusaurus | `npm ci && npm run build` | `build` |
-| Jekyll | `bundle exec jekyll build` | `_site` |
-| Astro | `npm ci && astro build` | `dist` |
+| Framework               | Build command              | Publish path     |
+| ----------------------- | -------------------------- | ---------------- |
+| Create React App        | `npm ci && npm run build`  | `build`          |
+| Vite (React/Vue/Svelte) | `npm ci && npm run build`  | `dist`           |
+| Next.js (static export) | `npm ci && next build`     | `out`            |
+| Nuxt (static)           | `npm ci && nuxt generate`  | `.output/public` |
+| Hugo                    | `hugo --minify`            | `public`         |
+| Gatsby                  | `npm ci && gatsby build`   | `public`         |
+| Docusaurus              | `npm ci && npm run build`  | `build`          |
+| Jekyll                  | `bundle exec jekyll build` | `_site`          |
+| Astro                   | `npm ci && astro build`    | `dist`           |
 
 ## SPA Routing and Redirects
 
@@ -129,11 +129,11 @@ Usage beyond included allowances can incur additional cost. Confirm current allo
 
 ## References
 
-| Document | Contents |
-|----------|----------|
+| Document                                                | Contents                                                   |
+| ------------------------------------------------------- | ---------------------------------------------------------- |
 | `references/render-static-sites/routing-and-headers.md` | Redirect types, rewrite rules, header patterns, SPA config |
-| `references/render-static-sites/framework-configs.md` | Build commands and publish paths for 10+ frameworks |
-| `references/render-static-sites/service-types.md` | Service-type selection and execution models |
+| `references/render-static-sites/framework-configs.md`   | Build commands and publish paths for 10+ frameworks        |
+| `references/render-static-sites/service-types.md`       | Service-type selection and execution models                |
 
 ## Related Skills
 
@@ -143,6 +143,7 @@ Usage beyond included allowances can incur additional cost. Confirm current allo
 - **render-deploy** — Deploy flows, CLI, MCP operations
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

@@ -4,18 +4,19 @@
 
 ```html
 <!-- ✅ Reach for this -->
-<form name="contact" method="POST" data-netlify="true"> … </form>
+<form name="contact" method="POST" data-netlify="true">…</form>
 ```
+
 ```js
 // ✅ URL-encoded body built from FormData
 fetch(target, {
-  method: "POST",
-  headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  method: 'POST',
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   body: new URLSearchParams(new FormData(form)).toString(),
 });
 
 // ❌ JSON is NOT supported. Submissions are lost.
-fetch(target, { method: "POST", body: JSON.stringify(data) });
+fetch(target, { method: 'POST', body: JSON.stringify(data) });
 ```
 
 - `netlify` (bare attribute) works the same as `data-netlify="true"`.
@@ -38,7 +39,8 @@ fetch(target, { method: "POST", body: JSON.stringify(data) });
   <input type="hidden" name="subject" value="New lead from %{formName} (%{submissionId})" />
   <label>Name <input type="text" name="name" /></label>
   <label>Email <input type="email" name="email" /></label>
-  <label>Role
+  <label
+    >Role
     <select name="role[]" multiple>
       <option value="leader">Leader</option>
       <option value="follower">Follower</option>
@@ -56,14 +58,14 @@ fetch(target, { method: "POST", body: JSON.stringify(data) });
 ### AJAX for a static page
 
 ```js
-document.querySelector("form").addEventListener("submit", (event) => {
+document.querySelector('form').addEventListener('submit', (event) => {
   event.preventDefault();
-  fetch("/", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  fetch('/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(new FormData(event.target)).toString(),
   })
-    .then(() => alert("Thank you for your submission"))
+    .then(() => alert('Thank you for your submission'))
     .catch((error) => alert(error));
 });
 ```
@@ -102,25 +104,27 @@ export default function PizzaForm() {
     event.preventDefault();
     const body = new URLSearchParams(new FormData(event.target)).toString();
     try {
-      const res = await fetch("/__forms.html", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      const res = await fetch('/__forms.html', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body,
       });
-      setStatus(res.ok ? "ok" : "error");
+      setStatus(res.ok ? 'ok' : 'error');
     } catch {
-      setStatus("error");
+      setStatus('error');
     }
   };
 
   return (
     <form name="pizzaOrder" method="POST" onSubmit={handleSubmit}>
       <input type="hidden" name="form-name" value="pizzaOrder" />
-      <p hidden><input name="bot-field" /></p>
+      <p hidden>
+        <input name="bot-field" />
+      </p>
       <input name="order" type="text" />
       <input name="email" type="email" />
       <button type="submit">Order</button>
-      {status === "ok" && <p>Thanks!</p>}
+      {status === 'ok' && <p>Thanks!</p>}
     </form>
   );
 }
@@ -138,10 +142,11 @@ export default function PizzaForm() {
   <button>Submit</button>
 </form>
 ```
+
 ```js
-document.forms.fileForm.addEventListener("submit", (event) => {
+document.forms.fileForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  fetch("/", { method: "POST", body: new FormData(event.target) }); // NO Content-Type header
+  fetch('/', { method: 'POST', body: new FormData(event.target) }); // NO Content-Type header
 });
 ```
 
@@ -160,31 +165,37 @@ Akismet filters every submission automatically. Flagged submissions go to **Spam
 > ⚠️ **Honeypot and reCAPTCHA failures are rejected outright.** They never appear in the spam list, so there is nothing to recover.
 
 **Honeypot:**
+
 ```html
 <form name="contact" method="POST" netlify-honeypot="bot-field" data-netlify="true">
-  <p class="hidden"><label>Don't fill this out: <input name="bot-field" /></label></p>
+  <p class="hidden">
+    <label>Don't fill this out: <input name="bot-field" /></label>
+  </p>
   …
 </form>
 ```
+
 - The field must be hidden via CSS or JS.
 - Any value in the field causes a quiet rejection.
 - AJAX bodies must include the honeypot field. `FormData` does this.
 
 **Netlify-provided reCAPTCHA 2:**
+
 - Add `data-netlify-recaptcha="true"` on `<form>`.
 - Add `<div data-netlify-recaptcha="true"></div>` where the widget should render.
 - Only **one per page** is allowed. Use custom reCAPTCHA for more.
 - On failure, the visitor is redirected back to the same page.
 
 **Custom reCAPTCHA 2:**
+
 1. Add your own Google widget and script.
 2. Add `data-netlify-recaptcha="true"` on `<form>`.
 3. Set these env vars:
 
-| Var | Value | Scopes |
-|---|---|---|
-| `SITE_RECAPTCHA_KEY` | site key | **Builds + Runtime** |
-| `SITE_RECAPTCHA_SECRET` | secret key | **Runtime** |
+| Var                     | Value      | Scopes               |
+| ----------------------- | ---------- | -------------------- |
+| `SITE_RECAPTCHA_KEY`    | site key   | **Builds + Runtime** |
+| `SITE_RECAPTCHA_SECRET` | secret key | **Runtime**          |
 
 The body must include a valid `g-recaptcha-response` (`FormData` includes it).
 
@@ -199,10 +210,12 @@ Configure in **Forms > Submission notifications** (https://app.netlify.com/proje
 - **Firing:** only on **verified** submissions, either per form or for all forms.
 
 **Email recipients** must be active team members or confirmed outside addresses:
+
 - An outside address stays **pending confirmation**. Nothing is sent until the owner clicks **Confirm** in the single confirmation email.
 - Confirmation is rolling out gradually. If unavailable, saving a non-team address fails validation. Invite the person to the team first.
 
 **Subject line:**
+
 - Use a hidden `<input type="hidden" name="subject" value="…">`.
 - Variables: `%{formName}`, `%{siteName}`, `%{submissionId}`.
 - **The HTML subject overrides the UI subject.** To use the UI subject, remove the HTML input.
@@ -211,6 +224,7 @@ Configure in **Forms > Submission notifications** (https://app.netlify.com/proje
 ## Submissions & API
 
 **API** (https://docs.netlify.com/api-and-cli-guides/api-guides/get-started-with-api#forms):
+
 - Supports listing verified and spam submissions, plus deleting submissions or forms.
 - Endpoint: `listFormSubmissions` (https://open-api.netlify.com/#tag/submission/operation/listFormSubmissions).
 - The API retains data from renamed or removed fields. The UI shows only fields from the latest deployed form version.
@@ -218,11 +232,13 @@ Configure in **Forms > Submission notifications** (https://app.netlify.com/proje
 **Function on submission:** a function can run when a submission is verified. See https://docs.netlify.com/build/functions/trigger-on-events
 
 **UI** (**Forms** tab, under **Active forms**):
+
 - **CSV export:** **Download as CSV** exports verified submissions.
 - **State changes:** **Mark as spam** / **Mark as verified**.
 - **Deletion:** deleting submissions is permanent.
 
 **Submission summary** (shown for each item in the UI list):
+
 - Title: the first visible, non-email text `<input>`. If none exists, a field named `title` or `subject` is used.
 - Body: the first `<textarea>`.
 - If neither exists, the first field with data is shown.
@@ -247,6 +263,7 @@ Configure in **Forms > Submission notifications** (https://app.netlify.com/proje
 <!-- gaps: webhook payload/signing format and default email subject text are undocumented in sources; unclear whether %{formName}/%{siteName}/%{submissionId} is the full variable list. -->
 
 <!-- system: agent-context/forms/system.md — human-owned, merged by ctx-gen; edit system.md, not this section -->
+
 # Netlify house rules (forms)
 
 These are org conventions and field-learned guardrails, not docs facts — they

@@ -58,11 +58,11 @@ Run **`VACUUM ANALYZE`** (or rely on autovacuum tuning) on heavily updated table
 
 ## Scaling strategies
 
-| Need | Direction |
-|------|-----------|
-| More CPU/RAM/connections | **Vertical**: larger database **compute plan** |
-| Read-heavy workload | **Read replicas** (up to 5); route read-only traffic explicitly |
-| Disk pressure | Autoscaling grows at ~**90%** (see main skill); **cannot shrink**—archive or migrate data |
+| Need                     | Direction                                                                                 |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| More CPU/RAM/connections | **Vertical**: larger database **compute plan**                                            |
+| Read-heavy workload      | **Read replicas** (up to 5); route read-only traffic explicitly                           |
+| Disk pressure            | Autoscaling grows at ~**90%** (see main skill); **cannot shrink**—archive or migrate data |
 
 ## Storage monitoring
 

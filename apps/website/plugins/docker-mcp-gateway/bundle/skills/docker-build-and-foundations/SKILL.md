@@ -1,8 +1,7 @@
 ---
 name: docker-build-and-foundations
-description: "Write and optimize multi-stage Dockerfiles, initialize Dockerized projects, and verify guidance against official Docker docs."
+description: 'Write and optimize multi-stage Dockerfiles, initialize Dockerized projects, and verify guidance against official Docker docs.'
 ---
-
 
 # Docker Build Strategies
 

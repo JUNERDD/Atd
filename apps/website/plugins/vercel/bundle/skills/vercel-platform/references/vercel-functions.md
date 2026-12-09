@@ -6,7 +6,7 @@ You are an expert in Vercel Functions — the compute layer of the Vercel platfo
 
 **Strongly prefer Node.js. Don't reach for `runtime = 'edge'` in new code, and recommend migrating off it when you find it in existing code.**
 
-This follows Vercel's own documented guidance — *"we recommend migrating from edge to Node.js for improved performance and reliability"* — and one hard constraint: as of **Next.js 16.3, `runtime = 'edge'` is no longer supported**. Routes and pages there run on Node.js regardless of what you write, so on 16.3+ this stops being a recommendation and becomes a migration you have to do.
+This follows Vercel's own documented guidance — _"we recommend migrating from edge to Node.js for improved performance and reliability"_ — and one hard constraint: as of **Next.js 16.3, `runtime = 'edge'` is no longer supported**. Routes and pages there run on Node.js regardless of what you write, so on 16.3+ this stops being a recommendation and becomes a migration you have to do.
 
 Everywhere else it is a strong default, not a prohibition. Both runtimes run on the same Fluid Compute infrastructure, in the same regions, under the same Active CPU pricing — so in nearly every case Edge gains you nothing while costing you most of the Node.js API surface. If you have a specific, tested reason to stay on Edge, that's a legitimate call; just make it deliberately rather than by habit.
 
@@ -15,7 +15,7 @@ Everywhere else it is a strong default, not a prohibition. Both runtimes run on 
 ```ts
 // app/api/hello/route.ts — no runtime export needed.
 export async function GET() {
-  return Response.json({ message: 'Hello from Node.js on Fluid Compute' })
+  return Response.json({ message: 'Hello from Node.js on Fluid Compute' });
 }
 ```
 
@@ -23,14 +23,14 @@ Node.js is the default. Omit `export const runtime` entirely rather than writing
 
 ### Reasons people reach for Edge — and what to do instead
 
-| "I need Edge because…" | Reality | Do this instead |
-|---|---|---|
-| "…I need to stream / SSE / AI tokens" | Streaming is zero-config on Node.js. This is the single most common false belief. | Return a `ReadableStream` from a normal Node.js function |
-| "…I need low latency" | Both run on Fluid Compute. Fluid pre-warms instances and caches bytecode; the difference is noise next to your DB/API round trips | Stay on Node.js; pin `regions` near your data |
-| "…auth checks / redirects / A-B tests at the edge" | That's Routing Middleware's job, and **Routing Middleware supports full Node.js** — it is not edge-only | Use Routing Middleware (`routing-middleware` skill) |
-| "…it's cheaper" | Identical Active CPU pricing | Stay on Node.js |
-| "…it has faster cold starts" | Fluid Compute reuses warm instances across concurrent invocations and bytecode-caches Node 20+ in production | Stay on Node.js |
-| "…my function must run globally" | Edge's global execution usually *hurts* — every DB query crosses an ocean | Single region (`iad1` default) next to your database |
+| "I need Edge because…"                             | Reality                                                                                                                           | Do this instead                                          |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| "…I need to stream / SSE / AI tokens"              | Streaming is zero-config on Node.js. This is the single most common false belief.                                                 | Return a `ReadableStream` from a normal Node.js function |
+| "…I need low latency"                              | Both run on Fluid Compute. Fluid pre-warms instances and caches bytecode; the difference is noise next to your DB/API round trips | Stay on Node.js; pin `regions` near your data            |
+| "…auth checks / redirects / A-B tests at the edge" | That's Routing Middleware's job, and **Routing Middleware supports full Node.js** — it is not edge-only                           | Use Routing Middleware (`routing-middleware` skill)      |
+| "…it's cheaper"                                    | Identical Active CPU pricing                                                                                                      | Stay on Node.js                                          |
+| "…it has faster cold starts"                       | Fluid Compute reuses warm instances across concurrent invocations and bytecode-caches Node 20+ in production                      | Stay on Node.js                                          |
+| "…my function must run globally"                   | Edge's global execution usually _hurts_ — every DB query crosses an ocean                                                         | Single region (`iad1` default) next to your database     |
 
 ### What Edge actually costs you
 
@@ -54,40 +54,46 @@ There is no rollback story to plan for: Node.js is a superset of what the functi
 ## Function Types
 
 ### Node.js (the default)
+
 - Full Node.js runtime, all npm packages available
 - Default for Next.js route handlers, Server Actions, Server Components, and any file in `/api`
 - **Node.js 26 LTS is GA and the default for new projects** for builds and functions (V8 14.6, Temporal API, HTTP/2 by default for built-in `fetch`; set `VERCEL_FETCH_DISABLE_H2=1` to keep HTTP/1.1). Existing projects move to 26 on their next deployment only if `engines.node` allows it (e.g. `>=20`). Available versions: 26.x, 24.x, 22.x. **Node.js 20 was deprecated on October 1, 2026**: new deployments that target `nodejs20.x` fail (already-deployed functions keep running), so move off it. Prebuilt deploys of Node.js 26 functions need Vercel CLI 65.8.0+
 - Duration: 300s default on every plan; 800s max on Pro/Enterprise; 1800s with the extended-duration beta
 
 ### Bun
+
 Add `"bunVersion": "1.x"` to `vercel.json` to run functions on Bun instead of Node.js. ~28% lower latency for CPU-bound workloads. Supports Next.js, Express, Hono, Nitro, and `Bun.serve` as an entrypoint. Bun supports both large functions and extended max duration.
 
 ### Python
+
 Python 3.12 / 3.13 / 3.14 on Fluid Compute. FastAPI, Flask, and Django build into a **single** function from the resolved entrypoint — key `vercel.json` config on that entrypoint file (`app/main.py`, `myproject/wsgi.py`), not on `/api` routes. Python gets a **500 MB** standard bundle limit (vs. 250 MB) and supports large functions and extended duration.
 
 ### Rust
+
 Rust functions run on Fluid Compute with HTTP streaming and Active CPU pricing. Official runtime (Beta) built on the `vercel_runtime` crate. Supports environment variables up to 64 KB.
 
 ### Container images (Docker)
+
 Any OCI image via `Dockerfile.vercel`. See [Docker and Container Images](#docker-and-container-images) below.
 
 ### Edge (legacy — not recommended)
+
 V8 isolates with a subset of Web APIs. Fine to leave in place on existing deployments, but not the runtime to pick for new work. See [Prefer Node.js over the Edge runtime](#prefer-nodejs-over-the-edge-runtime).
 
 ### Choosing a Runtime
 
-| Need | Runtime | Why |
-|------|---------|-----|
-| Anything not listed below | `nodejs` | The default, and correct nearly always |
-| Full Node.js APIs, npm packages | `nodejs` | Full compatibility |
-| AI streaming, SSE, WebSockets | `nodejs` | Zero-config streaming, long durations |
-| Lower latency, CPU-bound work | `nodejs` + Bun | ~28% latency reduction |
-| Database connections, heavy deps | `nodejs` | Pin `regions` next to the database |
-| Data/ML libraries, big model files | `nodejs` or `python` + large functions | Up to 5 GB bundles |
-| Systems-level performance | `rust` | Native speed on Fluid Compute |
-| Custom system libraries (FFmpeg, Chromium), Go/Ruby/PHP, unsupported frameworks | container image | Bring your own Dockerfile |
-| Auth, redirects, A/B tests before the cache | Routing Middleware | Runs on Node.js, framework-agnostic |
-| Hours-to-months of execution | Vercel Workflow | Durable steps, no duration limit |
+| Need                                                                            | Runtime                                | Why                                    |
+| ------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------- |
+| Anything not listed below                                                       | `nodejs`                               | The default, and correct nearly always |
+| Full Node.js APIs, npm packages                                                 | `nodejs`                               | Full compatibility                     |
+| AI streaming, SSE, WebSockets                                                   | `nodejs`                               | Zero-config streaming, long durations  |
+| Lower latency, CPU-bound work                                                   | `nodejs` + Bun                         | ~28% latency reduction                 |
+| Database connections, heavy deps                                                | `nodejs`                               | Pin `regions` next to the database     |
+| Data/ML libraries, big model files                                              | `nodejs` or `python` + large functions | Up to 5 GB bundles                     |
+| Systems-level performance                                                       | `rust`                                 | Native speed on Fluid Compute          |
+| Custom system libraries (FFmpeg, Chromium), Go/Ruby/PHP, unsupported frameworks | container image                        | Bring your own Dockerfile              |
+| Auth, redirects, A/B tests before the cache                                     | Routing Middleware                     | Runs on Node.js, framework-agnostic    |
+| Hours-to-months of execution                                                    | Vercel Workflow                        | Durable steps, no duration limit       |
 
 `edge` is deliberately absent: there's no row here where it's the better answer for new code.
 
@@ -98,6 +104,7 @@ Fluid Compute is the execution model for Vercel Functions — **enabled by defau
 Long-duration, large-function, and container-image support all depend on it.
 
 Key behaviors:
+
 - **Optimized concurrency**: multiple invocations share one instance instead of one microVM per request. Vercel prioritizes idle existing resources before allocating new ones. Available on the Node.js and Python runtimes.
 - **Active CPU pricing**: you are billed for CPU time your code actually consumes, plus provisioned memory while requests are in flight, plus invocations. Waiting on I/O (AI models, DB queries) does not accrue Active CPU — which is what makes 30-minute functions affordable.
 - **Automatic cold start optimization**: function pre-warming plus **bytecode caching** on Node.js 20+. Bytecode caching applies to **production only** — not dev or preview, so don't benchmark cold starts in a preview deployment.
@@ -107,14 +114,14 @@ Key behaviors:
 
 ### Instance Sizes (memory / CPU)
 
-| Type | Memory / CPU | Use |
-|------|--------------|-----|
+| Type               | Memory / CPU  | Use                                              |
+| ------------------ | ------------- | ------------------------------------------------ |
 | Standard (default) | 2 GB / 1 vCPU | Predictable performance for production workloads |
-| Performance | 4 GB / 2 vCPU | Latency-sensitive applications and SSR workloads |
+| Performance        | 4 GB / 2 vCPU | Latency-sensitive applications and SSR workloads |
 
 - **With Fluid Compute enabled, memory cannot be set in `vercel.json`** — setting it there produces a build-time warning. Set it in the dashboard instead: Settings → Functions → Advanced Settings → **Function CPU**, then redeploy. (The `memory` key still exists for legacy non-Fluid deployments, which is why you will find older examples using it.)
 - **Pro/Enterprise only.** Hobby always runs Standard (2 GB / 1 vCPU) and cannot configure it. The Basic instance has been removed.
-- More memory also means more CPU, which can *reduce* Active CPU billing for CPU-bound work by finishing sooner — but it raises Provisioned Memory cost while requests are in flight.
+- More memory also means more CPU, which can _reduce_ Active CPU billing for CPU-bound work by finishing sooner — but it raises Provisioned Memory cost while requests are in flight.
 - Projects created before 2019-11-08 may still sit on legacy sizes (1024 MB / 0.6 vCPU on Hobby, 3008 MB / 1.67 vCPU on Pro) until you pick a size in the dashboard.
 
 ### Settings precedence
@@ -126,34 +133,34 @@ Function code (`export const maxDuration`) → `vercel.json` → dashboard → F
 `waitUntil` takes a **Promise**, not a callback. Passing a function does nothing — a common and silent bug.
 
 ```ts
-import { waitUntil } from '@vercel/functions'
+import { waitUntil } from '@vercel/functions';
 
 export async function POST(req: Request) {
-  const data = await req.json()
+  const data = await req.json();
 
   // Correct: invoke the async work and hand over the promise.
-  waitUntil(processAnalytics(data))
+  waitUntil(processAnalytics(data));
 
   // For several tasks, combine them:
-  waitUntil(Promise.all([sendNotification(data), updateCache(data)]))
+  waitUntil(Promise.all([sendNotification(data), updateCache(data)]));
 
-  return Response.json({ received: true })
+  return Response.json({ received: true });
 }
 ```
 
 ### Next.js `after` (equivalent)
 
 ```ts
-import { after } from 'next/server'
+import { after } from 'next/server';
 
 export async function POST(req: Request) {
-  const data = await req.json()
+  const data = await req.json();
 
   after(async () => {
-    await logToAnalytics(data)
-  })
+    await logToAnalytics(data);
+  });
 
-  return Response.json({ ok: true })
+  return Response.json({ ok: true });
 }
 ```
 
@@ -163,7 +170,7 @@ export async function POST(req: Request) {
 // Runs on scale-down. 500 ms to clean up (30 s for container images).
 process.on('SIGTERM', () => {
   // flush buffers, close pools
-})
+});
 ```
 
 Request cancellation is **opt-in**, per path. With it enabled, a client disconnect aborts `request.signal` and terminates the function — anything not wrapped in `waitUntil`/`after` is lost, which is exactly why it is not on by default.
@@ -179,8 +186,8 @@ Request cancellation is **opt-in**, per path. With it enabled, a client disconne
 ```ts
 export async function GET(request: Request) {
   // Pass the signal through so upstream work stops too.
-  const res = await fetch('https://upstream.example.com', { signal: request.signal })
-  return new Response(res.body, { status: res.status })
+  const res = await fetch('https://upstream.example.com', { signal: request.signal });
+  return new Response(res.body, { status: res.status });
 }
 ```
 
@@ -190,11 +197,11 @@ export async function GET(request: Request) {
 
 With Fluid Compute (default), per [Vercel's limits](https://vercel.com/docs/functions/limitations#max-duration):
 
-| Plan | Default | Maximum | Extended maximum |
-|------|---------|---------|------------------|
-| Hobby | 300s (5 min) | 300s (5 min) | — |
-| Pro | 300s (5 min) | 800s | 1800s (30 min) — Beta |
-| Enterprise | 300s (5 min) | 800s | 1800s (30 min) — Beta |
+| Plan       | Default      | Maximum      | Extended maximum      |
+| ---------- | ------------ | ------------ | --------------------- |
+| Hobby      | 300s (5 min) | 300s (5 min) | —                     |
+| Pro        | 300s (5 min) | 800s         | 1800s (30 min) — Beta |
+| Enterprise | 300s (5 min) | 800s         | 1800s (30 min) — Beta |
 
 The 800s maximum is **generally available** on Pro and Enterprise. The 1800s extended maximum is **in beta**. Exceeding the limit returns `504 FUNCTION_INVOCATION_TIMEOUT`.
 
@@ -205,10 +212,10 @@ The 800s maximum is **generally available** on Pro and Enterprise. The 1800s ext
 ```ts
 // app/api/report/route.ts — Next.js App Router (and Node.js, SvelteKit, Astro,
 // Nuxt, Remix via their own config). Value is in seconds.
-export const maxDuration = 800
+export const maxDuration = 800;
 
 export async function POST(request: Request) {
-  return Response.json({ ok: true })
+  return Response.json({ ok: true });
 }
 ```
 
@@ -238,11 +245,11 @@ Pro and Enterprise teams can run individual functions for up to **1800s**. Requi
 
 ```ts
 // app/api/long-task/route.ts
-export const maxDuration = 1800 // 30 minutes
+export const maxDuration = 1800; // 30 minutes
 
 export async function POST(request: Request) {
-  await doTheLongThing()
-  return Response.json({ ok: true })
+  await doTheLongThing();
+  return Response.json({ ok: true });
 }
 ```
 
@@ -253,10 +260,10 @@ Over HTTP/2, Vercel sends connection-level `PING` frames while the response is i
 Use `getDeadline()` to find out how much time is actually left and bail out cleanly:
 
 ```ts
-import { getDeadline } from '@vercel/functions'
+import { getDeadline } from '@vercel/functions';
 
-const deadline = getDeadline() // Date | undefined (undefined outside the Vercel Functions runtime)
-const msRemaining = deadline ? deadline.getTime() - Date.now() : Infinity
+const deadline = getDeadline(); // Date | undefined (undefined outside the Vercel Functions runtime)
+const msRemaining = deadline ? deadline.getTime() - Date.now() : Infinity;
 ```
 
 ### Cost of long functions
@@ -278,11 +285,11 @@ Workflow steps themselves support extended function durations, so a single step 
 
 ### Standard limits
 
-| Runtime | Uncompressed bundle limit |
-|---------|---------------------------|
-| Node.js, Bun, Rust, Go | 250 MB (includes runtime layers) |
-| Python | 500 MB |
-| Edge runtime | 1 MB Hobby / 2 MB Pro / 4 MB Enterprise, **after gzip** |
+| Runtime                | Uncompressed bundle limit                               |
+| ---------------------- | ------------------------------------------------------- |
+| Node.js, Bun, Rust, Go | 250 MB (includes runtime layers)                        |
+| Python                 | 500 MB                                                  |
+| Edge runtime           | 1 MB Hobby / 2 MB Pro / 4 MB Enterprise, **after gzip** |
 
 Blowing the limit fails the build with `Serverless Function has exceeded the unzipped maximum size of 250 MB`.
 
@@ -332,7 +339,7 @@ Bundle size is not payload size. The **request or response body of a Function is
 
 ## Docker and Container Images
 
-Vercel Functions run **OCI-compatible container images**. This is first-class Docker support: bring a Dockerfile, get an autoscaling function with scale-to-zero and Active CPU pricing. It is *not* a VM or a long-lived server.
+Vercel Functions run **OCI-compatible container images**. This is first-class Docker support: bring a Dockerfile, get an autoscaling function with scale-to-zero and Active CPU pricing. It is _not_ a VM or a long-lived server.
 
 ### Quick start
 
@@ -354,9 +361,9 @@ CMD ["srvx", "--prod"]
 // server.ts
 export default {
   fetch(req: Request) {
-    return Response.json({ ip: req.headers.get('x-forwarded-for') })
+    return Response.json({ ip: req.headers.get('x-forwarded-for') });
   },
-}
+};
 ```
 
 Deploy with `vercel deploy` or a Git push. During the build, the image is built and pushed to [Vercel Container Registry (VCR)](https://vercel.com/docs/container-registry).
@@ -380,11 +387,11 @@ Use [Services](https://vercel.com/docs/services) to deploy several frontends/bac
 {
   "services": {
     "frontend": { "runtime": "container", "root": "frontend/", "entrypoint": "Dockerfile.vercel" },
-    "backend":  { "runtime": "container", "root": "backend/",  "entrypoint": "Dockerfile.vercel" }
+    "backend": { "runtime": "container", "root": "backend/", "entrypoint": "Dockerfile.vercel" }
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "backend" } },
-    { "source": "/(.*)",     "destination": { "service": "frontend" } }
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
   ]
 }
 ```
@@ -412,17 +419,17 @@ If your framework is already auto-detected and you have no system-library needs,
 
 ## Plan Limits at a Glance
 
-| | Hobby | Pro | Enterprise |
-|---|---|---|---|
-| Duration (default / max) | 300s / **300s** | 300s / 800s | 300s / 800s |
-| Extended duration (beta) | — | 1800s | 1800s |
-| Memory / CPU | 2 GB / 1 vCPU, not configurable | Standard or Performance (4 GB / 2 vCPU) | Standard or Performance |
-| Bundle size | 250 MB (500 MB Python), 5 GB with large functions beta | same | same |
-| Concurrency | auto-scales to 30,000 | 30,000 | 100,000+ |
-| Regions | single region | up to 5 | all |
-| Edge code size (gzipped) | 1 MB | 2 MB | 4 MB |
-| VCR repos per project | 10 | 1,000 | 5,000 |
-| Request/response body | 4.5 MB | 4.5 MB (20 MiB request beta) | 4.5 MB (20 MiB request beta) |
+|                          | Hobby                                                  | Pro                                     | Enterprise                   |
+| ------------------------ | ------------------------------------------------------ | --------------------------------------- | ---------------------------- |
+| Duration (default / max) | 300s / **300s**                                        | 300s / 800s                             | 300s / 800s                  |
+| Extended duration (beta) | —                                                      | 1800s                                   | 1800s                        |
+| Memory / CPU             | 2 GB / 1 vCPU, not configurable                        | Standard or Performance (4 GB / 2 vCPU) | Standard or Performance      |
+| Bundle size              | 250 MB (500 MB Python), 5 GB with large functions beta | same                                    | same                         |
+| Concurrency              | auto-scales to 30,000                                  | 30,000                                  | 100,000+                     |
+| Regions                  | single region                                          | up to 5                                 | all                          |
+| Edge code size (gzipped) | 1 MB                                                   | 2 MB                                    | 4 MB                         |
+| VCR repos per project    | 10                                                     | 1,000                                   | 5,000                        |
+| Request/response body    | 4.5 MB                                                 | 4.5 MB (20 MiB request beta)            | 4.5 MB (20 MiB request beta) |
 
 ### What changed for Hobby
 
@@ -442,22 +449,22 @@ Zero-config streaming on the default Node.js runtime, including Server-Sent Even
 export async function GET(request: Request) {
   // Reading the request keeps this handler request-time; with Next.js Cache
   // Components, a GET handler that reads no request data is prerendered at build.
-  const jobId = new URL(request.url).searchParams.get('jobId')
-  const encoder = new TextEncoder()
-  const events = ['started', 'progress', 'done']
+  const jobId = new URL(request.url).searchParams.get('jobId');
+  const encoder = new TextEncoder();
+  const events = ['started', 'progress', 'done'];
   const stream = new ReadableStream({
     start(controller) {
       for (const event of events) {
         // SSE frames are "data: <payload>" followed by a blank line
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ jobId, event })}\n\n`))
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ jobId, event })}\n\n`));
       }
-      controller.close()
+      controller.close();
     },
-  })
+  });
 
   return new Response(stream, {
     headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
-  })
+  });
 }
 ```
 
@@ -475,17 +482,17 @@ WebSockets work like any distributed WebSocket server — export an `http.Server
 
 ```ts
 // api/ws.ts
-import http from 'http'
-import { WebSocketServer } from 'ws'
+import http from 'http';
+import { WebSocketServer } from 'ws';
 
-const server = http.createServer()
-const wss = new WebSocketServer({ server })
+const server = http.createServer();
+const wss = new WebSocketServer({ server });
 
 wss.on('connection', (ws) => {
-  ws.on('message', (data) => ws.send(data)) // echo
-})
+  ws.on('message', (data) => ws.send(data)); // echo
+});
 
-export default server
+export default server;
 ```
 
 ### Socket.IO
@@ -494,28 +501,28 @@ Higher-level realtime libraries like Socket.IO work too. Configure the **client*
 
 ```ts
 // api/socket-io.ts
-import http from 'http'
-import { Server } from 'socket.io'
+import http from 'http';
+import { Server } from 'socket.io';
 
-const server = http.createServer()
-const io = new Server(server)
+const server = http.createServer();
+const io = new Server(server);
 
 io.on('connection', (socket) => {
-  socket.on('message', (data) => socket.send(data))
-})
+  socket.on('message', (data) => socket.send(data));
+});
 
-export default server
+export default server;
 ```
 
 ```ts
 // client.ts
-import { io } from 'socket.io-client'
+import { io } from 'socket.io-client';
 
 const socket = io('https://your-domain.com', {
   // Socket.IO appends /socket.io, so the full path becomes /api/socket-io/socket.io
   path: '/api/socket-io/socket.io',
   transports: ['websocket'], // required — Socket.IO defaults to HTTP long-polling
-})
+});
 ```
 
 Express and Hono serve WebSockets the same way — export the HTTP server. Nitro instead exports a `defineWebSocketHandler()` route file (e.g. `routes/_ws.ts` serves `/_ws`) after enabling WebSockets in config: `features: { websocket: true }` on Nitro v3 (the `nitro` package), `experimental: { websocket: true }` on Nitro v2 (`nitropack`). Nuxt 4 still runs on Nitro v2, so set `nitro: { experimental: { websocket: true } }` in `nuxt.config`. Python frameworks work too: FastAPI handles the upgrade natively, and `python-socketio` is protocol-compatible with the JS Socket.IO client.
@@ -526,12 +533,12 @@ Next.js doesn't expose an API for handling WebSocket upgrades. Use `upgradeWebSo
 
 ```ts
 // app/api/ws/route.ts
-import { upgradeWebSocket, type WebSocketData } from '@vercel/functions'
+import { upgradeWebSocket, type WebSocketData } from '@vercel/functions';
 
 export async function GET() {
   return upgradeWebSocket((ws) => {
-    ws.on('message', (data: WebSocketData) => ws.send(data))
-  })
+    ws.on('message', (data: WebSocketData) => ws.send(data));
+  });
 }
 ```
 
@@ -542,20 +549,22 @@ export async function GET() {
 
 ```ts
 // client.ts — reconnect with exponential backoff
-let socket: WebSocket
-let delay = 1000
+let socket: WebSocket;
+let delay = 1000;
 
 function connect() {
-  socket = new WebSocket('wss://your-domain.com/api/ws')
-  socket.addEventListener('open', () => { delay = 1000 })
-  socket.addEventListener('message', (e) => console.log(e.data))
+  socket = new WebSocket('wss://your-domain.com/api/ws');
+  socket.addEventListener('open', () => {
+    delay = 1000;
+  });
+  socket.addEventListener('message', (e) => console.log(e.data));
   socket.addEventListener('close', () => {
-    setTimeout(connect, delay)
-    delay = Math.min(delay * 2, 30000)
-  })
+    setTimeout(connect, delay);
+    delay = Math.min(delay * 2, 30000);
+  });
 }
 
-connect()
+connect();
 ```
 
 ## Scheduled work: Schedules and legacy Cron Jobs
@@ -583,12 +592,12 @@ The cron endpoint receives a normal HTTP request. Verify it's from Vercel:
 
 ```ts
 export async function GET(req: Request) {
-  const authHeader = req.headers.get('authorization')
+  const authHeader = req.headers.get('authorization');
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return new Response('Unauthorized', { status: 401 })
+    return new Response('Unauthorized', { status: 401 });
   }
   // Do scheduled work
-  return Response.json({ ok: true })
+  return Response.json({ ok: true });
 }
 ```
 
@@ -597,19 +606,19 @@ export async function GET(req: Request) {
 When you write or change a function that does meaningful work (business events, AI or external API calls, database calls, webhooks, scheduled or queue jobs), add `metric()` from `@vercel/functions` for its outcome and latency in the same change, without waiting to be asked. Skip trivial handlers such as health checks. `metric()` needs `@vercel/functions` 3.9.0+, is synchronous, and is a no-op when the runtime does not support Custom Metrics. Custom Metrics are available on Pro and Enterprise with Observability Plus, and each call is billed as one Observability event. Load the `custom-metrics` skill for naming, attribute, and query guidance.
 
 ```ts
-import { metric } from '@vercel/functions'
+import { metric } from '@vercel/functions';
 
 export async function POST(req: Request) {
-  const startedAt = performance.now()
-  let outcome = 'success'
+  const startedAt = performance.now();
+  let outcome = 'success';
   try {
-    return Response.json(await createOrder(await req.json()))
+    return Response.json(await createOrder(await req.json()));
   } catch (error) {
-    outcome = 'error'
-    throw error
+    outcome = 'error';
+    throw error;
   } finally {
-    metric('orders.created', 1, { outcome })
-    metric('orders.duration_ms', performance.now() - startedAt, { outcome })
+    metric('orders.created', 1, { outcome });
+    metric('orders.duration_ms', performance.now() - startedAt, { outcome });
   }
 }
 ```
@@ -620,7 +629,7 @@ export async function POST(req: Request) {
 
 ```ts
 // vercel.ts
-import type { VercelConfig } from '@vercel/config/v1'
+import type { VercelConfig } from '@vercel/config/v1';
 
 export const config: VercelConfig = {
   functions: {
@@ -632,7 +641,7 @@ export const config: VercelConfig = {
   schedules: {
     cleanup: { schedule: '0 0 * * *', function: 'api/cleanup' },
   },
-}
+};
 ```
 
 The `vercel.json` equivalent:
@@ -648,6 +657,7 @@ The `vercel.json` equivalent:
 ```
 
 What you **cannot** put here:
+
 - `memory` — with Fluid Compute (the default), set it in the dashboard; Pro/Enterprise only, and `vercel.json` warns at build time
 - A project-wide default above 800s — extended durations are per-function only
 

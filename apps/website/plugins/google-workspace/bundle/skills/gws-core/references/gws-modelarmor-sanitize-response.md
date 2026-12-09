@@ -12,11 +12,11 @@ gws modelarmor +sanitize-response --template <NAME>
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--template` | ✓ | — | Full template resource name (projects/PROJECT/locations/LOCATION/templates/TEMPLATE) |
-| `--text` | — | — | Text content to sanitize |
-| `--json` | — | — | Full JSON request body (overrides --text) |
+| Flag         | Required | Default | Description                                                                          |
+| ------------ | -------- | ------- | ------------------------------------------------------------------------------------ |
+| `--template` | ✓        | —       | Full template resource name (projects/PROJECT/locations/LOCATION/templates/TEMPLATE) |
+| `--text`     | —        | —       | Text content to sanitize                                                             |
+| `--json`     | —        | —       | Full JSON request body (overrides --text)                                            |
 
 ## Examples
 

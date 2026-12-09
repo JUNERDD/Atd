@@ -12,12 +12,12 @@ Classic `/stats` carries `all_status_1xx` through `all_status_5xx`, `all_hit_req
 
 Presence, which decides whether a filter needs a default:
 
-| Field                                                | Present                                                |
-| ---------------------------------------------------- | ------------------------------------------------------ |
-| `requests`, `compute_requests`, `status_1xx`..`5xx`  | Every row, 0 when the service type cannot produce them |
-| `all_status_1xx`..`all_status_5xx`                   | Only when that class saw traffic; always add `// 0`    |
-| `compute_resp_status_*`                              | Compute rows only, absent on VCL                       |
-| Anything else sparse or zero                         | Omitted rather than returned as 0                      |
+| Field                                               | Present                                                |
+| --------------------------------------------------- | ------------------------------------------------------ |
+| `requests`, `compute_requests`, `status_1xx`..`5xx` | Every row, 0 when the service type cannot produce them |
+| `all_status_1xx`..`all_status_5xx`                  | Only when that class saw traffic; always add `// 0`    |
+| `compute_resp_status_*`                             | Compute rows only, absent on VCL                       |
+| Anything else sparse or zero                        | Omitted rather than returned as 0                      |
 
 To test whether a name is real, ask for it alone:
 `GET /stats/service/{id}/field/{name}` returns `{"status":"error","msg":"Unknown field: ..."}`

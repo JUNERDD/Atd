@@ -84,9 +84,11 @@ Shape:
 
 ```markdown
 # Goal
+
 <one-sentence goal>
 
 # Repository
+
 - Root: <repo root>
 - Branch: <branch or "detached at <sha>">
 - Working directory: <cwd>
@@ -96,6 +98,7 @@ Shape:
   - <file 2>
 
 # Conversation summary
+
 <summary from step 3>
 ```
 

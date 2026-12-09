@@ -1,6 +1,6 @@
 ---
 name: firebase-basics
-description: "Core Firebase project setup, emulators, Authentication, Remote Config, Analytics, Crashlytics, and Apple Xcode integration."
+description: 'Core Firebase project setup, emulators, Authentication, Remote Config, Analytics, Crashlytics, and Apple Xcode integration.'
 ---
 
 # Prerequisites
@@ -51,7 +51,6 @@ Complete these setup steps before proceeding:
    >
    > 1. **Provide an existing Firebase Project ID**, or
    > 1. **Create a new Firebase project**.
-
    - **If using an existing Project ID:**
 
      1. Check the current project with `npx -y firebase-tools@latest use` (if
@@ -73,8 +72,8 @@ Complete these setup steps before proceeding:
      npx -y firebase-tools@latest projects:create <project-id> --display-name "<display-name>"
      ```
 
-     *Note: The `<project-id>` must be 6-30 characters, lowercase, and can
-     contain digits and hyphens. It must be globally unique.*
+     _Note: The `<project-id>` must be 6-30 characters, lowercase, and can
+     contain digits and hyphens. It must be globally unique._
 
 # Firebase Usage Principles
 
@@ -96,7 +95,7 @@ Adhere to these principles:
    in your search query significantly improves relevance.
 1. **Follow Agent Skills for implementation guidance:** Skills provide
    opinionated workflows (CUJs), security rules, and best practices. Always
-   consult them to understand *how* to implement Firebase features correctly
+   consult them to understand _how_ to implement Firebase features correctly
    instead of relying on general knowledge.
 1. **Use Firebase MCP Server tools instead of direct API calls:** Whenever you
    need to interact with remote Firebase APIs (such as fetching Crashlytics logs
@@ -202,4 +201,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from firebase/agent-skills (Apache-2.0 License).*
+_Adapted from firebase/agent-skills (Apache-2.0 License)._

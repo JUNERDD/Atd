@@ -24,14 +24,17 @@ Generate financial statements with period-over-period comparison and variance an
 ### 1. Gather Financial Data
 
 If ~~erp or ~~data warehouse is connected:
+
 - Pull trial balance or income statement data for the specified period
 - Pull comparison period data (prior period, prior year, budget/forecast)
 - Pull account hierarchy and groupings for presentation
 
 If no data source is connected:
+
 > Connect ~~erp or ~~data warehouse to pull financial data automatically. You can also paste trial balance data, upload a spreadsheet, or provide income statement data for analysis.
 
 Prompt the user to provide:
+
 - Current period revenue and expense data (by account or category)
 - Comparison period data (prior period, prior year, and/or budget)
 - Any known adjustments or reclassifications
@@ -93,6 +96,7 @@ For each line item, calculate and flag material variances.
 #### Variance Calculation
 
 For each line item, calculate:
+
 - **Dollar variance:** Current period - Prior period (or current period - budget)
 - **Percentage variance:** (Current - Prior) / |Prior| x 100
 - **Basis point change:** For margins and ratios, express change in basis points (1 bp = 0.01%)
@@ -106,13 +110,13 @@ Define what constitutes a "material" variance requiring investigation. Common ap
 - **Combined:** Either the dollar OR percentage threshold is exceeded
 - **Scaled:** Different thresholds for different line items based on their size and volatility
 
-*Example thresholds (adjust for your organization):*
+_Example thresholds (adjust for your organization):_
 
 | Line Item Size | Dollar Threshold | Percentage Threshold |
-|---------------|-----------------|---------------------|
-| > $10M        | $500K           | 5%                  |
-| $1M - $10M    | $100K           | 10%                 |
-| < $1M         | $50K            | 15%                 |
+| -------------- | ---------------- | -------------------- |
+| > $10M         | $500K            | 5%                   |
+| $1M - $10M     | $100K            | 10%                  |
+| < $1M          | $50K             | 15%                  |
 
 #### Variance Decomposition
 
@@ -129,6 +133,7 @@ Break down total variance into component drivers:
 #### Investigation and Narrative
 
 For each material variance:
+
 1. Quantify the variance ($ and %)
 2. Identify whether favorable or unfavorable
 3. Decompose into drivers using the categories above
@@ -153,13 +158,14 @@ Effective tax rate (%)        XX.X%      XX.X%      X.X pp
 
 List all material variances requiring investigation:
 
-| Line Item | Variance ($) | Variance (%) | Direction | Preliminary Driver | Action |
-|-----------|-------------|-------------|-----------|-------------------|--------|
-| [Item]    | $X,XXX      | X.X%        | Unfav.    | [If known]        | Investigate |
+| Line Item | Variance ($) | Variance (%) | Direction | Preliminary Driver | Action      |
+| --------- | ------------ | ------------ | --------- | ------------------ | ----------- |
+| [Item]    | $X,XXX       | X.X%         | Unfav.    | [If known]         | Investigate |
 
 ### 6. Output
 
 Provide:
+
 1. Formatted income statement with comparisons
 2. Key metrics summary
 3. Material variance listing with investigation flags

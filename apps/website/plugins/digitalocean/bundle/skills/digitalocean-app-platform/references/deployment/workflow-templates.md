@@ -105,7 +105,7 @@ jobs:
   deploy:
     needs: validate
     runs-on: ubuntu-latest
-    environment: production  # This triggers GitHub's environment protection rules
+    environment: production # This triggers GitHub's environment protection rules
 
     steps:
       - name: Checkout repository
@@ -156,7 +156,7 @@ jobs:
           DATABASE_URL: ${{ secrets.PREVIEW_DATABASE_URL }}
         with:
           token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
-          deploy_pr_preview: "true"  # Creates unique app per PR
+          deploy_pr_preview: 'true' # Creates unique app per PR
 
       - name: Comment with preview URL
         uses: actions/github-script@v7
@@ -204,8 +204,8 @@ jobs:
         uses: digitalocean/app_action/delete@v2
         with:
           token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
-          from_pr_preview: "true"
-          ignore_not_found: "true"
+          from_pr_preview: 'true'
+          ignore_not_found: 'true'
 ```
 
 ---
@@ -220,7 +220,7 @@ name: Deploy
 on:
   push:
     branches:
-      - main      # Auto-deploy to staging
+      - main # Auto-deploy to staging
       - release/* # Auto-deploy to production
   workflow_dispatch:
     inputs:
@@ -322,8 +322,8 @@ For production workflows, disable extensive log capture to save resources:
   with:
     token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
     # Disable detailed log capture
-    print_build_logs: "false"
-    print_deploy_logs: "false"
+    print_build_logs: 'false'
+    print_deploy_logs: 'false'
 ```
 
 Users can view logs directly via `doctl apps logs` or the App Platform console.
@@ -375,14 +375,14 @@ echo "Deployment complete!"
 
 ## Workflow Selection Guide
 
-| Scenario | Workflow |
-|----------|----------|
-| Simple single-environment | Minimum Viable Deployment |
-| Staging + production | Basic Environment Deployment |
-| Production needs approval | Production with Approval |
-| Test PRs before merge | PR Preview Environments |
+| Scenario                            | Workflow                          |
+| ----------------------------------- | --------------------------------- |
+| Simple single-environment           | Minimum Viable Deployment         |
+| Staging + production                | Basic Environment Deployment      |
+| Production needs approval           | Production with Approval          |
+| Test PRs before merge               | PR Preview Environments           |
 | Multiple environments, one workflow | Multi-Environment Single Workflow |
-| Need to revert quickly | Rollback Workflow |
+| Need to revert quickly              | Rollback Workflow                 |
 
 ---
 
@@ -390,35 +390,35 @@ echo "Deployment complete!"
 
 ### Available Actions
 
-| Action | Purpose |
-|--------|---------|
+| Action                              | Purpose              |
+| ----------------------------------- | -------------------- |
 | `digitalocean/app_action/deploy@v2` | Deploy or update app |
-| `digitalocean/app_action/delete@v2` | Delete app |
+| `digitalocean/app_action/delete@v2` | Delete app           |
 
 ### Deploy Action Inputs
 
-| Input | Required | Description |
-|-------|----------|-------------|
-| `token` | Yes | DigitalOcean API token |
-| `project_id` | No | Target project ID |
-| `app_name` | No | Override app name |
-| `deploy_pr_preview` | No | Create unique app per PR |
-| `print_build_logs` | No | Output build logs (default: true) |
-| `print_deploy_logs` | No | Output deploy logs (default: true) |
+| Input               | Required | Description                        |
+| ------------------- | -------- | ---------------------------------- |
+| `token`             | Yes      | DigitalOcean API token             |
+| `project_id`        | No       | Target project ID                  |
+| `app_name`          | No       | Override app name                  |
+| `deploy_pr_preview` | No       | Create unique app per PR           |
+| `print_build_logs`  | No       | Output build logs (default: true)  |
+| `print_deploy_logs` | No       | Output deploy logs (default: true) |
 
 ### Deploy Action Outputs
 
-| Output | Description |
-|--------|-------------|
-| `app` | JSON object with app details |
-| `build_logs` | Build phase logs |
-| `deploy_logs` | Deploy phase logs |
+| Output        | Description                  |
+| ------------- | ---------------------------- |
+| `app`         | JSON object with app details |
+| `build_logs`  | Build phase logs             |
+| `deploy_logs` | Deploy phase logs            |
 
 ### Delete Action Inputs
 
-| Input | Required | Description |
-|-------|----------|-------------|
-| `token` | Yes | DigitalOcean API token |
-| `app_id` | Conditional | App ID to delete |
-| `from_pr_preview` | No | Delete PR preview app |
-| `ignore_not_found` | No | Don't fail if app doesn't exist |
+| Input              | Required    | Description                     |
+| ------------------ | ----------- | ------------------------------- |
+| `token`            | Yes         | DigitalOcean API token          |
+| `app_id`           | Conditional | App ID to delete                |
+| `from_pr_preview`  | No          | Delete PR preview app           |
+| `ignore_not_found` | No          | Don't fail if app doesn't exist |

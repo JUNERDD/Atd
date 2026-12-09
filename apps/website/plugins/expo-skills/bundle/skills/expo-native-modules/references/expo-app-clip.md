@@ -45,10 +45,7 @@ In `app.json`, add both `applinks:` (parent) and `appclips:` (Clip invocation) e
 {
   "expo": {
     "ios": {
-      "associatedDomains": [
-        "applinks:may20.expo.app",
-        "appclips:may20.expo.app"
-      ]
+      "associatedDomains": ["applinks:may20.expo.app", "appclips:may20.expo.app"]
     }
   }
 }
@@ -59,10 +56,10 @@ In `targets/clip/expo-target.config.js`, declare the Clip's entitlement:
 ```js
 /** @type {import('@bacons/apple-targets/app.plugin').ConfigFunction} */
 module.exports = (config) => ({
-  type: "clip",
-  icon: "https://github.com/expo.png",
+  type: 'clip',
+  icon: 'https://github.com/expo.png',
   entitlements: {
-    "com.apple.developer.associated-domains": ["appclips:may20.expo.app"],
+    'com.apple.developer.associated-domains': ['appclips:may20.expo.app'],
   },
 });
 ```
@@ -133,7 +130,7 @@ npx --yes @expo/agent-cli@latest customize src/app/+html.tsx
 Add the meta tag to the `<head>`:
 
 ```tsx
-import { ScrollViewStyleReset } from "expo-router/html";
+import { ScrollViewStyleReset } from 'expo-router/html';
 
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
@@ -277,5 +274,6 @@ See [./references/native-module.md](./references/native-module.md) for the Swift
 - ./references/native-module.md — Local Expo module to detect App Clip context and present the SKOverlay install prompt
 
 ## Submitting Feedback
+
 If this skill has an error, or misleading or outdated information, tell the user and offer to report it to Expo. A report is optional, and the user decides. Do not send a report before the user agrees.
 The `feedback` command of the agent CLI sends a report. Its `--help` lists the categories (`skills` with the subject "expo-app-clip", `agent-cli` for a problem with the agent CLI, `evals` when an agent repeatedly fails at an Expo task) and the data that a report sends. Show the user the message, and tell the user that the report also carries project and environment details. If you cannot ask the user, put the command with your message in your final summary, so the user can send it. Do not include secrets or personal data.

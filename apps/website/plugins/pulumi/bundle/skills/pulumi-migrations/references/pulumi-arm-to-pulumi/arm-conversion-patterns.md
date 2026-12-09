@@ -25,23 +25,23 @@ Reference guide for translating ARM template constructs to Pulumi TypeScript. Co
 **Pulumi TypeScript:**
 
 ```typescript
-import * as pulumi from "@pulumi/pulumi";
-import * as azure_native from "@pulumi/azure-native";
+import * as pulumi from '@pulumi/pulumi';
+import * as azure_native from '@pulumi/azure-native';
 
 const config = new pulumi.Config();
-const storageAccountName = config.require("storageAccountName");
-const location = config.require("location");
-const resourceGroupName = config.require("resourceGroupName");
+const storageAccountName = config.require('storageAccountName');
+const location = config.require('location');
+const resourceGroupName = config.require('resourceGroupName');
 
-const storageAccount = new azure_native.storage.StorageAccount("storageAccount", {
-    accountName: storageAccountName,
-    location: location,
-    resourceGroupName: resourceGroupName,
-    sku: {
-        name: azure_native.storage.SkuName.Standard_LRS,
-    },
-    kind: azure_native.storage.Kind.StorageV2,
-    enableHttpsTrafficOnly: true,
+const storageAccount = new azure_native.storage.StorageAccount('storageAccount', {
+  accountName: storageAccountName,
+  location: location,
+  resourceGroupName: resourceGroupName,
+  sku: {
+    name: azure_native.storage.SkuName.Standard_LRS,
+  },
+  kind: azure_native.storage.Kind.StorageV2,
+  enableHttpsTrafficOnly: true,
 });
 ```
 
@@ -80,10 +80,10 @@ const storageAccount = new azure_native.storage.StorageAccount("storageAccount",
 
 ```typescript
 const config = new pulumi.Config();
-const location = config.get("location") || "eastus";
-const instanceCount = config.getNumber("instanceCount") || 2;
-const enableBackup = config.getBoolean("enableBackup") ?? true;
-const secretValue = config.requireSecret("secretValue"); // Returns Output<string>
+const location = config.get('location') || 'eastus';
+const instanceCount = config.getNumber('instanceCount') || 2;
+const enableBackup = config.getBoolean('enableBackup') ?? true;
+const secretValue = config.requireSecret('secretValue'); // Returns Output<string>
 ```
 
 ## ARM Variables → Pulumi Variables
@@ -102,11 +102,11 @@ const secretValue = config.requireSecret("secretValue"); // Returns Output<strin
 **Pulumi TypeScript:**
 
 ```typescript
-import * as pulumi from "@pulumi/pulumi";
+import * as pulumi from '@pulumi/pulumi';
 
 const config = new pulumi.Config();
-const prefix = config.require("prefix");
-const resourceGroupId = config.require("resourceGroupId");
+const prefix = config.require('prefix');
+const resourceGroupId = config.require('resourceGroupId');
 
 // Simple variable
 const webAppName = `${prefix}-webapp`;
@@ -141,16 +141,18 @@ const storageAccountName = `storage${resourceGroupId}`.toLowerCase();
 
 ```typescript
 const config = new pulumi.Config();
-const subnetCount = config.getNumber("subnetCount") || 3;
+const subnetCount = config.getNumber('subnetCount') || 3;
 
 const subnets: azure_native.network.Subnet[] = [];
 for (let i = 0; i < subnetCount; i++) {
-    subnets.push(new azure_native.network.Subnet(`subnet-${i}`, {
-        subnetName: `subnet-${i}`,
-        virtualNetworkName: vnet.name,
-        resourceGroupName: resourceGroup.name,
-        addressPrefix: `10.0.${i}.0/24`,
-    }));
+  subnets.push(
+    new azure_native.network.Subnet(`subnet-${i}`, {
+      subnetName: `subnet-${i}`,
+      virtualNetworkName: vnet.name,
+      resourceGroupName: resourceGroup.name,
+      addressPrefix: `10.0.${i}.0/24`,
+    }),
+  );
 }
 ```
 
@@ -172,15 +174,15 @@ for (let i = 0; i < subnetCount; i++) {
 
 ```typescript
 const config = new pulumi.Config();
-const createPublicIP = config.getBoolean("createPublicIP") ?? false;
+const createPublicIP = config.getBoolean('createPublicIP') ?? false;
 
 let publicIP: azure_native.network.PublicIPAddress | undefined;
 if (createPublicIP) {
-    publicIP = new azure_native.network.PublicIPAddress("publicIP", {
-        publicIpAddressName: publicIPName,
-        location: location,
-        resourceGroupName: resourceGroup.name,
-    });
+  publicIP = new azure_native.network.PublicIPAddress('publicIP', {
+    publicIpAddressName: publicIPName,
+    location: location,
+    resourceGroupName: resourceGroup.name,
+  });
 }
 
 // Handle optional references
@@ -196,9 +198,7 @@ const publicIPId = publicIP ? publicIP.id : pulumi.output(undefined);
   "type": "Microsoft.Web/sites",
   "apiVersion": "2023-01-01",
   "name": "[variables('webAppName')]",
-  "dependsOn": [
-    "[resourceId('Microsoft.Web/serverfarms', variables('appServicePlanName'))]"
-  ]
+  "dependsOn": ["[resourceId('Microsoft.Web/serverfarms', variables('appServicePlanName'))]"]
 }
 ```
 
@@ -206,20 +206,24 @@ const publicIPId = publicIP ? publicIP.id : pulumi.output(undefined);
 
 ```typescript
 // Implicit dependency (preferred)
-const webApp = new azure_native.web.WebApp("webApp", {
-    name: webAppName,
-    resourceGroupName: resourceGroup.name,
-    serverFarmId: appServicePlan.id, // Implicit dependency through property reference
+const webApp = new azure_native.web.WebApp('webApp', {
+  name: webAppName,
+  resourceGroupName: resourceGroup.name,
+  serverFarmId: appServicePlan.id, // Implicit dependency through property reference
 });
 
 // Explicit dependency (when needed)
-const webApp = new azure_native.web.WebApp("webApp", {
+const webApp = new azure_native.web.WebApp(
+  'webApp',
+  {
     name: webAppName,
     resourceGroupName: resourceGroup.name,
     serverFarmId: appServicePlan.id,
-}, {
+  },
+  {
     dependsOn: [appServicePlan], // Explicit dependency
-});
+  },
+);
 ```
 
 ## Nested Templates → Pulumi Component Resources
@@ -246,37 +250,46 @@ Instead of nested templates, use Pulumi ComponentResource to group related resou
 
 ```typescript
 class NetworkComponent extends pulumi.ComponentResource {
-    public readonly vnet: azure_native.network.VirtualNetwork;
-    public readonly subnets: azure_native.network.Subnet[];
+  public readonly vnet: azure_native.network.VirtualNetwork;
+  public readonly subnets: azure_native.network.Subnet[];
 
-    constructor(name: string, args: NetworkComponentArgs, opts?: pulumi.ComponentResourceOptions) {
-        super("custom:azure:NetworkComponent", name, {}, opts);
+  constructor(name: string, args: NetworkComponentArgs, opts?: pulumi.ComponentResourceOptions) {
+    super('custom:azure:NetworkComponent', name, {}, opts);
 
-        const defaultOptions = { parent: this };
+    const defaultOptions = { parent: this };
 
-        this.vnet = new azure_native.network.VirtualNetwork(`${name}-vnet`, {
-            virtualNetworkName: args.vnetName,
+    this.vnet = new azure_native.network.VirtualNetwork(
+      `${name}-vnet`,
+      {
+        virtualNetworkName: args.vnetName,
+        resourceGroupName: args.resourceGroupName,
+        location: args.location,
+        addressSpace: {
+          addressPrefixes: [args.addressPrefix],
+        },
+      },
+      defaultOptions,
+    );
+
+    this.subnets = args.subnets.map(
+      (subnet, i) =>
+        new azure_native.network.Subnet(
+          `${name}-subnet-${i}`,
+          {
+            subnetName: subnet.name,
+            virtualNetworkName: this.vnet.name,
             resourceGroupName: args.resourceGroupName,
-            location: args.location,
-            addressSpace: {
-                addressPrefixes: [args.addressPrefix],
-            },
-        }, defaultOptions);
+            addressPrefix: subnet.addressPrefix,
+          },
+          defaultOptions,
+        ),
+    );
 
-        this.subnets = args.subnets.map((subnet, i) =>
-            new azure_native.network.Subnet(`${name}-subnet-${i}`, {
-                subnetName: subnet.name,
-                virtualNetworkName: this.vnet.name,
-                resourceGroupName: args.resourceGroupName,
-                addressPrefix: subnet.addressPrefix,
-            }, defaultOptions)
-        );
-
-        this.registerOutputs({
-            vnetId: this.vnet.id,
-            subnetIds: this.subnets.map(s => s.id),
-        });
-    }
+    this.registerOutputs({
+      vnetId: this.vnet.id,
+      subnetIds: this.subnets.map((s) => s.id),
+    });
+  }
 }
 ```
 
@@ -326,7 +339,7 @@ Use `@pulumi/azure` (classic) when `azure-native` doesn't support a feature or w
     },
     "subnets": [
       { "name": "default", "properties": { "addressPrefix": "10.0.1.0/24" } },
-      { "name": "apps",    "properties": { "addressPrefix": "10.0.2.0/24" } }
+      { "name": "apps", "properties": { "addressPrefix": "10.0.2.0/24" } }
     ]
   }
 }
@@ -335,23 +348,23 @@ Use `@pulumi/azure` (classic) when `azure-native` doesn't support a feature or w
 **Pulumi TypeScript (Classic Provider):**
 
 ```typescript
-import * as pulumi from "@pulumi/pulumi";
-import * as azure from "@pulumi/azure";
+import * as pulumi from '@pulumi/pulumi';
+import * as azure from '@pulumi/azure';
 
 const config = new pulumi.Config();
-const vnetName = config.require("vnetName");
-const location = config.require("location");
-const resourceGroupName = config.require("resourceGroupName");
+const vnetName = config.require('vnetName');
+const location = config.require('location');
+const resourceGroupName = config.require('resourceGroupName');
 
-const vnet = new azure.network.VirtualNetwork("vnet", {
-    name: vnetName,
-    location: location,
-    resourceGroupName: resourceGroupName,
-    addressSpaces: ["10.0.0.0/16"],
-    subnets: [
-        { name: "default", addressPrefix: "10.0.1.0/24" },
-        { name: "apps",    addressPrefix: "10.0.2.0/24" },
-    ],
+const vnet = new azure.network.VirtualNetwork('vnet', {
+  name: vnetName,
+  location: location,
+  resourceGroupName: resourceGroupName,
+  addressSpaces: ['10.0.0.0/16'],
+  subnets: [
+    { name: 'default', addressPrefix: '10.0.1.0/24' },
+    { name: 'apps', addressPrefix: '10.0.2.0/24' },
+  ],
 });
 ```
 
@@ -378,9 +391,7 @@ const vnet = new azure.network.VirtualNetwork("vnet", {
       "apiVersion": "2023-01-01",
       "name": "[parameters('webAppName')]",
       "location": "[parameters('location')]",
-      "dependsOn": [
-        "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]"
-      ],
+      "dependsOn": ["[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]"],
       "properties": {
         "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', parameters('appServicePlanName'))]",
         "siteConfig": {
@@ -396,34 +407,34 @@ const vnet = new azure.network.VirtualNetwork("vnet", {
 **Pulumi TypeScript (Classic Provider):**
 
 ```typescript
-import * as pulumi from "@pulumi/pulumi";
-import * as azure from "@pulumi/azure";
+import * as pulumi from '@pulumi/pulumi';
+import * as azure from '@pulumi/azure';
 
 const config = new pulumi.Config();
-const appServicePlanName = config.require("appServicePlanName");
-const webAppName = config.require("webAppName");
-const location = config.require("location");
-const resourceGroupName = config.require("resourceGroupName");
+const appServicePlanName = config.require('appServicePlanName');
+const webAppName = config.require('webAppName');
+const location = config.require('location');
+const resourceGroupName = config.require('resourceGroupName');
 
-const appServicePlan = new azure.appservice.ServicePlan("appServicePlan", {
-    name: appServicePlanName,
-    location: location,
-    resourceGroupName: resourceGroupName,
-    osType: "Linux",
-    skuName: "B1",
+const appServicePlan = new azure.appservice.ServicePlan('appServicePlan', {
+  name: appServicePlanName,
+  location: location,
+  resourceGroupName: resourceGroupName,
+  osType: 'Linux',
+  skuName: 'B1',
 });
 
-const webApp = new azure.appservice.LinuxWebApp("webApp", {
-    name: webAppName,
-    location: location,
-    resourceGroupName: resourceGroupName,
-    servicePlanId: appServicePlan.id,
-    siteConfig: {
-        applicationStack: { nodeVersion: "18-lts" },
-    },
-    appSettings: {
-        "WEBSITE_NODE_DEFAULT_VERSION": "~18",
-    },
+const webApp = new azure.appservice.LinuxWebApp('webApp', {
+  name: webAppName,
+  location: location,
+  resourceGroupName: resourceGroupName,
+  servicePlanId: appServicePlan.id,
+  siteConfig: {
+    applicationStack: { nodeVersion: '18-lts' },
+  },
+  appSettings: {
+    WEBSITE_NODE_DEFAULT_VERSION: '~18',
+  },
 });
 ```
 
@@ -440,8 +451,8 @@ Azure Native outputs often include `undefined`. Avoid `!` non-null assertions. A
 const webAppUrl = `https://${webApp.defaultHostName!}`;
 
 // ✅ CORRECT - Handle undefined safely
-const webAppUrl = webApp.defaultHostName.apply(hostname =>
-    hostname ? `https://${hostname}` : ""
+const webAppUrl = webApp.defaultHostName.apply((hostname) =>
+  hostname ? `https://${hostname}` : '',
 );
 ```
 
@@ -452,9 +463,9 @@ ARM template `name` property maps to specific naming fields in Pulumi:
 ```typescript
 // ARM: "name": "myStorageAccount"
 // Pulumi:
-new azure_native.storage.StorageAccount("logicalName", {
-    accountName: "mystorageaccount", // Actual Azure resource name
-    // ...
+new azure_native.storage.StorageAccount('logicalName', {
+  accountName: 'mystorageaccount', // Actual Azure resource name
+  // ...
 });
 ```
 

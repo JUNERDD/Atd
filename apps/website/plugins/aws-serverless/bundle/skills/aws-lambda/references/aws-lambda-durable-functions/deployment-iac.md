@@ -51,15 +51,15 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: myDurableFunction
-      Runtime: nodejs24.x  # or python3.14
+      Runtime: nodejs24.x # or python3.14
       Handler: index.handler
       Role: !GetAtt DurableFunctionRole.Arn
       Code:
         ZipFile: |
           // Your durable function code
       DurableConfig:
-        ExecutionTimeout: 3600        # Max execution time (seconds)
-        RetentionPeriodInDays: 7      # How long to keep execution state
+        ExecutionTimeout: 3600 # Max execution time (seconds)
+        RetentionPeriodInDays: 7 # How long to keep execution state
       Environment:
         Variables:
           LOG_LEVEL: INFO
@@ -106,16 +106,16 @@ export class DurableFunctionStack extends cdk.Stack {
     super(scope, id, props);
 
     const durableFunction = new lambda.Function(this, 'DurableFunction', {
-      runtime: lambda.Runtime.NODEJS_24_X,  // or PYTHON_3_14
+      runtime: lambda.Runtime.NODEJS_24_X, // or PYTHON_3_14
       handler: 'index.handler',
       code: lambda.Code.fromAsset('lambda'),
       durableConfig: {
         executionTimeout: cdk.Duration.hours(1),
-        retentionPeriod: cdk.Duration.days(7)
+        retentionPeriod: cdk.Duration.days(7),
       },
       environment: {
-        LOG_LEVEL: 'INFO'
-      }
+        LOG_LEVEL: 'INFO',
+      },
     });
 
     // CDK automatically adds checkpoint permissions when durableConfig is set
@@ -124,12 +124,12 @@ export class DurableFunctionStack extends cdk.Stack {
     const version = durableFunction.currentVersion;
     const alias = new lambda.Alias(this, 'ProdAlias', {
       aliasName: 'prod',
-      version: version
+      version: version,
     });
 
     // Output the qualified ARN
     new cdk.CfnOutput(this, 'FunctionAliasArn', {
-      value: alias.functionArn
+      value: alias.functionArn,
     });
   }
 }
@@ -153,7 +153,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 const functionLogGroup = new logs.LogGroup(this, 'DurableFunctionLogGroup', {
   logGroupName: '/aws/lambda/myDurableFunction',
   retention: logs.RetentionDays.ONE_WEEK,
-  removalPolicy: cdk.RemovalPolicy.DESTROY,  // Delete on stack destroy
+  removalPolicy: cdk.RemovalPolicy.DESTROY, // Delete on stack destroy
 });
 
 // 2. Link to function
@@ -161,18 +161,18 @@ const durableFunction = new lambda.Function(this, 'DurableFunction', {
   runtime: lambda.Runtime.NODEJS_24_X,
   handler: 'index.handler',
   code: lambda.Code.fromAsset('lambda'),
-  logGroup: functionLogGroup,  // Link to managed log group
+  logGroup: functionLogGroup, // Link to managed log group
   durableConfig: {
     executionTimeout: cdk.Duration.hours(1),
-    retentionPeriod: cdk.Duration.days(7)
-  }
+    retentionPeriod: cdk.Duration.days(7),
+  },
 });
 
 // 3. Add durable execution policy (required with explicit log groups)
 durableFunction.role?.addManagedPolicy(
   iam.ManagedPolicy.fromAwsManagedPolicyName(
-    'service-role/AWSLambdaBasicDurableExecutionRolePolicy'
-  )
+    'service-role/AWSLambdaBasicDurableExecutionRolePolicy',
+  ),
 );
 ```
 
@@ -209,7 +209,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: myDurableFunction
-      Runtime: nodejs24.x  # or python3.14
+      Runtime: nodejs24.x # or python3.14
       Handler: index.handler
       CodeUri: ./src
       DurableConfig:
@@ -265,7 +265,7 @@ DurableFunctionRole:
                 - lambda:InvokeFunction
               Resource:
                 - !GetAtt TargetFunction.Arn
-                - !Sub '${TargetFunction.Arn}:*'  # For versions/aliases
+                - !Sub '${TargetFunction.Arn}:*' # For versions/aliases
 ```
 
 **CDK:**
@@ -315,8 +315,8 @@ DurableFunction:
   Type: AWS::Lambda::Function
   Properties:
     DurableConfig:
-      ExecutionTimeout: 900          # 15 minutes
-      RetentionPeriodInDays: 1       # Short retention
+      ExecutionTimeout: 900 # 15 minutes
+      RetentionPeriodInDays: 1 # Short retention
     Environment:
       Variables:
         LOG_LEVEL: DEBUG
@@ -330,8 +330,8 @@ DurableFunction:
   Type: AWS::Lambda::Function
   Properties:
     DurableConfig:
-      ExecutionTimeout: 86400        # 24 hours
-      RetentionPeriodInDays: 30      # Long retention
+      ExecutionTimeout: 86400 # 24 hours
+      RetentionPeriodInDays: 30 # Long retention
     Environment:
       Variables:
         LOG_LEVEL: INFO
@@ -350,8 +350,8 @@ new DurableFunctionStack(app, 'DurableFunction-Dev', {
   stage: 'dev',
   durableConfig: {
     executionTimeout: cdk.Duration.minutes(15),
-    retentionPeriod: cdk.Duration.days(1)
-  }
+    retentionPeriod: cdk.Duration.days(1),
+  },
 });
 
 new DurableFunctionStack(app, 'DurableFunction-Prod', {
@@ -359,8 +359,8 @@ new DurableFunctionStack(app, 'DurableFunction-Prod', {
   stage: 'prod',
   durableConfig: {
     executionTimeout: cdk.Duration.hours(24),
-    retentionPeriod: cdk.Duration.days(30)
-  }
+    retentionPeriod: cdk.Duration.days(30),
+  },
 });
 ```
 

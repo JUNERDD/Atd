@@ -5,6 +5,7 @@ Falco is a complete Go implementation of Fastly's VCL 2.x dialect. Its source co
 **Default local path**: `~/src/falco`
 
 If not available locally, clone it:
+
 ```bash
 git clone https://github.com/ysugimoto/falco.git ~/src/falco
 ```
@@ -61,6 +62,7 @@ Each VCL scope has its own file defining which variables are accessible:
 | `all.go`     | All scopes    | Variables available everywhere (`now`, `server.*`, etc.) |
 
 **How to read these files**: Each scope file has a `Get()` method with a switch statement listing every variable name as a string constant. The return type tells you the VCL type. For example:
+
 - `return &value.String{...}` → STRING type
 - `return &value.Integer{...}` → INTEGER type
 - `return &value.IP{...}` → IP type
@@ -84,6 +86,7 @@ Each VCL scope has its own file defining which variables are accessible:
 ### Function registry
 
 The file `builtin_functions.go` is the master registry mapping function names to their implementations. Each function entry specifies:
+
 - The function name (e.g., `"regsuball"`)
 - Expected argument types
 - Return type
@@ -105,6 +108,7 @@ builtin/
 ```
 
 **How to read these files**: Each file contains a Go function that:
+
 1. Validates argument types (tells you what VCL types the function accepts)
 2. Implements the behavior (tells you exactly what the function does)
 3. Returns a value (tells you the return type)
@@ -174,15 +178,19 @@ Each scope determines which variables you can read/write and which `return()` ac
 **Location**: `token/token.go`, `lexer/`, `parser/`, `ast/`
 
 ### Keywords and operators
+
 `token/token.go` defines every VCL keyword, operator, and literal type. This is authoritative for "is X a reserved word in VCL?"
 
 ### Parser
+
 The `parser/` directory contains the recursive descent parser:
+
 - `declaration_parser.go` — How `backend`, `acl`, `table`, `director`, `sub` declarations are parsed
 - `expression_parser.go` — How VCL expressions (comparisons, string concatenation, etc.) are parsed
 - `statement_parser.go` — How `set`, `unset`, `return`, `if/else`, `call`, etc. are parsed
 
 ### AST (Abstract Syntax Tree)
+
 The `ast/` directory defines the node types for every VCL construct. Reading these helps understand VCL's grammar — what can appear where.
 
 ---
@@ -251,6 +259,7 @@ These examples are especially valuable when writing VCL tests — each directory
 1. **Always check the source** before answering VCL questions about variables, functions, or scopes. The source is authoritative; your training data may be outdated.
 
 2. **Use grep/glob on the source** to find specific things:
+
    ```bash
    # Find a specific variable
    grep -r "CLIENT_GEO" ~/src/falco/interpreter/variable/

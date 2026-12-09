@@ -1,9 +1,10 @@
 ---
 lanes: [docker, runpodctl, rest]
 mcp: partial
-concepts: [serverless-endpoint, worker, template, exposed-port, container-image, endpoint-autoscaling]
+concepts:
+  [serverless-endpoint, worker, template, exposed-port, container-image, endpoint-autoscaling]
 status: legacy
-verified: "2026-07-13"
+verified: '2026-07-13'
 evals: [runpod/evals/load-balancer-endpoint]
 ---
 
@@ -13,7 +14,7 @@ evals: [runpod/evals/load-balancer-endpoint]
 
 **Goal:** serve a **bidirectional, persistent WebSocket** from a serverless worker — a
 client opens one `wss://` connection, sends messages, and receives streamed frames back
-over the *same* socket, in real time. The mechanism that makes this possible is the
+over the _same_ socket, in real time. The mechanism that makes this possible is the
 **load-balancing endpoint**: traffic is routed straight to a worker's own HTTP server
 (FastAPI/uvicorn), bypassing the job queue, so protocols the queue can't express —
 WebSockets, SSE, long-lived duplex streams — work natively.
@@ -23,12 +24,12 @@ deployed it as an **`LB` (load-balancing) endpoint** via the GraphQL `saveEndpoi
 mutation, and connected a real Python `websockets` client to
 `wss://<ep>.api.runpod.ai/ws`: sent a JSON prompt, received token-by-token frames + a
 `{"done": true}` frame, and proved the socket is **persistent** by sending a second
-prompt on the *same* connection and getting a second stream back. HTTP `/ping`,
+prompt on the _same_ connection and getting a second stream back. HTTP `/ping`,
 `/generate`, `/stats` on the same endpoint URL all verified, and endpoint auth
 (`Authorization: Bearer`) confirmed enforced (401 without / with a bad token).
 **Lane(s):** custom FastAPI worker image (`python:3.10-slim` + `fastapi`/`uvicorn`/`websockets`) + runpodctl (template) + **v2 `POST /v2/serverless` / MCP `create-endpoint` with `"type": "LOAD_BALANCER"`** (endpoint; preferred, golden path 14 step 3a), or GraphQL `saveEndpoint` with `type: "LB"` (the 2026-07-13 run) + a WebSocket client (`websockets` / `wscat`). Shares the load-balancing mechanism with golden path [14](../14-load-balancing-endpoint/README.md).
 
-> **Prerequisite reading:** WebSocket serving is a *specialization* of the load-balancing
+> **Prerequisite reading:** WebSocket serving is a _specialization_ of the load-balancing
 > endpoint — understand the substrate first via golden path
 > [14 (load-balancing endpoint)](../14-load-balancing-endpoint/README.md), which documents how an `LB`
 > endpoint is created (v2 `"type":"LOAD_BALANCER"`, or `type:"LB"` via GraphQL `saveEndpoint`) and the exposed-port ==
@@ -36,6 +37,7 @@ prompt on the *same* connection and getting a second stream back. HTTP `/ping`,
 > `@app.websocket` route, the `wss://` scheme, and the raised client `open_timeout`.
 
 ## Prerequisites
+
 - Shared setup first: [../README.md](../README.md#before-you-run-any-path-shared-prerequisites) and
   [getting-started.md](../../../runpod-usage/reference/getting-started.md) (auth resolution, SSH,
   companion-CLI credentials).
@@ -52,15 +54,15 @@ prompt on the *same* connection and getting a second stream back. HTTP `/ping`,
 
 Three ways to get data off a serverless worker — pick by connection shape, not by habit:
 
-| You need | Use | Endpoint type | How it flows |
-| --- | --- | --- | --- |
-| **Bidirectional / interactive** — client keeps sending on an open connection (chat turns, live audio, control channel), server pushes back anytime | **WebSocket** (`wss://<ep>.api.runpod.ai/ws`) — *this path* | **Load-balancing (`LB`)** | one persistent full-duplex socket, direct to the worker |
-| **One request → incremental output** — you submit once, want chunks as they're produced, don't send more | **`/stream/<jobId>`** — golden path [12](../12-serverless-streaming/README.md) | Queue-based (`QB`) | submit `/run`, poll `/stream` for chunks |
-| **Fire-and-forget / batch / guaranteed execution** — async jobs, retries, backlog buffering | **`/run` + `/status`** | Queue-based (`QB`) | job queued, processed in order, result retrievable later |
+| You need                                                                                                                                           | Use                                                                            | Endpoint type             | How it flows                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------- | -------------------------------------------------------- |
+| **Bidirectional / interactive** — client keeps sending on an open connection (chat turns, live audio, control channel), server pushes back anytime | **WebSocket** (`wss://<ep>.api.runpod.ai/ws`) — _this path_                    | **Load-balancing (`LB`)** | one persistent full-duplex socket, direct to the worker  |
+| **One request → incremental output** — you submit once, want chunks as they're produced, don't send more                                           | **`/stream/<jobId>`** — golden path [12](../12-serverless-streaming/README.md) | Queue-based (`QB`)        | submit `/run`, poll `/stream` for chunks                 |
+| **Fire-and-forget / batch / guaranteed execution** — async jobs, retries, backlog buffering                                                        | **`/run` + `/status`**                                                         | Queue-based (`QB`)        | job queued, processed in order, result retrievable later |
 
 Rule of thumb: **queue-based = TCP-like** (buffered, guaranteed, retried, sequential);
 **load-balancing = UDP-like** (direct, low-latency, no queue, no built-in retry). A
-WebSocket is inherently a persistent duplex connection, so it *requires* the direct path
+WebSocket is inherently a persistent duplex connection, so it _requires_ the direct path
 — **queue-based endpoints reject WebSocket/custom routes** (the gateway returns
 `not allowed for QB API`). If you only need server→client chunks for a single request and
 want the queue's durability, `/stream` (path 12) is simpler and cheaper. Reach for WS
@@ -86,7 +88,7 @@ only when the client needs to **keep talking** on the same connection.
 
 Key facts, all from the live run:
 
-- **One URL, one port.** Every route — HTTP *and* WebSocket — is served by the same
+- **One URL, one port.** Every route — HTTP _and_ WebSocket — is served by the same
   uvicorn process on the same `PORT`. The LB gateway exposes them all under
   `https://<ep>.api.runpod.ai/<path>` (HTTP) and `wss://<ep>.api.runpod.ai/<path>` (WS).
   No separate TCP port, no public-IP juggling.
@@ -98,7 +100,7 @@ Key facts, all from the live run:
 - **Auth is at the gateway.** `Authorization: Bearer <RUNPOD_API_KEY>` is required on
   every HTTP request and on the WS upgrade (as a connection header). Verified: no token
   → `401 no token provided`; bad token → `401 invalid api key`. Your app code never sees
-  the key. (You *can* add a second app-level check — e.g. an ephemeral `?token=` query
+  the key. (You _can_ add a second app-level check — e.g. an ephemeral `?token=` query
   param validated in the handler — but that's defence-in-depth, not required.)
 - **No queue.** Requests hit a worker directly. That means lower latency but **no
   backlog buffering and no automatic retries** — if no worker is available the gateway
@@ -165,27 +167,33 @@ CMD ["python3", "app.py"]
 ## Walkthrough
 
 ### 1. Build & push the image (`--platform linux/amd64`)
+
 ```bash
 docker build --platform linux/amd64 -t <your-registry>/gp17-ws:v1 .
 docker push <your-registry>/gp17-ws:v1
 ```
+
 ✅ Live: pushed `<your-registry>/gp17-ws:v1` (digest `sha256:66453f…`). Tested locally first
 (`docker run -p 8080:80 …` → `ws://localhost:8080/ws` streamed correctly) before deploying.
 
 ### 2. Create a template — **expose the HTTP port your app binds, and set `PORT` to match**
+
 This is the crux. `runpodctl template create` defaults its exposed HTTP port to `8888`,
 but the app binds `80`. If they disagree, the LB health check can never reach `/ping`,
 the worker never becomes "ready", and every request to `<ep>.api.runpod.ai` hangs/`000`
 even though the worker shows `running`. Align them explicitly:
+
 ```bash
 runpodctl template create --name gp17-ws-tpl --serverless \
   --image <your-registry>/gp17-ws:v1 --container-disk-in-gb 10 \
   --ports '80/http' --env '{"PORT":"80"}'            # → template id (e.g. <template-id>)
 ```
+
 ✅ Live: template reported `ports ['80/http']`, `env {'PORT': '80'}`. (Equivalently, keep
 the `8888/http` default and set `--env '{"PORT":"8888"}'` — the two just have to match.)
 
 ### 3. Create the endpoint as **type `LB`** (GraphQL `saveEndpoint`)
+
 The REST **v1** `POST /v1/endpoints` schema has **no endpoint-type field**; it only makes
 queue-based (`QB`) endpoints. REST **v2** `POST /v2/serverless` (and MCP `create-endpoint`)
 takes `"type": "LOAD_BALANCER"` with a `REQUEST_COUNT` scaler: the preferred route in golden
@@ -193,6 +201,7 @@ path [14, step 3a](../14-load-balancing-endpoint/README.md). This path's live ru
 GraphQL `saveEndpoint` mutation with `type: "LB"` (Console: New Endpoint → **Endpoint Type →
 Load Balancer** does the same). `api.runpod.io/graphql` needs a browser-ish `User-Agent`
 (Cloudflare), and LB endpoints require a **GPU tier** (`gpuIds`, e.g. `AMPERE_16`):
+
 ```bash
 curl -s -X POST "https://api.runpod.io/graphql?api_key=$RUNPOD_API_KEY" \
   -H 'Content-Type: application/json' -H 'User-Agent: Mozilla/5.0' \
@@ -202,7 +211,9 @@ curl -s -X POST "https://api.runpod.io/graphql?api_key=$RUNPOD_API_KEY" \
          "scalerType":"REQUEST_COUNT","scalerValue":1,"idleTimeout":5,
          "workersMin":1,"workersMax":1}}}'
 ```
+
 ✅ Live: returned `{"id":"<endpoint-id>","type":"LB","gpuIds":"AMPERE_16", …}`.
+
 > **`workersMin: 1` for a reliable first test.** Runpod's LB does **not** reliably count
 > open WebSocket connections as "active work" for autoscaling — a scale-to-zero endpoint
 > can leave you with `no workers available`/timeouts on the WS upgrade. Keeping one warm
@@ -212,9 +223,11 @@ curl -s -X POST "https://api.runpod.io/graphql?api_key=$RUNPOD_API_KEY" \
 > plan names it with its hourly and monthly price before the create.
 
 ### 4. Wait for the worker to be routable (poll `/ping`)
+
 `workers.running` in `GET https://api.runpod.ai/v2/<ep>/health` flips to `1` well before
 the app answers — wait for `/ping` to return **HTTP 200**, not just for the worker to
 exist. Always bound the client timeout (a not-yet-ready LB URL hangs, returning `000`):
+
 ```bash
 EP=<endpoint-id>
 for i in $(seq 1 9); do
@@ -223,12 +236,14 @@ for i in $(seq 1 9); do
   echo "try $i: $out"; case "$out" in *HTTP200*) break;; esac; sleep 8
 done
 ```
+
 ✅ Live: `try 1/2: |HTTP000` → `try 3: {"status":"healthy"}|HTTP200` (ready ~20 s after
 the image was already cached on the host).
 
 ## Verify it works — ✅ live 2026-07-13
 
 **HTTP routes on the same endpoint URL:**
+
 ```
 $ curl -s -X POST https://<endpoint-id>.api.runpod.ai/generate \
     -H "Authorization: Bearer $RUNPOD_API_KEY" -H 'Content-Type: application/json' \
@@ -241,6 +256,7 @@ $ curl -s https://<endpoint-id>.api.runpod.ai/stats -H "Authorization: Bearer $R
 
 **The WebSocket** — Python `websockets` client to `wss://<ep>.api.runpod.ai/ws`, Bearer
 token as a connection header, `open_timeout` raised so the connect survives scale-up:
+
 ```python
 import asyncio, json, websockets
 async def main():
@@ -254,7 +270,9 @@ async def main():
             if msg.get("done"): break
 asyncio.run(main())
 ```
+
 Observed stream (token frames → done frame):
+
 ```
 {'token': 'Streaming', 'index': 0}
 {'token': 'response', 'index': 1}
@@ -269,12 +287,14 @@ Observed stream (token frames → done frame):
 
 **Persistent / bidirectional** — two prompts sent on **one** open socket, each streamed
 back independently (proves it's a live duplex connection, not a one-shot request):
+
 ```
 sent='first message'                  -> recv 5 tokens: Streaming response for: 'first message'
 sent='second message on same socket'  -> recv 8 tokens: Streaming response for: 'second message on same socket'
 ```
 
 **Auth enforced at the gateway:**
+
 ```
 $ curl -s -w '|HTTP%{http_code}' https://<endpoint-id>.api.runpod.ai/ping
 {"status":401,"title":"Unauthorized","detail":"no token provided"}|HTTP401
@@ -312,7 +332,7 @@ and type a JSON line — same token/done frames come back.
 - **Raise the client `open_timeout`.** The `websockets` default (~5 s) is too short when a
   worker is scaling up; use `open_timeout=60`. Symptom otherwise: connect fails with a
   timeout even though the endpoint is fine.
-- **Bearer token on the *upgrade*, not per-message.** Pass `Authorization: Bearer` as a
+- **Bearer token on the _upgrade_, not per-message.** Pass `Authorization: Bearer` as a
   connection header on `websockets.connect(...)` (`additional_headers=`) — the auth is
   checked once at the HTTP upgrade, not on each frame.
 - **No queue safety net.** No retries, no backlog buffering; a request with no available
@@ -322,11 +342,13 @@ and type a JSON line — same token/done frames come back.
   and an un-ready LB URL hangs — always `--max-time` your health poll or it blocks.
 
 ## Cost & cleanup
+
 ```bash
 runpodctl serverless delete <endpoint-id>     # the LB endpoint (stops the warm worker's bill)
 runpodctl template delete   <template-id>         # the template (delete any earlier attempts too)
 runpodctl serverless list && runpodctl network-volume list && runpodctl pod list   # confirm clean
 ```
+
 ✅ All returned `{"deleted": true}` on the live run; no `gp17` endpoints/templates/pods
 remained. **Keep costs near zero:** LB endpoints require a GPU tier, so a warm
 `workersMin: 1` worker bills continuously — delete the moment you've verified. The pushed
@@ -334,13 +356,14 @@ image `<your-registry>/gp17-ws:v1` (~150 MB `python:3.10-slim` + FastAPI) was **
 so this doc references a real, pullable tag; storage-only, costs nothing to keep.
 
 ## Relation to other paths & skill gaps
+
 - **[14 — load-balancing endpoint](../14-load-balancing-endpoint/README.md)** is the shared substrate
   and the **prerequisite read** for this path: it stands up the same `LB` endpoint
   (v2 `"type":"LOAD_BALANCER"`, or `type:"LB"` via `saveEndpoint`), the exposed-port == `PORT` == `PORT_HEALTH` routing
   contract, and the `https://<ep>.api.runpod.ai/<route>` addressing. This path (WebSocket)
   adds only the `@app.websocket` route, the `wss://` scheme, and the raised `open_timeout`.
 - **[12 — serverless streaming (`/stream`)](../12-serverless-streaming/README.md)** is the
-  queue-based cousin: server→client chunks for a *single* `/run` job, with the queue's
+  queue-based cousin: server→client chunks for a _single_ `/run` job, with the queue's
   durability. Use `/stream` when the client submits once and only listens; use WebSocket
   (this path) when the client keeps talking on a persistent connection.
 - **Skill gap folded back:** creating an `LB` endpoint headlessly is **v2
@@ -351,4 +374,7 @@ so this doc references a real, pullable tag; storage-only, costs nothing to keep
   [endpoint-workflows.md](../../../runpod-usage/reference/endpoint-workflows.md), and the
   **exposed-port must equal `PORT`** rule is the load-balancing worker's cardinal setup
   step.
+
+```
+
 ```

@@ -1,6 +1,6 @@
 ---
 name: clickhouse-js-node
-description: "Official @clickhouse/client Node.js coding patterns, streaming inserts, RowBinary serialization, and troubleshooting."
+description: 'Official @clickhouse/client Node.js coding patterns, streaming inserts, RowBinary serialization, and troubleshooting.'
 ---
 
 # ClickHouse Node.js Client — Coding
@@ -69,8 +69,8 @@ Reference: https://clickhouse.com/docs/integrations/javascript
 
 Identify the user's task and read the matching reference file.
 
-| Task                                                     | Triggers / symptoms                                                                                                                                                                                                             | Reference file                      |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Task                                                     | Triggers / symptoms                                                                                                                                                                                                             | Reference file                              |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | **Configure / connect the client**                       | Building a `createClient` call, URL parameters, `clickhouse_settings`, default format, custom HTTP headers                                                                                                                      | `references/coding-client-configuration.md` |
 | **Compress requests / responses**                        | `compression`, gzip vs `zstd`, `{ codec }` option shape, Node version requirements, web limitations                                                                                                                             | `references/coding-compression.md`          |
 | **Ping the server**                                      | Health checks, readiness probes, "is ClickHouse up?"                                                                                                                                                                            | `references/coding-ping.md`                 |
@@ -164,4 +164,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from ClickHouse/agent-skills (Apache-2.0 License).*
+_Adapted from ClickHouse/agent-skills (Apache-2.0 License)._

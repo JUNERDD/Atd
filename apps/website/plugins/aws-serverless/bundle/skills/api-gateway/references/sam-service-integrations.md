@@ -23,13 +23,13 @@ Based on [aws-samples/serverless-patterns/apigw-rest-api-eventbridge-sam](https:
 MyCustomEventBus:
   Type: AWS::Events::EventBus
   Properties:
-    Name: !Sub "${AWS::StackName}-EventBus"
+    Name: !Sub '${AWS::StackName}-EventBus'
 
 ApiGatewayEventBridgeRole:
   Type: AWS::IAM::Role
   Properties:
     AssumeRolePolicyDocument:
-      Version: "2012-10-17"
+      Version: '2012-10-17'
       Statement:
         - Effect: Allow
           Principal:
@@ -38,7 +38,7 @@ ApiGatewayEventBridgeRole:
     Policies:
       - PolicyName: EBPutEvents
         PolicyDocument:
-          Version: "2012-10-17"
+          Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: events:PutEvents
@@ -55,7 +55,7 @@ EventBridgeIntegration:
       Type: AWS
       IntegrationHttpMethod: POST
       Credentials: !GetAtt ApiGatewayEventBridgeRole.Arn
-      Uri: !Sub "arn:aws:apigateway:${AWS::Region}:events:action/PutEvents"
+      Uri: !Sub 'arn:aws:apigateway:${AWS::Region}:events:action/PutEvents'
       PassthroughBehavior: WHEN_NO_TEMPLATES
       RequestTemplates:
         application/json: !Sub
@@ -77,11 +77,11 @@ EventBridgeIntegration:
             }
           - EventBusName: !Ref MyCustomEventBus
       IntegrationResponses:
-        - StatusCode: "200"
+        - StatusCode: '200'
           ResponseTemplates:
             application/json: '{}'
     MethodResponses:
-      - StatusCode: "200"
+      - StatusCode: '200'
         ResponseModels:
           application/json: Empty
 ```
@@ -105,25 +105,25 @@ SqsIntegration:
     Integration:
       Type: AWS
       IntegrationHttpMethod: POST
-      Uri: !Sub "arn:aws:apigateway:${AWS::Region}:sqs:path/${AWS::AccountId}/${MyQueue.QueueName}"
+      Uri: !Sub 'arn:aws:apigateway:${AWS::Region}:sqs:path/${AWS::AccountId}/${MyQueue.QueueName}'
       Credentials: !GetAtt SqsRole.Arn
       PassthroughBehavior: NEVER
       RequestParameters:
         integration.request.header.Content-Type: "'application/x-www-form-urlencoded'"
       RequestTemplates:
-        application/json: "Action=SendMessage&MessageBody=$util.urlEncode($input.body)"
+        application/json: 'Action=SendMessage&MessageBody=$util.urlEncode($input.body)'
       IntegrationResponses:
-        - StatusCode: "200"
+        - StatusCode: '200'
           ResponseTemplates:
             application/json: '{"messageId": "$input.path(''$.SendMessageResponse.SendMessageResult.MessageId'')"}'
     MethodResponses:
-      - StatusCode: "200"
+      - StatusCode: '200'
 
 SqsRole:
   Type: AWS::IAM::Role
   Properties:
     AssumeRolePolicyDocument:
-      Version: "2012-10-17"
+      Version: '2012-10-17'
       Statement:
         - Effect: Allow
           Principal:
@@ -132,7 +132,7 @@ SqsRole:
     Policies:
       - PolicyName: SqsSendMessage
         PolicyDocument:
-          Version: "2012-10-17"
+          Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: sqs:SendMessage
@@ -160,8 +160,8 @@ MyApi:
         Parameters:
           Location: './restapi/api.yaml'
     MethodSettings:
-      - ResourcePath: "/*"
-        HttpMethod: "*"
+      - ResourcePath: '/*'
+        HttpMethod: '*'
         LoggingLevel: ERROR
 
 MyTable:
@@ -181,7 +181,7 @@ APIGatewayDynamoDBRole:
   Type: AWS::IAM::Role
   Properties:
     AssumeRolePolicyDocument:
-      Version: "2012-10-17"
+      Version: '2012-10-17'
       Statement:
         - Effect: Allow
           Principal:
@@ -190,7 +190,7 @@ APIGatewayDynamoDBRole:
     Policies:
       - PolicyName: DynamoDbCrud
         PolicyDocument:
-          Version: "2012-10-17"
+          Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action:
@@ -205,9 +205,9 @@ APIGatewayDynamoDBRole:
 OpenAPI file (`restapi/api.yaml`), key methods shown:
 
 ```yaml
-openapi: "3.0.1"
+openapi: '3.0.1'
 info:
-  title: "my-api"
+  title: 'my-api'
 paths:
   /items:
     ## Create: uses UpdateItem with $context.requestId as auto-generated ID
@@ -216,15 +216,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/item"
+              $ref: '#/components/schemas/item'
         required: true
-      x-amazon-apigateway-request-validator: "Validate body"
+      x-amazon-apigateway-request-validator: 'Validate body'
       x-amazon-apigateway-integration:
         credentials:
           Fn::GetAtt: [APIGatewayDynamoDBRole, Arn]
-        httpMethod: "POST"
+        httpMethod: 'POST'
         uri:
-          Fn::Sub: "arn:aws:apigateway:${AWS::Region}:dynamodb:action/UpdateItem"
+          Fn::Sub: 'arn:aws:apigateway:${AWS::Region}:dynamodb:action/UpdateItem'
         requestTemplates:
           application/json:
             Fn::Sub: |
@@ -247,7 +247,7 @@ paths:
               }
         responses:
           default:
-            statusCode: "200"
+            statusCode: '200'
             responseTemplates:
               application/json: |
                 #set($inputRoot = $input.path('$'))
@@ -259,15 +259,15 @@ paths:
                     "datetime": "$inputRoot.Attributes.datetime.S"
                   }
                 }
-        type: "aws"
+        type: 'aws'
     ## List: Scan with #foreach to build JSON array
     get:
       x-amazon-apigateway-integration:
         credentials:
           Fn::GetAtt: [APIGatewayDynamoDBRole, Arn]
-        httpMethod: "POST"
+        httpMethod: 'POST'
         uri:
-          Fn::Sub: "arn:aws:apigateway:${AWS::Region}:dynamodb:action/Scan"
+          Fn::Sub: 'arn:aws:apigateway:${AWS::Region}:dynamodb:action/Scan'
         requestTemplates:
           application/json:
             Fn::Sub: |
@@ -281,7 +281,7 @@ paths:
               }
         responses:
           default:
-            statusCode: "200"
+            statusCode: '200'
             responseTemplates:
               application/json: |
                 #set($inputRoot = $input.path('$'))
@@ -299,22 +299,22 @@ paths:
                   ,"nextKey": "$inputRoot.LastEvaluatedKey.id.S"
                   #end
                 }
-        type: "aws"
+        type: 'aws'
   /items/{id}:
     ## Read
     get:
       parameters:
-        - name: "id"
-          in: "path"
+        - name: 'id'
+          in: 'path'
           required: true
           schema:
-            type: "string"
+            type: 'string'
       x-amazon-apigateway-integration:
         credentials:
           Fn::GetAtt: [APIGatewayDynamoDBRole, Arn]
-        httpMethod: "POST"
+        httpMethod: 'POST'
         uri:
-          Fn::Sub: "arn:aws:apigateway:${AWS::Region}:dynamodb:action/GetItem"
+          Fn::Sub: 'arn:aws:apigateway:${AWS::Region}:dynamodb:action/GetItem'
         requestTemplates:
           application/json:
             Fn::Sub: |
@@ -326,7 +326,7 @@ paths:
               }
         responses:
           default:
-            statusCode: "200"
+            statusCode: '200'
             responseTemplates:
               application/json: |
                 #set($inputRoot = $input.path('$'))
@@ -335,21 +335,21 @@ paths:
                   "description": "$inputRoot.Item.description.S",
                   "datetime": "$inputRoot.Item.datetime.S"
                 }
-        type: "aws"
+        type: 'aws'
     ## Delete: returns deleted item via ReturnValues: ALL_OLD
     delete:
       parameters:
-        - name: "id"
-          in: "path"
+        - name: 'id'
+          in: 'path'
           required: true
           schema:
-            type: "string"
+            type: 'string'
       x-amazon-apigateway-integration:
         credentials:
           Fn::GetAtt: [APIGatewayDynamoDBRole, Arn]
-        httpMethod: "POST"
+        httpMethod: 'POST'
         uri:
-          Fn::Sub: "arn:aws:apigateway:${AWS::Region}:dynamodb:action/DeleteItem"
+          Fn::Sub: 'arn:aws:apigateway:${AWS::Region}:dynamodb:action/DeleteItem'
         requestTemplates:
           application/json:
             Fn::Sub: |
@@ -362,7 +362,7 @@ paths:
               }
         responses:
           default:
-            statusCode: "200"
+            statusCode: '200'
             responseTemplates:
               application/json: |
                 #set($inputRoot = $input.path('$'))
@@ -373,7 +373,7 @@ paths:
                     "description": "$inputRoot.Attributes.description.S"
                   }
                 }
-        type: "aws"
+        type: 'aws'
 components:
   schemas:
     item:
@@ -416,7 +416,7 @@ DynamoDbGetIntegration:
     Integration:
       Type: AWS
       IntegrationHttpMethod: POST
-      Uri: !Sub "arn:aws:apigateway:${AWS::Region}:dynamodb:action/GetItem"
+      Uri: !Sub 'arn:aws:apigateway:${AWS::Region}:dynamodb:action/GetItem'
       Credentials: !GetAtt DynamoDbRole.Arn
       RequestTemplates:
         application/json: !Sub |
@@ -427,7 +427,7 @@ DynamoDbGetIntegration:
             }
           }
       IntegrationResponses:
-        - StatusCode: "200"
+        - StatusCode: '200'
           ResponseTemplates:
             application/json: |
               #set($item = $input.path('$.Item'))
@@ -437,7 +437,7 @@ DynamoDbGetIntegration:
                 "createdAt": "$item.createdAt.S"
               }
     MethodResponses:
-      - StatusCode: "200"
+      - StatusCode: '200'
 ```
 
 ## Direct AWS Service Integration (Kinesis Data Streams)
@@ -454,7 +454,7 @@ APIGatewayRole:
   Type: AWS::IAM::Role
   Properties:
     AssumeRolePolicyDocument:
-      Version: "2012-10-17"
+      Version: '2012-10-17'
       Statement:
         - Effect: Allow
           Principal:
@@ -463,13 +463,13 @@ APIGatewayRole:
     Policies:
       - PolicyName: APIGWKinesisPolicy
         PolicyDocument:
-          Version: "2012-10-17"
+          Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action:
                 - kinesis:PutRecord
                 - kinesis:PutRecords
-              Resource: !Sub "${KinesisStream.Arn}*"
+              Resource: !Sub '${KinesisStream.Arn}*'
 
 Api:
   Type: AWS::ApiGateway::RestApi
@@ -491,7 +491,7 @@ recordMethodPut:
       Type: AWS
       Credentials: !GetAtt APIGatewayRole.Arn
       IntegrationHttpMethod: POST
-      Uri: !Sub "arn:aws:apigateway:${AWS::Region}:kinesis:action/PutRecord"
+      Uri: !Sub 'arn:aws:apigateway:${AWS::Region}:kinesis:action/PutRecord'
       PassthroughBehavior: WHEN_NO_TEMPLATES
       RequestTemplates:
         application/json: |
@@ -501,9 +501,9 @@ recordMethodPut:
             "PartitionKey": "$input.path('$.PartitionKey')"
           }
       IntegrationResponses:
-        - StatusCode: "200"
+        - StatusCode: '200'
     MethodResponses:
-      - StatusCode: "200"
+      - StatusCode: '200'
 
 ## PutRecords: batch ingestion with #foreach
 recordsMethodPut:
@@ -517,7 +517,7 @@ recordsMethodPut:
       Type: AWS
       Credentials: !GetAtt APIGatewayRole.Arn
       IntegrationHttpMethod: POST
-      Uri: !Sub "arn:aws:apigateway:${AWS::Region}:kinesis:action/PutRecords"
+      Uri: !Sub 'arn:aws:apigateway:${AWS::Region}:kinesis:action/PutRecords'
       PassthroughBehavior: WHEN_NO_TEMPLATES
       RequestTemplates:
         application/json: |
@@ -533,9 +533,9 @@ recordsMethodPut:
             ]
           }
       IntegrationResponses:
-        - StatusCode: "200"
+        - StatusCode: '200'
     MethodResponses:
-      - StatusCode: "200"
+      - StatusCode: '200'
 
 ## Lambda consumer triggered by Kinesis stream
 LambdaConsumer:
@@ -584,7 +584,7 @@ ApiGatewayStepFunctionsRole:
   Type: AWS::IAM::Role
   Properties:
     AssumeRolePolicyDocument:
-      Version: "2012-10-17"
+      Version: '2012-10-17'
       Statement:
         - Effect: Allow
           Principal:
@@ -593,7 +593,7 @@ ApiGatewayStepFunctionsRole:
     Policies:
       - PolicyName: CallStepFunctions
         PolicyDocument:
-          Version: "2012-10-17"
+          Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: states:StartExecution
@@ -610,7 +610,7 @@ StartExecutionMethod:
       Type: AWS
       IntegrationHttpMethod: POST
       Credentials: !GetAtt ApiGatewayStepFunctionsRole.Arn
-      Uri: !Sub "arn:aws:apigateway:${AWS::Region}:states:action/StartExecution"
+      Uri: !Sub 'arn:aws:apigateway:${AWS::Region}:states:action/StartExecution'
       PassthroughBehavior: WHEN_NO_TEMPLATES
       RequestTemplates:
         application/json: !Sub
@@ -622,11 +622,11 @@ StartExecutionMethod:
             }
           - StateMachineArn: !Ref WaitableStateMachine
       IntegrationResponses:
-        - StatusCode: "200"
+        - StatusCode: '200'
           ResponseTemplates:
             application/json: ''
     MethodResponses:
-      - StatusCode: "200"
+      - StatusCode: '200'
         ResponseModels:
           application/json: Empty
 ```
@@ -653,11 +653,11 @@ SFnSyncRouteIntegration:
     ApiId: !Ref WebSocketApi
     IntegrationType: AWS
     IntegrationMethod: POST
-    IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:states:action/StartSyncExecution"
+    IntegrationUri: !Sub 'arn:aws:apigateway:${AWS::Region}:states:action/StartSyncExecution'
     CredentialsArn: !GetAtt StepFunctionsSyncExecutionRole.Arn
     TemplateSelectionExpression: \$default
     RequestTemplates:
-      "$default":
+      '$default':
         Fn::Sub: >
           #set($sfn_input=$util.escapeJavaScript($input.json("$.data")).replaceAll("\\'","'"))
           {
@@ -681,7 +681,7 @@ AsyncSFn:
           Type: Task
           Resource: arn:aws:states:::apigateway:invoke
           Parameters:
-            ApiEndpoint: !Sub "${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com"
+            ApiEndpoint: !Sub '${WebSocketApi}.execute-api.${AWS::Region}.amazonaws.com'
             Method: POST
             Stage: !Ref ApiStageName
             Path.$: "States.Format('/@connections/{}', $.ConnectionID)"
@@ -696,11 +696,11 @@ SFnAsyncRouteIntegration:
     ApiId: !Ref WebSocketApi
     IntegrationType: AWS
     IntegrationMethod: POST
-    IntegrationUri: !Sub "arn:aws:apigateway:${AWS::Region}:states:action/StartExecution"
+    IntegrationUri: !Sub 'arn:aws:apigateway:${AWS::Region}:states:action/StartExecution'
     CredentialsArn: !GetAtt StepFunctionsAsyncExecutionRole.Arn
     TemplateSelectionExpression: \$default
     RequestTemplates:
-      "$default":
+      '$default':
         Fn::Sub: >
           #set($sfn_input=$util.escapeJavaScript($input.json("$.data")).replaceAll("\\'","'"))
           {
@@ -713,7 +713,7 @@ AsyncSFnRole:
   Type: AWS::IAM::Role
   Properties:
     AssumeRolePolicyDocument:
-      Version: "2012-10-17"
+      Version: '2012-10-17'
       Statement:
         - Effect: Allow
           Principal:
@@ -722,9 +722,9 @@ AsyncSFnRole:
     Policies:
       - PolicyName: APIGWConnectionsAccess
         PolicyDocument:
-          Version: "2012-10-17"
+          Version: '2012-10-17'
           Statement:
             - Effect: Allow
               Action: execute-api:ManageConnections
-              Resource: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/${ApiStageName}/POST/@connections/*"
+              Resource: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${WebSocketApi}/${ApiStageName}/POST/@connections/*'
 ```

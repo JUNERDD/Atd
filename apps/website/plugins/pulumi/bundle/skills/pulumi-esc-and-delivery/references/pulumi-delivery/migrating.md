@@ -25,43 +25,43 @@ Record the source repository, branch and directory, the pre-run commands, the en
 
 ### GitHub Actions
 
-| GitHub Actions | Delivery |
-| --- | --- |
-| `on.push.branches` | Source `branch` with `trigger: true` |
-| `on.push.paths` | `trigger: { paths: [...] }` |
-| A job that runs `pulumi up` for one stack | A `Stacks` entry in the stage for that environment |
-| Jobs that deploy stacks that must go out together | One `Stacks` group |
-| `needs: [deploy-dev]` | `from: [dev]` on the next stage |
-| `environment: production` with required reviewers | `when: delivery.approval({ approvers: [...] })` (ask for the Pulumi names) |
-| An environment wait timer or a manual "go" | `when: delivery.manual({ description: "..." })` |
-| A test or smoke step after a deploy | A `Job` in the same stage |
-| `pulumi preview` on pull requests | Not a Delivery feature. Keep that workflow, or use Pulumi's PR previews. |
-| Build steps that produce an image or package | Keep them in CI, or run them as a `Job`; pass the result to stacks in `config` or `environment` |
-| Setup steps before `pulumi up` (build, code generation) | `preRunCommands` of the `Stacks` entry |
-| A pinned Pulumi CLI or language version, `container:` | `image` of the `Stacks` entry or `Job` |
-| `timeout-minutes` | `timeout` of the `Stacks` entry or `Job`, from `5m` to `24h` |
-| `secrets.*` for cloud credentials | An ESC environment with OIDC imported in the target stack config, or secret values in the member `environment` |
-| A deploy token or a bot account | The identity of the pipeline. See "Identity" in `authoring.md`. |
-| `on.schedule` | No equivalent. Keep the scheduled workflow, and let it dispatch a run through the API if it must start one. |
-| `workflow_dispatch` | The "Run pipeline" button or a dispatch through the API, see `operating.md`. A dispatch takes a key, a ref and source pins, and no other inputs. |
-| A run of the workflow on a branch | `pulumi up` on the pipeline stack from a checkout of the branch, by a person |
-| Matrix over environments | A loop or helper function that creates one stage per environment |
+| GitHub Actions                                          | Delivery                                                                                                                                         |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `on.push.branches`                                      | Source `branch` with `trigger: true`                                                                                                             |
+| `on.push.paths`                                         | `trigger: { paths: [...] }`                                                                                                                      |
+| A job that runs `pulumi up` for one stack               | A `Stacks` entry in the stage for that environment                                                                                               |
+| Jobs that deploy stacks that must go out together       | One `Stacks` group                                                                                                                               |
+| `needs: [deploy-dev]`                                   | `from: [dev]` on the next stage                                                                                                                  |
+| `environment: production` with required reviewers       | `when: delivery.approval({ approvers: [...] })` (ask for the Pulumi names)                                                                       |
+| An environment wait timer or a manual "go"              | `when: delivery.manual({ description: "..." })`                                                                                                  |
+| A test or smoke step after a deploy                     | A `Job` in the same stage                                                                                                                        |
+| `pulumi preview` on pull requests                       | Not a Delivery feature. Keep that workflow, or use Pulumi's PR previews.                                                                         |
+| Build steps that produce an image or package            | Keep them in CI, or run them as a `Job`; pass the result to stacks in `config` or `environment`                                                  |
+| Setup steps before `pulumi up` (build, code generation) | `preRunCommands` of the `Stacks` entry                                                                                                           |
+| A pinned Pulumi CLI or language version, `container:`   | `image` of the `Stacks` entry or `Job`                                                                                                           |
+| `timeout-minutes`                                       | `timeout` of the `Stacks` entry or `Job`, from `5m` to `24h`                                                                                     |
+| `secrets.*` for cloud credentials                       | An ESC environment with OIDC imported in the target stack config, or secret values in the member `environment`                                   |
+| A deploy token or a bot account                         | The identity of the pipeline. See "Identity" in `authoring.md`.                                                                                  |
+| `on.schedule`                                           | No equivalent. Keep the scheduled workflow, and let it dispatch a run through the API if it must start one.                                      |
+| `workflow_dispatch`                                     | The "Run pipeline" button or a dispatch through the API, see `operating.md`. A dispatch takes a key, a ref and source pins, and no other inputs. |
+| A run of the workflow on a branch                       | `pulumi up` on the pipeline stack from a checkout of the branch, by a person                                                                     |
+| Matrix over environments                                | A loop or helper function that creates one stage per environment                                                                                 |
 
 GitLab CI and Azure Pipelines map the same way: stages to `Stage`, `needs`/`dependsOn` to `from`, manual jobs and approvals to `manual()` or `approval()`, `rules:changes` / path filters to `trigger.paths`.
 
 ### Pulumi Deployments settings
 
-| Deployment settings | Delivery |
-| --- | --- |
-| `sourceContext.git` repository and branch | A repository source |
-| `sourceContext.git.repoDir` | `directory` of the `Stacks` entry |
-| Push to deploy, path filters | `trigger` on the source |
-| Pre-run commands | `preRunCommands` of the `Stacks` entry |
-| Executor image | `image` of the `Stacks` entry |
-| Environment variables | `environment` of the `Stacks` entry (secrets stay secret) |
-| `operationContext.oidc` (AWS, Azure, GCP) | An ESC environment with OIDC login, imported in `Pulumi.<stack>.yaml`. Delivery does not read Deployment settings. |
-| "Run as" (a role, a service principal or a team) | `servicePrincipal` of the `Pipeline`. Delivery ignores the "Run as" setting of a target stack. |
-| Agent pool | `runtime` of the `Stacks` entry, `Job` or `Pipeline`: a `WorkflowsRuntime` that names the pool (`schema.md`). Ask the user for the pool. |
+| Deployment settings                              | Delivery                                                                                                                                 |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `sourceContext.git` repository and branch        | A repository source                                                                                                                      |
+| `sourceContext.git.repoDir`                      | `directory` of the `Stacks` entry                                                                                                        |
+| Push to deploy, path filters                     | `trigger` on the source                                                                                                                  |
+| Pre-run commands                                 | `preRunCommands` of the `Stacks` entry                                                                                                   |
+| Executor image                                   | `image` of the `Stacks` entry                                                                                                            |
+| Environment variables                            | `environment` of the `Stacks` entry (secrets stay secret)                                                                                |
+| `operationContext.oidc` (AWS, Azure, GCP)        | An ESC environment with OIDC login, imported in `Pulumi.<stack>.yaml`. Delivery does not read Deployment settings.                       |
+| "Run as" (a role, a service principal or a team) | `servicePrincipal` of the `Pipeline`. Delivery ignores the "Run as" setting of a target stack.                                           |
+| Agent pool                                       | `runtime` of the `Stacks` entry, `Job` or `Pipeline`: a `WorkflowsRuntime` that names the pool (`schema.md`). Ask the user for the pool. |
 
 ## 3. Check what does not migrate
 

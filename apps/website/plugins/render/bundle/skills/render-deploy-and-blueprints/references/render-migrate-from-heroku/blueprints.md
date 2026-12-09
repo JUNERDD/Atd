@@ -1,4 +1,5 @@
 <!-- shared:blueprints -->
+
 ## Render Blueprints
 
 A Render Blueprint is a declarative YAML definition of interconnected Render services, databases, and environment groups. The file is usually named `render.yaml` and stored at the root of a Git repository, although its path can be customized when the Blueprint is created.
@@ -35,13 +36,13 @@ Treat edits to an existing Blueprint as infrastructure changes, not ordinary tex
 
 Blueprint operations are in public alpha. Inspect the active MCP tool schemas or installed CLI help before using them; do not assume every client exposes them. The CLI introduced create, plan, approve, and update in v2.35.0 under `render ea blueprints`. Local validation remains `render blueprints validate`.
 
-| Operation | MCP | CLI |
-|-----------|-----|-----|
-| Create and plan the first sync | `create_blueprint` | `render ea blueprints create` |
-| Plan an existing Blueprint | `plan_blueprint` | `render ea blueprints plan <blueprintId>` |
-| Apply its newest planned sync | `approve_blueprint` | `render ea blueprints approve <blueprintId>` |
-| Update settings | `update_blueprint` | `render ea blueprints update <blueprintId>` |
-| Read settings, status, and managed resource IDs | `get_blueprint` | Inspect the current command surface; do not invent a Blueprint get command |
+| Operation                                       | MCP                 | CLI                                                                        |
+| ----------------------------------------------- | ------------------- | -------------------------------------------------------------------------- |
+| Create and plan the first sync                  | `create_blueprint`  | `render ea blueprints create`                                              |
+| Plan an existing Blueprint                      | `plan_blueprint`    | `render ea blueprints plan <blueprintId>`                                  |
+| Apply its newest planned sync                   | `approve_blueprint` | `render ea blueprints approve <blueprintId>`                               |
+| Update settings                                 | `update_blueprint`  | `render ea blueprints update <blueprintId>`                                |
+| Read settings, status, and managed resource IDs | `get_blueprint`     | Inspect the current command surface; do not invent a Blueprint get command |
 
 Prefer available MCP tools, then a capable CLI. If neither exposes the required operation, use the Dashboard or current REST API. For exact contracts, inspect the current [MCP tool definitions](https://github.com/render-oss/render-mcp-server/blob/main/pkg/blueprint/tools.go) and [CLI reference](https://render.com/docs/cli-reference). Separate local schema/CLI/API validation from remote planning; MCP has no dedicated Blueprint validation tool.
 
@@ -71,12 +72,12 @@ Creation saves the Blueprint and plans its first sync; it does not apply resourc
 
 Read `planningOutcome`, `sync`, and `notices`. CLI JSON wraps these in `data` and includes guidance in `meta`; MCP returns the result fields directly.
 
-| Outcome | Next action |
-|---------|-------------|
-| `planned` | Review the returned proposed changes, notices, and `sync.requiredManualEnvVars`; share `sync.dashboardUrl` when present. Apply only after the user authorizes the reviewed plan. |
-| `no_changes` | Report that this attempt found no infrastructure changes. Do not approve. |
-| `failed` | Inspect notices/errors, fix the cause, push corrected YAML if needed, then re-plan the same Blueprint. Do not approve, even if a sync object exists. |
-| Missing or unknown | Inspect the current contract and returned error/state. Do not infer success or approve. |
+| Outcome            | Next action                                                                                                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `planned`          | Review the returned proposed changes, notices, and `sync.requiredManualEnvVars`; share `sync.dashboardUrl` when present. Apply only after the user authorizes the reviewed plan. |
+| `no_changes`       | Report that this attempt found no infrastructure changes. Do not approve.                                                                                                        |
+| `failed`           | Inspect notices/errors, fix the cause, push corrected YAML if needed, then re-plan the same Blueprint. Do not approve, even if a sync object exists.                             |
+| Missing or unknown | Inspect the current contract and returned error/state. Do not infer success or approve.                                                                                          |
 
 Approval targets the Blueprint's newest saved sync, not a caller-specified sync ID. A failed attempt or a no-change result can leave an older plan awaiting approval. Never run approval as an unconditional next command. If another actor has planned changes since review, or the plan expired, obtain and review a fresh plan before applying. Unapproved plans expire after 24 hours under the current contract.
 

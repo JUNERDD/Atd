@@ -7,23 +7,24 @@
 ## 快速决策
 
 | 用户需求                     | 操作路径                                                                                                                | 参考文档                                                                                                                                                                                                             |
-|------------------------------|-------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 查看自己/他人的 OKR          | 获取用户 ID -> `+cycle-list` -> `+cycle-detail` -> 按需查指标/进展记录                                                  | [`cycle-list`](references/lark-okr-cycle-list.md), [`cycle-detail`](references/lark-okr-cycle-detail.md), [`indicators`](references/lark-okr-indicators.md), [`progress-list`](references/lark-okr-progress-list.md) |
 | 为自己写一组 OKR             | 优先用 `+batch-create` 创建 Objective/KR 骨架                                                                           | [`batch-create`](references/lark-okr-batch-create.md), [`contentblock`](references/lark-okr-contentblock.md)                                                                                                         |
 | 只新增一条 O 或单条 KR       | 用 `+create`                                                                                                            | [`create`](references/lark-okr-create.md)                                                                                                                                                                            |
 | 编辑内容/备注/截止时间       | 用 `+patch`                                                                                                             | [`patch`](references/lark-okr-patch.md)                                                                                                                                                                              |
-| 修改 OKR 分数                | 只有用户明确说“分数”“评分”“打分”“score”时才用 `+patch --score --apply-to-draft=false`；草稿不支持 score                  | [`patch`](references/lark-okr-patch.md)                                                                                                                                                                              |
+| 修改 OKR 分数                | 只有用户明确说“分数”“评分”“打分”“score”时才用 `+patch --score --apply-to-draft=false`；草稿不支持 score                 | [`patch`](references/lark-okr-patch.md)                                                                                                                                                                              |
 | 调整顺序或权重               | 用 `+reorder` / `+weight`                                                                                               | [`reorder`](references/lark-okr-reorder.md), [`weight`](references/lark-okr-weight.md)                                                                                                                               |
 | 更新数字进度/完成度          | 百分比或不带单位数字用 `+indicator-update`；需要改单位/目标值时查指标后用 `indicators patch`                            | [`indicator-update`](references/lark-okr-indicator-update.md), [`indicators`](references/lark-okr-indicators.md)                                                                                                     |
 | 写文字进展                   | 用 `+progress-create`；如果文本和数字都有，百分比或默认单位可使用 `--progress-percent` 统一改，非百分比单位更新量化指标 | [`progress-create`](references/lark-okr-progress-create.md), [`progress-list`](references/lark-okr-progress-list.md), [`progress-update`](references/lark-okr-progress-update.md)                                    |
 | 对齐目标                     | 直接按对齐关系工作流处理                                                                                                | [`alignments`](references/lark-okr-alignments.md)                                                                                                                                                                    |
-| 查询/创建/修改/解决 OKR 评论 | 获取周期下全部评论聚合用 `+comment-detail`，查询单个 O/KR/进展或仅查询周期全局评论用 `+comment-list`；                | [`comment`](references/lark-okr-comment-list.md), [`comment-create`](references/lark-okr-comment-create.md), [`comment-solve-reopen`](references/lark-okr-comment-solve-reopen.md)                                   |
-| 发布或撤销 Objective 草稿    | 发布用 `+publish-draft`；确认要放弃整份 Objective 草稿后用 `+drop-draft --yes`                                           | [`drafts`](references/lark-okr-drafts.md)                                                                                                                                                                            |
+| 查询/创建/修改/解决 OKR 评论 | 获取周期下全部评论聚合用 `+comment-detail`，查询单个 O/KR/进展或仅查询周期全局评论用 `+comment-list`；                  | [`comment`](references/lark-okr-comment-list.md), [`comment-create`](references/lark-okr-comment-create.md), [`comment-solve-reopen`](references/lark-okr-comment-solve-reopen.md)                                   |
+| 发布或撤销 Objective 草稿    | 发布用 `+publish-draft`；确认要放弃整份 Objective 草稿后用 `+drop-draft --yes`                                          | [`drafts`](references/lark-okr-drafts.md)                                                                                                                                                                            |
 
 ## 草稿操作决策（写操作前必须执行）
 
 先用 `+cycle-detail --prefer-draft=true` 读取目标内容，以所属 Objective 的 `is_draft` 判断有无草稿。只有当前身份可编辑对应的 OKR 时，`true` 才表示已有草稿，`false` 才可判断无草稿。
-  - 以 user 身份访问时，仅有归属于当前登陆用户的 OKR 才可读取到草稿，他人的 OKR 总是返回发布态。
+
+- 以 user 身份访问时，仅有归属于当前登陆用户的 OKR 才可读取到草稿，他人的 OKR 总是返回发布态。
 
 支持草稿的写操作中，`--apply-to-draft=true` 会在所属 Objective 尚无草稿时自动创建其草稿，无需先手动进入草稿态。
 
@@ -76,7 +77,7 @@ lark-cli okr +indicator-update \
 Shortcut 是对常用操作的高级封装（`lark-cli okr +<verb> [flags]`）。有 Shortcut 的操作优先使用。
 
 | Shortcut                                                         | 说明                                                                                                          |
-|------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | [`+cycle-list`](references/lark-okr-cycle-list.md)               | 分页获取特定用户的 OKR 周期列表，可以用 `--time-range` 对当前页后置筛选                                       |
 | [`+cycle-detail`](references/lark-okr-cycle-detail.md)           | 获取特定 OKR 中所有目标和关键结果的内容                                                                       |
 | [`+create`](references/lark-okr-create.md)                       | 创建单个 Objective（可带备注），或向已有 Objective 新增 KR                                                    |
@@ -169,18 +170,18 @@ Shortcut 是对常用操作的高级封装（`lark-cli okr +<verb> [flags]`）�
 - `delete` — 删除目标，会一并删除草稿和发布态 objective，仅草稿的 objective 亦可删除
 - `get` — 获取目标；可通过 `--prefer-draft=true|false` 选择是否优先读取草稿数据
 - `key_results_position` — 更新全部关键结果的位置；可通过 `--apply-to-draft=true|false` 选择是否操作草稿数据
-    - 请求中必须携带对应周期下全部关键结果的 ID，否则会参数校验失败。以传入的关键结果ID顺序重新排列关键结果。
-    - 建议直接使用 [lark-okr-reorder.md](references/lark-okr-reorder.md)
+  - 请求中必须携带对应周期下全部关键结果的 ID，否则会参数校验失败。以传入的关键结果ID顺序重新排列关键结果。
+  - 建议直接使用 [lark-okr-reorder.md](references/lark-okr-reorder.md)
 - `key_results_weight` — 更新全部关键结果的权重；可通过 `--apply-to-draft=true|false` 选择是否操作草稿数据
-    - 类似 `objectives_weight`, 请求中必须同时修改对应目标下全部关键结果的权重，且所有权重值的和必须等于 1 ，否则会参数校验失败。
-    - 建议直接使用 [lark-okr-weight.md](references/lark-okr-weight.md)
+  - 类似 `objectives_weight`, 请求中必须同时修改对应目标下全部关键结果的权重，且所有权重值的和必须等于 1 ，否则会参数校验失败。
+  - 建议直接使用 [lark-okr-weight.md](references/lark-okr-weight.md)
 - `patch` — 更新目标；可通过 `--apply-to-draft=true|false` 选择是否编辑草稿 Objective
-    - 建议直接使用 [lark-okr-patch.md](references/lark-okr-patch.md)
+  - 建议直接使用 [lark-okr-patch.md](references/lark-okr-patch.md)
 
 ### objective.alignments
 
 - `create` — 创建对齐关系；可通过 `--apply-to-draft=true|false` 选择是否创建草稿对齐
-    - 对齐不允许对齐自己的目标，且发起对齐的目标和被对齐的目标所在周期时间上必须有重叠，否则会参数校验失败。
+  - 对齐不允许对齐自己的目标，且发起对齐的目标和被对齐的目标所在周期时间上必须有重叠，否则会参数校验失败。
 - `list` — 批量获取目标下的对齐关系；可通过 `--prefer-draft=true|false` 选择是否优先读取草稿数据
 - 可参考 [lark-okr-alignments.md](references/lark-okr-alignments.md) 了解工作流详情
 

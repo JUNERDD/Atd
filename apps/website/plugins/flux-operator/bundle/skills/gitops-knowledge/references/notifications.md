@@ -44,72 +44,72 @@ stringData:
 
 **Messaging platforms:**
 
-| Type | Secret Field | Address | Notes |
-|------|-------------|---------|-------|
-| `slack` | `token` (bot token) | `https://slack.com/api/chat.postMessage` | Channel set in spec, address in spec |
-| `discord` | `address` (webhook URL) | — | |
-| `msteams` | `address` (webhook URL) | — | Microsoft Teams |
-| `googlechat` | `address` (webhook URL) | — | Google Chat |
-| `telegram` | `token` | `https://api.telegram.org` | Channel is chat ID |
-| `matrix` | `token` | Matrix homeserver URL | Channel is room ID |
-| `rocket` | `address` (webhook URL) | — | Rocket.Chat (type is `rocket`, not `rocketchat`) |
-| `lark` | `address` (webhook URL) | — | |
-| `webex` | `token` | — | Channel is room ID |
-| `zoom` | `address` (incoming webhook URL) + `token` (verification token) | — | Zoom Team Chat |
-| `mastodon` | `token` (access token, `write:statuses` scope) + `address` (server root URL, e.g. `https://mastodon.social`) | — | `v1` only; statuses truncated to 500 chars |
+| Type         | Secret Field                                                                                                 | Address                                  | Notes                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------- | ------------------------------------------------ |
+| `slack`      | `token` (bot token)                                                                                          | `https://slack.com/api/chat.postMessage` | Channel set in spec, address in spec             |
+| `discord`    | `address` (webhook URL)                                                                                      | —                                        |                                                  |
+| `msteams`    | `address` (webhook URL)                                                                                      | —                                        | Microsoft Teams                                  |
+| `googlechat` | `address` (webhook URL)                                                                                      | —                                        | Google Chat                                      |
+| `telegram`   | `token`                                                                                                      | `https://api.telegram.org`               | Channel is chat ID                               |
+| `matrix`     | `token`                                                                                                      | Matrix homeserver URL                    | Channel is room ID                               |
+| `rocket`     | `address` (webhook URL)                                                                                      | —                                        | Rocket.Chat (type is `rocket`, not `rocketchat`) |
+| `lark`       | `address` (webhook URL)                                                                                      | —                                        |                                                  |
+| `webex`      | `token`                                                                                                      | —                                        | Channel is room ID                               |
+| `zoom`       | `address` (incoming webhook URL) + `token` (verification token)                                              | —                                        | Zoom Team Chat                                   |
+| `mastodon`   | `token` (access token, `write:statuses` scope) + `address` (server root URL, e.g. `https://mastodon.social`) | —                                        | `v1` only; statuses truncated to 500 chars       |
 
 **Alerting and monitoring platforms:**
 
-| Type | Secret Field | Address | Notes |
-|------|-------------|---------|-------|
-| `alertmanager` | — | Alertmanager URL | |
-| `grafana` | `token` | Grafana URL | |
-| `sentry` | `address` (DSN) | — | |
-| `datadog` | `token` (API key) | DataDog endpoint | |
-| `opsgenie` | `token` (API key) | OpsGenie endpoint | |
-| `pagerduty` | — (none required) | `https://events.pagerduty.com` | Integration routing key set in `spec.channel`, not a secret |
-| `incident.io` | `address` (`https://api.incident.io/v2/alert_events/http/<alert_source_config_id>`) + `token` (API token) | — | Type is `incident.io`. Errors fire, other events resolve — keep the Alert at `eventSeverity: info` so alerts auto-resolve |
+| Type           | Secret Field                                                                                              | Address                        | Notes                                                                                                                     |
+| -------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `alertmanager` | —                                                                                                         | Alertmanager URL               |                                                                                                                           |
+| `grafana`      | `token`                                                                                                   | Grafana URL                    |                                                                                                                           |
+| `sentry`       | `address` (DSN)                                                                                           | —                              |                                                                                                                           |
+| `datadog`      | `token` (API key)                                                                                         | DataDog endpoint               |                                                                                                                           |
+| `opsgenie`     | `token` (API key)                                                                                         | OpsGenie endpoint              |                                                                                                                           |
+| `pagerduty`    | — (none required)                                                                                         | `https://events.pagerduty.com` | Integration routing key set in `spec.channel`, not a secret                                                               |
+| `incident.io`  | `address` (`https://api.incident.io/v2/alert_events/http/<alert_source_config_id>`) + `token` (API token) | —                              | Type is `incident.io`. Errors fire, other events resolve — keep the Alert at `eventSeverity: info` so alerts auto-resolve |
 
 **Event streaming:**
 
-| Type | Secret Field | Address | Notes |
-|------|-------------|---------|-------|
-| `googlepubsub` | `token` (JSON key) | — | Channel is topic ID |
-| `azureeventhub` | `address` (SAS connection string, SAS auth only) | hub name in `spec.address` | `spec.channel` = Event Hubs namespace; `spec.address` = hub name. Object identity (`spec.serviceAccountName`) or the controller's workload identity uses `spec.channel`/`spec.address` directly. A `token` key fails (static JWT auth removed in 2.10) |
-| `nats` | `creds` / `nkey` / `username`+`password` (priority order) | NATS server URL | Channel is subject |
+| Type            | Secret Field                                              | Address                    | Notes                                                                                                                                                                                                                                                  |
+| --------------- | --------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `googlepubsub`  | `token` (JSON key)                                        | —                          | Channel is topic ID                                                                                                                                                                                                                                    |
+| `azureeventhub` | `address` (SAS connection string, SAS auth only)          | hub name in `spec.address` | `spec.channel` = Event Hubs namespace; `spec.address` = hub name. Object identity (`spec.serviceAccountName`) or the controller's workload identity uses `spec.channel`/`spec.address` directly. A `token` key fails (static JWT auth removed in 2.10) |
+| `nats`          | `creds` / `nkey` / `username`+`password` (priority order) | NATS server URL            | Channel is subject                                                                                                                                                                                                                                     |
 
 **Git commit status:**
 
-| Type | Secret Field | Address | Notes |
-|------|-------------|---------|-------|
-| `github` | `token` (PAT or app token) | — | Sets commit status on PRs |
-| `gitlab` | `token` (access token) | GitLab URL | Sets pipeline status |
-| `gitea` | `token` | Gitea URL | |
-| `bitbucket` | `token` (Bitbucket Cloud API token, scopes `read:repository:bitbucket` + `write:repository:bitbucket`) | — | Bitbucket Cloud; `<username>:<app-password>` no longer works |
-| `bitbucketserver` | `token` | Bitbucket Server URL | |
-| `azuredevops` | `token` | Azure DevOps URL | |
+| Type              | Secret Field                                                                                           | Address              | Notes                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------ |
+| `github`          | `token` (PAT or app token)                                                                             | —                    | Sets commit status on PRs                                    |
+| `gitlab`          | `token` (access token)                                                                                 | GitLab URL           | Sets pipeline status                                         |
+| `gitea`           | `token`                                                                                                | Gitea URL            |                                                              |
+| `bitbucket`       | `token` (Bitbucket Cloud API token, scopes `read:repository:bitbucket` + `write:repository:bitbucket`) | —                    | Bitbucket Cloud; `<username>:<app-password>` no longer works |
+| `bitbucketserver` | `token`                                                                                                | Bitbucket Server URL |                                                              |
+| `azuredevops`     | `token`                                                                                                | Azure DevOps URL     |                                                              |
 
 **Generic webhooks:**
 
-| Type | Secret Field | Notes |
-|------|-------------|-------|
-| `generic` | `address` (webhook URL) | JSON POST to any URL |
+| Type           | Secret Field                   | Notes                                |
+| -------------- | ------------------------------ | ------------------------------------ |
+| `generic`      | `address` (webhook URL)        | JSON POST to any URL                 |
 | `generic-hmac` | `token` (HMAC key) + `address` | JSON POST with HMAC signature header |
 
 ### Key Spec Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `type` | string | Provider type (see tables above) |
-| `address` | string | API endpoint URL (some providers use secret instead) |
-| `channel` | string | Channel, room ID, or topic |
-| `username` | string | Bot username for display |
-| `secretRef.name` | string | Secret with credentials — keys `address`, `token`, `username`, `password`, `headers` (a `proxy` key is rejected) |
-| `certSecretRef.name` | string | Secret with `ca.crt` (and `tls.crt`/`tls.key` for mTLS); TLS data is read only from here, not from `secretRef` |
-| `proxySecretRef.name` | string | Secret with proxy `address` and optional `username`/`password` (replaces `spec.proxy`) |
-| `serviceAccountName` | string | Object identity for `azureeventhub`, `azuredevops`, `googlepubsub`; unset falls back to the controller's workload identity |
-| `timeout` | duration | Timeout for the whole delivery (default `15s`) |
-| `suspend` | bool | Pause the provider |
+| Field                 | Type     | Description                                                                                                                |
+| --------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `type`                | string   | Provider type (see tables above)                                                                                           |
+| `address`             | string   | API endpoint URL (some providers use secret instead)                                                                       |
+| `channel`             | string   | Channel, room ID, or topic                                                                                                 |
+| `username`            | string   | Bot username for display                                                                                                   |
+| `secretRef.name`      | string   | Secret with credentials — keys `address`, `token`, `username`, `password`, `headers` (a `proxy` key is rejected)           |
+| `certSecretRef.name`  | string   | Secret with `ca.crt` (and `tls.crt`/`tls.key` for mTLS); TLS data is read only from here, not from `secretRef`             |
+| `proxySecretRef.name` | string   | Secret with proxy `address` and optional `username`/`password` (replaces `spec.proxy`)                                     |
+| `serviceAccountName`  | string   | Object identity for `azureeventhub`, `azuredevops`, `googlepubsub`; unset falls back to the controller's workload identity |
+| `timeout`             | duration | Timeout for the whole delivery (default `15s`)                                                                             |
+| `suspend`             | bool     | Pause the provider                                                                                                         |
 
 ## Alert
 
@@ -131,28 +131,28 @@ spec:
   eventSeverity: error
   eventSources:
     - kind: Kustomization
-      name: "*"
+      name: '*'
     - kind: HelmRelease
-      name: "*"
+      name: '*'
     - kind: GitRepository
-      name: "*"
+      name: '*'
     - kind: OCIRepository
-      name: "*"
+      name: '*'
   exclusionList:
-    - "waiting.*socket"
+    - 'waiting.*socket'
 ```
 
 ### Key Spec Fields
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `providerRef.name` | string | yes | Provider to send events to |
-| `eventSources` | array | yes | What to watch — list of kind/name/namespace |
-| `eventSeverity` | string | no | Filter: `info` (all events) or `error` (errors only) |
-| `eventMetadata` | map | no | Additional key-value pairs added to events |
-| `inclusionList` | array | no | Regex patterns — only matching events are sent |
-| `exclusionList` | array | no | Regex patterns — matching events are dropped |
-| `suspend` | bool | no | Pause alerting |
+| Field              | Type   | Required | Description                                          |
+| ------------------ | ------ | -------- | ---------------------------------------------------- |
+| `providerRef.name` | string | yes      | Provider to send events to                           |
+| `eventSources`     | array  | yes      | What to watch — list of kind/name/namespace          |
+| `eventSeverity`    | string | no       | Filter: `info` (all events) or `error` (errors only) |
+| `eventMetadata`    | map    | no       | Additional key-value pairs added to events           |
+| `inclusionList`    | array  | no       | Regex patterns — only matching events are sent       |
+| `exclusionList`    | array  | no       | Regex patterns — matching events are dropped         |
+| `suspend`          | bool   | no       | Pause alerting                                       |
 
 ### Event Sources
 
@@ -161,7 +161,7 @@ spec:
   eventSources:
     # All Kustomizations in the Alert's namespace
     - kind: Kustomization
-      name: "*"
+      name: '*'
 
     # Specific HelmRelease
     - kind: HelmRelease
@@ -169,12 +169,12 @@ spec:
 
     # Resources in another namespace (blocked when multitenant is enabled)
     - kind: Kustomization
-      name: "*"
+      name: '*'
       namespace: apps
 
     # Resources matching labels
     - kind: HelmRelease
-      name: "*"
+      name: '*'
       matchLabels:
         team: platform
 ```
@@ -201,7 +201,7 @@ spec:
     environment: production
     cluster: prod-eu-1
     team: platform
-    summary: "Production cluster"   # replaces the removed spec.summary
+    summary: 'Production cluster' # replaces the removed spec.summary
 ```
 
 Precedence, lowest to highest: `event.toolkit.fluxcd.io/<key>` annotations on the source object,
@@ -245,14 +245,14 @@ stringData:
 
 ### Key Spec Fields
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `type` | string | yes | `generic`, `generic-hmac`, `generic-oidc`, `github`, `gitlab`, `bitbucket`, `harbor`, `dockerhub`, `quay`, `gcr`, `nexus`, `acr`, `cdevents` (no `gitea`/`azuredevops` Receiver type — Gitea uses the `github` type) |
-| `events` | array | yes | Event types to accept (e.g., `push`, `ping`, `pull_request`) |
-| `secretRef.name` | string | no | Secret with `token` for HMAC webhook verification (required except for `generic-oidc`). The Secret should carry the label `reconcile.fluxcd.io/watch: Enabled` so the controller reconciles the Receiver when it changes |
-| `oidcProviders` | array | no | OIDC issuers that authenticate incoming requests when `type: generic-oidc` (secret-less) |
-| `resources` | array | yes | Resources to trigger reconciliation on |
-| `suspend` | bool | no | Pause the receiver |
+| Field            | Type   | Required | Description                                                                                                                                                                                                              |
+| ---------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`           | string | yes      | `generic`, `generic-hmac`, `generic-oidc`, `github`, `gitlab`, `bitbucket`, `harbor`, `dockerhub`, `quay`, `gcr`, `nexus`, `acr`, `cdevents` (no `gitea`/`azuredevops` Receiver type — Gitea uses the `github` type)     |
+| `events`         | array  | yes      | Event types to accept (e.g., `push`, `ping`, `pull_request`)                                                                                                                                                             |
+| `secretRef.name` | string | no       | Secret with `token` for HMAC webhook verification (required except for `generic-oidc`). The Secret should carry the label `reconcile.fluxcd.io/watch: Enabled` so the controller reconciles the Receiver when it changes |
+| `oidcProviders`  | array  | no       | OIDC issuers that authenticate incoming requests when `type: generic-oidc` (secret-less)                                                                                                                                 |
+| `resources`      | array  | yes      | Resources to trigger reconciliation on                                                                                                                                                                                   |
+| `suspend`        | bool   | no       | Pause the receiver                                                                                                                                                                                                       |
 
 ### Webhook Path
 
@@ -300,7 +300,7 @@ spec:
   resources:
     - apiVersion: image.toolkit.fluxcd.io/v1
       kind: ImageRepository
-      name: "*"
+      name: '*'
   resourceFilter: 'req.tag.contains(res.metadata.name)'
 ```
 
@@ -327,11 +327,11 @@ spec:
     - push
   oidcProviders:
     - issuerURL: https://token.actions.githubusercontent.com
-      audience: flux-notification-controller     # expected 'aud' claim (defaults to 'notification-controller')
+      audience: flux-notification-controller # expected 'aud' claim (defaults to 'notification-controller')
       validations:
         # only accept tokens from a specific repo's workflows
         - expression: "claims.repository == 'my-org/my-app'"
-          message: "token must be issued for my-org/my-app"
+          message: 'token must be issued for my-org/my-app'
   resources:
     - apiVersion: source.toolkit.fluxcd.io/v1
       kind: OCIRepository
@@ -372,9 +372,9 @@ spec:
   eventSeverity: error
   eventSources:
     - kind: Kustomization
-      name: "*"
+      name: '*'
     - kind: HelmRelease
-      name: "*"
+      name: '*'
 ```
 
 ### GitHub Commit Status

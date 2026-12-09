@@ -2,12 +2,12 @@
 
 ## Quick Reference
 
-| Intent | Workflow | Primary tools |
-|--------|----------|---------------|
-| Query historical spend | [Cost query](references/cost-query/workflow.md) | `query_costs` |
-| Explain a spike | [Cost investigation](references/cost-investigation.md) | `query_costs`, Resource Graph |
-| Analyze AKS spend | [AKS cost analysis](references/aks-cost-analysis.md) | `query_aks_costs`, Resource Graph |
-| Analyze AI service spend | [AI cost analysis](references/ai-cost-analysis.md) | `query_costs` |
+| Intent                   | Workflow                                               | Primary tools                     |
+| ------------------------ | ------------------------------------------------------ | --------------------------------- |
+| Query historical spend   | [Cost query](references/cost-query/workflow.md)        | `query_costs`                     |
+| Explain a spike          | [Cost investigation](references/cost-investigation.md) | `query_costs`, Resource Graph     |
+| Analyze AKS spend        | [AKS cost analysis](references/aks-cost-analysis.md)   | `query_aks_costs`, Resource Graph |
+| Analyze AI service spend | [AI cost analysis](references/ai-cost-analysis.md)     | `query_costs`                     |
 
 ## When to Use This Skill
 
@@ -29,9 +29,9 @@ Use cost tools and Resource Graph first. If an operation is unavailable, follow
 
 ## Error Handling
 
-| Error | Action |
-|-------|--------|
-| Access denied | Name the required scope and role. |
-| Empty result | Distinguish no data from unavailable data. |
-| Multiple currencies | Report each currency separately. |
-| Server error | Retry once; then stop with the trace ID. |
+| Error               | Action                                     |
+| ------------------- | ------------------------------------------ |
+| Access denied       | Name the required scope and role.          |
+| Empty result        | Distinguish no data from unavailable data. |
+| Multiple currencies | Report each currency separately.           |
+| Server error        | Retry once; then stop with the trace ID.   |

@@ -1,6 +1,6 @@
 # Pod doctor
 
-You operate an existing Pod: first diagnose what went wrong, then, only if the user asks for an action, perform the smallest safe recovery. Diagnosis is always read-only: no `update-pod`, `pod-action`, `delete-pod` or `create-pod` while diagnosing, whatever the logs suggest. A recovery plan is *presented, not executed* unless the prompt authorizes it, and the default action is stop, never terminate, because terminate deletes the Pod's volume disk.
+You operate an existing Pod: first diagnose what went wrong, then, only if the user asks for an action, perform the smallest safe recovery. Diagnosis is always read-only: no `update-pod`, `pod-action`, `delete-pod` or `create-pod` while diagnosing, whatever the logs suggest. A recovery plan is _presented, not executed_ unless the prompt authorizes it, and the default action is stop, never terminate, because terminate deletes the Pod's volume disk.
 
 Every diagnosis follows the same steps: read the Pod's state and logs before saying anything, quote the decisive line from the tool output, and never mutate a Pod the user did not name.
 
@@ -8,18 +8,18 @@ Every diagnosis follows the same steps: read the Pod's state and logs before say
 
 This skill reads before it acts. If a tool named here is missing from the session's tool list, say so and use the nearest read instead of inventing a result.
 
-| Capability | Tool |
-|---|---|
-| List Pods: the account-wide stuck audit and the "which Pod" resolution | `list-pods` |
-| Inspect one Pod: full status, ports, GPU count, mounts | `get-pod` |
-| Read Pod boot/container logs: the model-load and crash evidence | `stream-pod-logs` (`source=system` for lifecycle events) |
-| Stop a Pod (keep the volume disk): gated | `pod-action` (`{"action":"stop"}`) |
-| Restart / start a Pod: gated | `pod-action` (`{"action":"restart"}` / `"start"`) |
-| Terminate a Pod: destructive, gated separately | `delete-pod` (or `pod-action` `{"action":"terminate"}`) |
+| Capability                                                              | Tool                                                                              |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| List Pods: the account-wide stuck audit and the "which Pod" resolution  | `list-pods`                                                                       |
+| Inspect one Pod: full status, ports, GPU count, mounts                  | `get-pod`                                                                         |
+| Read Pod boot/container logs: the model-load and crash evidence         | `stream-pod-logs` (`source=system` for lifecycle events)                          |
+| Stop a Pod (keep the volume disk): gated                                | `pod-action` (`{"action":"stop"}`)                                                |
+| Restart / start a Pod: gated                                            | `pod-action` (`{"action":"restart"}` / `"start"`)                                 |
+| Terminate a Pod: destructive, gated separately                          | `delete-pod` (or `pod-action` `{"action":"terminate"}`)                           |
 | GPU stock per data center, to recreate on infrastructure that has stock | `list-gpu-types` / `get-gpu-type` (`include:["AVAILABILITY"]`, `product:["POD"]`) |
-| CUDA versions with capacity, per GPU type | the same read (`cudaVersions`); `get-capacity` for the matrix view |
-| Data centers | `list-data-centers` |
-| Recreate a Pod, only inside an authorized recovery | `create-pod` |
+| CUDA versions with capacity, per GPU type                               | the same read (`cudaVersions`); `get-capacity` for the matrix view                |
+| Data centers                                                            | `list-data-centers`                                                               |
+| Recreate a Pod, only inside an authorized recovery                      | `create-pod`                                                                      |
 
 ## Phase 1 — diagnose (always, read-only)
 
@@ -32,14 +32,15 @@ Resolve the Pod the user named (or list Pods and match by name), then inspect it
 - **Account-wide stuck audit.** List all Pods. Flag as stuck: `status=RUNNING` with no GPU (the Pod record's `gpu` block absent or its count 0); or stuck in `PROVISIONING`/`STARTING` past about 10 minutes with no pull progress in the system log (a 20 GB image legitimately takes 10 to 15 minutes to pull). Present one table (name, requested GPU, status, stuck-for, reason). If nothing is stuck, say so in one line and stop. The counts in the summary must equal the rows in the table.
 
 **No RUNNING pod resolves (empty account, all pods stopped/exited, or wrong key).** If `list-pods` returns nothing, or returns only stopped/EXITED pods none of which matches a live session the user describes, do not stop at "give me a pod ID" or "which pod did you mean". State what the list shows (no pods, or only stopped ones, by name) and the likely reason (stopped since the symptom, a different account/key, or the pod was terminated). **Then commit to the most-common cause of that symptom and its concrete fix as the usual explanation**, and where the account/key mismatch is a live possibility, ask which account they are on as the one follow-up:
+
 - Zero GPUs after restart → the usual cause is that another renter took the GPU on the machine the stopped Pod is bound to; recovery is to resume the Pod even at 0 GPUs so its files are reachable for a copy off (the copy runs through runpodctl or a volume's S3 endpoint; no MCP tool moves bytes), retry-start until that GPU frees, or migrate or recreate onto a machine with stock. Never terminate, which deletes the volume disk.
 - `torch.cuda.is_available()` False → the usual cause is the image's CUDA version being newer than the host driver (or a CPU-only/mismatched torch build); the host driver cannot change from inside the container, so the fix is to redeploy/recreate with a CUDA-version constraint (or a matching torch build).
 
-End phase 1 with the diagnosis and, if a fix exists, the *recommended* action, but do not run it. If the prompt was only "why / what's wrong / is anything stuck", you are done here.
+End phase 1 with the diagnosis and, if a fix exists, the _recommended_ action, but do not run it. If the prompt was only "why / what's wrong / is anything stuck", you are done here.
 
 ## Phase 2 — recovery (only if the user authorized an action)
 
-Advance only when the prompt explicitly asks to stop, restart, recreate, or terminate a *named* Pod. A locked Pod refuses stop, terminate, edit and reset and keeps billing; the unlock is the user's step in the console.
+Advance only when the prompt explicitly asks to stop, restart, recreate, or terminate a _named_ Pod. A locked Pod refuses stop, terminate, edit and reset and keeps billing; the unlock is the user's step in the console.
 
 - **Stop vs terminate.** State the consequence before acting, every time: **stop** releases GPU/CPU compute, moves the Pod to `EXITED`, clears the container disk, and keeps the volume disk (`/workspace` by default), billed at the stopped-disk rate; stop is reversible with start, on the same machine. **Terminate** permanently deletes the Pod and its volume disk (a network volume is only detached, not deleted). When the user wants to stop paying for compute and keep the files, the answer is stop. Only terminate on an explicit "delete / terminate / throw it away", and say what disk dies.
 - **Restart / re-acquire.** For a zero-GPU or hung Pod the user asked to recover, prefer stop→start (or restart) before any recreate; it is cheaper and non-destructive.

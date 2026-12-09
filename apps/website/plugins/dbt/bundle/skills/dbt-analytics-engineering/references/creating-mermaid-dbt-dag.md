@@ -33,11 +33,13 @@ Follow this hierarchy. Use the first available method:
    - Provides best-effort incomplete lineage
 
 ### Step 3: Generate the mermaid diagram
+
 1. Use the formatting guidelines below to create the diagram
 2. Include all nodes from the lineage (parents and children)
 3. Add appropriate colors based on node types
 
 ### Step 4: Return the mermaid diagram
+
 1. Return the mermaid diagram in markdown format
 2. Include the legend
 3. If using fallback methods (manifest or code parsing), note any limitations

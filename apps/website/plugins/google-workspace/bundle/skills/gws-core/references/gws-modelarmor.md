@@ -8,11 +8,11 @@ gws modelarmor <resource> <method> [flags]
 
 ## Helper Commands
 
-| Command | Description |
-|---------|-------------|
-| [`+sanitize-prompt`](../gws-modelarmor-sanitize-prompt/SKILL.md) | Sanitize a user prompt through a Model Armor template |
+| Command                                                              | Description                                              |
+| -------------------------------------------------------------------- | -------------------------------------------------------- |
+| [`+sanitize-prompt`](../gws-modelarmor-sanitize-prompt/SKILL.md)     | Sanitize a user prompt through a Model Armor template    |
 | [`+sanitize-response`](../gws-modelarmor-sanitize-response/SKILL.md) | Sanitize a model response through a Model Armor template |
-| [`+create-template`](../gws-modelarmor-create-template/SKILL.md) | Create a new Model Armor template |
+| [`+create-template`](../gws-modelarmor-create-template/SKILL.md)     | Create a new Model Armor template                        |
 
 ## Discovering Commands
 

@@ -31,22 +31,22 @@ aws amplifygen3 logs-config edit --database-log-cwl-sampling-rate 25 -e producti
 
 `aws amplifygen3 env edit` takes the same flags: `env edit --access-log-cwl-sampling-rate <rate> --env <name>` sets the same field. Use `logs-config edit` when logs are all you are changing.
 
-| Option | Description |
-|---|---|
-| `--access-log-cwl-sampling-rate <0-100>` | CloudWatch Logs access-log sampling rate. `0` disables CloudWatch delivery; `100` captures every request. |
-| `--access-log-s3-sampling-rate <0-100>` | S3 access-log sampling rate, independent of the CloudWatch one. Above 0 it needs a bucket ([Delivering logs to S3](#delivering-logs-to-s3)). |
-| `--firewall-log-cwl-sampling-rate <0-100>` | CloudWatch Logs sampling rate for WAF request logs. |
-| `--firewall-log-s3-sampling-rate <0-100>` | S3 sampling rate for WAF request logs. Above 0 it needs a bucket. |
-| `--firewall-log-scope <all-requests\|blocked-only>` | Which requests WAF logs cover. Needs a firewall rate, in this command or already on the environment. |
-| `--database-log-cwl-sampling-rate <0-100>` | Percentage of the backend's database (Postgres) log lines delivered to CloudWatch Logs. `0` turns that delivery off. Omitted keeps the stored rate. |
-| `--database-log-s3-sampling-rate <0-100>` | Percentage of the database log lines delivered to S3. `0` turns that delivery off; above 0 it needs a bucket. Omitted keeps the stored rate. |
-| `--access-log-s3-bucket <name\|arn>` | Bucket the access logs are delivered to: a bucket name or `arn:aws:s3:::<bucket>`. Omitted keeps the environment's bucket. |
-| `--firewall-log-s3-bucket <name\|arn>` | Bucket the firewall (WAF) logs are delivered to. Omitted keeps the environment's bucket. |
-| `--database-log-s3-bucket <name\|arn>` | Bucket the database logs are delivered to. Omitted keeps the environment's bucket. |
-| `--managed-bucket` | Use the app's managed bucket for each log type this command delivers to S3 without a bucket flag: the one another environment of the app already delivers to, else a new one. |
-| `-e, --env <name>` | Target environment (default: `preview`). |
-| `-a, --app <name>` | App name override. See [App Resolution](logs.md#app-resolution). |
-| `-c, --config <path>` | Path to the `amplify.jsonc` used for app resolution. Not available on `logs get`. |
+| Option                                              | Description                                                                                                                                                                   |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--access-log-cwl-sampling-rate <0-100>`            | CloudWatch Logs access-log sampling rate. `0` disables CloudWatch delivery; `100` captures every request.                                                                     |
+| `--access-log-s3-sampling-rate <0-100>`             | S3 access-log sampling rate, independent of the CloudWatch one. Above 0 it needs a bucket ([Delivering logs to S3](#delivering-logs-to-s3)).                                  |
+| `--firewall-log-cwl-sampling-rate <0-100>`          | CloudWatch Logs sampling rate for WAF request logs.                                                                                                                           |
+| `--firewall-log-s3-sampling-rate <0-100>`           | S3 sampling rate for WAF request logs. Above 0 it needs a bucket.                                                                                                             |
+| `--firewall-log-scope <all-requests\|blocked-only>` | Which requests WAF logs cover. Needs a firewall rate, in this command or already on the environment.                                                                          |
+| `--database-log-cwl-sampling-rate <0-100>`          | Percentage of the backend's database (Postgres) log lines delivered to CloudWatch Logs. `0` turns that delivery off. Omitted keeps the stored rate.                           |
+| `--database-log-s3-sampling-rate <0-100>`           | Percentage of the database log lines delivered to S3. `0` turns that delivery off; above 0 it needs a bucket. Omitted keeps the stored rate.                                  |
+| `--access-log-s3-bucket <name\|arn>`                | Bucket the access logs are delivered to: a bucket name or `arn:aws:s3:::<bucket>`. Omitted keeps the environment's bucket.                                                    |
+| `--firewall-log-s3-bucket <name\|arn>`              | Bucket the firewall (WAF) logs are delivered to. Omitted keeps the environment's bucket.                                                                                      |
+| `--database-log-s3-bucket <name\|arn>`              | Bucket the database logs are delivered to. Omitted keeps the environment's bucket.                                                                                            |
+| `--managed-bucket`                                  | Use the app's managed bucket for each log type this command delivers to S3 without a bucket flag: the one another environment of the app already delivers to, else a new one. |
+| `-e, --env <name>`                                  | Target environment (default: `preview`).                                                                                                                                      |
+| `-a, --app <name>`                                  | App name override. See [App Resolution](logs.md#app-resolution).                                                                                                              |
+| `-c, --config <path>`                               | Path to the `amplify.jsonc` used for app resolution. Not available on `logs get`.                                                                                             |
 
 Behavior worth knowing:
 
@@ -54,7 +54,7 @@ Behavior worth knowing:
 - A non-integer value or anything outside `0`–`100` also exits **252**, naming the offending flag.
 - The two destinations are independent. Only the rates you supply are sent, so the other one is left as it is.
 - **A rate of 0 disables a destination** rather than leaving it enabled at 0%, for access, firewall and database logs alike, and a rate above 0 turns it on. No flag turns a log type on or off by itself: `--database-log-cwl-status` is not a flag, nor is `--database-log-s3-status` (`Unknown options`). Where database log delivery is not available, the service refuses the change and says why.
-- The CloudWatch rate is defaulted to 5 **only** when you omit the flag, pass an access or firewall flag, *and* the environment has no rate set at all. The `--database-log-*` flags on their own never trigger it. A value you pass is always honored; a value already stored is always preserved. The S3 rate is never defaulted.
+- The CloudWatch rate is defaulted to 5 **only** when you omit the flag, pass an access or firewall flag, _and_ the environment has no rate set at all. The `--database-log-*` flags on their own never trigger it. A value you pass is always honored; a value already stored is always preserved. The S3 rate is never defaulted.
 - That defaulting has a side effect on `preview`: running `logs-config edit` without `--access-log-cwl-sampling-rate` (for example with only `--access-log-s3-sampling-rate`, or only a firewall flag) against an environment that has no CloudWatch rate set will also switch CloudWatch access-log delivery on at 5%. If you want the S3 rate changed and CloudWatch left off, pass `--access-log-cwl-sampling-rate 0` explicitly, or use `env edit`, which does no defaulting.
 - `logs-config get` shows the database logs as a `Database logs` table with a CloudWatch and an S3 row (Status: `Enabled`, `Disabled` or `Not configured`; Sampling rate; Bucket); `--output json` adds `DatabaseLogConfig`. The access-log and firewall-log tables have no Bucket column: their buckets are in `--output json`, at `AccessLogConfig.S3Config.BucketArn` and `WafLogConfig.S3Config.BucketArn`.
 - **CloudWatch keeps access, firewall and database lines for 7 days**: turning a log type's CloudWatch delivery on sets that retention on its log group. For longer retention, an audit for instance, deliver them to S3 ([Delivering logs to S3](#delivering-logs-to-s3)).

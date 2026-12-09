@@ -16,7 +16,7 @@ Two ways it's used:
 
 This is the systematic, coverage-driven companion to `using-dbt-for-analytics-engineering`
 (which covers one-off model building and its `references/writing-documentation.md`
-guide). Use that skill for the *content* principles of a good description; use this
+guide). Use that skill for the _content_ principles of a good description; use this
 one to find the gaps and backfill them at scale in a consistent style.
 
 ## Match the project's conventions — do not impose your own
@@ -50,11 +50,13 @@ upstream `ref()`/`source()`s; document keys and any non-obvious/derived columns.
    blocks. **Keep your working directory at the dbt project root** (so `dbt parse`
    writes `target/manifest.json` there and the script finds it), and invoke the
    script by its full path in the skill directory:
+
    ```bash
    dbt parse                                        # (re)generate target/manifest.json — no warehouse needed
    python3 <SKILL_BASE_DIR>/audit_coverage.py           # whole-project coverage summary (models + columns)
    python3 <SKILL_BASE_DIR>/audit_coverage.py <folder>  # one folder: undocumented models + models missing column docs
    ```
+
    **Replace `<SKILL_BASE_DIR>` with this skill's actual base directory** (the path
    provided when the skill is loaded); `audit_coverage.py` lives there, not in the
    project. The script reads `target/manifest.json` relative to your current
@@ -63,7 +65,7 @@ upstream `ref()`/`source()`s; document keys and any non-obvious/derived columns.
    Prefer MCP/CLI conventions from the `running-dbt-commands` skill for invoking dbt
    (pick the right executable). `dbt parse` alone regenerates `target/manifest.json`,
    which is everything this audit reads — no warehouse connection needed. Column
-   coverage therefore counts only columns *declared* in YAML: columns that exist in
+   coverage therefore counts only columns _declared_ in YAML: columns that exist in
    the warehouse but aren't declared yet are out of scope here (the audit reads the
    manifest, not the catalog). If you also want to surface those, run
    `dbt docs generate` (not `--empty-catalog`, which skips the warehouse and yields
@@ -118,11 +120,11 @@ extract only the structured meaning you need to write the documentation.
 
 ## Common Mistakes and Red Flags
 
-| Mistake | Fix |
-|---------|-----|
-| Imposing a generic doc template | Read existing docs first; mirror the project's layout, mechanism, and shape |
-| Guessing a column's meaning from its name | Trace it through `ref()`/`source()` to the origin |
-| Auditing a stale manifest | Run `dbt parse` first — the audit is only as fresh as `target/manifest.json` |
-| Inventing `unique`/`not_null` tests | Only add a test the SQL clearly makes safe; otherwise document and flag it |
-| Documenting the whole project at once | One folder per pass; keep the review diff reviewable |
-| Committing the changes | Always hand back the diff — never commit or push unless asked |
+| Mistake                                   | Fix                                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------------------- |
+| Imposing a generic doc template           | Read existing docs first; mirror the project's layout, mechanism, and shape  |
+| Guessing a column's meaning from its name | Trace it through `ref()`/`source()` to the origin                            |
+| Auditing a stale manifest                 | Run `dbt parse` first — the audit is only as fresh as `target/manifest.json` |
+| Inventing `unique`/`not_null` tests       | Only add a test the SQL clearly makes safe; otherwise document and flag it   |
+| Documenting the whole project at once     | One folder per pass; keep the review diff reviewable                         |
+| Committing the changes                    | Always hand back the diff — never commit or push unless asked                |

@@ -55,11 +55,11 @@ not de-obfuscate Dart frames.
 
 ## Traps
 
-| Symptom | Cause | Fix |
-| --- | --- | --- |
-| Dart frames unreadable on release, fine in debug | Release build obfuscates | Build with the flags above and run the plugin |
-| Plugin runs, uploads nothing | Build didn’t emit debug info — missing `--split-debug-info` / `--obfuscate` | Add the flags; re-run the plugin after the build |
-| Uploads happen, frames unchanged | Plugin ran against a different build than the one shipped | Build and upload in the same CI job, in that order |
-| Dart frames fixed, native crash still raw addresses | Native debug files not uploaded | Follow `apple.md` / `android.md` |
-| Web frames minified | Built without `--source-maps` | Rebuild with it, re-run the plugin |
-| Config edits have no effect | Key name wrong for the installed plugin version | Check the plugin docs for your version |
+| Symptom                                             | Cause                                                                       | Fix                                                |
+| --------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------- |
+| Dart frames unreadable on release, fine in debug    | Release build obfuscates                                                    | Build with the flags above and run the plugin      |
+| Plugin runs, uploads nothing                        | Build didn’t emit debug info — missing `--split-debug-info` / `--obfuscate` | Add the flags; re-run the plugin after the build   |
+| Uploads happen, frames unchanged                    | Plugin ran against a different build than the one shipped                   | Build and upload in the same CI job, in that order |
+| Dart frames fixed, native crash still raw addresses | Native debug files not uploaded                                             | Follow `apple.md` / `android.md`                   |
+| Web frames minified                                 | Built without `--source-maps`                                               | Rebuild with it, re-run the plugin                 |
+| Config edits have no effect                         | Key name wrong for the installed plugin version                             | Check the plugin docs for your version             |

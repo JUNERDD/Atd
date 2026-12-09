@@ -78,7 +78,7 @@ Set the page title with `Stack.Title`:
 Add long press context menus to Link components:
 
 ```tsx
-import { Link } from "expo-router";
+import { Link } from 'expo-router';
 
 <Link href="/settings" asChild>
   <Link.Trigger>
@@ -87,25 +87,11 @@ import { Link } from "expo-router";
     </Pressable>
   </Link.Trigger>
   <Link.Menu>
-    <Link.MenuAction
-      title="Share"
-      icon="square.and.arrow.up"
-      onPress={handleSharePress}
-    />
-    <Link.MenuAction
-      title="Block"
-      icon="nosign"
-      destructive
-      onPress={handleBlockPress}
-    />
+    <Link.MenuAction title="Share" icon="square.and.arrow.up" onPress={handleSharePress} />
+    <Link.MenuAction title="Block" icon="nosign" destructive onPress={handleBlockPress} />
     <Link.Menu title="More" icon="ellipsis">
       <Link.MenuAction title="Copy" icon="doc.on.doc" onPress={() => {}} />
-      <Link.MenuAction
-        title="Delete"
-        icon="trash"
-        destructive
-        onPress={() => {}}
-      />
+      <Link.MenuAction title="Delete" icon="trash" destructive onPress={() => {}} />
     </Link.Menu>
   </Link.Menu>
 </Link>;
@@ -133,7 +119,7 @@ Link preview can be used with context menus.
 Present a screen as a modal:
 
 ```tsx
-<Stack.Screen name="modal" options={{ presentation: "modal" }} />
+<Stack.Screen name="modal" options={{ presentation: 'modal' }} />
 ```
 
 Prefer this to building a custom modal component.
@@ -146,10 +132,10 @@ Present a screen as a dynamic form sheet:
 <Stack.Screen
   name="sheet"
   options={{
-    presentation: "formSheet",
+    presentation: 'formSheet',
     sheetGrabberVisible: true,
     sheetAllowedDetents: [0.5, 1.0],
-    contentStyle: { backgroundColor: "transparent" },
+    contentStyle: { backgroundColor: 'transparent' },
   }}
 />
 ```
@@ -171,14 +157,14 @@ app/
 
 ```tsx
 // app/_layout.tsx
-import { NativeTabs } from "expo-router/unstable-native-tabs";
-import { ThemeProvider, DarkTheme, DefaultTheme } from "expo-router/react-navigation";
-import { useColorScheme } from "react-native";
+import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { ThemeProvider, DarkTheme, DefaultTheme } from 'expo-router/react-navigation';
+import { useColorScheme } from 'react-native';
 
 export default function Layout() {
   const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <NativeTabs>
         <NativeTabs.Trigger name="(index)">
           <NativeTabs.Trigger.Icon sf="list.dash" md="list" />
@@ -195,12 +181,12 @@ Create a shared group route so both tabs can push common screens:
 
 ```tsx
 // app/(index,search)/_layout.tsx
-import { Stack } from "expo-router/stack";
-import { colors } from "@/theme/colors";
+import { Stack } from 'expo-router/stack';
+import { colors } from '@/theme/colors';
 
 export default function Layout({ segment }) {
   const screen = segment.match(/\((.*)\)/)?.[1]!;
-  const titles: Record<string, string> = { index: "Items", search: "Search" };
+  const titles: Record<string, string> = { index: 'Items', search: 'Search' };
 
   return (
     <Stack
@@ -208,11 +194,11 @@ export default function Layout({ segment }) {
         headerTransparent: true,
         headerShadowVisible: false,
         headerLargeTitleShadowVisible: false,
-        headerLargeStyle: { backgroundColor: "transparent" },
+        headerLargeStyle: { backgroundColor: 'transparent' },
         headerTitleStyle: { color: colors.label },
         headerLargeTitleEnabled: true,
-        headerBlurEffect: "none",
-        headerBackButtonDisplayMode: "minimal",
+        headerBlurEffect: 'none',
+        headerBackButtonDisplayMode: 'minimal',
       }}
     >
       <Stack.Screen name={screen} options={{ title: titles[screen] }} />
@@ -225,5 +211,6 @@ export default function Layout({ segment }) {
 `headerLargeTitleEnabled` is the SDK 56+ option name; older SDKs use `headerLargeTitle`, which is deprecated upstream.
 
 ## Submitting Feedback
+
 If this skill has an error, or misleading or outdated information, tell the user and offer to report it to Expo. A report is optional, and the user decides. Do not send a report before the user agrees.
 The `feedback` command of the agent CLI sends a report. Its `--help` lists the categories (`skills` with the subject "expo-router", `agent-cli` for a problem with the agent CLI, `evals` when an agent repeatedly fails at an Expo task) and the data that a report sends. Show the user the message, and tell the user that the report also carries project and environment details. If you cannot ask the user, put the command with your message in your final summary, so the user can send it. Do not include secrets or personal data.

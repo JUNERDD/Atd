@@ -25,10 +25,10 @@ New instances run **Valkey 8**, an open-source Redis fork. It is a drop-in repla
 
 Every instance has two URLs:
 
-| URL type | When to use | Auth required |
-|----------|-------------|---------------|
-| **Internal** (`redis://red-xxx:6379`) | From Render services in the same workspace and region | No (by default) |
-| **External** (`rediss://red-xxx:6379`) | From outside Render (local dev, CI) | Always |
+| URL type                               | When to use                                           | Auth required   |
+| -------------------------------------- | ----------------------------------------------------- | --------------- |
+| **Internal** (`redis://red-xxx:6379`)  | From Render services in the same workspace and region | No (by default) |
+| **External** (`rediss://red-xxx:6379`) | From outside Render (local dev, CI)                   | Always          |
 
 **Always prefer the internal URL** for production services—lower latency, no TLS overhead, communicates over the private network.
 
@@ -48,24 +48,24 @@ redis://default:PASSWORD@red-xxx:6379
 
 **Critical decision.** Choose based on your use case:
 
-| Use case | Policy | Why |
-|----------|--------|-----|
-| **Cache** (can lose data) | `allkeys-lru` | Evicts least-recently-used keys to free space |
-| **Job queue** (cannot lose data) | `noeviction` | Returns error on writes when full; never drops keys |
-| **Session store** | `allkeys-lru` or `volatile-lru` | Sessions can be regenerated; LRU is safe |
+| Use case                         | Policy                          | Why                                                 |
+| -------------------------------- | ------------------------------- | --------------------------------------------------- |
+| **Cache** (can lose data)        | `allkeys-lru`                   | Evicts least-recently-used keys to free space       |
+| **Job queue** (cannot lose data) | `noeviction`                    | Returns error on writes when full; never drops keys |
+| **Session store**                | `allkeys-lru` or `volatile-lru` | Sessions can be regenerated; LRU is safe            |
 
 All available policies:
 
-| Policy | Behavior | Memory fills up? |
-|--------|----------|-----------------|
-| `allkeys-lru` | Evict any key by LRU | No |
-| `noeviction` | Error on writes when full | Yes |
-| `volatile-lru` | Evict keys with TTL by LRU | Yes |
-| `volatile-lfu` | Evict keys with TTL by LFU | Yes |
-| `allkeys-lfu` | Evict any key by LFU | No |
-| `volatile-random` | Evict random keys with TTL | Yes |
-| `allkeys-random` | Evict any random key | No |
-| `volatile-ttl` | Evict keys nearest to expiry | Yes |
+| Policy            | Behavior                     | Memory fills up? |
+| ----------------- | ---------------------------- | ---------------- |
+| `allkeys-lru`     | Evict any key by LRU         | No               |
+| `noeviction`      | Error on writes when full    | Yes              |
+| `volatile-lru`    | Evict keys with TTL by LRU   | Yes              |
+| `volatile-lfu`    | Evict keys with TTL by LFU   | Yes              |
+| `allkeys-lfu`     | Evict any key by LFU         | No               |
+| `volatile-random` | Evict random keys with TTL   | Yes              |
+| `allkeys-random`  | Evict any random key         | No               |
+| `volatile-ttl`    | Evict keys nearest to expiry | Yes              |
 
 ## Blueprint Configuration
 
@@ -83,11 +83,11 @@ services:
 
 Blueprints **must** include `ipAllowList` on Key Value services. Common patterns:
 
-| Value | Meaning |
-|-------|---------|
-| `[]` | No external access (internal only—**recommended for most apps**) |
-| `[{source: "0.0.0.0/0", description: "everywhere"}]` | Open external access (use sparingly) |
-| `[{source: "203.0.113.0/24", description: "office"}]` | Specific IP ranges |
+| Value                                                 | Meaning                                                          |
+| ----------------------------------------------------- | ---------------------------------------------------------------- |
+| `[]`                                                  | No external access (internal only—**recommended for most apps**) |
+| `[{source: "0.0.0.0/0", description: "everywhere"}]`  | Open external access (use sparingly)                             |
+| `[{source: "203.0.113.0/24", description: "office"}]` | Specific IP ranges                                               |
 
 ### Wiring to services
 
@@ -104,11 +104,11 @@ envVars:
 
 Available `fromService` properties for Key Value:
 
-| Property | Value |
-|----------|-------|
+| Property           | Value                                      |
+| ------------------ | ------------------------------------------ |
 | `connectionString` | Full internal URL (`redis://red-xxx:6379`) |
-| `host` | Hostname only |
-| `port` | Port only (typically `6379`) |
+| `host`             | Hostname only                              |
+| `port`             | Port only (typically `6379`)               |
 
 ## Data Persistence
 
@@ -126,22 +126,22 @@ See `references/render-keyvalue/connection-examples.md` for client code in Node.
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
-| Missing `ipAllowList` in Blueprint | Add `ipAllowList: []` for internal-only access |
-| Using `allkeys-lru` for job queues | Switch to `noeviction`—LRU eviction drops queued jobs |
-| Connecting with external URL from a Render service | Use the internal URL for lower latency and no auth requirement |
-| Forgetting `type: keyvalue` in `fromService` | `type` is required; without it the wiring fails |
-| Using deprecated `redis` type alias | Prefer `keyvalue` in new Blueprints (`redis` still works but is deprecated) |
+| Mistake                                            | Fix                                                                         |
+| -------------------------------------------------- | --------------------------------------------------------------------------- |
+| Missing `ipAllowList` in Blueprint                 | Add `ipAllowList: []` for internal-only access                              |
+| Using `allkeys-lru` for job queues                 | Switch to `noeviction`—LRU eviction drops queued jobs                       |
+| Connecting with external URL from a Render service | Use the internal URL for lower latency and no auth requirement              |
+| Forgetting `type: keyvalue` in `fromService`       | `type` is required; without it the wiring fails                             |
+| Using deprecated `redis` type alias                | Prefer `keyvalue` in new Blueprints (`redis` still works but is deprecated) |
 
 ## References
 
-| Document | Contents |
-|----------|----------|
-| `references/render-keyvalue/compute-plans.md` | Current Plan IDs, specifications, availability, and Key Value plan changes |
-| `references/render-keyvalue/private-networking.md` | Current private-network scope, internal addressing, isolation, and troubleshooting |
-| `references/render-keyvalue/connection-examples.md` | Client code for Node.js, Python, Ruby, Go |
-| `references/render-keyvalue/troubleshooting.md` | Auth errors, connection refused, memory full, migration from Redis 6 |
+| Document                                            | Contents                                                                           |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `references/render-keyvalue/compute-plans.md`       | Current Plan IDs, specifications, availability, and Key Value plan changes         |
+| `references/render-keyvalue/private-networking.md`  | Current private-network scope, internal addressing, isolation, and troubleshooting |
+| `references/render-keyvalue/connection-examples.md` | Client code for Node.js, Python, Ruby, Go                                          |
+| `references/render-keyvalue/troubleshooting.md`     | Auth errors, connection refused, memory full, migration from Redis 6               |
 
 ## Related Skills
 
@@ -151,6 +151,7 @@ See `references/render-keyvalue/connection-examples.md` for client code in Node.
 - **render-env-vars** — Wiring `REDIS_URL` and other connection vars
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

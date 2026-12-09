@@ -1,8 +1,7 @@
 ---
 name: fly
-description: "Launch, configure, deploy, scale, and debug Fly.io apps, Machines, volumes, Managed Postgres, networking, secrets, and Sprites."
+description: 'Launch, configure, deploy, scale, and debug Fly.io apps, Machines, volumes, Managed Postgres, networking, secrets, and Sprites.'
 ---
-
 
 # Fly
 
@@ -45,7 +44,7 @@ job, then read only the reference it needs.
   the grant never widens on its own. It does not create apps, deploy, change
   Machine configuration or administer organizations. Say so when relevant,
   then use flyctl for that step; never invent a tool.
-- **Sprite CLIs** for Sprites: `sprite-env` inside a sprite (acts on *this*
+- **Sprite CLIs** for Sprites: `sprite-env` inside a sprite (acts on _this_
   sprite), `sprite` from outside (acts on named sprites at
   `api.sprites.dev`). The MCP server exposes the same Sprite operations as
   tools. Follow [sprites.md](references/sprites.md).
@@ -75,18 +74,20 @@ diagnostic and configuration work; it is friction when the user just wants to
 ship or sign up.
 
 **Deploy-from-cwd** ("deploy", "ship this", "put it on Fly"):
+
 - If `fly.toml` exists here, run `fly deploy`. If it does not, run
   `fly launch` and answer its prompts from the repo (see
   [launch.md](references/launch.md)). Either command prompts for login when
   unauthenticated and opens the user's browser.
-- Announce it first: *"Running `fly launch`; it will ask you to sign in if
-  needed and create the app from this directory."*
+- Announce it first: _"Running `fly launch`; it will ask you to sign in if
+  needed and create the app from this directory."_
 - Do not ask the user to run `fly auth login` separately first.
 - **Never report a deploy as successful without reading the final deploy
   output or `fly status`.** See [deploy.md](references/deploy.md).
 
 **Sign up or sign in** ("sign me up", "log in to Fly", "create my Fly
 account"):
+
 - `fly auth login` opens the browser for an existing account. `fly auth
   signup` opens the sign-up form. Both end with a token stored by flyctl.
 - When no browser can open (SSH, container, CI), the CLI prints a URL and a
@@ -164,24 +165,24 @@ fly doctor                                         # local tooling diagnosis
 
 Load the references the request needs. Most requests need one or two.
 
-| Intent | Reference | Use for |
-|---|---|---|
-| Install, sign in, tokens, agent tooling, MCP connection | [setup.md](references/setup.md) | flyctl install and upgrade, `fly auth`, API tokens, org selection, connecting Fly MCP, skills install |
-| Create a new app ("launch", "new app", "deploy this for the first time") | [launch.md](references/launch.md) | `fly launch` flow and flags, `fly apps create`, generated `fly.toml`, databases and storage prompts, deploying an existing image |
-| Ship code or manage releases ("deploy", "redeploy", "rollback", "release command", "strategy") | [deploy.md](references/deploy.md) | `fly deploy`, strategies, builders, release commands, verifying a deploy, rollbacks via releases and images |
-| Change configuration ("fly.toml", "env var", "internal_port", "health check", "autostop", "processes") | [configure.md](references/configure.md) | Full `fly.toml` reference, `fly config`, services and checks, processes, autostop and autostart, mounts, statics, files |
-| Scale ("more Machines", "add a region", "bigger VM", "memory", "scale to zero") | [scale.md](references/scale.md) | `fly scale count`, `fly scale vm` and `memory`, VM sizes, regions, high availability, how scaling meets volumes |
-| Work with Machines directly ("machine", "clone", "exec", "stop", "restart", "lease") | [machines.md](references/machines.md) | `fly machine` commands and the Machine MCP tools: lifecycle, exec, metadata, leases, events |
-| Volumes and snapshots | [volumes.md](references/volumes.md) | Create, extend, fork, snapshot and destroy volumes; mounts; the volume MCP tools |
-| Secrets and environment | [secrets.md](references/secrets.md) | `fly secrets`, staged secrets, import from stdin, env vs secrets, secret MCP tools |
-| Networking, domains, certificates ("custom domain", "TLS", "IPv4", "Flycast", "WireGuard", "private network") | [networking.md](references/networking.md) | IP allocation, `fly certs`, DNS records, Flycast and `.internal`, `fly proxy`, WireGuard |
-| Databases ("Postgres", "MPG", "database", "backup", "restore", "fork", "psql") | [postgres.md](references/postgres.md) | Managed Postgres through `fly mpg` and the MCP tools; attach, connect, backups, PITR, users, extensions; unmanaged `fly postgres` |
-| Object storage, Redis, extensions ("bucket", "Tigris", "Redis", "Upstash", "Sentry", "Arcjet") | [storage.md](references/storage.md) | `fly storage`, `fly redis`, `fly extensions` |
-| Check health or debug failures ("502", "503", "crash", "OOM", "won't start", "health check failing", "logs") | [operate.md](references/operate.md) | `fly status`, `fly logs`, `fly checks`, `fly ssh`, `fly console`, `fly sftp`, `fly machine status`, `fly doctor`, triage playbooks |
-| Sprites ("sprite", "sandbox", "remote environment", "sprite-env", "checkpoint", "preview URL", "connector") | [sprites.md](references/sprites.md) | Inside vs outside, lifecycle, exec, services and URLs, checkpoints, files, network policy, connectors and the API gateway, the Sprite MCP tools |
-| Sprite command and API surface | [sprites-cli.md](references/sprites-cli.md) | Every `sprite`, `sprite-env` and `fly sprites connectors` command, the REST API, exit codes |
-| Fly MCP tool catalogue | [tools.md](references/tools.md) | Every tool the hosted server exposes, grouped by product, with constraints |
-| Destructive, billable or sensitive work | [safety.md](references/safety.md) | Confirmation rules, recovery, concurrency, what never to echo |
+| Intent                                                                                                        | Reference                                   | Use for                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install, sign in, tokens, agent tooling, MCP connection                                                       | [setup.md](references/setup.md)             | flyctl install and upgrade, `fly auth`, API tokens, org selection, connecting Fly MCP, skills install                                           |
+| Create a new app ("launch", "new app", "deploy this for the first time")                                      | [launch.md](references/launch.md)           | `fly launch` flow and flags, `fly apps create`, generated `fly.toml`, databases and storage prompts, deploying an existing image                |
+| Ship code or manage releases ("deploy", "redeploy", "rollback", "release command", "strategy")                | [deploy.md](references/deploy.md)           | `fly deploy`, strategies, builders, release commands, verifying a deploy, rollbacks via releases and images                                     |
+| Change configuration ("fly.toml", "env var", "internal_port", "health check", "autostop", "processes")        | [configure.md](references/configure.md)     | Full `fly.toml` reference, `fly config`, services and checks, processes, autostop and autostart, mounts, statics, files                         |
+| Scale ("more Machines", "add a region", "bigger VM", "memory", "scale to zero")                               | [scale.md](references/scale.md)             | `fly scale count`, `fly scale vm` and `memory`, VM sizes, regions, high availability, how scaling meets volumes                                 |
+| Work with Machines directly ("machine", "clone", "exec", "stop", "restart", "lease")                          | [machines.md](references/machines.md)       | `fly machine` commands and the Machine MCP tools: lifecycle, exec, metadata, leases, events                                                     |
+| Volumes and snapshots                                                                                         | [volumes.md](references/volumes.md)         | Create, extend, fork, snapshot and destroy volumes; mounts; the volume MCP tools                                                                |
+| Secrets and environment                                                                                       | [secrets.md](references/secrets.md)         | `fly secrets`, staged secrets, import from stdin, env vs secrets, secret MCP tools                                                              |
+| Networking, domains, certificates ("custom domain", "TLS", "IPv4", "Flycast", "WireGuard", "private network") | [networking.md](references/networking.md)   | IP allocation, `fly certs`, DNS records, Flycast and `.internal`, `fly proxy`, WireGuard                                                        |
+| Databases ("Postgres", "MPG", "database", "backup", "restore", "fork", "psql")                                | [postgres.md](references/postgres.md)       | Managed Postgres through `fly mpg` and the MCP tools; attach, connect, backups, PITR, users, extensions; unmanaged `fly postgres`               |
+| Object storage, Redis, extensions ("bucket", "Tigris", "Redis", "Upstash", "Sentry", "Arcjet")                | [storage.md](references/storage.md)         | `fly storage`, `fly redis`, `fly extensions`                                                                                                    |
+| Check health or debug failures ("502", "503", "crash", "OOM", "won't start", "health check failing", "logs")  | [operate.md](references/operate.md)         | `fly status`, `fly logs`, `fly checks`, `fly ssh`, `fly console`, `fly sftp`, `fly machine status`, `fly doctor`, triage playbooks              |
+| Sprites ("sprite", "sandbox", "remote environment", "sprite-env", "checkpoint", "preview URL", "connector")   | [sprites.md](references/sprites.md)         | Inside vs outside, lifecycle, exec, services and URLs, checkpoints, files, network policy, connectors and the API gateway, the Sprite MCP tools |
+| Sprite command and API surface                                                                                | [sprites-cli.md](references/sprites-cli.md) | Every `sprite`, `sprite-env` and `fly sprites connectors` command, the REST API, exit codes                                                     |
+| Fly MCP tool catalogue                                                                                        | [tools.md](references/tools.md)             | Every tool the hosted server exposes, grouped by product, with constraints                                                                      |
+| Destructive, billable or sensitive work                                                                       | [safety.md](references/safety.md)           | Confirmation rules, recovery, concurrency, what never to echo                                                                                   |
 
 If a request spans two areas ("deploy and then check it's healthy"), load
 both references and return one composed answer.

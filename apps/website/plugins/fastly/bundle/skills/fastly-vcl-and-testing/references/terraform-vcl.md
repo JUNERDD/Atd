@@ -98,16 +98,19 @@ terraform apply planned.out
 ## Common patterns
 
 **Validate in CI pipeline:**
+
 ```bash
 terraform show -json planned.out | falco terraform -json > vcl-lint.json
 ```
 
 **Test VCL from Terraform:**
+
 ```bash
 terraform show -json planned.out | falco terraform test -I ./tests
 ```
 
 **Check multiple services:**
+
 ```bash
 # Falco handles multiple fastly_service_vcl resources in one plan
 terraform show -json planned.out | falco terraform -vv

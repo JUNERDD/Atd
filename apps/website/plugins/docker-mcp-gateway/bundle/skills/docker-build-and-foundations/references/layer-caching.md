@@ -61,18 +61,18 @@ RUN --mount=type=cache,target=<path> <command>
 
 ### Common cache mount targets
 
-| Package manager | Cache mount target |
-|---|---|
-| Go modules | `/go/pkg/mod` |
-| Go build cache | `/root/.cache/go-build` |
-| npm | `/root/.npm` |
-| yarn | `/usr/local/share/.cache/yarn` |
-| pnpm | `/root/.local/share/pnpm/store` |
-| pip | `/root/.cache/pip` |
-| Maven | `/root/.m2` |
-| Gradle | `/root/.gradle` |
-| apt | `/var/cache/apt` and `/var/lib/apt` (both `sharing=locked`) |
-| apk (Alpine) | `/etc/apk/cache` (`sharing=locked`, drop `--no-cache`) |
+| Package manager | Cache mount target                                          |
+| --------------- | ----------------------------------------------------------- |
+| Go modules      | `/go/pkg/mod`                                               |
+| Go build cache  | `/root/.cache/go-build`                                     |
+| npm             | `/root/.npm`                                                |
+| yarn            | `/usr/local/share/.cache/yarn`                              |
+| pnpm            | `/root/.local/share/pnpm/store`                             |
+| pip             | `/root/.cache/pip`                                          |
+| Maven           | `/root/.m2`                                                 |
+| Gradle          | `/root/.gradle`                                             |
+| apt             | `/var/cache/apt` and `/var/lib/apt` (both `sharing=locked`) |
+| apk (Alpine)    | `/etc/apk/cache` (`sharing=locked`, drop `--no-cache`)      |
 
 The apk row follows the Alpine wiki's [Local APK cache](https://wiki.alpinelinux.org/wiki/Local_APK_cache) page, not a Docker-verified doc.
 

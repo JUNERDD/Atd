@@ -8,10 +8,10 @@ To find pages by topic, query the docs search endpoint (no auth required):
 https://api.fastly.com/public-search/docs?query=bot%20management&limit=10
 ```
 
-| Parameter | Notes                                            |
-| --------- | ------------------------------------------------ |
-| `query`   | Search term (URL-encode spaces as `%20`)         |
-| `limit`   | Max results (default: 100)                       |
+| Parameter | Notes                                    |
+| --------- | ---------------------------------------- |
+| `query`   | Search term (URL-encode spaces as `%20`) |
+| `limit`   | Max results (default: 100)               |
 
 Returns JSON: `{ "record_count": N, "records": [...] }`. Each record has `term` (title), `url` (HTML page URL), and `group` (Guides, Reference, Products, etc.). To fetch a result as Markdown, use the `Accept: text/markdown` header — see "Fetching Documentation" in the parent SKILL.md. Apex `fastly.com` URLs redirect to `www.fastly.com` on their own, but rewriting the host yourself avoids the extra hop and keeps the `Accept` header on clients that drop it across a redirect (leave `docs.fastly.com` as-is).
 

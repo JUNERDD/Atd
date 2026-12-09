@@ -45,7 +45,7 @@ Always configure these alarms for production APIs:
 Api5xxAlarm:
   Type: AWS::CloudWatch::Alarm
   Properties:
-    AlarmName: !Sub "${AWS::StackName}-api-5xx-errors"
+    AlarmName: !Sub '${AWS::StackName}-api-5xx-errors'
     MetricName: 5XXError
     Namespace: AWS/ApiGateway
     Dimensions:
@@ -63,7 +63,7 @@ Api5xxAlarm:
 ApiLatencyAlarm:
   Type: AWS::CloudWatch::Alarm
   Properties:
-    AlarmName: !Sub "${AWS::StackName}-api-p99-latency"
+    AlarmName: !Sub '${AWS::StackName}-api-p99-latency'
     MetricName: Latency
     Namespace: AWS/ApiGateway
     Dimensions:

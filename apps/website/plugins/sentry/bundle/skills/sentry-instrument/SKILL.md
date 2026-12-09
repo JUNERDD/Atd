@@ -1,6 +1,6 @@
 ---
 name: sentry-instrument
-description: "Instrument any app with Sentry SDKs for error monitoring, tracing, logs, metrics, profiling, session replay, crons, uptime, and AI/LLM monitoring."
+description: 'Instrument any app with Sentry SDKs for error monitoring, tracing, logs, metrics, profiling, session replay, crons, uptime, and AI/LLM monitoring.'
 ---
 
 # Sentry Instrument
@@ -31,11 +31,11 @@ read a reference before you need it**.
 Decide what you’re actually doing; it gates how much you run.
 **When in doubt, default to first-error.**
 
-| Scope | When | What runs |
-| --- | --- | --- |
-| **First error** | Brand-new install, no Sentry yet | Detect setup ownership, then provision and install the selected base. Verify a real error when the path supports it; disclose any trace-only limitation. Defer *additional* signals (logging, profiling, replay, metrics, …). |
-| **Add a signal** | Sentry already installed; user wants one more signal | Preserve the base install, run setup-ownership detection, then wire only that signal. |
-| **Full setup** | “Set it up properly / sensible defaults” | Run the ownership-aware base setup, then propose the rest of a baseline (releases, source maps, an uptime monitor once the app has a production URL, and any signals that fit the app) and add what the user accepts. |
+| Scope            | When                                                 | What runs                                                                                                                                                                                                                     |
+| ---------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **First error**  | Brand-new install, no Sentry yet                     | Detect setup ownership, then provision and install the selected base. Verify a real error when the path supports it; disclose any trace-only limitation. Defer _additional_ signals (logging, profiling, replay, metrics, …). |
+| **Add a signal** | Sentry already installed; user wants one more signal | Preserve the base install, run setup-ownership detection, then wire only that signal.                                                                                                                                         |
+| **Full setup**   | “Set it up properly / sensible defaults”             | Run the ownership-aware base setup, then propose the rest of a baseline (releases, source maps, an uptime monitor once the app has a production URL, and any signals that fit the app) and add what the user accepts.         |
 
 Never over-instrument — wiring up logging, session replay, profiling, metrics, etc.
 upfront when the user only asked to get Sentry working is doing more than they asked
@@ -86,8 +86,8 @@ Use the platform confirmed during Step 2 and its page from
 
 For each signal the scope calls for:
 
-1. **WHY (only when it helps the decision).** If the user is unsure *which* signal or
-   *how much* to instrument, read
+1. **WHY (only when it helps the decision).** If the user is unsure _which_ signal or
+   _how much_ to instrument, read
    [`references/concepts/choosing-a-signal.md`](references/concepts/choosing-a-signal.md).
    For a chosen signal, the matching `references/concepts/<signal>.md` covers strategy,
    sample-rate philosophy, naming, and pitfalls — including
@@ -245,4 +245,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from getsentry/sentry-for-ai (MIT License).*
+_Adapted from getsentry/sentry-for-ai (MIT License)._

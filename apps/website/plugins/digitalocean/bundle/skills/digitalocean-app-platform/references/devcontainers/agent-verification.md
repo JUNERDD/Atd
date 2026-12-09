@@ -28,6 +28,7 @@ docker info > /dev/null 2>&1 || { echo "Docker not running"; exit 1; }
 ### Step 2: Provision Environment (REQUIRED FIRST)
 
 Always run `devcontainer up` first. This command:
+
 - Builds/starts the app container
 - Starts services defined in `COMPOSE_PROFILES`
 - Runs post-create setup scripts
@@ -61,6 +62,7 @@ docker compose -f .devcontainer/docker-compose.yml ps
 ```
 
 **Alternative:** Modify `COMPOSE_PROFILES` to include all services upfront:
+
 ```json
 "COMPOSE_PROFILES": "app,postgres,minio,mysql,mongo,valkey,kafka,opensearch"
 ```
@@ -118,6 +120,7 @@ Use `agent-test.sh` to automate the entire workflow:
 ```
 
 This script:
+
 1. Runs pre-flight checks
 2. Provisions the devcontainer
 3. Starts all services
@@ -130,16 +133,16 @@ This script:
 
 ## Self-Correction Rules
 
-| Symptom | Action |
-|---------|--------|
-| "Port already allocated" | Stop conflicting local service (postgres, mysql, etc.) on host |
-| "Command not found: psql" | Agent is running on host, not in container. Use `docker exec` |
-| "Container timed out" | Check logs: `docker compose -f .devcontainer/docker-compose.yml logs <service>` |
-| "Dev container not found" | Restart: `devcontainer up --workspace-folder .` |
-| "Service not running" | Start it: `docker compose -f .devcontainer/docker-compose.yml --profile <service> up -d` |
-| "docker: command not found" (in container) | Use `docker exec` from host instead of `devcontainer exec` |
-| "Failed to install awscli" | Test script auto-falls back to AWS CLI v2 standalone installer |
-| Kafka/OpenSearch unhealthy | Wait longer (60-90s) or check memory limits |
+| Symptom                                    | Action                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| "Port already allocated"                   | Stop conflicting local service (postgres, mysql, etc.) on host                           |
+| "Command not found: psql"                  | Agent is running on host, not in container. Use `docker exec`                            |
+| "Container timed out"                      | Check logs: `docker compose -f .devcontainer/docker-compose.yml logs <service>`          |
+| "Dev container not found"                  | Restart: `devcontainer up --workspace-folder .`                                          |
+| "Service not running"                      | Start it: `docker compose -f .devcontainer/docker-compose.yml --profile <service> up -d` |
+| "docker: command not found" (in container) | Use `docker exec` from host instead of `devcontainer exec`                               |
+| "Failed to install awscli"                 | Test script auto-falls back to AWS CLI v2 standalone installer                           |
+| Kafka/OpenSearch unhealthy                 | Wait longer (60-90s) or check memory limits                                              |
 
 ---
 

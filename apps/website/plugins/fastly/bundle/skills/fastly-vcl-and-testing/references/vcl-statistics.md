@@ -24,6 +24,7 @@ falco stats -json /path/to/main.vcl
 ## Output
 
 **Plain text output:**
+
 ```
 ================================================================================
 | Main VCL File                                              ./vcl/main.vcl   |
@@ -39,6 +40,7 @@ falco stats -json /path/to/main.vcl
 ```
 
 **JSON output:**
+
 ```json
 {
   "main": "./vcl/main.vcl",
@@ -68,11 +70,13 @@ falco stats -json /path/to/main.vcl
 ## Common patterns
 
 **Track codebase growth:**
+
 ```bash
 falco stats -json -I ./vcl ./vcl/main.vcl >> stats-history.jsonl
 ```
 
 **Compare branches:**
+
 ```bash
 git checkout main && falco stats -json main.vcl > main-stats.json
 git checkout feature && falco stats -json main.vcl > feature-stats.json

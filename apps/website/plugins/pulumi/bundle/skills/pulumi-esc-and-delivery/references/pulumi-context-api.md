@@ -54,11 +54,11 @@ clipped primer means malformed selectors and rejected queries.
 
 You have no primer yet, so handle it here rather than looking it up there:
 
-| Response | Meaning |
-|---|---|
-| `401 Unauthorized` | no active `pulumi login`, or an expired token |
+| Response                     | Meaning                                            |
+| ---------------------------- | -------------------------------------------------- |
+| `401 Unauthorized`           | no active `pulumi login`, or an expired token      |
 | `404 Not Found`, detail-free | a wrong path, or a deployment without the endpoint |
-| `503 Service Unavailable` | transient — retry |
+| `503 Service Unavailable`    | transient — retry                                  |
 
 Entitlement gates are per-organization, so they cannot appear on this call —
 they surface in Step 2, by which point the primer's "When it denies you" table

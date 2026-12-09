@@ -92,11 +92,7 @@ def handler(event, context):
 **TypeScript SQS batch processor:**
 
 ```typescript
-import {
-  BatchProcessor,
-  EventType,
-  processPartialResponse,
-} from '@aws-lambda-powertools/batch';
+import { BatchProcessor, EventType, processPartialResponse } from '@aws-lambda-powertools/batch';
 import { Logger } from '@aws-lambda-powertools/logger';
 import type { SQSHandler, SQSRecord } from 'aws-lambda';
 
@@ -312,7 +308,7 @@ OrderTopic:
 OrderDLQ:
   Type: AWS::SQS::Queue
   Properties:
-    MessageRetentionPeriod: 1209600  # 14 days
+    MessageRetentionPeriod: 1209600 # 14 days
 ```
 
 **Key configuration:**

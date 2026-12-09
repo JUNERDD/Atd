@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -259,6 +259,10 @@ test('workspace built website catalog resolves all local entries when built on d
     mcp: () => Promise.reject(new Error('unused')),
     development: true,
   });
+  const websitePluginsRoot = path.resolve(DEV_WEBSITE_PLUGINS_DIR, '..', '..', '..', 'plugins');
+  const expectedPlugins = (await readdir(websitePluginsRoot, { withFileTypes: true })).filter(
+    (entry) => entry.isDirectory() && !entry.name.startsWith('.'),
+  ).length;
   assert.equal(result.stale, false);
-  assert.equal(result.plugins.length, 314);
+  assert.equal(result.plugins.length, expectedPlugins);
 });

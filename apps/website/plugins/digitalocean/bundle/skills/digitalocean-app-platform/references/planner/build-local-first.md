@@ -27,9 +27,9 @@ doctl app dev build --env-file .env.local
 
 ## Why Local Builds Matter
 
-| Build Location | Feedback Time | Cost of Failure |
-|----------------|---------------|-----------------|
-| Cloud (App Platform) | 5-10 minutes | Wasted deploy cycle, confusing logs |
+| Build Location                | Feedback Time | Cost of Failure                     |
+| ----------------------------- | ------------- | ----------------------------------- |
+| Cloud (App Platform)          | 5-10 minutes  | Wasted deploy cycle, confusing logs |
 | Local (`doctl app dev build`) | 30-60 seconds | Immediate fix, clear error messages |
 
 ---
@@ -38,13 +38,13 @@ doctl app dev build --env-file .env.local
 
 The `doctl app dev build` command supports:
 
-| Flag | Purpose |
-|------|---------|
-| `--app` | Fetch App Spec from existing deployed app |
-| `--spec` | Path to local app spec file |
-| `--build-command` | Override build command for testing |
-| `--env-file` | Environment variable overrides |
-| `--timeout` | Build timeout duration |
+| Flag              | Purpose                                   |
+| ----------------- | ----------------------------------------- |
+| `--app`           | Fetch App Spec from existing deployed app |
+| `--spec`          | Path to local app spec file               |
+| `--build-command` | Override build command for testing        |
+| `--env-file`      | Environment variable overrides            |
+| `--timeout`       | Build timeout duration                    |
 
 These can also be configured in `.do/dev-config.yaml` for persistence.
 
@@ -67,6 +67,6 @@ Create `.do/dev-config.yaml` for persistent local dev settings:
 
 ```yaml
 # .do/dev-config.yaml
-timeout: 600  # 10 minute timeout
+timeout: 600 # 10 minute timeout
 env_file: .env.local
 ```

@@ -57,6 +57,7 @@ falco simulate main.vcl --key key.pem --cert cert.pem
 ### Test File Structure
 
 Test files must match `*.test.vcl` pattern. Place test files alongside VCL files:
+
 - `main.vcl` - Main VCL file
 - `main.test.vcl` - Test file for main.vcl
 
@@ -145,6 +146,7 @@ sub test_not_in_prod { }
 ```
 
 Run with tags:
+
 ```bash
 falco test main.vcl -t prod
 ```
@@ -448,26 +450,27 @@ Create `.falco.yml`:
 
 ```yaml
 include_paths:
-  - "."
-  - "./includes"
+  - '.'
+  - './includes'
 
 testing:
-  timeout: 10  # minutes (default: 10)
+  timeout: 10 # minutes (default: 10)
 
   # Override tentative variables
   overrides:
-    client.geo.country_code: "US"
-    server.datacenter: "TEST"
+    client.geo.country_code: 'US'
+    server.datacenter: 'TEST'
 
   # Inject edge dictionary values
   edge_dictionary:
     config:
-      feature_flag: "enabled"
+      feature_flag: 'enabled'
 ```
 
 ## Simulator Limitations
 
 Note: The simulator has limitations:
+
 - Backend requests are simulated (no actual network calls)
 - Geographic data returns dummy values
 - Rate limiting functions return false/0

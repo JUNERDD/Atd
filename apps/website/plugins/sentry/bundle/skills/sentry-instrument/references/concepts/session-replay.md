@@ -1,7 +1,7 @@
 # Session Replay — What & Why
 
 A reconstruction of a user session around an error or UX problem.
-On **web** it’s rebuilt from DOM snapshots and events (rrweb — *not* a screen
+On **web** it’s rebuilt from DOM snapshots and events (rrweb — _not_ a screen
 recording), so it’s lightweight; on **mobile** it’s a view-hierarchy reconstruction plus
 periodic screenshots, with more aggressive default redaction.
 Replays link to the errors, traces, and rage/dead clicks in the same session.
@@ -9,7 +9,7 @@ It’s a **frontend/mobile** signal — there’s nothing to replay on a backend
 
 ## What a replay adds over a stack trace
 
-A replay is the *user’s path*, timestamp-synced to everything else in the session — the
+A replay is the _user’s path_, timestamp-synced to everything else in the session — the
 clicks, navigations, network calls, and console output that led to the error, not just
 the frame where it threw.
 Two UX signals live here that never surface as exceptions: a **dead click** (a click

@@ -46,11 +46,11 @@ services:
 
 ## File naming conventions
 
-| File | Correct name | Deprecated/incorrect alternatives |
-|------|-------------|----------------------------------|
-| Compose file | `compose.yaml` | `docker-compose.yml`, `docker-compose.yaml` |
-| Dockerfile | `Dockerfile` | `dockerfile`, `Dockerfile.dev` (use stages instead) |
-| Ignore file | `.dockerignore` | — |
+| File         | Correct name    | Deprecated/incorrect alternatives                   |
+| ------------ | --------------- | --------------------------------------------------- |
+| Compose file | `compose.yaml`  | `docker-compose.yml`, `docker-compose.yaml`         |
+| Dockerfile   | `Dockerfile`    | `dockerfile`, `Dockerfile.dev` (use stages instead) |
+| Ignore file  | `.dockerignore` | —                                                   |
 
 ## Build context considerations
 

@@ -1,6 +1,6 @@
 ---
 name: fastly-compute-local
-description: "Build and run Fastly Compute WebAssembly services locally using Viceroy and Fastlike."
+description: 'Build and run Fastly Compute WebAssembly services locally using Viceroy and Fastlike.'
 ---
 
 # Viceroy — Local Fastly Compute Runtime
@@ -60,4 +60,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from fastly/fastly-agent-toolkit (MIT License).*
+_Adapted from fastly/fastly-agent-toolkit (MIT License)._

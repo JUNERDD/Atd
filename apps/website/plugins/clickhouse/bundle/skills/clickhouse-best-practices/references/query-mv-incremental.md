@@ -1,7 +1,7 @@
 ---
 title: Use Incremental MVs for Real-Time Aggregations
 impact: HIGH
-impactDescription: "Read thousands of rows instead of billions; minimal cluster overhead"
+impactDescription: 'Read thousands of rows instead of billions; minimal cluster overhead'
 tags: [query, materialized-view, aggregation, real-time]
 ---
 
@@ -61,6 +61,7 @@ GROUP BY event_type, hour;
 ```
 
 **Key points:**
+
 - Use `-State` functions in MV, `-Merge` functions in query
 - Incremental - existing data not automatically included (backfill separately)
 - Minimal cluster overhead at insert time

@@ -1,6 +1,7 @@
 # Account Plan
 
 **Rules (apply to every step of this skill):**
+
 - Work silently between tool calls and batch independent reads. When the user asks for an action (update a record, send an email, post to chat, book a meeting), take it through the connector. When the skill suggests a change the user did not ask for, show the change and its evidence and let the user decide. Permissions live in each connector's own settings (allow, ask or block per tool): never add a restriction the connector does not impose, and never refuse an action the user asked for on the plugin's own authority.
 - Ground field, stage and picklist names on the live CRM's own schema. Never assume one vendor's shapes on another.
 - Cite every value as read, link the record, show human labels not API names, and say "blank" versus "not queried".
@@ -17,13 +18,13 @@ the highlights where the team can see them.
 
 ## Tools used
 
-| Tool type | Used for | Required? |
-|---|---|---|
-| crm | account, opps, activities; highlight sync-back | no (files fallback: book rows; checklist output) |
-| docs | existing plan doc, proposals, QBR decks; the plan doc output | no (plan renders as artifact/text instead) |
-| transcripts | their stated goals and initiatives | no |
-| email | active threads and topics | no |
-| enrichment | public signals on their goals | no (say what could not be verified) |
+| Tool type   | Used for                                                     | Required?                                        |
+| ----------- | ------------------------------------------------------------ | ------------------------------------------------ |
+| crm         | account, opps, activities; highlight sync-back               | no (files fallback: book rows; checklist output) |
+| docs        | existing plan doc, proposals, QBR decks; the plan doc output | no (plan renders as artifact/text instead)       |
+| transcripts | their stated goals and initiatives                           | no                                               |
+| email       | active threads and topics                                    | no                                               |
+| enrichment  | public signals on their goals                                | no (say what could not be verified)              |
 
 ## Inputs
 

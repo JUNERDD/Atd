@@ -1,8 +1,7 @@
 ---
 name: heroku-deploy
-description: "Build and deploy apps to Heroku, launch anonymous sandbox previews, and promote apps to production go-live."
+description: 'Build and deploy apps to Heroku, launch anonymous sandbox previews, and promote apps to production go-live.'
 ---
-
 
 # Build and Deploy
 

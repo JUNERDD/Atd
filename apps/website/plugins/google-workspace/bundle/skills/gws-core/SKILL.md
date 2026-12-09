@@ -1,6 +1,6 @@
 ---
 name: gws-core
-description: "Core Google Workspace CLI conventions, auth, pagination, Workspace Events, Apps Script, Admin Reports, People, and Model Armor."
+description: 'Core Google Workspace CLI conventions, auth, pagination, Workspace Events, Apps Script, Admin Reports, People, and Model Armor.'
 ---
 
 # gws — Shared Reference
@@ -21,11 +21,11 @@ export GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json
 
 ## Global Flags
 
-| Flag | Description |
-|------|-------------|
-| `--format <FORMAT>` | Output format: `json` (default), `table`, `yaml`, `csv` |
-| `--dry-run` | Validate locally without calling the API |
-| `--sanitize <TEMPLATE>` | Screen responses through Model Armor |
+| Flag                    | Description                                             |
+| ----------------------- | ------------------------------------------------------- |
+| `--format <FORMAT>`     | Output format: `json` (default), `table`, `yaml`, `csv` |
+| `--dry-run`             | Validate locally without calling the API                |
+| `--sanitize <TEMPLATE>` | Screen responses through Model Armor                    |
 
 ## CLI Syntax
 
@@ -35,15 +35,15 @@ gws <service> <resource> [sub-resource] <method> [flags]
 
 ### Method Flags
 
-| Flag | Description |
-|------|-------------|
-| `--params '{"key": "val"}'` | URL/query parameters |
-| `--json '{"key": "val"}'` | Request body |
-| `-o, --output <PATH>` | Save binary responses to file |
-| `--upload <PATH>` | Upload file content (multipart) |
-| `--page-all` | Auto-paginate (NDJSON output) |
-| `--page-limit <N>` | Max pages when using --page-all (default: 10) |
-| `--page-delay <MS>` | Delay between pages in ms (default: 100) |
+| Flag                        | Description                                   |
+| --------------------------- | --------------------------------------------- |
+| `--params '{"key": "val"}'` | URL/query parameters                          |
+| `--json '{"key": "val"}'`   | Request body                                  |
+| `-o, --output <PATH>`       | Save binary responses to file                 |
+| `--upload <PATH>`           | Upload file content (multipart)               |
+| `--page-all`                | Auto-paginate (NDJSON output)                 |
+| `--page-limit <N>`          | Max pages when using --page-all (default: 10) |
+| `--page-delay <MS>`         | Delay between pages in ms (default: 100)      |
 
 ## Security Rules
 
@@ -93,4 +93,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from googleworkspace/cli (Apache-2.0 License).*
+_Adapted from googleworkspace/cli (Apache-2.0 License)._

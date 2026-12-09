@@ -116,7 +116,7 @@ White background, centered, left-aligned content:
 Include physical address, unsubscribe link, current year:
 
 ```tsx
-<Section className="text-center text-gray-500 text-sm">
+<Section className="text-center text-sm text-gray-500">
   <Text className="m-0">123 Main St, City, State 12345</Text>
   <Text className="m-0">&copy; {new Date().getFullYear()} Company Name</Text>
   <Link href={unsubscribeUrl}>Unsubscribe</Link>
@@ -162,7 +162,7 @@ Use consistent spacing that respects content hierarchy. Larger margins for headi
 <Img
   src="https://example.com/hero.png"
   alt="A team of engineers reviewing code on a laptop"
-  className="w-full h-auto"
+  className="h-auto w-full"
 />;
 
 {
@@ -178,7 +178,7 @@ Always use `box-border` to prevent padding overflow:
 ```tsx
 <Button
   href="https://example.com"
-  className="bg-blue-600 text-white px-5 py-3 rounded box-border block text-center no-underline"
+  className="box-border block rounded bg-blue-600 px-5 py-3 text-center text-white no-underline"
 >
   Click Here
 </Button>

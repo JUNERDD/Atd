@@ -39,25 +39,21 @@ Test durable functions locally and in the cloud with comprehensive test runners.
 import {
   LocalDurableTestRunner,
   OperationType,
-  OperationStatus
+  OperationStatus,
 } from '@aws/durable-execution-sdk-js-testing';
 
 describe('My Durable Function', () => {
-  beforeAll(() => 
-    LocalDurableTestRunner.setupTestEnvironment({ skipTime: true })
-  );
-  
-  afterAll(() => 
-    LocalDurableTestRunner.teardownTestEnvironment()
-  );
+  beforeAll(() => LocalDurableTestRunner.setupTestEnvironment({ skipTime: true }));
+
+  afterAll(() => LocalDurableTestRunner.teardownTestEnvironment());
 
   it('should execute workflow', async () => {
-    const runner = new LocalDurableTestRunner({ 
-      handlerFunction: handler 
+    const runner = new LocalDurableTestRunner({
+      handlerFunction: handler,
     });
-    
-    const execution = await runner.run({ 
-      payload: { userId: '123' } 
+
+    const execution = await runner.run({
+      payload: { userId: '123' },
     });
 
     expect(execution.getStatus()).toBe('SUCCEEDED');
@@ -86,7 +82,7 @@ from src.my_function import handler
 def test_workflow():
     """Test durable function locally."""
     runner = DurableFunctionTestRunner(handler=handler)
-    
+
     with runner:
         result = runner.run(input={'user_id': '123'}, timeout=10)
 
@@ -124,7 +120,7 @@ from aws_durable_execution_sdk_python.lambda_service import OperationType
 def test_steps_execute():
     """Test step execution."""
     runner = DurableFunctionTestRunner(handler=handler)
-    
+
     with runner:
         result = runner.run(input={'test': True}, timeout=10)
 
@@ -145,7 +141,7 @@ def test_steps_execute():
 ```typescript
 it('should handle replay correctly', async () => {
   const runner = new LocalDurableTestRunner({ handlerFunction: handler });
-  
+
   // First execution
   const execution1 = await runner.run({ payload: { value: 42 } });
   expect(execution1.getStatus()).toBe('SUCCEEDED');
@@ -153,7 +149,7 @@ it('should handle replay correctly', async () => {
   // Simulate replay
   const execution2 = await runner.run({ payload: { value: 42 } });
   expect(execution2.getStatus()).toBe('SUCCEEDED');
-  
+
   // Results should be identical
   expect(execution1.getResult()).toEqual(execution2.getResult());
 });
@@ -165,8 +161,8 @@ it('should handle replay correctly', async () => {
 
 ```typescript
 it('should wait for specified duration', async () => {
-  const runner = new LocalDurableTestRunner({ 
-    handlerFunction: handler 
+  const runner = new LocalDurableTestRunner({
+    handlerFunction: handler,
   });
 
   const executionPromise = runner.run({ payload: {} });
@@ -197,7 +193,7 @@ it('should use correct test runner API', async () => {
 
   // ✅ CORRECT: Wrap event in payload
   const execution = await runner.run({
-    payload: { name: 'Alice', userId: '123' }
+    payload: { name: 'Alice', userId: '123' },
   });
 
   // ✅ CORRECT: Type cast result
@@ -240,7 +236,7 @@ it('should handle callback success', async () => {
 
   // Start execution (will pause at callback)
   const executionPromise = runner.run({
-    payload: { approver: 'alice@example.com' }
+    payload: { approver: 'alice@example.com' },
   });
 
   // ✅ CRITICAL: Get operation by NAME
@@ -250,18 +246,15 @@ it('should handle callback success', async () => {
   await callbackOp.waitForData(WaitingOperationStatus.STARTED);
 
   // ✅ CRITICAL: Must JSON.stringify callback data!
-  await callbackOp.sendCallbackSuccess(
-    JSON.stringify({ approved: true, comments: 'Looks good' })
-  );
+  await callbackOp.sendCallbackSuccess(JSON.stringify({ approved: true, comments: 'Looks good' }));
 
   const execution = await executionPromise;
   expect(execution.getStatus()).toBe('SUCCEEDED');
 
   // ✅ CRITICAL: Parse JSON string result
   const result: any = execution.getResult();
-  const approval = typeof result.approval === 'string'
-    ? JSON.parse(result.approval)
-    : result.approval;
+  const approval =
+    typeof result.approval === 'string' ? JSON.parse(result.approval) : result.approval;
 
   expect(approval.approved).toBe(true);
   expect(approval.comments).toBe('Looks good');
@@ -272,15 +265,12 @@ it('should handle callback failure', async () => {
 
   const executionPromise = runner.run({ payload: {} });
 
-  await new Promise(resolve => setTimeout(resolve, 100));
+  await new Promise((resolve) => setTimeout(resolve, 100));
 
   const callbackOp = runner.getOperation('wait-for-approval');
-  
+
   // Send callback failure
-  await callbackOp.sendCallbackFailure(
-    'ApprovalDenied',
-    'Request was rejected'
-  );
+  await callbackOp.sendCallbackFailure('ApprovalDenied', 'Request was rejected');
 
   const execution = await executionPromise;
   expect(execution.getStatus()).toBe('FAILED');
@@ -296,7 +286,7 @@ appears in `result.operations` with `operation_type == OperationType.CALLBACK`:
 def test_callback_creation():
     """Test that callback is created correctly."""
     runner = DurableFunctionTestRunner(handler=handler)
-    
+
     with runner:
         result = runner.run(input={'approver': '[email]'}, timeout=10)
 
@@ -320,16 +310,16 @@ it('should handle callback heartbeats', async () => {
 
   const executionPromise = runner.run({ payload: {} });
 
-  await new Promise(resolve => setTimeout(resolve, 100));
+  await new Promise((resolve) => setTimeout(resolve, 100));
 
   const callbackOp = runner.getOperation('long-running-process');
-  
+
   // Send heartbeats
   await callbackOp.sendCallbackHeartbeat();
   await runner.skipTime({ minutes: 2 });
   await callbackOp.sendCallbackHeartbeat();
   await runner.skipTime({ minutes: 2 });
-  
+
   // Complete callback
   await callbackOp.sendCallbackSuccess(JSON.stringify({ status: 'completed' }));
 
@@ -345,7 +335,7 @@ it('should handle callback heartbeats', async () => {
 ```typescript
 it('should retry on failure', async () => {
   let attemptCount = 0;
-  
+
   const testHandler = withDurableExecution(async (event, context: DurableContext) => {
     return await context.step('flaky-operation', async () => {
       attemptCount++;
@@ -374,8 +364,8 @@ it('should fail after max retries', async () => {
         throw new Error('Permanent failure');
       },
       {
-        retryStrategy: createRetryStrategy({ maxAttempts: 3 })
-      }
+        retryStrategy: createRetryStrategy({ maxAttempts: 3 }),
+      },
     );
   });
 
@@ -394,9 +384,9 @@ it('should fail after max retries', async () => {
 ```typescript
 it('should process items concurrently', async () => {
   const runner = new LocalDurableTestRunner({ handlerFunction: handler });
-  
-  const execution = await runner.run({ 
-    payload: { items: [1, 2, 3, 4, 5] } 
+
+  const execution = await runner.run({
+    payload: { items: [1, 2, 3, 4, 5] },
   });
 
   expect(execution.getStatus()).toBe('SUCCEEDED');
@@ -422,17 +412,17 @@ import { CloudDurableTestRunner } from '@aws/durable-execution-sdk-js-testing';
 describe('Integration Tests', () => {
   it('should execute in real Lambda', async () => {
     const runner = new CloudDurableTestRunner({
-      functionName: 'my-durable-function:1',  // Qualified ARN required
-      client: new LambdaClient({ region: 'us-east-1' })
+      functionName: 'my-durable-function:1', // Qualified ARN required
+      client: new LambdaClient({ region: 'us-east-1' }),
     });
 
     const execution = await runner.run({
       payload: { userId: '123' },
-      config: { pollInterval: 1000 }
+      config: { pollInterval: 1000 },
     });
 
     expect(execution.getStatus()).toBe('SUCCEEDED');
-    
+
     const step = runner.getOperation('fetch-user');
     expect(step.getStatus()).toBe(OperationStatus.SUCCEEDED);
   });
@@ -462,7 +452,7 @@ def test_workflow_cloud():
         function_name='my-function:$LATEST',
         region='us-west-2'
     )
-    
+
     with runner:
         result = runner.run(input={'user_id': '123'}, timeout=60)
 
@@ -479,17 +469,17 @@ it('should validate operation details', async () => {
   await runner.run({ payload: {} });
 
   const step = runner.getOperation('process-data');
-  
+
   // Check operation type
   expect(step.getType()).toBe(OperationType.STEP);
-  
+
   // Check status
   expect(step.getStatus()).toBe(OperationStatus.SUCCEEDED);
-  
+
   // Check timing
   expect(step.getStartTimestamp()).toBeDefined();
   expect(step.getEndTimestamp()).toBeDefined();
-  
+
   // Check result
   const stepDetails = step.getStepDetails();
   expect(stepDetails?.result).toEqual({ processed: true });
@@ -571,10 +561,7 @@ module.exports = {
   transform: {
     '^.+\\.ts$': 'ts-jest',
   },
-  collectCoverageFrom: [
-    'src/**/*.ts',
-    '!src/**/*.d.ts',
-  ],
+  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.d.ts'],
 };
 ```
 

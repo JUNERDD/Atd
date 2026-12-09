@@ -4,13 +4,14 @@
 
 ## Supported Versions
 
-| Version | Status |
-|---------|--------|
-| 26.x | Current |
-| 24.x | Active LTS (recommended for production) |
-| 22.x | Maintenance LTS |
+| Version | Status                                  |
+| ------- | --------------------------------------- |
+| 26.x    | Current                                 |
+| 24.x    | Active LTS (recommended for production) |
+| 22.x    | Maintenance LTS                         |
 
 Specify version in `package.json`:
+
 ```json
 {
   "engines": {
@@ -23,11 +24,11 @@ Default: 24.x if not specified.
 
 ## Required Files
 
-| File | Purpose |
-|------|---------|
-| `package.json` | Dependencies + scripts + engines |
-| `package-lock.json` / `pnpm-lock.yaml` / `yarn.lock` | Lockfile (one required) |
-| `Procfile` | Process types (or use `npm start`) |
+| File                                                 | Purpose                            |
+| ---------------------------------------------------- | ---------------------------------- |
+| `package.json`                                       | Dependencies + scripts + engines   |
+| `package-lock.json` / `pnpm-lock.yaml` / `yarn.lock` | Lockfile (one required)            |
+| `Procfile`                                           | Process types (or use `npm start`) |
 
 ## Procfile
 
@@ -36,6 +37,7 @@ web: npm start
 ```
 
 Or if you have a custom start command:
+
 ```
 web: node server.js
 ```
@@ -54,11 +56,11 @@ App must bind to `process.env.PORT`.
 
 ## Package Managers
 
-| Manager | Lockfile | Notes |
-|---------|----------|-------|
-| npm | `package-lock.json` | Default |
-| pnpm | `pnpm-lock.yaml` | Requires `"packageManager"` field in package.json |
-| Yarn | `yarn.lock` | Yarn 1.22.x default |
+| Manager | Lockfile            | Notes                                             |
+| ------- | ------------------- | ------------------------------------------------- |
+| npm     | `package-lock.json` | Default                                           |
+| pnpm    | `pnpm-lock.yaml`    | Requires `"packageManager"` field in package.json |
+| Yarn    | `yarn.lock`         | Yarn 1.22.x default                               |
 
 ## Buildpack
 
@@ -67,6 +69,7 @@ Auto-detected from `package.json`. Explicit: `heroku/nodejs`
 ## Frontend (Vue.js / React / etc.)
 
 Heroku has no Vue buildpack. Options:
+
 1. **Python/Node serves built Vue static files** — single app, build step in `package.json`
 2. **Separate apps** — Node.js app for frontend, Python app for API
 
@@ -93,8 +96,8 @@ npm install --save-dev eslint prettier eslint-config-prettier
 `eslint.config.js` (flat config):
 
 ```js
-import js from "@eslint/js";
-import prettier from "eslint-config-prettier";
+import js from '@eslint/js';
+import prettier from 'eslint-config-prettier';
 
 export default [js.configs.recommended, prettier];
 ```

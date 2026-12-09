@@ -78,7 +78,7 @@ describe a release as done on the strength of a draft.
 - **No changes since the baseline** — report that there is nothing to release and
   stop.
 - **Workflow information unavailable** — if the actions tools are not enabled or the
-  call fails, report CI as *not verified* and let the maintainer decide. Never infer a
+  call fails, report CI as _not verified_ and let the maintainer decide. Never infer a
   green build from the absence of evidence.
 - **Merged pull requests missing from the search** — a repository that merges without
   pull requests still has commits; fall back to `list_commits` and say the change list

@@ -1,8 +1,7 @@
 ---
 name: render-deploy-and-blueprints
-description: "Deploy applications to Render, author render.yaml Blueprints, use Render CLI/MCP, configure Docker builds, and migrate from Heroku."
+description: 'Deploy applications to Render, author render.yaml Blueprints, use Render CLI/MCP, configure Docker builds, and migrate from Heroku.'
 ---
-
 
 # Deploy to Render
 
@@ -12,10 +11,10 @@ Carry the requested deployment through configuration, plan review, authorized ap
 
 Analyze the repository using [references/codebase-analysis.md](references/codebase-analysis.md). Identify the runtime, build/start commands, required variables, datastores, workers, cron jobs, and port binding before choosing a path.
 
-| Path | Use when |
-|------|----------|
-| Blueprint | An existing Blueprint manages the app; multiple services or datastores are needed; shared configuration, monorepos, or reproducible IaC matter |
-| Direct creation | A single web service or static site needs no separate infrastructure, or the user explicitly wants an individual resource |
+| Path            | Use when                                                                                                                                       |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Blueprint       | An existing Blueprint manages the app; multiple services or datastores are needed; shared configuration, monorepos, or reproducible IaC matter |
+| Direct creation | A single web service or static site needs no separate infrastructure, or the user explicitly wants an individual resource                      |
 
 Prefer MCP when the required tools are available. Use the CLI when MCP is unavailable or lacks an operation; do not require MCP setup when the CLI can complete the task. Use the Dashboard or API for remaining gaps or when requested.
 
@@ -61,6 +60,7 @@ Use [references/post-deploy-checks.md](references/post-deploy-checks.md) for the
 Report the Blueprint/service IDs, useful Dashboard/application URLs, observed sync/deploy states, checks performed, and any unresolved failures or user action. Distinguish a prepared file, a pending plan, an approved sync, and a verified running application. Report which environment variables were supplied by name only; never echo their values.
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

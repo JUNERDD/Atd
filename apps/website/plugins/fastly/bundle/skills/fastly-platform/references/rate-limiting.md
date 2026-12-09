@@ -81,7 +81,7 @@ URLs below serve Markdown (use the `Accept: text/markdown` header).
 | ------------------------------------ | ------------------------------------------------------------------------------ |
 | Product page, prerequisites, billing | `https://docs.fastly.com/products/edge-rate-limiting`                          |
 | Rate limiting conceptual overview    | `https://www.fastly.com/documentation/guides/concepts/rate-limiting`           |
-| Security guide for rate limiting     | `https://www.fastly.com/documentation/guides/security/rate-limiting`          |
+| Security guide for rate limiting     | `https://www.fastly.com/documentation/guides/security/rate-limiting`           |
 | ERL API reference                    | `https://www.fastly.com/documentation/reference/api/vcl-services/rate-limiter` |
 | VCL ratecounter declaration          | `https://www.fastly.com/documentation/reference/vcl/declarations/ratecounter`  |
 | VCL penaltybox declaration           | `https://www.fastly.com/documentation/reference/vcl/declarations/penaltybox`   |

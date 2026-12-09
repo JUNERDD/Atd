@@ -16,13 +16,13 @@ Manage environment variables for the current Vercel project with safety rails to
 
 Based on "$ARGUMENTS", determine the action:
 
-| Argument | Action | Destructive? |
-|----------|--------|-------------|
-| `list` / `ls` / _(none)_ | List env var names per environment | No |
-| `pull` | Download env vars to local `.env.local` | No (merges into local file; pulled values replace matching keys) |
-| `add <NAME>` | Add a new env var | Yes (if production) |
-| `rm <NAME>` / `remove <NAME>` | Remove an env var | **Yes** |
-| `diff` | Compare local vs Vercel key names | No |
+| Argument                      | Action                                  | Destructive?                                                     |
+| ----------------------------- | --------------------------------------- | ---------------------------------------------------------------- |
+| `list` / `ls` / _(none)_      | List env var names per environment      | No                                                               |
+| `pull`                        | Download env vars to local `.env.local` | No (merges into local file; pulled values replace matching keys) |
+| `add <NAME>`                  | Add a new env var                       | Yes (if production)                                              |
+| `rm <NAME>` / `remove <NAME>` | Remove an env var                       | **Yes**                                                          |
+| `diff`                        | Compare local vs Vercel key names       | No                                                               |
 
 For any operation that mutates **production** environment variables (`add` or `rm` targeting production):
 
@@ -35,6 +35,7 @@ For any operation that mutates **production** environment variables (`add` or `r
 ### "list" or "ls" or no arguments
 
 <!-- Sourced from env-vars skill: vercel env CLI > List Environment Variables -->
+
 ```bash
 # List all environment variables
 vercel env ls
@@ -45,14 +46,15 @@ vercel env ls --environment production
 
 Present results as a table of variable **names only** grouped by environment. **Never print values.**
 
-| Name | Production | Preview | Development |
-|------|-----------|---------|-------------|
-| DATABASE_URL | ✓ | ✓ | ✓ |
-| API_KEY | ✓ | ✓ | — |
+| Name         | Production | Preview | Development |
+| ------------ | ---------- | ------- | ----------- |
+| DATABASE_URL | ✓          | ✓       | ✓           |
+| API_KEY      | ✓          | ✓       | —           |
 
 ### "pull"
 
 <!-- Sourced from env-vars skill: vercel env CLI > Pull Environment Variables -->
+
 ```bash
 # Pull all env vars for the current environment into .env.local
 vercel env pull .env.local
@@ -80,12 +82,13 @@ After pulling, remind the user:
 3. Run the add command:
 
 <!-- Sourced from env-vars skill: vercel env CLI > Add Environment Variables -->
+
 Every variable has a type:
 
-| Type | After saving | Use for |
-|------|--------------|---------|
-| **Secret** | Hidden in the dashboard and `vercel env ls`; can be replaced, never read back. Production and Preview Secrets are not returned by `vercel env pull`. | Passwords, API keys, tokens, database URLs |
-| **Config** | Readable by members with access | Non-sensitive values you need to read later |
+| Type       | After saving                                                                                                                                         | Use for                                     |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| **Secret** | Hidden in the dashboard and `vercel env ls`; can be replaced, never read back. Production and Preview Secrets are not returned by `vercel env pull`. | Passwords, API keys, tokens, database URLs  |
+| **Config** | Readable by members with access                                                                                                                      | Non-sensitive values you need to read later |
 
 Deployments receive both types at build time and runtime. Secret and Config replaced the Sensitive toggle; existing Sensitive variables are Secrets.
 
@@ -125,6 +128,7 @@ The CLI will prompt for the value interactively — **do not pass the value as a
 2. Run the remove command:
 
 <!-- Sourced from env-vars skill: vercel env CLI > Remove Environment Variables -->
+
 ```bash
 # Remove from specific environment
 vercel env rm MY_SECRET --environment production
@@ -177,14 +181,15 @@ If all keys match, report: "Local and Vercel environment keys are in sync."
 ## Environment-Specific Configuration Reference
 
 <!-- Sourced from env-vars skill: Environment-Specific Configuration -->
+
 ### Vercel Dashboard vs .env Files
 
-| Use Case | Where to Set |
-|----------|-------------|
-| Secrets (API keys, tokens) | Vercel Dashboard (`https://vercel.com/{team}/{project}/settings/environment-variables`) or `vercel env add`, as type Secret |
-| Public config (site URL, feature flags) | `.env` or `.env.[environment]` files |
-| Local-only overrides | `.env.local` |
-| CI/CD secrets | Vercel Dashboard (`https://vercel.com/{team}/{project}/settings/environment-variables`) with environment scoping |
+| Use Case                                | Where to Set                                                                                                                |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Secrets (API keys, tokens)              | Vercel Dashboard (`https://vercel.com/{team}/{project}/settings/environment-variables`) or `vercel env add`, as type Secret |
+| Public config (site URL, feature flags) | `.env` or `.env.[environment]` files                                                                                        |
+| Local-only overrides                    | `.env.local`                                                                                                                |
+| CI/CD secrets                           | Vercel Dashboard (`https://vercel.com/{team}/{project}/settings/environment-variables`) with environment scoping            |
 
 ### Environment Scoping on Vercel
 
@@ -208,6 +213,7 @@ vercel env add DATABASE_URL --environment preview --git-branch=staging < ./stagi
 ## Common Gotchas
 
 <!-- Sourced from env-vars skill: Gotchas -->
+
 ### `vercel env pull` Merges Into an Existing File
 
 `vercel env pull .env.local` merges into an existing file. Variables defined only locally are kept (logged as `Kept <KEYS>`; Vercel CLI 56+). Keys that also exist on Vercel take the pulled value, so a local override of one is replaced. Current CLIs also keep a real local value for a Secret they cannot read, and always refresh `VERCEL_OIDC_TOKEN`. Older CLIs replace the entire file, so back up custom vars first:

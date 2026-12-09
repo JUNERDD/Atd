@@ -10,13 +10,13 @@ This means for most apps, **you never need to manually manage database passwords
 
 ## Two Paths
 
-| Aspect | **Path A: Bindable Variables** | **Path B: Schema Isolation** |
-|--------|-------------------------------|------------------------------|
-| User creation | `doctl databases user create` | Raw SQL (`CREATE USER`) |
-| Password management | **DO manages automatically** | You manage (GitHub Secrets) |
-| App spec integration | `${db.DATABASE_URL}` | Manual env vars |
-| Use case | **Most apps** | Multi-tenant SaaS |
-| Permission setup | Required via doadmin | Required via doadmin |
+| Aspect               | **Path A: Bindable Variables** | **Path B: Schema Isolation** |
+| -------------------- | ------------------------------ | ---------------------------- |
+| User creation        | `doctl databases user create`  | Raw SQL (`CREATE USER`)      |
+| Password management  | **DO manages automatically**   | You manage (GitHub Secrets)  |
+| App spec integration | `${db.DATABASE_URL}`           | Manual env vars              |
+| Use case             | **Most apps**                  | Multi-tenant SaaS            |
+| Permission setup     | Required via doadmin           | Required via doadmin         |
 
 ## Location
 
@@ -81,7 +81,7 @@ python scripts/create_schema_user.py myapp myapp_user "$(openssl rand -base64 32
 
 # Review and execute
 psql "$ADMIN_URL" -f sql/db-setup.sql
-psql "$ADMIN_URL" -f sql/db-users.sql  
+psql "$ADMIN_URL" -f sql/db-users.sql
 psql "$ADMIN_URL" -f sql/db-permissions.sql
 
 # Store credentials in GitHub Secrets manually
@@ -103,9 +103,11 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO myappuser;
 ## Integration with Router
 
 This skill is called when user mentions:
+
 - "database", "postgres", "schema", "permissions", "connection string", "bindable variables"
 
 It integrates with:
+
 - **designer**: For app spec database attachment
 - **deployment**: For GitHub Secrets (Path B only)
 - **dev-containers**: For local Postgres matching production

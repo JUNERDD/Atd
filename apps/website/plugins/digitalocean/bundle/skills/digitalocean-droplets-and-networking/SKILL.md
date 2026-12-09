@@ -1,8 +1,7 @@
 ---
 name: digitalocean-droplets-and-networking
-description: "Manage DigitalOcean Droplets, SSH/firewalls, DNS domains, VPCs, CORS, static IPs, and App Platform service networking."
+description: 'Manage DigitalOcean Droplets, SSH/firewalls, DNS domains, VPCs, CORS, static IPs, and App Platform service networking.'
 ---
-
 
 # Droplets lifecycle (MCP)
 

@@ -1,5 +1,6 @@
 ---
-concepts: [serverless-endpoint, serverless-handler, hub-repo, network-volume, worker, job, model-store]
+concepts:
+  [serverless-endpoint, serverless-handler, hub-repo, network-volume, worker, job, model-store]
 ---
 
 # ComfyUI serverless
@@ -40,14 +41,14 @@ You turn a ComfyUI workflow into a working serverless endpoint and prove it with
 
 ## Tool binding
 
-| Capability | Tool |
-|---|---|
-| Find the ComfyUI worker | `list-hub-repos` |
-| Deploy from the Hub | `deploy-hub-repo` |
-| Template + endpoint (custom image path) | `create-template`, `create-endpoint` |
-| Volume for custom models | `create-network-volume` |
-| Smoke job with the workflow | `run-endpoint` + `get-job-status` (`wait`) |
-| Read-back / teardown | `get-endpoint`, `delete-endpoint`, `delete-template`, `delete-network-volume` |
+| Capability                              | Tool                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------- |
+| Find the ComfyUI worker                 | `list-hub-repos`                                                              |
+| Deploy from the Hub                     | `deploy-hub-repo`                                                             |
+| Template + endpoint (custom image path) | `create-template`, `create-endpoint`                                          |
+| Volume for custom models                | `create-network-volume`                                                       |
+| Smoke job with the workflow             | `run-endpoint` + `get-job-status` (`wait`)                                    |
+| Read-back / teardown                    | `get-endpoint`, `delete-endpoint`, `delete-template`, `delete-network-volume` |
 
 If a tool named here is missing from the session's tool list, say so and use the nearest read instead of inventing a result.
 

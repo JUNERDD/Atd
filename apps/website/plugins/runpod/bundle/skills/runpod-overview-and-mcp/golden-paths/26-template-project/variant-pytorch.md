@@ -3,7 +3,7 @@ lanes: [docker]
 mcp: none
 concepts: [container-image, pod, pod-volume-disk]
 status: spec-checked
-verified: "2026-10-06"
+verified: '2026-10-06'
 evals: [runpod-build-template/evals/layers-and-storage]
 ---
 

@@ -3,7 +3,7 @@ lanes: [docker, runpodctl, ssh]
 mcp: partial
 concepts: [network-volume, container-image, pod, container-disk, template]
 status: live-verified
-verified: "2026-07-16"
+verified: '2026-07-16'
 evals: [runpod-usage/evals/image-guidance, runpodctl/evals/model-cache-size-vs-volume]
 ---
 
@@ -22,6 +22,7 @@ convention. It's the runnable companion to
 and [golden path 21 (storage tiers)](../21-storage-tiers/README.md).
 
 ## When to use
+
 You must decide where a file lives: baked into the image (local disk) or on a mounted
 network volume. This path shows the two on different filesystems inside one pod. If you
 already chose a network volume and must pick its tier (standard or high-performance), use
@@ -38,14 +39,14 @@ block first. For this path specifically:
 
 ## The mental model
 
-| | Baked into the image | Mounted network volume |
-| --- | --- | --- |
-| Where it physically lives | host **local disk** (image layers) | **networked** storage, mounted in |
-| Filesystem (observed) | `overlay` | `fuse` (MooseFS: `mfs#…runpod.net:9421`) |
-| Speed | fast; no network hop | slower, esp. **many small files** |
-| Persists across pods? | no — it's part of the image | **yes** — the volume outlives the pod |
-| Mount path | anywhere you `COPY`/build it | pod `/workspace`, serverless `/runpod-volume` |
-| Put here | packages, libs, lots of small static files | model weights, datasets, anything to persist |
+|                           | Baked into the image                       | Mounted network volume                        |
+| ------------------------- | ------------------------------------------ | --------------------------------------------- |
+| Where it physically lives | host **local disk** (image layers)         | **networked** storage, mounted in             |
+| Filesystem (observed)     | `overlay`                                  | `fuse` (MooseFS: `mfs#…runpod.net:9421`)      |
+| Speed                     | fast; no network hop                       | slower, esp. **many small files**             |
+| Persists across pods?     | no — it's part of the image                | **yes** — the volume outlives the pod         |
+| Mount path                | anywhere you `COPY`/build it               | pod `/workspace`, serverless `/runpod-volume` |
+| Put here                  | packages, libs, lots of small static files | model weights, datasets, anything to persist  |
 
 > In a network-volume-enabled region, `/workspace` is on the network mount even without an
 > attached network volume. The image and anything written outside the mount path (the container

@@ -1,8 +1,7 @@
 ---
 name: repository-and-codebase-workflows
-description: "Explore unfamiliar GitHub codebases, discover libraries, audit repository health, edit remote content, and delegate tasks."
+description: 'Explore unfamiliar GitHub codebases, discover libraries, audit repository health, edit remote content, and delegate tasks.'
 ---
-
 
 # Understanding a repository you have not read
 

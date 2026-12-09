@@ -40,7 +40,7 @@ issue already carrying it. This is a repository-wide edit dressed up as a small 
 ## Fields that matter
 
 - `name` — required for every operation, and it is the identifier. For a rename it is
-  the *current* name; `new_name` is the target.
+  the _current_ name; `new_name` is the target.
 - `color` — six hex characters with no leading marker. Required when creating.
 - `description` — optional, and the difference between a scheme people follow and one
   they guess at.
@@ -84,8 +84,8 @@ issue already carrying it. This is a repository-wide edit dressed up as a small 
 
 Say what was checked and what was not, so an unchecked label is not read as a clean one:
 
-| Label | Issues carrying it | Change | Result |
-| --- | --- | --- | --- |
-| bug | 214 | recoloured | ✅ applied |
-| wontfix | 0 | proposed for removal | ⚠️ awaiting agreement |
-| stale | not checked | none | ⚠️ usage not established |
+| Label   | Issues carrying it | Change               | Result                   |
+| ------- | ------------------ | -------------------- | ------------------------ |
+| bug     | 214                | recoloured           | ✅ applied               |
+| wontfix | 0                  | proposed for removal | ⚠️ awaiting agreement    |
+| stale   | not checked        | none                 | ⚠️ usage not established |

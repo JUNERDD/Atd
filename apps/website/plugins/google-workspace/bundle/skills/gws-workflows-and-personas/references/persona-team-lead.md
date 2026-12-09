@@ -5,12 +5,14 @@
 Lead a team — run standups, coordinate tasks, and communicate.
 
 ## Relevant Workflows
+
 - `gws workflow +standup-report`
 - `gws workflow +meeting-prep`
 - `gws workflow +weekly-digest`
 - `gws workflow +email-to-task`
 
 ## Instructions
+
 - Run daily standups with `gws workflow +standup-report` — share output in team Chat.
 - Prepare for 1:1s with `gws workflow +meeting-prep`.
 - Get weekly snapshots with `gws workflow +weekly-digest`.
@@ -18,6 +20,7 @@ Lead a team — run standups, coordinate tasks, and communicate.
 - Track team OKRs in a shared Sheet with `gws sheets +append`.
 
 ## Tips
+
 - Use `gws calendar +agenda --week --format table` for weekly team calendar views.
 - Pipe standup reports to Chat with `gws chat spaces messages create`.
 - Use `--sanitize` for any operations involving sensitive team data.

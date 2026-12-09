@@ -25,9 +25,9 @@ const cache = getCache();
 
 // Store data with TTL and tags
 await cache.set('user:123', userData, {
-  ttl: 3600,                      // seconds
-  tags: ['users', 'user:123'],    // for bulk invalidation
-  name: 'user-profile',           // human-readable label for observability
+  ttl: 3600, // seconds
+  tags: ['users', 'user:123'], // for bulk invalidation
+  name: 'user-profile', // human-readable label for observability
 });
 
 // Retrieve cached data (returns value or null)
@@ -45,8 +45,8 @@ await cache.expireTag(['users', 'user:123']); // multiple tags
 
 ```ts
 const cache = getCache({
-  namespace: 'api',                    // prefix for keys
-  namespaceSeparator: '$',             // separator (default)
+  namespace: 'api', // prefix for keys
+  namespaceSeparator: '$', // separator (default)
   keyHashFunction: (key) => sha256(key), // custom key hashing
 });
 ```
@@ -65,7 +65,7 @@ export default {
       return Response.json(cached);
     }
 
-    const posts = await fetch('https://api.example.com/posts').then(r => r.json());
+    const posts = await fetch('https://api.example.com/posts').then((r) => r.json());
 
     await cache.set('blog-posts', posts, {
       ttl: 3600,
@@ -105,6 +105,7 @@ await dangerouslyDeleteByTag('blog-posts', {
 ```
 
 **Important distinction**:
+
 - `cache.expireTag()` — operates on Runtime Cache only
 - `invalidateByTag()` / `dangerouslyDeleteByTag()` — purges CDN + Runtime + Data caches
 
@@ -121,10 +122,10 @@ const nextConfig: NextConfig = { cacheComponents: true };
 import { cacheLife, cacheTag } from 'next/cache';
 
 async function getData() {
-  'use cache: remote'     // stores in Vercel Runtime Cache
-  cacheTag('example-tag')
-  cacheLife({ expire: 3600 })
-  return fetch('https://api.example.com/data').then(r => r.json());
+  'use cache: remote'; // stores in Vercel Runtime Cache
+  cacheTag('example-tag');
+  cacheLife({ expire: 3600 });
+  return fetch('https://api.example.com/data').then((r) => r.json());
 }
 ```
 
@@ -133,11 +134,11 @@ async function getData() {
 
 ### Next.js 16 Invalidation APIs
 
-| Function | Context | Behavior |
-|----------|---------|----------|
-| `updateTag(tag)` | Server Actions only | Immediate expiration, read-your-own-writes |
-| `revalidateTag(tag, 'max')` | Server Actions + Route Handlers | Stale-while-revalidate (recommended) |
-| `revalidateTag(tag, { expire: 0 })` | Route Handlers (webhooks) | Immediate expiration from external triggers |
+| Function                            | Context                         | Behavior                                    |
+| ----------------------------------- | ------------------------------- | ------------------------------------------- |
+| `updateTag(tag)`                    | Server Actions only             | Immediate expiration, read-your-own-writes  |
+| `revalidateTag(tag, 'max')`         | Server Actions + Route Handlers | Stale-while-revalidate (recommended)        |
+| `revalidateTag(tag, { expire: 0 })` | Route Handlers (webhooks)       | Immediate expiration from external triggers |
 
 **Important**: Single-argument `revalidateTag(tag)` is deprecated in Next.js 16. Always pass a `cacheLife` profile as the second argument.
 
@@ -191,13 +192,13 @@ return Response.json(product, {
 
 ## Limits
 
-| Property | Limit |
-|----------|-------|
-| Item size | 2 MB |
-| Tags per Runtime Cache item | 128 |
-| Tags per CDN item | 128 |
-| Max tag length | 256 bytes |
-| Tags per bulk REST API call | 16 |
+| Property                    | Limit     |
+| --------------------------- | --------- |
+| Item size                   | 2 MB      |
+| Tags per Runtime Cache item | 128       |
+| Tags per CDN item           | 128       |
+| Max tag length              | 256 bytes |
+| Tags per bulk REST API call | 16        |
 
 Tags are **case-sensitive** and **cannot contain commas**.
 

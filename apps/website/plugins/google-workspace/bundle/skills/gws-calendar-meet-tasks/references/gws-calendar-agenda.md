@@ -12,14 +12,14 @@ gws calendar +agenda
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--today` | — | — | Show today's events |
-| `--tomorrow` | — | — | Show tomorrow's events |
-| `--week` | — | — | Show this week's events |
-| `--days` | — | — | Number of days ahead to show |
-| `--calendar` | — | — | Filter to specific calendar name or ID |
-| `--timezone` | — | — | IANA timezone override (e.g. America/Denver). Defaults to Google account timezone. |
+| Flag         | Required | Default | Description                                                                        |
+| ------------ | -------- | ------- | ---------------------------------------------------------------------------------- |
+| `--today`    | —        | —       | Show today's events                                                                |
+| `--tomorrow` | —        | —       | Show tomorrow's events                                                             |
+| `--week`     | —        | —       | Show this week's events                                                            |
+| `--days`     | —        | —       | Number of days ahead to show                                                       |
+| `--calendar` | —        | —       | Filter to specific calendar name or ID                                             |
+| `--timezone` | —        | —       | IANA timezone override (e.g. America/Denver). Defaults to Google account timezone. |
 
 ## Examples
 

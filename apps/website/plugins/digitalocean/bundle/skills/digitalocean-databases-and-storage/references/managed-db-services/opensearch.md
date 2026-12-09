@@ -48,16 +48,16 @@ services:
 
 ## Constraints and Defaults
 
-| Constraint | Details |
-|------------|---------|
-| Protocol | HTTPS with basic auth |
-| Port | Typically 25060 |
-| Compatibility | Elasticsearch clients work (OpenSearch is a fork) |
-| Dashboard | Available at cluster URL |
-| Default user | `doadmin` — cannot be deleted |
+| Constraint      | Details                                                    |
+| --------------- | ---------------------------------------------------------- |
+| Protocol        | HTTPS with basic auth                                      |
+| Port            | Typically 25060                                            |
+| Compatibility   | Elasticsearch clients work (OpenSearch is a fork)          |
+| Dashboard       | Available at cluster URL                                   |
+| Default user    | `doadmin` — cannot be deleted                              |
 | User management | **API/CLI only** — Console doesn't support user management |
-| Trusted sources | Supported for database connections |
-| **Logging** | **NOT supported with trusted sources enabled** |
+| Trusted sources | Supported for database connections                         |
+| **Logging**     | **NOT supported with trusted sources enabled**             |
 
 > **Important**: If you want App Platform to send logs to OpenSearch, you must disable trusted sources on the OpenSearch cluster. Regular database connections (queries, indexing) work fine with trusted sources.
 

@@ -9,6 +9,7 @@ Common issues and fixes for DO Managed Postgres.
 **Cause**: User lacks USAGE permission on schema.
 
 **Fix**:
+
 ```sql
 GRANT USAGE ON SCHEMA {schema_name} TO {username};
 ```
@@ -18,6 +19,7 @@ GRANT USAGE ON SCHEMA {schema_name} TO {username};
 **Cause**: User lacks table permissions.
 
 **Fix**:
+
 ```sql
 GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA {schema_name} TO {username};
 ALTER DEFAULT PRIVILEGES IN SCHEMA {schema_name}
@@ -31,11 +33,13 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA {schema_name}
 **Cause**: Wrong `search_path` or schema not specified.
 
 **Diagnosis**:
+
 ```sql
 SHOW search_path;
 ```
 
 **Fixes**:
+
 ```sql
 -- Option 1: Use schema-qualified name
 SELECT * FROM myapp.users;
@@ -52,12 +56,14 @@ ALTER USER myappuser SET search_path TO myapp;
 **Cause**: Connection pool exhausted.
 
 **Diagnosis**:
+
 ```sql
 SELECT count(*) FROM pg_stat_activity;
 SHOW max_connections;
 ```
 
 **Fixes**:
+
 1. Use connection pooling (see [doctl-reference.md](doctl-reference.md))
 2. Set per-user limits: `ALTER USER myappuser CONNECTION LIMIT 20;`
 3. Tune application pool size
@@ -68,6 +74,7 @@ SHOW max_connections;
 **Cause**: Missing `sslmode=require` in connection string.
 
 **Fix**: Ensure connection string includes:
+
 ```
 ?sslmode=require
 ```
@@ -77,6 +84,7 @@ SHOW max_connections;
 **Cause**: Firewall rules not allowing App Platform.
 
 **Fix**:
+
 ```bash
 doctl apps list  # Get app ID
 doctl databases firewalls append <cluster-id> --rule app:<app-id>
@@ -89,12 +97,14 @@ doctl databases firewalls append <cluster-id> --rule app:<app-id>
 **Cause**: Public schema access not revoked.
 
 **Diagnosis**:
+
 ```sql
 SELECT nspname, has_schema_privilege('{username}', nspname, 'USAGE')
 FROM pg_namespace;
 ```
 
 **Fix**:
+
 ```sql
 REVOKE ALL ON SCHEMA public FROM {username};
 ```
@@ -106,6 +116,7 @@ REVOKE ALL ON SCHEMA public FROM {username};
 **Cause**: Missing `production: true` or name mismatch.
 
 **Checklist**:
+
 - [ ] `production: true` in database block
 - [ ] `cluster_name` matches exactly (case-sensitive)
 - [ ] `db_name` matches exactly
@@ -113,6 +124,7 @@ REVOKE ALL ON SCHEMA public FROM {username};
 - [ ] Cluster exists before deploy
 
 **Verify in container**:
+
 ```bash
 echo $DATABASE_URL
 # Should show: postgresql://user:pass@host:25060/db?sslmode=require
@@ -147,6 +159,7 @@ SELECT current_user, current_database(), current_schema();
 ## When to Escalate
 
 Use the **troubleshooting skill** for:
+
 - Runtime connectivity issues
 - Container debugging
 - Network/VPC problems

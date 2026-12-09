@@ -81,12 +81,12 @@ export default function WelcomeEmail({ name, verificationUrl }: WelcomeEmailProp
         <Head />
         <Body className="bg-gray-100 font-sans">
           <Preview>Welcome - Verify your email</Preview>
-          <Container className="max-w-xl mx-auto p-5">
+          <Container className="mx-auto max-w-xl p-5">
             <Heading className="text-2xl text-gray-800">Welcome!</Heading>
             <Text className="text-base text-gray-800">Hi {name}, thanks for signing up!</Text>
             <Button
               href={verificationUrl}
-              className="bg-brand text-white px-5 py-3 rounded block text-center no-underline box-border"
+              className="bg-brand box-border block rounded px-5 py-3 text-center text-white no-underline"
             >
               Verify Email
             </Button>

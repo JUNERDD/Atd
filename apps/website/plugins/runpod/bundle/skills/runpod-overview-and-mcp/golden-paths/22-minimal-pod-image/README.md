@@ -3,7 +3,7 @@ lanes: [docker, runpodctl, ssh]
 mcp: partial
 concepts: [container-image, pod, pod-ssh-access, ssh-key, template, cpu-pod]
 status: live-verified
-verified: "2026-07-16"
+verified: '2026-07-16'
 evals: [runpodctl/evals/cpu-pod-create, runpod-usage/evals/image-guidance]
 ---
 
@@ -23,6 +23,7 @@ See [building-images.md → Don't clobber the base image's startup](../../../run
 for the concept; this is the runnable proof.
 
 ## When to use
+
 You build your own image for a **pod**: a long-lived process (your `CMD`) with no handler,
 reached over SSH or an exposed port. If the image is for a queue-based serverless endpoint,
 use [23](../23-minimal-queue-image/README.md). For a load-balanced endpoint, use

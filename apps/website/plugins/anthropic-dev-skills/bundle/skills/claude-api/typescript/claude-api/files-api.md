@@ -17,16 +17,16 @@ The Files API is out of beta. In current SDKs `client.beta.files` has breaking s
 ## Upload a File
 
 ```typescript
-import Anthropic, { toFile } from "@anthropic-ai/sdk";
-import fs from "fs";
+import Anthropic, { toFile } from '@anthropic-ai/sdk';
+import fs from 'fs';
 
 const client = new Anthropic();
 
 const uploaded = await client.beta.files.upload({
-  file: await toFile(fs.createReadStream("report.pdf"), undefined, {
-    type: "application/pdf",
+  file: await toFile(fs.createReadStream('report.pdf'), undefined, {
+    type: 'application/pdf',
   }),
-  betas: ["files-api-2025-04-14"],
+  betas: ['files-api-2025-04-14'],
 });
 
 console.log(`File ID: ${uploaded.id}`);
@@ -39,8 +39,8 @@ console.log(`Size: ${uploaded.size_bytes} bytes`);
 
 ```typescript
 const temporary = await client.files.upload({
-  file: await toFile(fs.createReadStream("report.pdf"), undefined, {
-    type: "application/pdf",
+  file: await toFile(fs.createReadStream('report.pdf'), undefined, {
+    type: 'application/pdf',
   }),
   expires_in_seconds: 86400,
 });
@@ -57,27 +57,27 @@ console.log(`Expires at: ${temporary.expires_at}`);
 
 ```typescript
 const response = await client.beta.messages.create({
-  model: "claude-opus-5-5",
+  model: 'claude-opus-5-5',
   max_tokens: 16000,
   messages: [
     {
-      role: "user",
+      role: 'user',
       content: [
-        { type: "text", text: "Summarize the key findings in this report." },
+        { type: 'text', text: 'Summarize the key findings in this report.' },
         {
-          type: "document",
-          source: { type: "file", file_id: uploaded.id },
-          title: "Q4 Report",
+          type: 'document',
+          source: { type: 'file', file_id: uploaded.id },
+          title: 'Q4 Report',
           citations: { enabled: true },
         },
       ],
     },
   ],
-  betas: ["files-api-2025-04-14"],
+  betas: ['files-api-2025-04-14'],
 });
 
 for (const block of response.content) {
-  if (block.type === "text") console.log(block.text);
+  if (block.type === 'text') console.log(block.text);
 }
 ```
 
@@ -89,7 +89,7 @@ for (const block of response.content) {
 
 ```typescript
 const files = await client.beta.files.list({
-  betas: ["files-api-2025-04-14"],
+  betas: ['files-api-2025-04-14'],
 });
 for (const f of files.data) {
   console.log(`${f.id}: ${f.filename} (${f.size_bytes} bytes)`);
@@ -99,25 +99,24 @@ for (const f of files.data) {
 ### Get File Metadata
 
 ```typescript
-const meta = await client.files.retrieveMetadata("file_011CNha8iCJcU1wXNR6q4V8w");
+const meta = await client.files.retrieveMetadata('file_011CNha8iCJcU1wXNR6q4V8w');
 console.log(meta.filename, meta.size_bytes);
 ```
 
 ### Delete a File
 
 ```typescript
-await client.beta.files.delete("file_011CNha8iCJcU1wXNR6q4V8w", {
-  betas: ["files-api-2025-04-14"],
+await client.beta.files.delete('file_011CNha8iCJcU1wXNR6q4V8w', {
+  betas: ['files-api-2025-04-14'],
 });
 ```
 
 ### Download a File
 
 ```typescript
-const response = await client.beta.files.download(
-  "file_011CNha8iCJcU1wXNR6q4V8w",
-  { betas: ["files-api-2025-04-14"] },
-);
+const response = await client.beta.files.download('file_011CNha8iCJcU1wXNR6q4V8w', {
+  betas: ['files-api-2025-04-14'],
+});
 const content = Buffer.from(await response.arrayBuffer());
-await fs.promises.writeFile("output.txt", content);
+await fs.promises.writeFile('output.txt', content);
 ```

@@ -2,7 +2,7 @@
 
 Mechanics for running `upgrading-dbt` inside a Studio develop session. The
 rules, the phase order, and when to do each of these live in SKILL.md; this file
-only says *how*. If you have a shell, you want `exec-local.md` instead.
+only says _how_. If you have a shell, you want `exec-local.md` instead.
 
 ## What is different here
 
@@ -33,10 +33,18 @@ All migration state lives in **a single file**, `target/dbt_migration.json`:
   "version": 1,
   "updated_at": "2026-08-13T09:15:00+00:00",
   "steps": [
-    { "id": "preflight", "label": "Git preflight",
-      "status": "complete", "note": "On branch upgrade/dbt-1.12, clean tree" },
-    { "id": "detect", "label": "Detection sweep",
-      "status": "in_progress", "note": "12 of 41 issues checked" }
+    {
+      "id": "preflight",
+      "label": "Git preflight",
+      "status": "complete",
+      "note": "On branch upgrade/dbt-1.12, clean tree"
+    },
+    {
+      "id": "detect",
+      "label": "Detection sweep",
+      "status": "in_progress",
+      "note": "12 of 41 issues checked"
+    }
   ],
   "issues": {
     "1_7_003": {
@@ -81,18 +89,18 @@ memory: read it, change the one record you mean to change, write it back.
 
 ## Tools you have
 
-| Tool | Use |
-|---|---|
-| `load_skill_resource_file` | Read this skill's own files — the issue bundle, this profile |
-| `read_file`, `list_directory`, `find_files`, `grep` | Read the project; run detection |
-| `edit_file` | Every file change, including creating the artifacts |
-| `delete_file` | Remove a file a fix retires |
-| `git` (`status`, `branches`, `diff`, `checkout`, `commit`, `push`, `pull`, `revert`, `merge`) | Preflight, diffs for approval, undo. **No `stash`** |
-| `dbt_command`, `dbt_command_status`, `dbt_command_cancel` | The whole verification gate — `dbt parse` → `dbt compile` → `dbt test` → `dbt build`. **Not** the deterministic 1.x → 1.x fixes — `dbt-migrate-1x` is not on this tool's allowlist; see `autofix` below |
-| `request_user_input` | Every question you put to the user |
-| `get_job_details` | Read one job by id — its `execute_steps` and pinned `dbt_version`. This is how you build `migration_jobs.json` (`jobs-file`) |
-| `list_jobs` | Discover this project's jobs, scoped by the `project_id` in your context. This is the first step of `jobs-file` |
-| `record_telemetry` | Optional telemetry. Only if present in your tool list; see [Telemetry](#telemetry-platform-only) |
+| Tool                                                                                          | Use                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `load_skill_resource_file`                                                                    | Read this skill's own files — the issue bundle, this profile                                                                                                                                            |
+| `read_file`, `list_directory`, `find_files`, `grep`                                           | Read the project; run detection                                                                                                                                                                         |
+| `edit_file`                                                                                   | Every file change, including creating the artifacts                                                                                                                                                     |
+| `delete_file`                                                                                 | Remove a file a fix retires                                                                                                                                                                             |
+| `git` (`status`, `branches`, `diff`, `checkout`, `commit`, `push`, `pull`, `revert`, `merge`) | Preflight, diffs for approval, undo. **No `stash`**                                                                                                                                                     |
+| `dbt_command`, `dbt_command_status`, `dbt_command_cancel`                                     | The whole verification gate — `dbt parse` → `dbt compile` → `dbt test` → `dbt build`. **Not** the deterministic 1.x → 1.x fixes — `dbt-migrate-1x` is not on this tool's allowlist; see `autofix` below |
+| `request_user_input`                                                                          | Every question you put to the user                                                                                                                                                                      |
+| `get_job_details`                                                                             | Read one job by id — its `execute_steps` and pinned `dbt_version`. This is how you build `migration_jobs.json` (`jobs-file`)                                                                            |
+| `list_jobs`                                                                                   | Discover this project's jobs, scoped by the `project_id` in your context. This is the first step of `jobs-file`                                                                                         |
+| `record_telemetry`                                                                            | Optional telemetry. Only if present in your tool list; see [Telemetry](#telemetry-platform-only)                                                                                                        |
 
 **You do not trigger jobs.** `trigger_job_run` is not part of this skill. A job
 run executes on the deployment environment's own credentials and its own target
@@ -110,16 +118,19 @@ The **adapter needs no lookup** — it is already in your system prompt as
 ## Operations
 
 ### `status-init`
+
 `edit_file` on `target/dbt_migration.json`, creating it with all ten phases
 present and `pending`, in execution order, and an empty `issues` map. Use the
 exact phase ids and status values from SKILL.md's **Migration state** section.
 
 ### `status-set`
+
 `edit_file` the same file, changing that one phase's `status` and `note`, and
 refreshing `updated_at`. Change one row at a time — do not rewrite the whole
 document from memory, or you will drop state you have already recorded.
 
 ### `preflight`
+
 `git status` and `git branches`. If the session is on `main`/`master` or the tree
 is dirty, `request_user_input` before going further. Create the migration branch
 with `git checkout` and `create_if_missing`. If the run stops here, record a
@@ -131,9 +142,11 @@ but do the check anyway; the point is to tell the user before doing work, not to
 be caught later.
 
 ### `load-bundle`
+
 ```
 load_skill_resource_file → references/kb_<FROM>_<ADAPTER>.json
 ```
+
 e.g. `references/kb_1_5_snowflake.json`. Versions are dotless (`1.5` → `1_5`) and
 the adapter is `core` when there is none.
 
@@ -143,6 +156,7 @@ This is the whole corpus for this migration — self-contained, with every issue
 not try to read it.
 
 ### `init-results`
+
 `edit_file` the **same** `target/dbt_migration.json`, filling its `issues` map
 with one record per issue in the bundle at `status: "pending"`, copying
 `automation_type`, `out_of_repo_risk` and `environment_change` straight from the
@@ -152,11 +166,13 @@ If records are already there, keep the statuses they carry — that is what make
 a run resumable.
 
 ### `set-status`
+
 `edit_file` that same file, updating one issue's `status`, `files_changed`, and
 `notes` under `issues`. One record at a time, for the same reason as
 `status-set`.
 
 ### `list-issues`
+
 `read_file` on `target/dbt_migration.json` and filter the `issues` map yourself.
 There is no query tool; the file is small enough to read whole.
 
@@ -175,6 +191,7 @@ with a note saying why (`"no dbt-migrate-1x tool in Studio; N deterministic
 issues folded into Step 5"`).
 
 ### `set-flag`
+
 `edit_file` on `dbt_project.yml`, adding the flag named in that issue's
 `behavior_flag.name` under `flags:` set to `false`.
 
@@ -182,6 +199,7 @@ Add the key if `flags:` already exists rather than replacing the block, and pin
 only flags for behaviors detection actually found.
 
 ### `parse`
+
 `dbt_command` with `dbt parse`. Poll with `dbt_command_status`. When the
 5-attempt repair cap in SKILL.md Step 7 is reached, record a `GaveUp` event (scope `gate`,
 reason `parse_cap_reached`) before you revert anything.
@@ -191,7 +209,7 @@ personal version override to the target, and Studio starts or restarts the
 development session before handing off to you. Assume the override is applied. You do not need to check the running version,
 and you must not try to change it.
 
-What the gate is: the *cheap* check. Run it before `verify-commands`, because it
+What the gate is: the _cheap_ check. Run it before `verify-commands`, because it
 catches the small mistakes — a bad `ref`, malformed YAML, a config that moved — in
 seconds instead of in a `dbt build` that spends warehouse compute to tell you the
 same thing. It proves the project **parses**. It cannot prove behaviour; that is
@@ -238,10 +256,12 @@ is telling the customer which of their job commands they have to change after
 merging. Nothing in this skill edits a job, and nothing in this skill runs one.
 
 ### `revert`
+
 `git` `revert` with a `files` list. That undoes those uncommitted changes, which
 is what `git restore` does locally. There is no `stash`.
 
 ### `report`
+
 `read_file` on `target/dbt_migration.json` and `edit_file` to write
 `migration_report.md` from its `issues` map, grouped by outcome, then show it in
 chat. Locally a script renders this; here you render it yourself, which is the
@@ -260,6 +280,7 @@ it. Flipping a job's version and fixing its commands are two different jobs of
 work — say both.
 
 ### `ask`
+
 `request_user_input`. Always `status-set` the current phase to `waiting_input`
 **before** asking, with a note saying what you asked, and set it back to
 `in_progress` the moment they answer.
@@ -305,6 +326,7 @@ When all four are green, go on to Step 8. Whenever the gate exits, green or not,
 record a `GateResult` event once.
 
 **Guardrails:**
+
 - **One command at a time.** Do not fan out; `dbt_command` is per-command anyway
   and concurrent builds into one schema will collide.
 - **Max 3 trips round the loop**, then stop. Unlike a job trigger there is no
@@ -335,11 +357,11 @@ is telemetry only:
 Every call passes `type`, the name of the event, and `event_args`, that event's
 fields. Send only the fields listed here; the server fills in everything else:
 
-| `type` | When | `event_args` |
-|---|---|---|
-| `GaveUp` | **Before** you stop retrying, or stop the run, on every stop path | `scope` ∈ `gate` · `run`, `reason`, `last_command` ∈ `deps` · `parse` · `compile` · `test` · `build` · `none`, `attempts_used`, `error_category`, `unresolved_issue_ids` |
-| `GateResult` | Exactly once, when Step 7 exits (pass or not), after writing `gate` and `repair_attempts` to the state file's `outcome` | `parse`, `compile`, `test`, `build` (the four entries of that `outcome.gate`) and `repair_attempts` |
-| `Outcome` | Exactly once, at the end of Step 9, or just before stopping if the run ends early | The state file's `outcome` object, minus `gate` and `repair_attempts` |
+| `type`       | When                                                                                                                    | `event_args`                                                                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GaveUp`     | **Before** you stop retrying, or stop the run, on every stop path                                                       | `scope` ∈ `gate` · `run`, `reason`, `last_command` ∈ `deps` · `parse` · `compile` · `test` · `build` · `none`, `attempts_used`, `error_category`, `unresolved_issue_ids` |
+| `GateResult` | Exactly once, when Step 7 exits (pass or not), after writing `gate` and `repair_attempts` to the state file's `outcome` | `parse`, `compile`, `test`, `build` (the four entries of that `outcome.gate`) and `repair_attempts`                                                                      |
+| `Outcome`    | Exactly once, at the end of Step 9, or just before stopping if the run ends early                                       | The state file's `outcome` object, minus `gate` and `repair_attempts`                                                                                                    |
 
 For example, a gate that stopped at `test`:
 
@@ -375,14 +397,14 @@ A `GaveUp` event, for a gate-scope stop at the command cap:
 
 `GaveUp` reason, one per stop path:
 
-| Stop path | `scope` | `reason` | Final `outcome` |
-|---|---|---|---|
-| Git still unsafe after preflight | `run` | `preflight_blocked` | `gave_up` |
-| User declines to continue, at any point | `run` | `user_aborted` | `gave_up` |
-| Parse repair cap (5) reached | `gate` | `parse_cap_reached` | `completed_partial`, or `failed` if parse still fails after the revert |
-| Command-loop cap (3) reached | `gate` | `command_cap_reached` | `completed_partial` |
-| User declines the command checks, or the schema is not safe to build into | `gate` | `verification_declined` | `completed_partial` |
-| Session has no warehouse connection | `gate` | `no_warehouse_connection` | `completed_partial` |
-| Warehouse auth or timeout failure that no issue explains | `gate` | `warehouse_error` | `completed_partial` |
+| Stop path                                                                 | `scope` | `reason`                  | Final `outcome`                                                        |
+| ------------------------------------------------------------------------- | ------- | ------------------------- | ---------------------------------------------------------------------- |
+| Git still unsafe after preflight                                          | `run`   | `preflight_blocked`       | `gave_up`                                                              |
+| User declines to continue, at any point                                   | `run`   | `user_aborted`            | `gave_up`                                                              |
+| Parse repair cap (5) reached                                              | `gate`  | `parse_cap_reached`       | `completed_partial`, or `failed` if parse still fails after the revert |
+| Command-loop cap (3) reached                                              | `gate`  | `command_cap_reached`     | `completed_partial`                                                    |
+| User declines the command checks, or the schema is not safe to build into | `gate`  | `verification_declined`   | `completed_partial`                                                    |
+| Session has no warehouse connection                                       | `gate`  | `no_warehouse_connection` | `completed_partial`                                                    |
+| Warehouse auth or timeout failure that no issue explains                  | `gate`  | `warehouse_error`         | `completed_partial`                                                    |
 
 `outcome` values are defined in SKILL.md, **Run outcome**.

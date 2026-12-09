@@ -36,12 +36,12 @@ Using GitHub Actions? (RECOMMENDED)
     └── Code only? → doctl apps create-deployment
 ```
 
-| Command | Purpose | When to Use |
-|---------|---------|-------------|
-| `doctl apps create --spec` | Create new app | First deployment only |
-| `doctl apps update --spec` | Update app spec | Config changes |
-| `doctl apps create-deployment` | Trigger rebuild | Code changes only |
-| **app_action v2** | **Both spec + rebuild** | **Recommended: Handles everything** |
+| Command                        | Purpose                 | When to Use                         |
+| ------------------------------ | ----------------------- | ----------------------------------- |
+| `doctl apps create --spec`     | Create new app          | First deployment only               |
+| `doctl apps update --spec`     | Update app spec         | Config changes                      |
+| `doctl apps create-deployment` | Trigger rebuild         | Code changes only                   |
+| **app_action v2**              | **Both spec + rebuild** | **Recommended: Handles everything** |
 
 ---
 
@@ -95,14 +95,14 @@ jobs:
 
 ## Workflow Selection
 
-| Scenario | Workflow | Reference |
-|----------|----------|-----------|
-| Simple single-environment | Minimum viable | [workflow-templates.md](references/deployment/workflow-templates.md#minimum-viable-deployment) |
-| Staging + production | Environment-based | [workflow-templates.md](references/deployment/workflow-templates.md#basic-environment-deployment) |
-| Production needs approval | Protected environment | [workflow-templates.md](references/deployment/workflow-templates.md#production-deployment-with-approval) |
-| Test PRs before merge | PR previews | [workflow-templates.md](references/deployment/workflow-templates.md#pr-preview-environments) |
-| Multiple envs, one workflow | Unified workflow | [workflow-templates.md](references/deployment/workflow-templates.md#multi-environment-with-single-workflow) |
-| Need to revert | Rollback | [workflow-templates.md](references/deployment/workflow-templates.md#rollback-workflow) |
+| Scenario                    | Workflow              | Reference                                                                                                   |
+| --------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Simple single-environment   | Minimum viable        | [workflow-templates.md](references/deployment/workflow-templates.md#minimum-viable-deployment)              |
+| Staging + production        | Environment-based     | [workflow-templates.md](references/deployment/workflow-templates.md#basic-environment-deployment)           |
+| Production needs approval   | Protected environment | [workflow-templates.md](references/deployment/workflow-templates.md#production-deployment-with-approval)    |
+| Test PRs before merge       | PR previews           | [workflow-templates.md](references/deployment/workflow-templates.md#pr-preview-environments)                |
+| Multiple envs, one workflow | Unified workflow      | [workflow-templates.md](references/deployment/workflow-templates.md#multi-environment-with-single-workflow) |
+| Need to revert              | Rollback              | [workflow-templates.md](references/deployment/workflow-templates.md#rollback-workflow)                      |
 
 ---
 
@@ -138,15 +138,15 @@ doctl apps console $APP_ID debug
 
 ## Quick Command Reference
 
-| Task | Command |
-|------|---------|
-| Validate spec | `doctl apps spec validate .do/app.yaml` |
-| Create app | `doctl apps create --spec .do/app.yaml --project-id $PROJECT_ID` |
-| Update app | `doctl apps update $APP_ID --spec .do/app.yaml` |
-| Redeploy | `doctl apps create-deployment $APP_ID` |
-| View logs | `doctl apps logs $APP_ID --type run` |
-| Set secret | `gh secret set NAME --env staging` |
-| List secrets | `gh secret list --env staging` |
+| Task          | Command                                                          |
+| ------------- | ---------------------------------------------------------------- |
+| Validate spec | `doctl apps spec validate .do/app.yaml`                          |
+| Create app    | `doctl apps create --spec .do/app.yaml --project-id $PROJECT_ID` |
+| Update app    | `doctl apps update $APP_ID --spec .do/app.yaml`                  |
+| Redeploy      | `doctl apps create-deployment $APP_ID`                           |
+| View logs     | `doctl apps logs $APP_ID --type run`                             |
+| Set secret    | `gh secret set NAME --env staging`                               |
+| List secrets  | `gh secret list --env staging`                                   |
 
 **Full reference**: See [command-reference.md](references/deployment/command-reference.md)
 
@@ -154,36 +154,36 @@ doctl apps console $APP_ID debug
 
 ## Reference Files
 
-| File | Content |
-|------|---------|
-| [initial-setup.md](references/deployment/initial-setup.md) | Projects, environments, secrets, app spec setup |
-| [workflow-templates.md](references/deployment/workflow-templates.md) | All GitHub Actions workflow YAML templates |
+| File                                                                                 | Content                                         |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| [initial-setup.md](references/deployment/initial-setup.md)                           | Projects, environments, secrets, app spec setup |
+| [workflow-templates.md](references/deployment/workflow-templates.md)                 | All GitHub Actions workflow YAML templates      |
 | [debug-container-deployment.md](references/deployment/debug-container-deployment.md) | Debug container for infrastructure verification |
-| [command-reference.md](references/deployment/command-reference.md) | Complete doctl and gh CLI commands |
+| [command-reference.md](references/deployment/command-reference.md)                   | Complete doctl and gh CLI commands              |
 
 ---
 
 ## Quick Troubleshooting
 
-| Issue | Symptom | Fix |
-|-------|---------|-----|
-| App spec not found | `Error: spec file not found` | Ensure `.do/app.yaml` exists |
-| Invalid token | `401 Unauthorized` | Check `DIGITALOCEAN_ACCESS_TOKEN` secret |
-| Project not found | `project_id is invalid` | Verify `DO_PROJECT_ID` variable |
-| Build fails | `BuildJobFailed` | Check build logs: `doctl apps logs $APP_ID --type build` |
-| Env vars literal | Values show `${...}` | Check bindable variable names match |
+| Issue              | Symptom                      | Fix                                                      |
+| ------------------ | ---------------------------- | -------------------------------------------------------- |
+| App spec not found | `Error: spec file not found` | Ensure `.do/app.yaml` exists                             |
+| Invalid token      | `401 Unauthorized`           | Check `DIGITALOCEAN_ACCESS_TOKEN` secret                 |
+| Project not found  | `project_id is invalid`      | Verify `DO_PROJECT_ID` variable                          |
+| Build fails        | `BuildJobFailed`             | Check build logs: `doctl apps logs $APP_ID --type build` |
+| Env vars literal   | Values show `${...}`         | Check bindable variable names match                      |
 
 ---
 
 ## Opinionated Defaults
 
-| Decision | Default | Rationale |
-|----------|---------|-----------|
-| CI Platform | GitHub Actions | Best DO integration via app_action |
-| Deploy Action | `app_action/deploy@v2` | Handles spec + deploy in one step |
-| Secrets | GitHub Secrets per environment | Secure, AI never sees values |
-| deploy_on_push | `false` in app spec | Let GitHub Actions control deploys |
-| App spec location | `.do/app.yaml` | Conventional, matches DO button |
+| Decision          | Default                        | Rationale                          |
+| ----------------- | ------------------------------ | ---------------------------------- |
+| CI Platform       | GitHub Actions                 | Best DO integration via app_action |
+| Deploy Action     | `app_action/deploy@v2`         | Handles spec + deploy in one step  |
+| Secrets           | GitHub Secrets per environment | Secure, AI never sees values       |
+| deploy_on_push    | `false` in app spec            | Let GitHub Actions control deploys |
+| App spec location | `.do/app.yaml`                 | Conventional, matches DO button    |
 
 ---
 

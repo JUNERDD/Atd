@@ -12,19 +12,19 @@ gws gmail +forward --message-id <ID> --to <EMAILS>
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--message-id` | ✓ | — | Gmail message ID to forward |
-| `--to` | ✓ | — | Recipient email address(es), comma-separated |
-| `--from` | — | — | Sender address (for send-as/alias; omit to use account default) |
-| `--body` | — | — | Optional note to include above the forwarded message (plain text, or HTML with --html) |
-| `--no-original-attachments` | — | — | Do not include file attachments from the original message (inline images in --html mode are preserved) |
-| `--attach` | — | — | Attach a file (can be specified multiple times) |
-| `--cc` | — | — | CC email address(es), comma-separated |
-| `--bcc` | — | — | BCC email address(es), comma-separated |
-| `--html` | — | — | Treat --body as HTML content (default is plain text) |
-| `--dry-run` | — | — | Show the request that would be sent without executing it |
-| `--draft` | — | — | Save as draft instead of sending |
+| Flag                        | Required | Default | Description                                                                                            |
+| --------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `--message-id`              | ✓        | —       | Gmail message ID to forward                                                                            |
+| `--to`                      | ✓        | —       | Recipient email address(es), comma-separated                                                           |
+| `--from`                    | —        | —       | Sender address (for send-as/alias; omit to use account default)                                        |
+| `--body`                    | —        | —       | Optional note to include above the forwarded message (plain text, or HTML with --html)                 |
+| `--no-original-attachments` | —        | —       | Do not include file attachments from the original message (inline images in --html mode are preserved) |
+| `--attach`                  | —        | —       | Attach a file (can be specified multiple times)                                                        |
+| `--cc`                      | —        | —       | CC email address(es), comma-separated                                                                  |
+| `--bcc`                     | —        | —       | BCC email address(es), comma-separated                                                                 |
+| `--html`                    | —        | —       | Treat --body as HTML content (default is plain text)                                                   |
+| `--dry-run`                 | —        | —       | Show the request that would be sent without executing it                                               |
+| `--draft`                   | —        | —       | Save as draft instead of sending                                                                       |
 
 ## Examples
 

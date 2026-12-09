@@ -49,8 +49,8 @@ const result = await context.waitForCallback(
   },
   {
     timeout: { hours: 24 },
-    heartbeatTimeout: { minutes: 5 }
-  }
+    heartbeatTimeout: { minutes: 5 },
+  },
 );
 
 // External system calls back with:
@@ -95,10 +95,12 @@ aws lambda send-durable-execution-callback-success \
 import { LambdaClient, SendDurableExecutionCallbackSuccessCommand } from '@aws-sdk/client-lambda';
 
 const client = new LambdaClient({});
-await client.send(new SendDurableExecutionCallbackSuccessCommand({
-  CallbackId: callbackId,
-  Payload: JSON.stringify({ status: 'approved' })
-}));
+await client.send(
+  new SendDurableExecutionCallbackSuccessCommand({
+    CallbackId: callbackId,
+    Payload: JSON.stringify({ status: 'approved' }),
+  }),
+);
 ```
 
 **SDK (Python / boto3):**
@@ -139,8 +141,8 @@ const result = await context.waitForCallback(
   },
   {
     timeout: { hours: 24 },
-    heartbeatTimeout: { minutes: 5 }  // Must receive heartbeat every 5 min
-  }
+    heartbeatTimeout: { minutes: 5 }, // Must receive heartbeat every 5 min
+  },
 );
 
 // External system sends heartbeats:
@@ -170,14 +172,14 @@ const finalState = await context.waitForCondition(
   {
     initialState: { jobId: 'job-123', status: 'pending' },
     waitStrategy: createWaitStrategy({
-      maxAttempts: 60,
-      initialDelaySeconds: 5,
-      maxDelaySeconds: 30,
-      backoffRate: 1.5,
-      shouldContinuePolling: (result) => result.status !== "completed"
+      maxAttempts: 60,
+      initialDelaySeconds: 5,
+      maxDelaySeconds: 30,
+      backoffRate: 1.5,
+      shouldContinuePolling: (result) => result.status !== 'completed',
     }),
-    timeout: { hours: 1 }
-  }
+    timeout: { hours: 1 },
+  },
 );
 ```
 
@@ -230,14 +232,14 @@ const result = await context.waitForCondition(
       if (state.attempts >= 10) {
         return { shouldContinue: false };
       }
-      
+
       // Exponential backoff with max 60s
       return {
         shouldContinue: !state.data?.ready,
-        delay: { seconds: Math.min(Math.pow(2, attempt), 60) }
+        delay: { seconds: Math.min(Math.pow(2, attempt), 60) },
       };
-    }
-  }
+    },
+  },
 );
 ```
 
@@ -249,9 +251,7 @@ const result = await context.waitForCondition(
 
 ```typescript
 export const handler = withDurableExecution(async (event, context: DurableContext) => {
-  const request = await context.step('create-request', async () =>
-    createApprovalRequest(event)
-  );
+  const request = await context.step('create-request', async () => createApprovalRequest(event));
 
   const decision = await context.waitForCallback(
     'wait-approval',
@@ -259,18 +259,19 @@ export const handler = withDurableExecution(async (event, context: DurableContex
       await sendEmail({
         to: event.approver,
         subject: 'Approval Required',
-        body: `Approve: ${approvalUrl}?callback=${callbackId}&action=approve\n` +
-              `Reject: ${approvalUrl}?callback=${callbackId}&action=reject`
+        body:
+          `Approve: ${approvalUrl}?callback=${callbackId}&action=approve\n` +
+          `Reject: ${approvalUrl}?callback=${callbackId}&action=reject`,
       });
     },
-    { timeout: { hours: 48 } }
+    { timeout: { hours: 48 } },
   );
 
   if (decision.action === 'approve') {
     await context.step('execute', async () => executeRequest(request));
     return { status: 'approved' };
   }
-  
+
   return { status: 'rejected' };
 });
 ```
@@ -281,9 +282,7 @@ export const handler = withDurableExecution(async (event, context: DurableContex
 
 ```typescript
 export const handler = withDurableExecution(async (event, context: DurableContext) => {
-  const order = await context.step('create-order', async () =>
-    createOrder(event)
-  );
+  const order = await context.step('create-order', async () => createOrder(event));
 
   const payment = await context.waitForCallback(
     'wait-payment',
@@ -291,16 +290,16 @@ export const handler = withDurableExecution(async (event, context: DurableContex
       await paymentProvider.createPayment({
         orderId: order.id,
         amount: order.total,
-        webhookUrl: `${webhookUrl}?callback=${callbackId}`
+        webhookUrl: `${webhookUrl}?callback=${callbackId}`,
       });
     },
-    { timeout: { minutes: 15 } }
+    { timeout: { minutes: 15 } },
   );
 
   if (payment.status === 'success') {
     await context.step('fulfill', async () => fulfillOrder(order));
   }
-  
+
   return { orderId: order.id, paymentStatus: payment.status };
 });
 ```
@@ -311,9 +310,7 @@ export const handler = withDurableExecution(async (event, context: DurableContex
 
 ```typescript
 export const handler = withDurableExecution(async (event, context: DurableContext) => {
-  const jobId = await context.step('start-job', async () =>
-    startBatchJob(event.data)
-  );
+  const jobId = await context.step('start-job', async () => startBatchJob(event.data));
 
   const result = await context.waitForCondition(
     'poll-job',
@@ -324,14 +321,14 @@ export const handler = withDurableExecution(async (event, context: DurableContex
     {
       initialState: { jobId, status: 'running' },
       waitStrategy: createWaitStrategy({
-        maxAttempts: 60,
-        initialDelaySeconds: 5,
-        maxDelaySeconds: 30,
-        backoffRate: 1.5,
-        shouldContinuePolling: (result) => result.status === "running"
+        maxAttempts: 60,
+        initialDelaySeconds: 5,
+        maxDelaySeconds: 30,
+        backoffRate: 1.5,
+        shouldContinuePolling: (result) => result.status === 'running',
       }),
-      timeout: { hours: 2 }
-    }
+      timeout: { hours: 2 },
+    },
   );
 
   return result;
@@ -358,7 +355,7 @@ try {
   const result = await context.waitForCallback(
     'wait-approval',
     async (callbackId) => sendApproval(callbackId),
-    { timeout: { hours: 24 } }
+    { timeout: { hours: 24 } },
   );
 } catch (error) {
   if (error instanceof CallbackError) {

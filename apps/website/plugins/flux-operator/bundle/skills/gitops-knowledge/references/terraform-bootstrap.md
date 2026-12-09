@@ -127,6 +127,7 @@ The module draws a clear line between resources Flux owns and resources Terrafor
 
 **`gitops_resources`** — applied once with create-if-missing semantics, then reconciled
 by Flux:
+
 - `instance_yaml` (required): the `FluxInstance` manifest.
 - `operator_chart`: Flux Operator Helm chart repository, version, and values.
 - `prerequisites.yamls`: ordered manifests applied before the `FluxInstance`
@@ -135,6 +136,7 @@ by Flux:
 
 **`managed_resources`** — reconciled on every bootstrap `Job` run with server-side apply,
 correcting drift from manual `kubectl` changes:
+
 - `secrets_yaml`: multi-document `Secret` manifest string reconciled into the
   `FluxInstance` target namespace. Namespace must be omitted or match the target.
 - `runtime_info`: key-value data published as a `ConfigMap` named `flux-runtime-info`
@@ -231,10 +233,10 @@ metadata:
   name: flux-runtime-info
   namespace: flux-system
   labels:
-    toolkit.fluxcd.io/runtime: "true"
+    toolkit.fluxcd.io/runtime: 'true'
     reconcile.fluxcd.io/watch: Enabled
   annotations:
-    kustomize.toolkit.fluxcd.io/ssa: "Merge"
+    kustomize.toolkit.fluxcd.io/ssa: 'Merge'
 data:
   # Git-owned keys only — Terraform-owned keys (CLUSTER_REGION, ACCOUNT_ID, ...)
   # are set via managed_resources and never appear here

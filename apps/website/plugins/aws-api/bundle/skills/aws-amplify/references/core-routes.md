@@ -15,7 +15,7 @@
 {
   "name": "my-app",
   "deploy": { "install": "npm ci", "build": "npm run build", "output_directory": "dist" },
-  "spa_fallback": "/index.html"
+  "spa_fallback": "/index.html",
 }
 ```
 

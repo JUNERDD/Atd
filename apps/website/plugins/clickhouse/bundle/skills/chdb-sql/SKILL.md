@@ -1,6 +1,6 @@
 ---
 name: chdb-sql
-description: "Embedded analytical SQL and DataStore workflows with chDB for local Parquet, CSV, JSON, and S3 datasets."
+description: 'Embedded analytical SQL and DataStore workflows with chDB for local Parquet, CSV, JSON, and S3 datasets.'
 ---
 
 # chdb SQL — ClickHouse in Your Python Process
@@ -75,23 +75,23 @@ conn.close()
 
 ## Troubleshooting
 
-| Problem | Fix |
-|---------|-----|
-| `ImportError: No module named 'chdb'` | `pip install chdb` |
-| `DB::Exception: FILE_NOT_FOUND` | Check file path; use absolute path or verify cwd |
+| Problem                                 | Fix                                                              |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| `ImportError: No module named 'chdb'`   | `pip install chdb`                                               |
+| `DB::Exception: FILE_NOT_FOUND`         | Check file path; use absolute path or verify cwd                 |
 | `DB::Exception: Unknown table function` | Check function name spelling (e.g., `deltaLake` not `deltalake`) |
-| Connection refused to remote DB | Check host:port format; ensure remote DB allows connections |
-| Environment check | Run `python scripts/verify_install.py` (from skill directory) |
+| Connection refused to remote DB         | Check host:port format; ensure remote DB allows connections      |
+| Environment check                       | Run `python scripts/verify_install.py` (from skill directory)    |
 
 ## References
 
 - [API Reference](references/api-reference.md) — query/Session/connect signatures
 - [Table Functions](references/table-functions.md) — All ClickHouse table functions
 - [SQL Functions](references/sql-functions.md) — Commonly used SQL functions
-- [Examples](examples/examples.md) — 9 runnable examples with expected output
+- Examples (`examples/examples.md` in upstream chdb skills) — 9 runnable examples with expected output
 - [Official Docs](https://clickhouse.com/docs/chdb)
 
-> Note: This skill teaches how to *use* chdb SQL.
+> Note: This skill teaches how to _use_ chdb SQL.
 > For pandas-style operations, use the `chdb-datastore` skill.
 > For contributing to chdb source code, see CLAUDE.md in the project root.
 
@@ -108,4 +108,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from ClickHouse/agent-skills (Apache-2.0 License).*
+_Adapted from ClickHouse/agent-skills (Apache-2.0 License)._

@@ -1,16 +1,16 @@
 # Volume & Cost — Strategy
 
 Sentry bills by the volume of each signal (errors, spans, replays, profiles), and logs
-and metrics are billed by *size* — so attribute count and message length matter, not
+and metrics are billed by _size_ — so attribute count and message length matter, not
 just event count. Reducing volume is keeping the data that earns its place and dropping
-the rest — for quota *and* for signal-to-noise.
+the rest — for quota _and_ for signal-to-noise.
 
 ## The core tradeoff, per signal
 
-- **Errors:** sample *lightly* or not at all — usually what you can’t afford to miss.
+- **Errors:** sample _lightly_ or not at all — usually what you can’t afford to miss.
   The cheapest win is **filtering known noise** (browser-extension errors, bots, a
   specific bogus exception), not blanket down-sampling.
-- **Spans / traces:** sample *aggressively* — the highest-volume signal and biggest
+- **Spans / traces:** sample _aggressively_ — the highest-volume signal and biggest
   lever. A `tracesSampler` that keeps important paths and respects the parent’s sampling
   decision beats a flat low rate.
   Health checks need no sampler: Sentry’s inbound filters drop them.

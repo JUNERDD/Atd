@@ -5,17 +5,17 @@ Picking the right one is the single most important instrumentation decision, and
 wrong one is the most common waste of quota.
 Decide by the question you are trying to answer.
 
-| You want to know… | Reach for | Why |
-| --- | --- | --- |
-| *Something broke — what, where, and why?* | **Error** | An exception/crash with a stack trace, grouped into an issue. The default, always-on signal. |
-| *Why is this slow? What’s the chain of calls? Did the request flow through the system as expected?* | **Span / trace** | Timing and structure of a request across services (distributed tracing). Powers performance-issue detection (N+1, slow DB). |
-| *What happened leading up to this?* | **Log** | A searchable, structured, trace-connected record of discrete events. Narrative context, not timing. |
-| *How many / how much / what’s the trend over time?* | **Metric** | An aggregate number (counter / gauge / distribution) for a KPI you watch and alert on. |
-| *Which exact function/line is burning CPU?* | **Profile** | Code-level sampling under a traced transaction. Requires tracing on. |
-| *What did the user actually see and do?* | **Session Replay** | A video-like reproduction of a frontend/mobile session around an error or UX problem. |
-| *What does the user think went wrong?* | **User Feedback** | A qualitative report from a human, linked to the surrounding context. |
-| *Did my scheduled job run on time?* | **Cron monitor** | Check-ins that detect missed, late, or failed recurring jobs. |
-| *Is my site or API up right now?* | **Uptime monitor** | Sentry requests a public URL on an interval and opens an issue when it stops answering. No SDK code. |
+| You want to know…                                                                                   | Reach for          | Why                                                                                                                         |
+| --------------------------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| _Something broke — what, where, and why?_                                                           | **Error**          | An exception/crash with a stack trace, grouped into an issue. The default, always-on signal.                                |
+| _Why is this slow? What’s the chain of calls? Did the request flow through the system as expected?_ | **Span / trace**   | Timing and structure of a request across services (distributed tracing). Powers performance-issue detection (N+1, slow DB). |
+| _What happened leading up to this?_                                                                 | **Log**            | A searchable, structured, trace-connected record of discrete events. Narrative context, not timing.                         |
+| _How many / how much / what’s the trend over time?_                                                 | **Metric**         | An aggregate number (counter / gauge / distribution) for a KPI you watch and alert on.                                      |
+| _Which exact function/line is burning CPU?_                                                         | **Profile**        | Code-level sampling under a traced transaction. Requires tracing on.                                                        |
+| _What did the user actually see and do?_                                                            | **Session Replay** | A video-like reproduction of a frontend/mobile session around an error or UX problem.                                       |
+| _What does the user think went wrong?_                                                              | **User Feedback**  | A qualitative report from a human, linked to the surrounding context.                                                       |
+| _Did my scheduled job run on time?_                                                                 | **Cron monitor**   | Check-ins that detect missed, late, or failed recurring jobs.                                                               |
+| _Is my site or API up right now?_                                                                   | **Uptime monitor** | Sentry requests a public URL on an interval and opens an issue when it stops answering. No SDK code.                        |
 
 Most of these signals carry the same **trace ID**, so once one surfaces a problem you
 can pivot to the others in the same request — the trace is the connective tissue that
@@ -28,8 +28,8 @@ ties errors, spans, logs, replays, and metrics together for debugging.
   A noteworthy thing that happened but isn’t a failure is a **log**. Don’t log-spam
   things that should be errors; don’t capture routine events as errors and pollute the
   issue stream.
-- **Log vs. span.** A log answers *what happened*; a span answers *how long it took and
-  what it called*. If you find yourself logging start/end timestamps to measure
+- **Log vs. span.** A log answers _what happened_; a span answers _how long it took and
+  what it called_. If you find yourself logging start/end timestamps to measure
   duration, you want a span instead.
 - **Span vs. metric.** A span is one sampled instance of an operation (great for “show me
   a slow request”). An **Application Metric** is a numeric measurement aggregated over
@@ -40,7 +40,7 @@ ties errors, spans, logs, replays, and metrics together for debugging.
   rate). Reserve custom metrics for **business/operational KPIs** Sentry can’t see —
   `checkout.failed`, `queue.depth`, `cache.hit_ratio`.
 - **Profile rides on tracing.** Profiling is not a standalone signal — it samples
-  *inside* traced transactions.
+  _inside_ traced transactions.
   Tracing must be on first.
 
 ## What to instrument where
@@ -73,7 +73,7 @@ reference:
   Unlocks regression detection, crash-free rates, suspect commits, and
   resolve-in-next-release.
 - **Monitors → Issues → Alerts** — Sentry’s detection-and-response model.
-  *Monitors* decide when a signal becomes an **issue**; *Alerts* act on issues.
+  _Monitors_ decide when a signal becomes an **issue**; _Alerts_ act on issues.
 - **Data scrubbing / PII** — what’s sensitive, and the defense-in-depth model for
   keeping it out.
 - **Volume & cost** — what to keep vs.

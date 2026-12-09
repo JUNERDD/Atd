@@ -29,12 +29,12 @@ Don't use when the user needs per-user crash detail or device-level reporting; t
 
 ## Commands at a glance
 
-| Command | Purpose |
-|---|---|
-| `npx --yes eas-cli@latest update:list` | Discover recent update groups, their `group` IDs, and branch names |
-| `npx --yes eas-cli@latest update:insights <groupId>` | Per-platform launches, failed launches, crash rate, unique users, payload size, daily breakdown |
-| `npx --yes eas-cli@latest update:view <groupId> --insights` | Update group details + the same metrics appended |
-| `npx --yes eas-cli@latest channel:insights --channel <name> --runtime-version <version>` | Embedded/OTA user counts, most popular updates, cumulative metrics for a channel + runtime |
+| Command                                                                                  | Purpose                                                                                         |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `npx --yes eas-cli@latest update:list`                                                   | Discover recent update groups, their `group` IDs, and branch names                              |
+| `npx --yes eas-cli@latest update:insights <groupId>`                                     | Per-platform launches, failed launches, crash rate, unique users, payload size, daily breakdown |
+| `npx --yes eas-cli@latest update:view <groupId> --insights`                              | Update group details + the same metrics appended                                                |
+| `npx --yes eas-cli@latest channel:insights --channel <name> --runtime-version <version>` | Embedded/OTA user counts, most popular updates, cumulative metrics for a channel + runtime      |
 
 All of these support `--json --non-interactive` for programmatic parsing.
 
@@ -83,13 +83,13 @@ npx --yes eas-cli@latest update:insights 03d5dfcf-736c-475a-8730-af039c3f4d06
 
 ### Flags
 
-| Flag | Description |
-|---|---|
-| `--days <N>` | Look back N days. Default: **7**. Mutually exclusive with `--start`/`--end`. |
-| `--start <iso-date>` / `--end <iso-date>` | Explicit time range, e.g. `--start 2026-04-01 --end 2026-04-15`. |
-| `--platform <ios\|android>` | Filter to a single platform. Omit to see all platforms in the group. |
-| `--json` | Machine-readable output. Implies `--non-interactive`. |
-| `--non-interactive` | Required when scripting. |
+| Flag                                      | Description                                                                  |
+| ----------------------------------------- | ---------------------------------------------------------------------------- |
+| `--days <N>`                              | Look back N days. Default: **7**. Mutually exclusive with `--start`/`--end`. |
+| `--start <iso-date>` / `--end <iso-date>` | Explicit time range, e.g. `--start 2026-04-01 --end 2026-04-15`.             |
+| `--platform <ios\|android>`               | Filter to a single platform. Omit to see all platforms in the group.         |
+| `--json`                                  | Machine-readable output. Implies `--non-interactive`.                        |
+| `--non-interactive`                       | Required when scripting.                                                     |
 
 ### JSON output shape
 
@@ -136,13 +136,13 @@ npx --yes eas-cli@latest channel:insights --channel production --runtime-version
 
 ### Flags
 
-| Flag | Description |
-|---|---|
-| `--channel <name>` | **Required.** The channel name (e.g. `production`, `staging`). |
-| `--runtime-version <version>` | **Required.** Match exactly what was published. Check `runtimeVersion` values in `update:list`. |
-| `--days <N>` | Look back N days. Default: **7**. |
-| `--start` / `--end` | Explicit time range, like `update:insights`. |
-| `--json` / `--non-interactive` | Machine-readable output. |
+| Flag                           | Description                                                                                     |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `--channel <name>`             | **Required.** The channel name (e.g. `production`, `staging`).                                  |
+| `--runtime-version <version>`  | **Required.** Match exactly what was published. Check `runtimeVersion` values in `update:list`. |
+| `--days <N>`                   | Look back N days. Default: **7**.                                                               |
+| `--start` / `--end`            | Explicit time range, like `update:insights`.                                                    |
+| `--json` / `--non-interactive` | Machine-readable output.                                                                        |
 
 ### JSON output shape
 
@@ -218,9 +218,10 @@ Human-readable group details plus 30 days of launches/failures per platform — 
 
 - **Unique users across platforms** may double-count users who run the same publish on both iOS and Android. The same caveat applies to `otaTotalUniqueUsers` in channel insights, which is a sum over `mostPopularUpdates`.
 - **Fresh publishes** may show zeros for a short period while the metrics pipeline catches up.
-- **Installs are downloads, not launches**: the `installs` / "Launches" field counts users who downloaded the manifest and launch asset. A confirmed run only registers on the user's *next* update check (typically up to 24h later, depending on the app's update policy). So metrics lag the real-world state slightly.
+- **Installs are downloads, not launches**: the `installs` / "Launches" field counts users who downloaded the manifest and launch asset. A confirmed run only registers on the user's _next_ update check (typically up to 24h later, depending on the app's update policy). So metrics lag the real-world state slightly.
 - **Crashes are self-reported**: `failedInstalls` / "Crashes" counts updates that errored during install/launch and were reported on the next update check. Crashes that don't trigger an update request (e.g. process kill before recovery) won't appear.
 
 ## Submitting Feedback
+
 If this skill has an error, or misleading or outdated information, tell the user and offer to report it to Expo. A report is optional, and the user decides. Do not send a report before the user agrees.
 The `feedback` command of the agent CLI sends a report. Its `--help` lists the categories (`skills` with the subject "eas-update-insights", `agent-cli` for a problem with the agent CLI, `evals` when an agent repeatedly fails at an Expo task) and the data that a report sends. Show the user the message, and tell the user that the report also carries project and environment details. If you cannot ask the user, put the command with your message in your final summary, so the user can send it. Do not include secrets or personal data.

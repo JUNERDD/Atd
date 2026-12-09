@@ -23,13 +23,13 @@ When choosing between a worker, cron job, and Workflow, read `references/render-
 
 ## Queue Framework Overview
 
-| Framework | Language | Queue backend | Notes |
-|-----------|----------|---------------|--------|
-| Celery | Python | Key Value | Most common Python task queue |
-| Sidekiq | Ruby | Key Value | Standard for Rails |
-| BullMQ | Node.js | Key Value | Modern Node queue |
-| Asynq | Go | Key Value | Go async task processing |
-| Oban | Elixir | **Postgres** (not a Key Value queue) | Queue stored in the database |
+| Framework | Language | Queue backend                        | Notes                         |
+| --------- | -------- | ------------------------------------ | ----------------------------- |
+| Celery    | Python   | Key Value                            | Most common Python task queue |
+| Sidekiq   | Ruby     | Key Value                            | Standard for Rails            |
+| BullMQ    | Node.js  | Key Value                            | Modern Node queue             |
+| Asynq     | Go       | Key Value                            | Go async task processing      |
+| Oban      | Elixir   | **Postgres** (not a Key Value queue) | Queue stored in the database  |
 
 ## Pairing with Key Value
 
@@ -42,12 +42,12 @@ See `references/render-background-workers/queue-framework-setup.md` for minimal 
 
 ## Worker vs Cron vs Workflow
 
-| Need | Use | Why |
-|------|-----|-----|
-| Always-on queue consumer | **Background Worker** | Polls continuously; long-lived process |
-| Periodic scheduled task | **Cron Job** | Runs on a schedule, **exits**; **12h max** per run |
-| Distributed parallel compute | **Workflow** | Each run gets its own instance; fan-out patterns |
-| High-volume or bursty jobs | **Workflow** | Scales per run without a continuously running worker instance |
+| Need                         | Use                   | Why                                                           |
+| ---------------------------- | --------------------- | ------------------------------------------------------------- |
+| Always-on queue consumer     | **Background Worker** | Polls continuously; long-lived process                        |
+| Periodic scheduled task      | **Cron Job**          | Runs on a schedule, **exits**; **12h max** per run            |
+| Distributed parallel compute | **Workflow**          | Each run gets its own instance; fan-out patterns              |
+| High-volume or bursty jobs   | **Workflow**          | Scales per run without a continuously running worker instance |
 
 ## Graceful Shutdown
 
@@ -88,13 +88,13 @@ Optional: **`maxShutdownDelaySeconds`** on the worker service for longer drainin
 
 ## References
 
-| Topic | File |
-|--------|------|
-| Celery, Sidekiq, BullMQ, Asynq, Oban setup + YAML | `references/render-background-workers/queue-framework-setup.md` |
-| SIGTERM, `maxShutdownDelaySeconds`, per-language patterns | `references/render-background-workers/graceful-shutdown.md` |
-| Deploy lifecycle, shutdown, restart, and verification | `references/render-background-workers/deployments.md` |
-| Private-network scope, internal addresses, and troubleshooting | `references/render-background-workers/private-networking.md` |
-| Service-type selection and execution models | `references/render-background-workers/service-types.md` |
+| Topic                                                          | File                                                            |
+| -------------------------------------------------------------- | --------------------------------------------------------------- |
+| Celery, Sidekiq, BullMQ, Asynq, Oban setup + YAML              | `references/render-background-workers/queue-framework-setup.md` |
+| SIGTERM, `maxShutdownDelaySeconds`, per-language patterns      | `references/render-background-workers/graceful-shutdown.md`     |
+| Deploy lifecycle, shutdown, restart, and verification          | `references/render-background-workers/deployments.md`           |
+| Private-network scope, internal addresses, and troubleshooting | `references/render-background-workers/private-networking.md`    |
+| Service-type selection and execution models                    | `references/render-background-workers/service-types.md`         |
 
 ## Related Skills
 
@@ -104,6 +104,7 @@ Optional: **`maxShutdownDelaySeconds`** on the worker service for longer drainin
 - **render-scaling** — Worker plans, instance counts, limits
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

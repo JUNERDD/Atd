@@ -72,6 +72,7 @@ bundle exec brakeman -q
 ## 5. No unnecessary code
 
 Review staged changes before committing:
+
 - No dead code (unused functions, unreachable branches)
 - No commented-out code
 - No debug logging or `print`/`console.log` statements left in
@@ -81,6 +82,7 @@ Review staged changes before committing:
 ## 6. All tests are meaningful
 
 For each test:
+
 - Does the description match what it actually asserts?
 - Is there any dead setup (mocks configured but never used)?
 - Is the assertion specific enough to catch a regression?
@@ -89,6 +91,7 @@ For each test:
 ## 7. No secrets committed
 
 Check staged files for:
+
 - Hardcoded API keys, tokens, passwords
 - `.env` files
 - `config/master.key` or `config/credentials/*.key`
@@ -97,6 +100,7 @@ Check staged files for:
 ## 8. deploy-readiness-reviewer passes
 
 Before deploying, the deploy-readiness-reviewer agent must find no blockers:
+
 - `web:` process defined in Procfile, binding to `$PORT`
 - `.heroku-plugin-scaffold.json` valid — addons and secret_env_vars present
 - `DATABASE_URL` / `REDIS_URL` not hardcoded

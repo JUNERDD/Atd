@@ -14,11 +14,11 @@ Vercel Queues (public beta) gives you durable, append-only topics. Producers pub
 
 ## Choose Queues or Workflows
 
-| Need | Use | Why |
-|------|-----|-----|
-| Fire-and-forget background job, fan-out, buffering | **Queues** | Direct publish/consume, independent consumer groups |
-| Multi-step logic with sleep, hooks, or human approval | **Workflows** (`⤳ skill: workflow`) | Durable steps and replay built on top of Queues |
-| Scheduled invocation on a cron or once at a set time | Vercel Schedules (`⤳ skill: vercel-schedules`); a schedule can publish to a queue topic | Time-based trigger, not message-based; beta, replaces legacy Cron Jobs |
+| Need                                                  | Use                                                                                     | Why                                                                    |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Fire-and-forget background job, fan-out, buffering    | **Queues**                                                                              | Direct publish/consume, independent consumer groups                    |
+| Multi-step logic with sleep, hooks, or human approval | **Workflows** (`⤳ skill: workflow`)                                                     | Durable steps and replay built on top of Queues                        |
+| Scheduled invocation on a cron or once at a set time  | Vercel Schedules (`⤳ skill: vercel-schedules`); a schedule can publish to a queue topic | Time-based trigger, not message-based; beta, replaces legacy Cron Jobs |
 
 ## Quickstart (Next.js App Router)
 
@@ -71,9 +71,9 @@ Run `vercel link` and `vercel env pull` before local development so the SDK can 
 
 ```ts
 await send('orders', payload, {
-  region: 'sfo1',            // target a specific region
-  retentionSeconds: 3600,    // message TTL; min 60, max 604800 (7 days); default 24 hours
-  delaySeconds: 60,          // delay first delivery; max 7 days, capped at the TTL
+  region: 'sfo1', // target a specific region
+  retentionSeconds: 3600, // message TTL; min 60, max 604800 (7 days); default 24 hours
+  delaySeconds: 60, // delay first delivery; max 7 days, capped at the TTL
   idempotencyKey: 'order-123', // duplicates within min(retention, 24 hours) are dropped
   headers: { 'x-trace-id': 'abc-123' },
 });
@@ -93,10 +93,10 @@ export const { send, handleCallback } = queue;
 
 `handleCallback(handler, options)` accepts:
 
-| Option | Default | Notes |
-|--------|---------|-------|
-| `visibilityTimeoutSeconds` | 300 | How long a message stays in flight; the SDK re-extends the lease while the handler runs |
-| `retry` | trigger `retryAfterSeconds` (60s) | `(error, metadata) => { afterSeconds } \| { acknowledge: true } \| undefined` |
+| Option                     | Default                           | Notes                                                                                   |
+| -------------------------- | --------------------------------- | --------------------------------------------------------------------------------------- |
+| `visibilityTimeoutSeconds` | 300                               | How long a message stays in flight; the SDK re-extends the lease while the handler runs |
+| `retry`                    | trigger `retryAfterSeconds` (60s) | `(error, metadata) => { afterSeconds } \| { acknowledge: true } \| undefined`           |
 
 Handle poison messages by acknowledging after a delivery-count threshold:
 

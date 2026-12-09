@@ -21,12 +21,13 @@ pip install "do-app-sandbox[spaces]"
 
 The `do-app-sandbox` package serves two distinct purposes:
 
-| Use Case | SDK Method | Skill | When to Use |
-|----------|------------|-------|-------------|
-| Debug EXISTING app | `Sandbox.get_from_id()` | **troubleshooting** | App deployed, something broken |
-| Create NEW sandbox | `Sandbox.create()`, `SandboxManager` | **sandbox** | Need isolated execution environment |
+| Use Case           | SDK Method                           | Skill               | When to Use                         |
+| ------------------ | ------------------------------------ | ------------------- | ----------------------------------- |
+| Debug EXISTING app | `Sandbox.get_from_id()`              | **troubleshooting** | App deployed, something broken      |
+| Create NEW sandbox | `Sandbox.create()`, `SandboxManager` | **sandbox**         | Need isolated execution environment |
 
 **Important distinction:**
+
 - `Sandbox.get_from_id()` connects to an app that already exists and is running
 - `Sandbox.create()` provisions a new container from scratch (~30s cold start)
 - `SandboxManager` maintains pre-warmed sandboxes for instant acquisition (~50ms)
@@ -68,12 +69,12 @@ app.exec("psql $DATABASE_URL -c 'SELECT 1'")
 
 ## When to Use
 
-| Scenario | SDK Method |
-|----------|------------|
-| Debug a running app | `Sandbox.get_from_id(app_id, component)` |
-| Test database connectivity | Deploy debug container → `Sandbox.get_from_id()` |
-| Inspect VPC networking | Deploy debug container in same VPC → run `curl`/`nc` |
-| Verify environment variables | `app.exec("env")` |
+| Scenario                     | SDK Method                                           |
+| ---------------------------- | ---------------------------------------------------- |
+| Debug a running app          | `Sandbox.get_from_id(app_id, component)`             |
+| Test database connectivity   | Deploy debug container → `Sandbox.get_from_id()`     |
+| Inspect VPC networking       | Deploy debug container in same VPC → run `curl`/`nc` |
+| Verify environment variables | `app.exec("env")`                                    |
 
 ## Debug Container
 

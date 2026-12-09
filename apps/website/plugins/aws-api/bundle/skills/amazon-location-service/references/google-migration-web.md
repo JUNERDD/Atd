@@ -111,23 +111,23 @@ The [Amazon Location Migration SDK](https://github.com/aws-geospatial/amazon-loc
 **Before (Google Maps):**
 
 ```javascript
-import { Loader } from "@googlemaps/js-api-loader";
+import { Loader } from '@googlemaps/js-api-loader';
 
 const loader = new Loader({
-  apiKey: "YOUR_GOOGLE_API_KEY",
-  version: "weekly",
+  apiKey: 'YOUR_GOOGLE_API_KEY',
+  version: 'weekly',
 });
 ```
 
 **After (Migration SDK):**
 
 ```javascript
-import { Loader } from "@aws/amazon-location-migration-sdk";
+import { Loader } from '@aws/amazon-location-migration-sdk';
 
 const loader = new Loader({
-  apiKey: "YOUR_AMAZON_LOCATION_API_KEY",
-  region: "us-west-2", // Optional, defaults to us-west-2
-  version: "weekly",
+  apiKey: 'YOUR_AMAZON_LOCATION_API_KEY',
+  region: 'us-west-2', // Optional, defaults to us-west-2
+  version: 'weekly',
 });
 ```
 
@@ -140,15 +140,15 @@ const loader = new Loader({
 let map;
 
 async function initMap() {
-  const { Map } = await google.maps.importLibrary("maps");
+  const { Map } = await google.maps.importLibrary('maps');
 
-  map = new Map(document.getElementById("map"), {
+  map = new Map(document.getElementById('map'), {
     center: { lat: 30.268193, lng: -97.7457518 },
     zoom: 8,
   });
 
   // Add marker
-  const { Marker } = await google.maps.importLibrary("marker");
+  const { Marker } = await google.maps.importLibrary('marker');
   new Marker({
     position: { lat: 30.268193, lng: -97.7457518 },
     map: map,
@@ -264,13 +264,11 @@ Every Amazon Location API call follows this pattern:
 const authHelper = amazonLocationClient.withAPIKey(API_KEY, REGION);
 
 // 2. Create service client
-const client = new amazonLocationClient.GeoPlacesClient(
-  authHelper.getClientConfig(),
-);
+const client = new amazonLocationClient.GeoPlacesClient(authHelper.getClientConfig());
 
 // 3. Create command with parameters
 const command = new amazonLocationClient.places.GeocodeCommand({
-  QueryText: "123 Main St, Austin, TX",
+  QueryText: '123 Main St, Austin, TX',
 });
 
 // 4. Send command and await response
@@ -322,7 +320,7 @@ See [Address Input reference](./address-input.md) for `AutocompleteCommand` patt
 const service = new google.maps.places.PlacesService(map);
 service.textSearch(
   {
-    query: "coffee shops in Austin",
+    query: 'coffee shops in Austin',
     location: new google.maps.LatLng(30.2747, -97.7431),
   },
   (results, status) => {
@@ -335,12 +333,10 @@ service.textSearch(
 );
 
 // Amazon Location (Phase 2 - Native)
-const placesClient = new amazonLocationClient.GeoPlacesClient(
-  authHelper.getClientConfig(),
-);
+const placesClient = new amazonLocationClient.GeoPlacesClient(authHelper.getClientConfig());
 
 const command = new amazonLocationClient.places.SearchTextCommand({
-  QueryText: "coffee shops in Austin",
+  QueryText: 'coffee shops in Austin',
   BiasPosition: [-97.7431, 30.2747], // Note: [lng, lat]
   MaxResults: 10,
 });
@@ -366,20 +362,18 @@ response.ResultItems.forEach((place) => {
 ```javascript
 // Google Maps (Phase 1 - Migration SDK)
 const geocoder = new google.maps.Geocoder();
-geocoder.geocode({ address: "Austin, TX" }, (results, status) => {
-  if (status === "OK") {
+geocoder.geocode({ address: 'Austin, TX' }, (results, status) => {
+  if (status === 'OK') {
     const location = results[0].geometry.location;
     console.log(location.lat(), location.lng());
   }
 });
 
 // Amazon Location (Phase 2 - Native)
-const placesClient = new amazonLocationClient.GeoPlacesClient(
-  authHelper.getClientConfig(),
-);
+const placesClient = new amazonLocationClient.GeoPlacesClient(authHelper.getClientConfig());
 
 const command = new amazonLocationClient.places.GeocodeCommand({
-  QueryText: "Austin, TX",
+  QueryText: 'Austin, TX',
   MaxResults: 1,
 });
 
@@ -403,33 +397,30 @@ console.log(lat, lng);
 const directionsService = new google.maps.DirectionsService();
 directionsService.route(
   {
-    origin: "Austin, TX",
-    destination: "Dallas, TX",
+    origin: 'Austin, TX',
+    destination: 'Dallas, TX',
     travelMode: google.maps.TravelMode.DRIVING,
   },
   (result, status) => {
-    if (status === "OK") {
+    if (status === 'OK') {
       console.log(result.routes[0].legs[0].distance);
     }
   },
 );
 
 // Amazon Location (Phase 2 - Native)
-const routesClient = new amazonLocationClient.GeoRoutesClient(
-  authHelper.getClientConfig(),
-);
+const routesClient = new amazonLocationClient.GeoRoutesClient(authHelper.getClientConfig());
 
 const command = new amazonLocationClient.routes.CalculateRoutesCommand({
   Origin: [-97.7431, 30.2747], // Austin [lng, lat]
   Destination: [-96.797, 32.7767], // Dallas [lng, lat]
-  TravelMode: "Car",
-  LegGeometryFormat: "Simple", // Returns coordinate arrays for easy rendering
-  LegAdditionalFeatures: ["Summary"], // Required for distance/duration
+  TravelMode: 'Car',
+  LegGeometryFormat: 'Simple', // Returns coordinate arrays for easy rendering
+  LegAdditionalFeatures: ['Summary'], // Required for distance/duration
 });
 
 const response = await routesClient.send(command);
-const distance =
-  response.Routes[0].Legs[0].VehicleLegDetails.Summary.Overview.Distance;
+const distance = response.Routes[0].Legs[0].VehicleLegDetails.Summary.Overview.Distance;
 console.log(distance); // meters
 ```
 
@@ -472,22 +463,19 @@ Google Maps provides client-side geometry and math utilities. For Amazon Locatio
 ```javascript
 // Phase 1 - Migration SDK: load via the SDK's Loader, then your existing
 // google.maps.geometry calls keep working unchanged.
-import { Loader } from "@aws/amazon-location-migration-sdk";
+import { Loader } from '@aws/amazon-location-migration-sdk';
 
 const loader = new Loader({
-  apiKey: "<amazon-location-api-key>",
-  region: "us-east-1",
+  apiKey: '<amazon-location-api-key>',
+  region: 'us-east-1',
 });
-const { encoding } = await loader.importLibrary("geometry");
+const { encoding } = await loader.importLibrary('geometry');
 
-const path = [
-  new google.maps.LatLng(30.2747, -97.7431),
-  new google.maps.LatLng(32.7767, -96.797),
-];
+const path = [new google.maps.LatLng(30.2747, -97.7431), new google.maps.LatLng(32.7767, -96.797)];
 const encoded = encoding.encodePath(path);
 
 // Phase 2 - Native Amazon Location with @aws/polyline
-import { encodeFromLngLatArray } from "@aws/polyline";
+import { encodeFromLngLatArray } from '@aws/polyline';
 
 const lngLatArray = [
   [-97.7431, 30.2747],
@@ -519,13 +507,13 @@ npm install @aws/polyline
 ```javascript
 // Phase 1 - Migration SDK: load via the SDK's Loader, then your existing
 // google.maps.geometry calls keep working unchanged.
-import { Loader } from "@aws/amazon-location-migration-sdk";
+import { Loader } from '@aws/amazon-location-migration-sdk';
 
 const loader = new Loader({
-  apiKey: "<amazon-location-api-key>",
-  region: "us-east-1",
+  apiKey: '<amazon-location-api-key>',
+  region: 'us-east-1',
 });
-const { poly } = await loader.importLibrary("geometry");
+const { poly } = await loader.importLibrary('geometry');
 
 const point = new google.maps.LatLng(30.2747, -97.7431);
 const polygonPath = [
@@ -538,7 +526,7 @@ const polygon = new google.maps.Polygon({ paths: polygonPath });
 const contains = poly.containsLocation(point, polygon);
 
 // Phase 2 - Native Amazon Location with Turf.js
-import * as turf from "@turf/turf";
+import * as turf from '@turf/turf';
 
 const turfPoint = turf.point([-97.7431, 30.2747]); // [lng, lat]
 const turfPolygon = turf.polygon([
@@ -558,18 +546,18 @@ const containsNative = turf.booleanPointInPolygon(turfPoint, turfPolygon);
 ```javascript
 // Google Maps (Phase 1 - Migration SDK): spherical math via the loaded
 // geometry library; existing google.maps.geometry calls keep working.
-const { spherical } = await google.maps.importLibrary("geometry");
+const { spherical } = await google.maps.importLibrary('geometry');
 
 const from = new google.maps.LatLng(30.2747, -97.7431);
 const to = new google.maps.LatLng(32.7767, -96.797);
 const distanceMeters = spherical.computeDistanceBetween(from, to);
 
 // Amazon Location (Phase 2 - Native with Turf.js)
-import * as turf from "@turf/turf";
+import * as turf from '@turf/turf';
 
 const fromPoint = turf.point([-97.7431, 30.2747]);
 const toPoint = turf.point([-96.797, 32.7767]);
-const distanceMetersNative = turf.distance(fromPoint, toPoint, { units: "meters" });
+const distanceMetersNative = turf.distance(fromPoint, toPoint, { units: 'meters' });
 ```
 
 **Package installation:**
@@ -630,7 +618,7 @@ For detailed usage of native Amazon Location APIs:
 **Google Maps:**
 
 ```javascript
-const map = new google.maps.Map(document.getElementById("map"), {
+const map = new google.maps.Map(document.getElementById('map'), {
   center: { lat: 30.2747, lng: -97.7431 },
   zoom: 10,
 });
@@ -638,7 +626,7 @@ const map = new google.maps.Map(document.getElementById("map"), {
 const marker = new google.maps.Marker({
   position: { lat: 30.2747, lng: -97.7431 },
   map: map,
-  title: "Austin",
+  title: 'Austin',
 });
 ```
 
@@ -648,15 +636,15 @@ const marker = new google.maps.Marker({
 
 ```javascript
 // Add MapLibre GL JS
-import maplibregl from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
+import maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 
 // Get Amazon Location map style
 const authHelper = amazonLocationClient.withAPIKey(API_KEY, REGION);
 const mapStyleUrl = `https://maps.geo.${REGION}.amazonaws.com/v2/styles/Standard/descriptor?key=${API_KEY}`;
 
 const map = new maplibregl.Map({
-  container: "map",
+  container: 'map',
   style: mapStyleUrl,
   center: [-97.7431, 30.2747], // [lng, lat]
   zoom: 10,
@@ -664,7 +652,7 @@ const map = new maplibregl.Map({
 
 const marker = new maplibregl.Marker()
   .setLngLat([-97.7431, 30.2747])
-  .setPopup(new maplibregl.Popup().setText("Austin"))
+  .setPopup(new maplibregl.Popup().setText('Austin'))
   .addTo(map);
 ```
 
@@ -675,7 +663,7 @@ const marker = new maplibregl.Marker()
 ```javascript
 const autocomplete = new google.maps.places.Autocomplete(inputElement);
 
-autocomplete.addListener("place_changed", () => {
+autocomplete.addListener('place_changed', () => {
   const place = autocomplete.getPlace();
   console.log(place.geometry.location);
 });
@@ -686,12 +674,10 @@ autocomplete.addListener("place_changed", () => {
 **Phase 2 (Native):**
 
 ```javascript
-const placesClient = new amazonLocationClient.GeoPlacesClient(
-  authHelper.getClientConfig(),
-);
+const placesClient = new amazonLocationClient.GeoPlacesClient(authHelper.getClientConfig());
 
 let debounceTimer;
-inputElement.addEventListener("input", async (e) => {
+inputElement.addEventListener('input', async (e) => {
   clearTimeout(debounceTimer);
 
   debounceTimer = setTimeout(async () => {
@@ -729,7 +715,7 @@ service.nearbySearch(
   {
     location: { lat: 30.2747, lng: -97.7431 },
     radius: 5000,
-    type: "restaurant",
+    type: 'restaurant',
   },
   (results, status) => {
     if (status === google.maps.places.PlacesServiceStatus.OK) {
@@ -746,15 +732,13 @@ service.nearbySearch(
 **Phase 2 (Native):**
 
 ```javascript
-const placesClient = new amazonLocationClient.GeoPlacesClient(
-  authHelper.getClientConfig(),
-);
+const placesClient = new amazonLocationClient.GeoPlacesClient(authHelper.getClientConfig());
 
 const command = new amazonLocationClient.places.SearchNearbyCommand({
   QueryPosition: [-97.7431, 30.2747], // [lng, lat]
   QueryRadius: 5000, // meters
   Filter: {
-    IncludeCategories: ["restaurant"], // Use valid Category IDs
+    IncludeCategories: ['restaurant'], // Use valid Category IDs
   },
   MaxResults: 20,
 });

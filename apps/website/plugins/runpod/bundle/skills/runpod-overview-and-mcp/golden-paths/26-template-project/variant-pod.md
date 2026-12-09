@@ -3,7 +3,7 @@ lanes: [docker, runpod-mcp, runpodctl, console]
 mcp: partial
 concepts: [container-image, pod, cpu-pod, exposed-port, container-disk, registry-credential]
 status: spec-checked
-verified: "2026-10-06"
+verified: '2026-10-06'
 evals: [runpod-build-template/evals/runtime-contracts]
 ---
 
@@ -37,15 +37,15 @@ account access, a pullable registry image and cost/time bounds.
 3. Supply this configuration in the user's README using current supported CLI/API or
    Console field names. Confirm concrete syntax through the infra lane before execution.
 
-| Setting | Fixture value | Evidence |
-| --- | --- | --- |
-| Compute | CPU; no CUDA/framework required | Source-inspected; live sizing unverified |
-| Image | Published HTTP fixture image tag/digest | Resolve after build/push |
-| Command override | None; inherit image command | Source-inspected |
-| HTTP port | `8080`, app `PORT=8080` | Source-inspected; external reachability unverified |
-| Persistent storage | None required by this stateless operation | Source-inspected |
-| Container disk | Size from built/unpacked image plus headroom | Unresolved until measured |
-| Credentials | No app credentials; private registry pull auth if used | App has no built-in authentication |
+| Setting            | Fixture value                                          | Evidence                                           |
+| ------------------ | ------------------------------------------------------ | -------------------------------------------------- |
+| Compute            | CPU; no CUDA/framework required                        | Source-inspected; live sizing unverified           |
+| Image              | Published HTTP fixture image tag/digest                | Resolve after build/push                           |
+| Command override   | None; inherit image command                            | Source-inspected                                   |
+| HTTP port          | `8080`, app `PORT=8080`                                | Source-inspected; external reachability unverified |
+| Persistent storage | None required by this stateless operation              | Source-inspected                                   |
+| Container disk     | Size from built/unpacked image plus headroom           | Unresolved until measured                          |
+| Credentials        | No app credentials; private registry pull auth if used | App has no built-in authentication                 |
 
 The fixture returns counts for submitted text. It is a teaching service with no app
 authentication; add access controls before using sensitive text or exposing capabilities

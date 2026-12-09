@@ -20,7 +20,7 @@ Prefer **hidden** maps for browser builds — generated and uploaded, but withou
 ```typescript
 // vite.config.ts
 export default defineConfig({
-  build: { sourcemap: "hidden" },
+  build: { sourcemap: 'hidden' },
 });
 ```
 
@@ -77,18 +77,18 @@ Note it configures upload only — it does not initialize the SDK.
 
 ## Node specifics
 
-Server-side frames need the maps for the *compiled output that runs* (`./dist`,
+Server-side frames need the maps for the _compiled output that runs_ (`./dist`,
 `.next/server`), not the TypeScript sources.
 If you run TypeScript directly (`tsx`, `ts-node`, Bun), frames are usually already
 readable and no upload is needed — confirm that before adding a build step nobody needs.
 
 ## Traps
 
-| Symptom | Cause | Fix |
-| --- | --- | --- |
-| Nothing uploaded, build green | Maps not emitted, or token unset | Enable `sourcemap` in the bundler; see `../auth-token.md` |
-| Uploaded, frames still minified | Upload ran without `inject`, so no Debug IDs | Add `sourcemap inject` before `upload` |
-| Only *some* frames readable | Partial upload — a chunk or the framework’s own bundle wasn’t included | Widen the upload path / `widenClientFileUpload` |
-| Was fine, broke after a deploy | Upload happens after deploy, or a build cache reused stale maps | Move upload into the build, before deploy |
-| `.map` files served to users | Maps emitted with `sourceMappingURL` and not deleted | Use `hidden` maps + delete-after-upload |
-| Frames readable but no code context | Only maps uploaded; source content missing from them | Ensure the bundler embeds `sourcesContent` (usually default) |
+| Symptom                             | Cause                                                                  | Fix                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Nothing uploaded, build green       | Maps not emitted, or token unset                                       | Enable `sourcemap` in the bundler; see `../auth-token.md`    |
+| Uploaded, frames still minified     | Upload ran without `inject`, so no Debug IDs                           | Add `sourcemap inject` before `upload`                       |
+| Only _some_ frames readable         | Partial upload — a chunk or the framework’s own bundle wasn’t included | Widen the upload path / `widenClientFileUpload`              |
+| Was fine, broke after a deploy      | Upload happens after deploy, or a build cache reused stale maps        | Move upload into the build, before deploy                    |
+| `.map` files served to users        | Maps emitted with `sourceMappingURL` and not deleted                   | Use `hidden` maps + delete-after-upload                      |
+| Frames readable but no code context | Only maps uploaded; source content missing from them                   | Ensure the bundler embeds `sourcesContent` (usually default) |

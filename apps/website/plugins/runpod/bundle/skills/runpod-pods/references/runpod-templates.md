@@ -4,17 +4,17 @@ For explicit source packaging or template optimization, use
 [runpod-build-template](../runpod-build-template/SKILL.md). For ordinary workload
 deployment, **prefer an official template over building an image.** Runpod maintains prebuilt
 images for common workloads; deploying one is a create + poll, with no SSH install
-step. This skill is the reference for *what those images actually are*. It does not
+step. This skill is the reference for _what those images actually are_. It does not
 manage infrastructure — deploy with **runpod-mcp** (if connected) or **runpodctl**.
 
 ## Terms — "template" vs the Hub
 
 Two different products share the word "Hub", and conflating them derails discovery:
 
-| Term | What it is | Runs as | Discover with |
-| --- | --- | --- | --- |
-| **Pod template** (this skill) | A saved pod config — image + ports + disk + env. The official ones appear on Console **Hub template pages** (`console.runpod.io/hub/template/<id>`) | a **pod** | `runpodctl template list --type official` / `template search` · REST `GET /v2/catalog/templates` |
-| **Hub repo / listing** | A packaged **serverless worker** (e.g. `runpod-workers/worker-comfyui`) with a handler, deployed as an endpoint | **serverless** | `runpodctl hub list` / `hub search` · MCP `list-hub-repos` / `deploy-hub-repo` |
+| Term                          | What it is                                                                                                                                          | Runs as        | Discover with                                                                                    |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------ |
+| **Pod template** (this skill) | A saved pod config — image + ports + disk + env. The official ones appear on Console **Hub template pages** (`console.runpod.io/hub/template/<id>`) | a **pod**      | `runpodctl template list --type official` / `template search` · REST `GET /v2/catalog/templates` |
+| **Hub repo / listing**        | A packaged **serverless worker** (e.g. `runpod-workers/worker-comfyui`) with a handler, deployed as an endpoint                                     | **serverless** | `runpodctl hub list` / `hub search` · MCP `list-hub-repos` / `deploy-hub-repo`                   |
 
 Same word, disjoint catalogs: `hub search comfyui` returns only the serverless worker
 and none of the official ComfyUI **pod** templates, and `template search` returns no
@@ -48,11 +48,11 @@ To hand a user a Console link, use `https://console.runpod.io/hub/template/<temp
 REST v2 has no query/search parameter for templates, so every "search" is a client-side
 filter over a fetched slice:
 
-| Endpoint | Params | Returns |
-| --- | --- | --- |
-| `GET /v2/catalog/templates` | `source=official\|verified\|community` (default `official`) | the public catalog slice |
-| `GET /v2/templates` | none | only templates **you own** |
-| `GET /v2/templates/{id}` | — | one template, owned or catalog |
+| Endpoint                    | Params                                                      | Returns                        |
+| --------------------------- | ----------------------------------------------------------- | ------------------------------ |
+| `GET /v2/catalog/templates` | `source=official\|verified\|community` (default `official`) | the public catalog slice       |
+| `GET /v2/templates`         | none                                                        | only templates **you own**     |
+| `GET /v2/templates/{id}`    | —                                                           | one template, owned or catalog |
 
 **`official` (14) and `verified` (3) are fully enumerable; `community` is capped at 100
 with pagination explicitly unsupported.** A community template past that cap never
@@ -69,12 +69,12 @@ CUDA-line variants of the same template — pair it with `runpodctl pod create
 
 ## The templates
 
-| Workload | Reference | Deploy walkthrough |
-| --- | --- | --- |
-| **ComfyUI** — image generation UI at a URL | [`reference/comfyui.md`](reference/comfyui.md) | [golden path 02, variant B](../runpod/golden-paths/02-comfyui-pod/variant-b-prebuilt.md) |
-| **PyTorch** — general GPU base / dev box (2.1 → 2.9, incl. cluster + ROCm builds) | [`reference/pytorch.md`](reference/pytorch.md) | [golden path 06](../runpod/golden-paths/06-dev-pod/README.md) |
-| **Ubuntu** — bare 20.04 / 22.04 / 24.04 (**CPU** category) | TODO | — |
-| **Network storage file browser** (GPU + CPU) | TODO | [golden path 07](../runpod/golden-paths/07-network-volume-handoff/README.md) |
+| Workload                                                                          | Reference                                      | Deploy walkthrough                                                                       |
+| --------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| **ComfyUI** — image generation UI at a URL                                        | [`reference/comfyui.md`](reference/comfyui.md) | [golden path 02, variant B](../runpod/golden-paths/02-comfyui-pod/variant-b-prebuilt.md) |
+| **PyTorch** — general GPU base / dev box (2.1 → 2.9, incl. cluster + ROCm builds) | [`reference/pytorch.md`](reference/pytorch.md) | [golden path 06](../runpod/golden-paths/06-dev-pod/README.md)                            |
+| **Ubuntu** — bare 20.04 / 22.04 / 24.04 (**CPU** category)                        | TODO                                           | —                                                                                        |
+| **Network storage file browser** (GPU + CPU)                                      | TODO                                           | [golden path 07](../runpod/golden-paths/07-network-volume-handoff/README.md)             |
 
 Add a template by adding one file here and one row above. Do not create a new skill
 per template — the task shape is identical and every registered skill costs context in
@@ -107,14 +107,14 @@ is a **usage guide** — a ComfyUI workflow repair procedure that drives the scr
 A user asking about a template rarely wants the reference file itself; they want a
 template deployed, fixed, or replaced. Land here, identify which, and hand off:
 
-| The user wants to… | Send them to |
-| --- | --- |
-| **Deploy** a template end to end | the matching golden path in the table above ([index](../runpod/golden-paths/README.md)) — live-verified runs with real commands |
-| **Fix a pod that won't serve** ("Running" but URL dead, 404/502) | the template's reference file, §Readiness — then [`runpod-usage/reference/gotchas.md`](../runpod-usage/reference/gotchas.md) |
-| **Fix a ComfyUI workflow whose models won't download** (missing/broken model metadata, imported workflow or PNG) | [the repair guide](reference/comfyui-model-repair.md) — it drives the repair scripts in [`references/runpod-templates/scripts/`](references/runpod-templates/scripts/). The official ComfyUI templates ship ComfyUI-RunpodDirect, so its automatic-download path applies |
-| **Add models / files** to a running template pod | the template's reference file (§What does not ship), or `runpod-companion-clis` for generic Hugging Face transfers |
-| **Customize beyond what the template ships** (pinned versions, extra nodes, lighter image) or **author a template project / Hub listing** | [`runpod-build-template`](../runpod-build-template/SKILL.md) — author the project, using the official base when it fits |
-| **A serverless worker**, not a pod | not a pod template — Hub workers via `runpodctl` / `runpod-mcp` |
+| The user wants to…                                                                                                                        | Send them to                                                                                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Deploy** a template end to end                                                                                                          | the matching golden path in the table above ([index](../runpod/golden-paths/README.md)) — live-verified runs with real commands                                                                                                                                          |
+| **Fix a pod that won't serve** ("Running" but URL dead, 404/502)                                                                          | the template's reference file, §Readiness — then [`runpod-usage/reference/gotchas.md`](../runpod-usage/reference/gotchas.md)                                                                                                                                             |
+| **Fix a ComfyUI workflow whose models won't download** (missing/broken model metadata, imported workflow or PNG)                          | [the repair guide](reference/comfyui-model-repair.md) — it drives the repair scripts in [`references/runpod-templates/scripts/`](references/runpod-templates/scripts/). The official ComfyUI templates ship ComfyUI-RunpodDirect, so its automatic-download path applies |
+| **Add models / files** to a running template pod                                                                                          | the template's reference file (§What does not ship), or `runpod-companion-clis` for generic Hugging Face transfers                                                                                                                                                       |
+| **Customize beyond what the template ships** (pinned versions, extra nodes, lighter image) or **author a template project / Hub listing** | [`runpod-build-template`](../runpod-build-template/SKILL.md) — author the project, using the official base when it fits                                                                                                                                                  |
+| **A serverless worker**, not a pod                                                                                                        | not a pod template — Hub workers via `runpodctl` / `runpod-mcp`                                                                                                                                                                                                          |
 
-Reference files here answer *what is in the image*; they never duplicate a walkthrough or
+Reference files here answer _what is in the image_; they never duplicate a walkthrough or
 a repair procedure — they point at the owner.

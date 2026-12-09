@@ -1,6 +1,6 @@
 ---
 name: obsidian-bases
-description: "Author valid Obsidian Bases (.base) files with table/card views, property filters, formulas, and summary aggregations."
+description: 'Author valid Obsidian Bases (.base) files with table/card views, property filters, formulas, and summary aggregations.'
 ---
 
 # Obsidian Bases Skill
@@ -36,11 +36,11 @@ formulas:
 # Note properties need the `note.` prefix here, or the setting is ignored.
 properties:
   note.property_name:
-    displayName: "Display Name"
+    displayName: 'Display Name'
   formula.formula_name:
-    displayName: "Formula Display Name"
+    displayName: 'Formula Display Name'
   file.ext:
-    displayName: "Extension"
+    displayName: 'Extension'
 
 # Define custom summary formulas
 summaries:
@@ -49,25 +49,25 @@ summaries:
 # Define one or more views
 views:
   - type: table | cards | list | map | kanban
-    name: "View Name"
-    limit: 10                    # Optional: limit results
-    groupBy:                     # Optional: group results
+    name: 'View Name'
+    limit: 10 # Optional: limit results
+    groupBy: # Optional: group results
       property: property_name
       direction: ASC | DESC
-    groupOrder:                  # Optional: only these groups, in this order
+    groupOrder: # Optional: only these groups, in this order
       - value_one
-      - null                     # Files with no value for the groupBy property
-    sort:                        # Optional: sort results (supports multiple properties)
+      - null # Files with no value for the groupBy property
+    sort: # Optional: sort results (supports multiple properties)
       - property: property_name
         direction: ASC | DESC
-    filters:                     # View-specific filters follow the same rules
+    filters: # View-specific filters follow the same rules
       and:
         - 'status == "active"'
-    order:                       # Properties to display in order
+    order: # Properties to display in order
       - file.name
       - property_name
       - formula.formula_name
-    summaries:                   # Map properties to summary formulas
+    summaries: # Map properties to summary formulas
       property_name: Average
 ```
 
@@ -112,17 +112,17 @@ filters:
 
 ### Filter Operators
 
-| Operator | Description |
-|----------|-------------|
-| `==` | equals |
-| `!=` | not equal |
-| `>` | greater than |
-| `<` | less than |
-| `>=` | greater than or equal |
-| `<=` | less than or equal |
-| `&&` | logical and |
-| `\|\|` | logical or |
-| <code>!</code> | logical not |
+| Operator       | Description           |
+| -------------- | --------------------- |
+| `==`           | equals                |
+| `!=`           | not equal             |
+| `>`            | greater than          |
+| `<`            | less than             |
+| `>=`           | greater than or equal |
+| `<=`           | less than or equal    |
+| `&&`           | logical and           |
+| `\|\|`         | logical or            |
+| <code>!</code> | logical not           |
 
 ## Properties
 
@@ -136,22 +136,22 @@ In `order`, `filters`, `groupBy`, and `sort`, a note property can be written bar
 
 ### File Properties Reference
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `file.name` | String | File name |
-| `file.basename` | String | File name without extension |
-| `file.path` | String | Full path to file |
-| `file.folder` | String | Parent folder path |
-| `file.ext` | String | File extension |
-| `file.size` | Number | File size in bytes |
-| `file.ctime` | Date | Created time |
-| `file.mtime` | Date | Modified time |
-| `file.tags` | List | All tags in file |
-| `file.links` | List | Internal links in file |
-| `file.backlinks` | List | Files linking to this file. Slow in large vaults and doesn't refresh when the vault changes; prefer reversing the lookup with `file.links` |
-| `file.embeds` | List | Embeds in the note |
-| `file.properties` | Object | All frontmatter properties. Doesn't refresh when the vault changes |
-| `file.file` | File | File object, only usable in specific functions |
+| Property          | Type   | Description                                                                                                                                |
+| ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `file.name`       | String | File name                                                                                                                                  |
+| `file.basename`   | String | File name without extension                                                                                                                |
+| `file.path`       | String | Full path to file                                                                                                                          |
+| `file.folder`     | String | Parent folder path                                                                                                                         |
+| `file.ext`        | String | File extension                                                                                                                             |
+| `file.size`       | Number | File size in bytes                                                                                                                         |
+| `file.ctime`      | Date   | Created time                                                                                                                               |
+| `file.mtime`      | Date   | Modified time                                                                                                                              |
+| `file.tags`       | List   | All tags in file                                                                                                                           |
+| `file.links`      | List   | Internal links in file                                                                                                                     |
+| `file.backlinks`  | List   | Files linking to this file. Slow in large vaults and doesn't refresh when the vault changes; prefer reversing the lookup with `file.links` |
+| `file.embeds`     | List   | Embeds in the note                                                                                                                         |
+| `file.properties` | Object | All frontmatter properties. Doesn't refresh when the vault changes                                                                         |
+| `file.file`       | File   | File object, only usable in specific functions                                                                                             |
 
 ### The `this` Keyword
 
@@ -166,7 +166,7 @@ Formulas compute values from properties. Defined in the `formulas` section.
 ```yaml
 formulas:
   # Simple arithmetic
-  total: "price * quantity"
+  total: 'price * quantity'
 
   # Conditional logic
   status_icon: 'if(done, "✅", "⏳")'
@@ -188,15 +188,15 @@ formulas:
 
 Most commonly used functions. For the complete reference of all types (Date, String, Number, List, File, Link, Object, RegExp), see [FUNCTIONS_REFERENCE.md](references/FUNCTIONS_REFERENCE.md).
 
-| Function | Signature | Description |
-|----------|-----------|-------------|
-| `date()` | `date(string): date` | Parse string to date (`YYYY-MM-DD HH:mm:ss`) |
-| `now()` | `now(): date` | Current date and time |
-| `today()` | `today(): date` | Current date (time = 00:00:00) |
-| `if()` | `if(condition, trueResult, falseResult?)` | Conditional |
-| `duration()` | `duration(string): duration` | Parse duration string |
-| `file()` | `file(path): file` | Get file object |
-| `link()` | `link(path, display?): Link` | Create a link |
+| Function     | Signature                                 | Description                                  |
+| ------------ | ----------------------------------------- | -------------------------------------------- |
+| `date()`     | `date(string): date`                      | Parse string to date (`YYYY-MM-DD HH:mm:ss`) |
+| `now()`      | `now(): date`                             | Current date and time                        |
+| `today()`    | `today(): date`                           | Current date (time = 00:00:00)               |
+| `if()`       | `if(condition, trueResult, falseResult?)` | Conditional                                  |
+| `duration()` | `duration(string): duration`              | Parse duration string                        |
+| `file()`     | `file(path): file`                        | Get file object                              |
+| `link()`     | `link(path, display?): Link`              | Create a link                                |
 
 ### Duration Type
 
@@ -234,7 +234,7 @@ When subtracting two dates, the result is a **Duration** type (not a number).
 ```yaml
 views:
   - type: table
-    name: "My Table"
+    name: 'My Table'
     order:
       - file.name
       - status
@@ -249,7 +249,7 @@ views:
 ```yaml
 views:
   - type: cards
-    name: "Gallery"
+    name: 'Gallery'
     order:
       - file.name
       - cover_image
@@ -261,7 +261,7 @@ views:
 ```yaml
 views:
   - type: list
-    name: "Simple List"
+    name: 'Simple List'
     order:
       - file.name
       - status
@@ -274,7 +274,7 @@ Requires Obsidian 1.14+. Cards are grouped into columns by the `groupBy` propert
 ```yaml
 views:
   - type: kanban
-    name: "Projects"
+    name: 'Projects'
     groupBy:
       property: note.status
       direction: ASC
@@ -294,7 +294,7 @@ Requires latitude/longitude properties and the Maps community plugin.
 ```yaml
 views:
   - type: map
-    name: "Locations"
+    name: 'Locations'
     # Map-specific settings for lat/lng properties
 ```
 
@@ -305,7 +305,7 @@ Sort results by one or more properties. Each sort entry specifies a `property` a
 ```yaml
 views:
   - type: table
-    name: "Sorted Tasks"
+    name: 'Sorted Tasks'
     sort:
       - property: due
         direction: ASC
@@ -319,33 +319,33 @@ views:
 
 Sort options depend on the property type:
 
-| Property Type | ASC | DESC |
-|---------------|-----|------|
-| Text | A→Z | Z→A |
-| Number | 0→9 | 9→0 |
-| Date | Old→New | New→Old |
+| Property Type | ASC     | DESC    |
+| ------------- | ------- | ------- |
+| Text          | A→Z     | Z→A     |
+| Number        | 0→9     | 9→0     |
+| Date          | Old→New | New→Old |
 
 You can sort by any property including formulas (`formula.my_formula`), file properties (`file.mtime`), and note properties.
 
 ## Default Summary Formulas
 
-| Name | Input Type | Description |
-|------|------------|-------------|
-| `Average` | Number | Mathematical mean |
-| `Min` | Number | Smallest number |
-| `Max` | Number | Largest number |
-| `Sum` | Number | Sum of all numbers |
-| `Range` | Number | Max - Min |
-| `Median` | Number | Mathematical median |
-| `Stddev` | Number | Standard deviation |
-| `Earliest` | Date | Earliest date |
-| `Latest` | Date | Latest date |
-| `Range` | Date | Latest - Earliest |
-| `Checked` | Boolean | Count of true values |
-| `Unchecked` | Boolean | Count of false values |
-| `Empty` | Any | Count of empty values |
-| `Filled` | Any | Count of non-empty values |
-| `Unique` | Any | Count of unique values |
+| Name        | Input Type | Description               |
+| ----------- | ---------- | ------------------------- |
+| `Average`   | Number     | Mathematical mean         |
+| `Min`       | Number     | Smallest number           |
+| `Max`       | Number     | Largest number            |
+| `Sum`       | Number     | Sum of all numbers        |
+| `Range`     | Number     | Max - Min                 |
+| `Median`    | Number     | Mathematical median       |
+| `Stddev`    | Number     | Standard deviation        |
+| `Earliest`  | Date       | Earliest date             |
+| `Latest`    | Date       | Latest date               |
+| `Range`     | Date       | Latest - Earliest         |
+| `Checked`   | Boolean    | Count of true values      |
+| `Unchecked` | Boolean    | Count of false values     |
+| `Empty`     | Any        | Count of empty values     |
+| `Filled`    | Any        | Count of non-empty values |
+| `Unique`    | Any        | Count of unique values    |
 
 ## Complete Examples
 
@@ -366,13 +366,13 @@ properties:
   note.status:
     displayName: Status
   formula.days_until_due:
-    displayName: "Days Until Due"
+    displayName: 'Days Until Due'
   formula.priority_label:
     displayName: Priority
 
 views:
   - type: table
-    name: "Active Tasks"
+    name: 'Active Tasks'
     filters:
       and:
         - 'status != "done"'
@@ -394,7 +394,7 @@ views:
       formula.days_until_due: Average
 
   - type: table
-    name: "Completed"
+    name: 'Completed'
     filters:
       and:
         - 'status == "done"'
@@ -420,13 +420,13 @@ properties:
   note.author:
     displayName: Author
   formula.status_icon:
-    displayName: "Status"
+    displayName: 'Status'
   formula.reading_time:
-    displayName: "Est. Time"
+    displayName: 'Est. Time'
 
 views:
   - type: cards
-    name: "Library"
+    name: 'Library'
     order:
       - cover
       - file.name
@@ -437,7 +437,7 @@ views:
         - 'status == "dropped"'
 
   - type: table
-    name: "Reading List"
+    name: 'Reading List'
     filters:
       and:
         - 'status == "to-read"'
@@ -462,13 +462,13 @@ formulas:
 
 properties:
   formula.day_of_week:
-    displayName: "Day"
+    displayName: 'Day'
   formula.word_estimate:
-    displayName: "~Words"
+    displayName: '~Words'
 
 views:
   - type: table
-    name: "Recent Notes"
+    name: 'Recent Notes'
     limit: 30
     order:
       - file.name
@@ -487,6 +487,7 @@ Embed an external `.base` file in any Markdown note:
 ![[MyBase.base]]
 
 <!-- Specific view -->
+
 ![[MyBase.base#View Name]]
 ```
 
@@ -589,7 +590,7 @@ order:
 
 # Fix: define it
 formulas:
-  total: "price * quantity"
+  total: 'price * quantity'
 ```
 
 ## References

@@ -1,8 +1,8 @@
 # Profiling — What & Why
 
 Code-level sampling of production execution.
-Tracing tells you *which operation* is slow; profiling tells you *which function and
-line* inside it is burning the time.
+Tracing tells you _which operation_ is slow; profiling tells you _which function and
+line_ inside it is burning the time.
 The output is a **flame graph**, also available as **differential** ("what got slower
 between releases") views.
 
@@ -15,7 +15,7 @@ itself, excluding children) — a wide frame with little self-time just means th
 in a child. In an **aggregated** graph X is not time; **width = how often a frame
 appears** across samples.
 Frames are colored **application vs.
-system**: you can only act on your own code, so a wide *application* frame is the
+system**: you can only act on your own code, so a wide _application_ frame is the
 target, not a wide system frame.
 A profile covers one thread at a time.
 
@@ -25,7 +25,7 @@ A profile covers one thread at a time.
   (frontend/mobile) are the current products; legacy transaction-based profiling is
   being replaced.
 - **The dependency to get right:** in the default **`manual` lifecycle** mode, profiling
-  runs *independently* of tracing — you start/stop it explicitly
+  runs _independently_ of tracing — you start/stop it explicitly
   (`start_profiler`/`stop_profiler`), and nothing is collected until you do.
   Only the optional **`trace` lifecycle** mode (and legacy transaction-based profiling)
   require tracing on and sample relative to sampled transactions.

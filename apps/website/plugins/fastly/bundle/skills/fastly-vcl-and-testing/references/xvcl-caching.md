@@ -3,6 +3,7 @@
 ## Default Behavior (No VCL Needed)
 
 Fastly VCL services respect origin HTTP caching headers by default:
+
 - `Cache-Control: max-age=N` and `s-maxage=N` set the cache TTL
 - `Expires` headers are honored when `Cache-Control` is absent
 - `Vary` headers create separate cache entries per header value
@@ -61,6 +62,7 @@ sub vcl_fetch {
 ### Default Cache Key
 
 By default, the cache key includes:
+
 - URL path
 - Query string
 - Host header

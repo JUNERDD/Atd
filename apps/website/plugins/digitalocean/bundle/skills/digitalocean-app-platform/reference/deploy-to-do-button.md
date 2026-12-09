@@ -9,6 +9,7 @@ Complete guide to creating Deploy to DO buttons for public repositories.
 The Deploy to DO button allows one-click deployment of public GitHub repositories to App Platform.
 
 **Requirements:**
+
 - Public GitHub repository
 - `.do/deploy.template.yaml` in repository root
 
@@ -16,12 +17,12 @@ The Deploy to DO button allows one-click deployment of public GitHub repositorie
 
 ## app.yaml vs deploy.template.yaml
 
-| Aspect | app.yaml | deploy.template.yaml |
-|--------|----------|----------------------|
-| Wrapper | None | `spec:` key required |
-| Git source | `github:` block | `git:` block with `repo_clone_url` |
-| Usage | `doctl apps create --spec` | Deploy to DO button |
-| Repo visibility | Any | **Public only** |
+| Aspect          | app.yaml                   | deploy.template.yaml               |
+| --------------- | -------------------------- | ---------------------------------- |
+| Wrapper         | None                       | `spec:` key required               |
+| Git source      | `github:` block            | `git:` block with `repo_clone_url` |
+| Usage           | `doctl apps create --spec` | Deploy to DO button                |
+| Repo visibility | Any                        | **Public only**                    |
 
 ---
 
@@ -82,6 +83,7 @@ spec:
 ```
 
 **Key differences:**
+
 1. Wrapped in `spec:` key
 2. Uses `git:` + `repo_clone_url` instead of `github:` + `repo`
 3. Full HTTPS URL with `.git` suffix
@@ -90,11 +92,11 @@ spec:
 
 ## Button Styles
 
-| Style | Image URL |
-|-------|-----------|
-| Blue | `https://www.deploytodo.com/do-btn-blue.svg` |
-| Blue Ghost | `https://www.deploytodo.com/do-btn-blue-ghost.svg` |
-| White | `https://www.deploytodo.com/do-btn-white.svg` |
+| Style       | Image URL                                           |
+| ----------- | --------------------------------------------------- |
+| Blue        | `https://www.deploytodo.com/do-btn-blue.svg`        |
+| Blue Ghost  | `https://www.deploytodo.com/do-btn-blue-ghost.svg`  |
+| White       | `https://www.deploytodo.com/do-btn-white.svg`       |
 | White Ghost | `https://www.deploytodo.com/do-btn-white-ghost.svg` |
 
 ---
@@ -111,7 +113,7 @@ spec:
 
 ```html
 <a href="https://cloud.digitalocean.com/apps/new?repo=https://github.com/OWNER/REPO/tree/BRANCH">
-  <img src="https://www.deploytodo.com/do-btn-blue.svg" alt="Deploy to DigitalOcean">
+  <img src="https://www.deploytodo.com/do-btn-blue.svg" alt="Deploy to DigitalOcean" />
 </a>
 ```
 
@@ -141,7 +143,7 @@ spec:
         # Has default, user can edit
         - key: LOG_LEVEL
           scope: RUN_TIME
-          value: "info"
+          value: 'info'
 
         # Bindable - auto-populated, no prompt
         - key: DATABASE_URL
@@ -151,12 +153,12 @@ spec:
 
 ### Prompt behavior
 
-| Configuration | User Experience |
-|---------------|-----------------|
-| No `value` field | Required prompt, must fill |
-| `value: ""` | Optional prompt, can leave empty |
-| `value: "default"` | Pre-filled, can edit |
-| `value: ${db.X}` | Auto-populated, no prompt |
+| Configuration      | User Experience                  |
+| ------------------ | -------------------------------- |
+| No `value` field   | Required prompt, must fill       |
+| `value: ""`        | Optional prompt, can leave empty |
+| `value: "default"` | Pre-filled, can edit             |
+| `value: ${db.X}`   | Auto-populated, no prompt        |
 
 ---
 
@@ -188,7 +190,7 @@ spec:
           type: SECRET
         - key: DEBUG
           scope: RUN_TIME
-          value: "false"
+          value: 'false'
 
   jobs:
     - name: migrate
@@ -226,13 +228,13 @@ doctl apps spec validate .do/deploy.template.yaml
 
 ## Common Issues
 
-| Issue | Cause | Fix |
-|-------|-------|-----|
-| "invalid spec" | Missing `spec:` wrapper | Wrap entire content in `spec:` |
-| "invalid git source" | Using `github:` block | Use `git:` with `repo_clone_url` |
-| Button shows error | Private repository | Must be public |
-| "branch not found" | Wrong branch in URL | Verify branch exists |
-| Variables not prompting | Has default value | Remove `value:` for required prompt |
+| Issue                   | Cause                   | Fix                                 |
+| ----------------------- | ----------------------- | ----------------------------------- |
+| "invalid spec"          | Missing `spec:` wrapper | Wrap entire content in `spec:`      |
+| "invalid git source"    | Using `github:` block   | Use `git:` with `repo_clone_url`    |
+| Button shows error      | Private repository      | Must be public                      |
+| "branch not found"      | Wrong branch in URL     | Verify branch exists                |
+| Variables not prompting | Has default value       | Remove `value:` for required prompt |
 
 ---
 
@@ -260,10 +262,10 @@ One-click deploy to DigitalOcean App Platform:
 
 After deployment, set these environment variables in the App Platform console:
 
-| Variable | Description |
-|----------|-------------|
+| Variable     | Description            |
+| ------------ | ---------------------- |
 | `SECRET_KEY` | Application secret key |
-| `API_KEY` | External API key |
+| `API_KEY`    | External API key       |
 
 ## What Gets Deployed
 

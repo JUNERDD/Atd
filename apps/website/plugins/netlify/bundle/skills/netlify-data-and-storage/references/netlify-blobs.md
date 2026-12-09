@@ -33,15 +33,16 @@ npm install @netlify/blobs
 
 ## Pick a store
 
-| | `getStore(name)` site-wide | `getDeployStore(name)` deploy-specific |
-|---|---|---|
-| Lifetime | Persists across deploys | Tied to one deploy; follows rollbacks; removed with deploy deletion |
-| Default region | `us-east-2` always | Your functions region |
-| Writable from build plugins / file uploads | No | Yes |
-| Listed by `listStores` | Yes | No |
-| Netlify CLI | Yes (CLI uses site-wide only) | No |
+|                                            | `getStore(name)` site-wide    | `getDeployStore(name)` deploy-specific                              |
+| ------------------------------------------ | ----------------------------- | ------------------------------------------------------------------- |
+| Lifetime                                   | Persists across deploys       | Tied to one deploy; follows rollbacks; removed with deploy deletion |
+| Default region                             | `us-east-2` always            | Your functions region                                               |
+| Writable from build plugins / file uploads | No                            | Yes                                                                 |
+| Listed by `listStores`                     | Yes                           | No                                                                  |
+| Netlify CLI                                | Yes (CLI uses site-wide only) | No                                                                  |
 
 Deploy-specific gotchas:
+
 - Locking a published deploy does **not** block writes to its deploy store.
 - Downloading a deploy does not include its deploy-specific blobs.
 
@@ -50,16 +51,16 @@ Deploy-specific gotchas:
 ### Save an upload (function)
 
 ```ts
-import { getStore } from "@netlify/blobs";
-import type { Context } from "@netlify/functions";
-import { v4 as uuid } from "uuid";
+import { getStore } from '@netlify/blobs';
+import type { Context } from '@netlify/functions';
+import { v4 as uuid } from 'uuid';
 
 export default async (req: Request, context: Context) => {
   const form = await req.formData();
-  const file = form.get("file") as File;
+  const file = form.get('file') as File;
   const key = uuid();
 
-  await getStore("file-uploads").set(key, file, {
+  await getStore('file-uploads').set(key, file, {
     metadata: { country: context.geo.country.name },
   });
   return new Response(`Saved ${key}`);
@@ -69,16 +70,16 @@ export default async (req: Request, context: Context) => {
 ### Serve a blob with not-found handling
 
 ```ts
-import { getStore } from "@netlify/blobs";
-import type { Context } from "@netlify/functions";
+import { getStore } from '@netlify/blobs';
+import type { Context } from '@netlify/functions';
 
 export default async (req: Request, context: Context) => {
   const { key } = context.params;
-  const entry = await getStore("file-uploads").getWithMetadata(key, { type: "stream" });
-  if (entry === null) return new Response("Not found", { status: 404 });
+  const entry = await getStore('file-uploads').getWithMetadata(key, { type: 'stream' });
+  if (entry === null) return new Response('Not found', { status: 404 });
 
   return new Response(entry.data, {
-    headers: { "X-Country": entry.metadata.country as string },
+    headers: { 'X-Country': entry.metadata.country as string },
   });
 };
 ```
@@ -86,27 +87,27 @@ export default async (req: Request, context: Context) => {
 ### Create-once write (`onlyIfNew`)
 
 ```ts
-const { modified } = await getStore("emails").set("jane@netlify.com", "Jane Doe", {
+const { modified } = await getStore('emails').set('jane@netlify.com', 'Jane Doe', {
   onlyIfNew: true,
 });
-if (!modified) return new Response("Email already exists", { status: 400 });
+if (!modified) return new Response('Email already exists', { status: 400 });
 ```
 
 ### Client-side expiration
 
 ```ts
-import { getStore } from "@netlify/blobs";
+import { getStore } from '@netlify/blobs';
 
 export default async (req: Request) => {
-  const store = getStore("cache");
-  const key = "my-key";
+  const store = getStore('cache');
+  const key = 'my-key';
 
   await store.set(key, await req.text(), {
     metadata: { expiration: Date.now() + 3600_000 },
   });
 
   const entry = await store.getWithMetadata(key);
-  if (entry === null) return new Response("Missing", { status: 404 });
+  if (entry === null) return new Response('Missing', { status: 404 });
 
   const { expiration } = entry.metadata as { expiration?: number };
   if (expiration && expiration > Date.now()) {
@@ -114,17 +115,21 @@ export default async (req: Request) => {
   }
 
   await store.delete(key);
-  return new Response("Expired", { status: 410 });
+  return new Response('Expired', { status: 410 });
 };
 ```
 
 ### Conditional read with a cached ETag
 
 ```ts
-const res = await store.getWithMetadata("my-key", { etag: cachedETag });
-if (res === null) { /* key deleted */ }
-else if (res.etag === cachedETag) { /* res.data is null — cache still fresh */ }
-else { /* res.data is new; store it alongside res.etag */ }
+const res = await store.getWithMetadata('my-key', { etag: cachedETag });
+if (res === null) {
+  /* key deleted */
+} else if (res.etag === cachedETag) {
+  /* res.data is null — cache still fresh */
+} else {
+  /* res.data is new; store it alongside res.etag */
+}
 ```
 
 Compare ETags as whole strings, including the surrounding quotes and any `W/` weakness prefix.
@@ -132,10 +137,10 @@ Compare ETags as whole strings, including the surrounding quotes and any `W/` we
 ### Hierarchical listing
 
 ```ts
-const animals = getStore("animals");
+const animals = getStore('animals');
 const { blobs } = await animals.list(); // every key
 const { blobs: top, directories } = await animals.list({ directories: true }); // ["cats","dogs"]
-const cats = await animals.list({ directories: true, prefix: "cats/" }); // keep the trailing slash
+const cats = await animals.list({ directories: true, prefix: 'cats/' }); // keep the trailing slash
 ```
 
 Without the trailing slash, `cats` would also match keys like `catsuit`.
@@ -153,14 +158,14 @@ Without `paginate`, both calls fetch every page and resolve to `{ blobs, directo
 ### Build plugin
 
 ```js
-import { readFile } from "node:fs/promises";
-import { getDeployStore } from "@netlify/blobs";
-import { v4 as uuid } from "uuid";
+import { readFile } from 'node:fs/promises';
+import { getDeployStore } from '@netlify/blobs';
+import { v4 as uuid } from 'uuid';
 
 export const onPostBuild = async () => {
-  const file = await readFile("some-file.txt", "utf8");
+  const file = await readFile('some-file.txt', 'utf8');
   const key = uuid();
-  await getDeployStore("file-uploads").set(key, file, { metadata: { country: "Spain" } });
+  await getDeployStore('file-uploads').set(key, file, { metadata: { country: 'Spain' } });
   // JSON: await getDeployStore("json-uploads").setJSON(key, JSON.parse(file));
 };
 ```
@@ -182,19 +187,19 @@ During the build, write files under `.netlify/blobs/deploy/` in the base directo
 
 ## API
 
-| Call | Notes |
-|---|---|
-| `getStore(name, { region, siteID, token })` or `getStore({ name, region, consistency, fetch })` | Site-wide store. Both forms are valid. |
-| `getDeployStore(name, { deployID, region, siteID, token })` or object form | Deploy-specific store. |
-| `store.set(key, value, { metadata, onlyIfMatch, onlyIfNew })` | `value`: `ArrayBuffer`, `Blob`, or string. Overwrites by default. Resolves `{ modified, etag? }`. |
-| `store.setJSON(key, value, opts)` | Same as `set`, but `JSON.stringify`s the value. |
-| `store.get(key, { consistency, type })` | `type`: `text` (default), `json`, `arrayBuffer`, `blob`, or `stream`. Returns `null` if missing. |
-| `store.getWithMetadata(key, { consistency, etag, type })` | Resolves `{ data, etag, metadata }` or `null`. `data` is `null` when the passed `etag` matches. |
-| `store.getMetadata(key, { consistency, etag })` | Resolves `{ metadata, etag }` or `null`. Cheap existence check that skips the download. |
-| `store.list({ directories, paginate, prefix })` | Resolves `{ blobs: [{ key, etag }], directories: string[] }`. |
-| `listStores({ paginate })` | Top-level export. Resolves `{ stores }`. Excludes deploy stores. |
-| `store.delete(key)` | Resolves `undefined`. No error if the key is missing. |
-| `store.deleteAll()` | Resolves `{ deletedBlobs }`. Deletes the store itself. |
+| Call                                                                                            | Notes                                                                                             |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `getStore(name, { region, siteID, token })` or `getStore({ name, region, consistency, fetch })` | Site-wide store. Both forms are valid.                                                            |
+| `getDeployStore(name, { deployID, region, siteID, token })` or object form                      | Deploy-specific store.                                                                            |
+| `store.set(key, value, { metadata, onlyIfMatch, onlyIfNew })`                                   | `value`: `ArrayBuffer`, `Blob`, or string. Overwrites by default. Resolves `{ modified, etag? }`. |
+| `store.setJSON(key, value, opts)`                                                               | Same as `set`, but `JSON.stringify`s the value.                                                   |
+| `store.get(key, { consistency, type })`                                                         | `type`: `text` (default), `json`, `arrayBuffer`, `blob`, or `stream`. Returns `null` if missing.  |
+| `store.getWithMetadata(key, { consistency, etag, type })`                                       | Resolves `{ data, etag, metadata }` or `null`. `data` is `null` when the passed `etag` matches.   |
+| `store.getMetadata(key, { consistency, etag })`                                                 | Resolves `{ metadata, etag }` or `null`. Cheap existence check that skips the download.           |
+| `store.list({ directories, paginate, prefix })`                                                 | Resolves `{ blobs: [{ key, etag }], directories: string[] }`.                                     |
+| `listStores({ paginate })`                                                                      | Top-level export. Resolves `{ stores }`. Excludes deploy stores.                                  |
+| `store.delete(key)`                                                                             | Resolves `undefined`. No error if the key is missing.                                             |
+| `store.deleteAll()`                                                                             | Resolves `{ deletedBlobs }`. Deletes the store itself.                                            |
 
 Errors: `InvalidBlobsRegionError` is thrown before any request when `region` isn't a supported code.
 
@@ -208,13 +213,13 @@ There is no `netlify.toml` config; set everything through options.
 
 ## Limits
 
-| Item | Limit |
-|---|---|
-| Store name | ≤ 64 bytes; no `/` or `:` |
-| Key | Non-empty; ≤ 600 bytes; no leading `/`; any Unicode |
-| Object size | ≤ 5 GB |
-| Metadata per object | ≤ 2 KB |
-| List / listStores page | 1,000 entries |
+| Item                   | Limit                                               |
+| ---------------------- | --------------------------------------------------- |
+| Store name             | ≤ 64 bytes; no `/` or `:`                           |
+| Key                    | Non-empty; ≤ 600 bytes; no leading `/`; any Unicode |
+| Object size            | ≤ 5 GB                                              |
+| Metadata per object    | ≤ 2 KB                                              |
+| List / listStores page | 1,000 entries                                       |
 
 Byte limits are roughly character limits, but multibyte characters such as `à` (2 bytes) count more.
 
@@ -229,6 +234,7 @@ Byte limits are roughly character limits, but multibyte characters such as `à` 
 <!-- gaps: the docs don't say how getDeployStore picks a region when the functions region has no Blobs equivalent, how to enumerate deploy-specific stores, whether paginated list pages include directories, or what `type` does on getMetadata. -->
 
 <!-- system: agent-context/blobs/system.md — human-owned, merged by ctx-gen; edit system.md, not this section -->
+
 # Netlify house rules (blobs)
 
 These are org conventions, not docs facts — merged into the rendered skill by

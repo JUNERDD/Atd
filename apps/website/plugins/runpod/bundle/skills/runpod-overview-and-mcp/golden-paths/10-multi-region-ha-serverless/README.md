@@ -1,9 +1,19 @@
 ---
 lanes: [runpodctl, aws, rest]
 mcp: partial
-concepts: [network-volume, serverless-endpoint, data-center, gpu-type, worker, template, serverless-handler, file-transfer]
+concepts:
+  [
+    network-volume,
+    serverless-endpoint,
+    data-center,
+    gpu-type,
+    worker,
+    template,
+    serverless-handler,
+    file-transfer,
+  ]
 status: live-verified
-verified: "2026-07-10"
+verified: '2026-07-10'
 evals: [runpod/evals/multi-region-volume-sync, live:endpoint-timeout]
 ---
 
@@ -26,13 +36,14 @@ sent a 16-request burst: **16/16 `COMPLETED`, served by 3 workers across both DC
 response identical** (one distinct marker + data string across all 16). Headless
 multi-volume attach works via **`runpodctl serverless create --network-volume-ids v1,v2`
 on runpodctl ≥ v2.4.0** (verified live) — check `runpodctl version` (see step 4).
-Scope note: **Methods 2/3 (pod-based population) were *not* re-run here** — already
+Scope note: **Methods 2/3 (pod-based population) were _not_ re-run here** — already
 live-proven by golden path [07](../07-network-volume-handoff/README.md) (a pod writing to a mounted
 volume). This path's live proof is the **S3-API sync + multi-volume attach + multi-DC
 verification**.
 **Lane(s):** runpodctl ≥ v2.4.0 (volumes + `serverless create --network-volume-ids`) + `aws`/S3 API (sync, see [runpod-companion-clis](../../../runpod-companion-clis/SKILL.md#aws-cli)) + GraphQL `saveEndpoint` (fallback for old CLI / REST-only; Console also works) + optionally a CPU/GPU pod (in-DC population, per [07](../07-network-volume-handoff/README.md))
 
 ## When to use
+
 Your serverless endpoint must keep scaling when one data center is short of GPUs, and its
 workers read data from a network volume. This is the canonical multi-region reference: the
 multi-volume attach, the sync methods, and the rule that you keep every volume identical.
@@ -41,6 +52,7 @@ across three data centers with a served payload (19 is legacy: keep its proof, b
 path's attach step, not 19's GraphQL `saveEndpoint`).
 
 ## Prerequisites
+
 - Shared setup first: [../README.md](../README.md#before-you-run-any-path-shared-prerequisites) and
   [getting-started.md](../../../runpod-usage/reference/getting-started.md) (auth resolution, SSH,
   companion-CLI credentials).
@@ -56,10 +68,10 @@ path's attach step, not 19's GraphQL `saveEndpoint`).
 
 ## The problem, precisely
 
-| Volumes attached | Where workers can schedule | Availability |
-| --- | --- | --- |
-| **One** volume | **only** that volume's DC | hostage to one DC's GPU pool + maintenance windows |
-| **Multiple** volumes (one per DC, N DCs) | **any** of those N DCs | N× the GPU pools to draw from; survives one DC going scarce/down |
+| Volumes attached                         | Where workers can schedule | Availability                                                     |
+| ---------------------------------------- | -------------------------- | ---------------------------------------------------------------- |
+| **One** volume                           | **only** that volume's DC  | hostage to one DC's GPU pool + maintenance windows               |
+| **Multiple** volumes (one per DC, N DCs) | **any** of those N DCs     | N× the GPU pools to draw from; survives one DC going scarce/down |
 
 Runpod's rule (from the docs): with multiple volumes attached, **workers are
 distributed across those DCs, each worker getting exactly one volume based on its
@@ -69,8 +81,8 @@ assigned location**, and **you can attach at most one volume per DC**.
 
 > **Data does not sync automatically between volumes.** Each per-DC volume is an
 > independent disk. A worker in EU-RO-1 reads the EU-RO-1 volume; a worker in US-KS-2
-> reads the US-KS-2 volume. If those two disks differ, the *same endpoint* returns
-> *different behavior* depending on which DC a request lands in — a silent, confusing
+> reads the US-KS-2 volume. If those two disks differ, the _same endpoint_ returns
+> _different behavior_ depending on which DC a request lands in — a silent, confusing
 > bug.
 
 So HA serverless = **(multi-volume attach) + (a discipline that keeps every volume
@@ -82,11 +94,11 @@ data onto every volume, and keeping it there.
 You need a "writer" with access to each DC's volume. Pick the cheapest that can do the
 job; escalate only when it can't.
 
-| Method | Compute cost | Use when | How |
-| --- | --- | --- | --- |
-| **S3-compatible API** (recommended) | **none** — no pod at all | the DC supports the S3 API and the data is files you already have (models, datasets, adapters) | `aws s3 sync`/`cp` or boto3 against the DC's S3 endpoint; or the community CLI for resumable large transfers |
-| **CPU pod** | cheap (~$/hr CPU) | the DC has no S3 API, or you must **generate/unpack/process** data in-DC, or you're copying **volume→volume** | mount the volume at `/workspace` on a CPU pod in that DC; download/build there, or `runpodctl send`/`receive` between two pods |
-| **Cheapest GPU pod** | most expensive | you need a **GPU to produce** the artifact in that DC (build a TensorRT engine, quantize, warm a GPU-specific cache) | same as CPU pod but with a small GPU; do the GPU work, write to `/workspace`, remove the pod |
+| Method                              | Compute cost             | Use when                                                                                                             | How                                                                                                                            |
+| ----------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **S3-compatible API** (recommended) | **none** — no pod at all | the DC supports the S3 API and the data is files you already have (models, datasets, adapters)                       | `aws s3 sync`/`cp` or boto3 against the DC's S3 endpoint; or the community CLI for resumable large transfers                   |
+| **CPU pod**                         | cheap (~$/hr CPU)        | the DC has no S3 API, or you must **generate/unpack/process** data in-DC, or you're copying **volume→volume**        | mount the volume at `/workspace` on a CPU pod in that DC; download/build there, or `runpodctl send`/`receive` between two pods |
+| **Cheapest GPU pod**                | most expensive           | you need a **GPU to produce** the artifact in that DC (build a TensorRT engine, quantize, warm a GPU-specific cache) | same as CPU pod but with a small GPU; do the GPU work, write to `/workspace`, remove the pod                                   |
 
 ### Method 1 — S3 API (no compute, the default)
 
@@ -100,8 +112,8 @@ path mapping) is in [runpod-companion-clis → AWS CLI](../../../runpod-companio
 > **once** (`rps_...`). An agent must **escalate** for these if they aren't already in
 > `~/.aws/credentials` / env vars — it can't self-provision them. If S3 keys aren't
 > available, use the CPU-pod method below (no S3 keys needed).
-Each DC has its own endpoint (`https://s3api-<DC>.runpod.io/`); the **bucket name is
-the volume id**. Sync the *same source directory* to *each* volume:
+> Each DC has its own endpoint (`https://s3api-<DC>.runpod.io/`); the **bucket name is
+> the volume id**. Sync the _same source directory_ to _each_ volume:
 
 ```bash
 # Same local source → every per-DC volume. --region is the DC id; the endpoint host is
@@ -114,8 +126,10 @@ for pair in "EU-RO-1:<vol-ro>" "EU-CZ-1:<vol-cz>"; do   # DC:volume-id
     "s3://$VOL/ha-data/"
 done
 ```
-✅ **Live 2026-07-10** — `aws s3 ls` on *both* volumes returned the identical file set +
+
+✅ **Live 2026-07-10** — `aws s3 ls` on _both_ volumes returned the identical file set +
 sizes (the whole point — proves the two independent disks now match):
+
 ```
 $ aws s3 ls --region EU-RO-1 --endpoint-url https://s3api-eu-ro-1.runpod.io/ s3://<vol-ro>/ha-data/
 2026-07-10 17:22:30         77 data.txt
@@ -124,6 +138,7 @@ $ aws s3 ls --region EU-CZ-1 --endpoint-url https://s3api-eu-cz-1.runpod.io/ s3:
 2026-07-10 17:22:31         77 data.txt
 2026-07-10 17:22:31         28 marker.txt
 ```
+
 > A preconfigured `aws` profile (`--profile runpod`) held the S3 creds (access key =
 > Runpod `user_...`, secret = `rps_...`); those keys are still **Console-only** to create.
 
@@ -151,11 +166,13 @@ runpodctl pod create --name sync-cpu \
 # SSH in, populate /workspace (hf download, curl, tar -x, aws s3 cp from your own bucket, …)
 runpodctl pod remove <pod-id>                          # volume keeps the data
 ```
+
 Volume→volume copy: mount **both** volumes on two pods and use `runpodctl send` /
-`receive` (docs: *Migrate files between volumes*).
-> *Pod-writes-to-volume is already live-proven by golden path
+`receive` (docs: _Migrate files between volumes_).
+
+> _Pod-writes-to-volume is already live-proven by golden path
 > [07](../07-network-volume-handoff/README.md) — not re-run here; this path's live proof is the S3
-> route below.*
+> route below._
 
 ### Method 3 — cheapest GPU pod (in-DC, GPU work)
 
@@ -167,26 +184,32 @@ GPU available in that DC, and `pod remove` it when done.
 ## Walkthrough — stand up the HA endpoint
 
 ### 1. Pick the DCs
+
 Choose N DCs that (a) have your target GPU in good supply and (b) ideally expose the
 S3 API (cheapest sync). Confirm the GPU exists in each DC before committing — a volume
 in a DC where your GPU is unavailable adds **zero** availability (workers there can't
 schedule).
 
 ### 2. Create one volume per DC
+
 ```bash
 runpodctl network-volume create --name ha-a --size 10 --data-center-id EU-RO-1
 runpodctl network-volume create --name ha-b --size 10 --data-center-id EU-CZ-1
 ```
+
 ✅ Live output (each returns its id — these become the S3 bucket names and the attach args):
+
 ```json
 { "dataCenterId": "EU-RO-1", "id": "<vol-ro>", "name": "ha-a", "size": 10 }
 { "dataCenterId": "EU-CZ-1", "id": "<vol-cz>", "name": "ha-b", "size": 10 }
 ```
+
 Note: you pay storage **per volume** — N volumes = N× the GB bill. Size only for the
 data you replicate. Flags are exactly `--name`, `--size` (1-4000 GB), `--data-center-id`
 (all required; no other options).
 
 ### 3. Replicate identical data to every volume
+
 Use Method 1/2/3 per DC. **Same source of truth → every volume.** This is the step
 that makes or breaks correctness. Here: a tiny `ha-data/` (a `marker.txt` + `data.txt`)
 `aws s3 sync`'d to **both** buckets (step "Method 1" above), then `aws s3 ls` confirmed
@@ -195,29 +218,35 @@ the two volumes were byte-identical (77 B + 28 B on each). ✅
 ### 4. Attach all volumes to one endpoint (one per DC)
 
 **The handler image.** The endpoint needs a worker image that reads its data from
-`/runpod-volume/...` and reports which DC/worker served the request (so you can *see* the
+`/runpod-volume/...` and reports which DC/worker served the request (so you can _see_ the
 multi-DC spread in step 5). Golden path [19](../19-three-region-same-file/README.md#4-a-tiny-handler-that-serves-the-file--reports-who-answered)
 has the exact reusable handler + 3-line Dockerfile (`python:3.11-slim` + `runpod`, reads
 `/runpod-volume/<dir>`, returns the file contents plus `RUNPOD_DC_ID`/`RUNPOD_VOLUME_ID`/
 `socket.gethostname()`). **Build that image and push it to your own registry**, then use that
 tag below (this path's live run used `rp-gp10:v1`, an equivalent handler):
+
 ```bash
 docker build --platform linux/amd64 -t <your-registry>/rp-gp10:v1 .   # handler+Dockerfile from path 19
 docker push <your-registry>/rp-gp10:v1
 ```
+
 You need a **template** first (`runpodctl serverless create` takes `--template-id`/`--hub-id`,
 never `--image` — same two-step as golden path [05](../05-model-to-endpoint-pipeline/README.md)):
+
 ```bash
 runpodctl template create --name rp-gp10-tpl --serverless \
   --image <your-registry>/rp-gp10:v1 --container-disk-in-gb 10   # → template id <template-id>
 ```
+
 **Preferred: `runpodctl serverless create --network-volume-ids` (needs runpodctl ≥ v2.4.0).**
 The CLI passes the whole set in one call:
+
 ```bash
 runpodctl serverless create --template-id <template-id> --compute-type CPU \
   --network-volume-ids <vol-ro>,<vol-cz> \
   --data-center-ids EU-RO-1,EU-CZ-1 --workers-min 0 --workers-max 1
 ```
+
 ✅ **Live 2026-07-10** (runpodctl built from `main`) — endpoint created, then
 `GET /v1/endpoints/<id>` confirmed `"networkVolumeIds":["<vol-ro>","<vol-cz>"]` (both
 attached). Under the hood runpodctl calls the GraphQL `saveEndpoint` mutation with the ids
@@ -234,6 +263,7 @@ for a REST-only agent. v2 takes the whole volume set in one create, as `mounts.n
 `{id, vcpuCount}` (flavor ids from `GET /v2/catalog/cpus`). Live-verified 2026-10-29: a
 `cpu3c` × 2 QUEUE endpoint with two volumes (EU-RO-1, EU-CZ-1) created in one call, and the
 read-back listed both under `mounts.network`. Read the endpoint back and confirm both volumes:
+
 ```bash
 curl -s -X POST https://api.runpod.io/v2/serverless \
   -H "Authorization: Bearer $RUNPOD_API_KEY" -H 'Content-Type: application/json' \
@@ -256,6 +286,7 @@ takes **objects**, not strings.
 silently provisions a **GPU** endpoint (see the runpodctl skill). Express CPU in the GraphQL
 step via `instanceIds` + empty `gpuIds` (`EndpointInput` has no `computeType` field), exactly
 as [path 19](../19-three-region-same-file/README.md) does:
+
 ```bash
 # create with ONE volume first (REST accepts the singular field), then attach the set + pin CPU:
 curl -s -X POST https://rest.runpod.io/v1/endpoints \
@@ -272,6 +303,7 @@ curl -s -X POST "https://api.runpod.io/graphql?api_key=$RUNPOD_API_KEY" \
          "networkVolumeIds":[{"networkVolumeId":"<vol-ro>"},{"networkVolumeId":"<vol-cz>"}],
          "workersMin":0,"workersMax":4,"scalerType":"QUEUE_DELAY","scalerValue":1,"idleTimeout":10}}}'
 ```
+
 > The 2026-07-10 live run used `"computeType":"CPU"` on the REST create (before that footgun
 > was known); the CPU expression above is corrected to match path 19's live-verified shape
 > (2026-07-13). Verify: `saveEndpoint` should return `"computeType":"CPU","instanceIds":["cpu3c-2-4"]`.
@@ -279,6 +311,7 @@ curl -s -X POST "https://api.runpod.io/graphql?api_key=$RUNPOD_API_KEY" \
 **Fallback C — Console:** Serverless → Edit Endpoint → Advanced → Network Volumes, one per DC, Save.
 
 The handler reads its data from `/runpod-volume/...` exactly as in the single-volume case.
+
 > **Note:** prefer the `runpodctl` path or Fallback A — both express CPU directly
 > (`--compute-type`, or the v2 `cpu` array). The raw GraphQL `saveEndpoint` has no `computeType` field, but it can **still
 > make a CPU endpoint** — pass `instanceIds` (a CPU flavor, e.g. `cpu3c-2-4`) with an empty
@@ -286,19 +319,24 @@ The handler reads its data from `/runpod-volume/...` exactly as in the single-vo
 > it defaults to GPU. HA behavior (multi-DC, per-DC volume, parity) is identical.
 
 ### 5. Verify HA + parity — ✅ live 2026-07-10
+
 Burst of **16** `/run` jobs, polled to completion (cold start ~10 s queue, ~135 ms exec):
+
 ```
 STATUS:            {'COMPLETED': 16}          # 16/16 succeeded
 WORKERS (3 total): EU-RO-1 ×2, EU-CZ-1 ×1     # scheduled across BOTH DCs
 DISTINCT markers:  1   ('golden-path-10 HA marker v1')     # identical regardless of DC
 DISTINCT data:     1   ('shared-model-payload: checksum-anchor 42 …')
 ```
+
 Per-worker identity (from the handler returning `socket.gethostname()` + `RUNPOD_*` env):
+
 ```
 worker 4100bc76ce48: RUNPOD_DC_ID=EU-CZ-1  RUNPOD_VOLUME_ID=<vol-cz>  (ha-b)
 worker ca7909f9bdbe: RUNPOD_DC_ID=EU-RO-1  RUNPOD_VOLUME_ID=<vol-ro>  (ha-a)
 worker b1b4e4d2f0f2: RUNPOD_DC_ID=EU-RO-1  RUNPOD_VOLUME_ID=<vol-ro>  (ha-a)
 ```
+
 This is the whole thesis, proven: **each worker landed in a different DC and mounted
 that DC's own volume** (`RUNPOD_VOLUME_ID` = the co-located volume, `/runpod-volume`
 points at it), yet **every response was byte-identical** because both volumes carried the
@@ -306,6 +344,7 @@ same synced data. `RUNPOD_DC_ID` is the clean per-request DC identifier; poll wi
 `/run` + `/status` (see [endpoint-workflows](../../../runpod-usage/reference/endpoint-workflows.md)).
 
 ## Keeping volumes in sync (operating discipline)
+
 - **One source of truth.** Treat a canonical local dir (or your own S3 bucket) as
   authoritative; push it to every Runpod volume. Never edit volumes ad hoc.
 - **Re-sync on every data change**, to **all** volumes, before it goes live. A model
@@ -316,6 +355,7 @@ same synced data. `RUNPOD_DC_ID` is the clean per-request DC identifier; poll wi
   through your sync pipeline, not the handler.
 
 ## Gotchas
+
 - **Multi-volume attach needs runpodctl ≥ v2.4.0** — `runpodctl serverless create
   --network-volume-ids v1,v2` (check `runpodctl version`; install from
   [GitHub releases](https://github.com/runpod/runpodctl/releases) if the Homebrew tap is
@@ -340,6 +380,7 @@ same synced data. `RUNPOD_DC_ID` is the clean per-request DC identifier; poll wi
   ([runpod-companion-clis](../../../runpod-companion-clis/SKILL.md#aws-cli)).
 
 ## Cost & cleanup
+
 ```bash
 runpodctl serverless delete <endpoint-id>     # the endpoint (deletes the multi-volume attach)
 runpodctl template delete   <template-id>         # the template
@@ -347,6 +388,7 @@ runpodctl network-volume delete <vol-ro>     # ha-a (EU-RO-1) — billed separat
 runpodctl network-volume delete <vol-cz>     # ha-b (EU-CZ-1)
 runpodctl serverless list && runpodctl network-volume list && runpodctl pod list   # confirm clean
 ```
+
 ✅ All four `{"deleted": true}` on the live run; lists came back with only pre-existing
 resources. Any sync pods should already be removed with `pod remove`. The pushed
 image `<your-registry>/rp-gp10:v1` (a ~150 MB `python:3.11-slim` + `runpod` SDK handler that
@@ -354,6 +396,7 @@ returns `/runpod-volume` contents plus `RUNPOD_DC_ID`/`RUNPOD_VOLUME_ID`) was **
 public** so this doc references a real, pullable tag; it costs nothing.
 
 ## Companion tool: resumable transfers
+
 For large weights across several volumes, `aws s3 sync` (weak resume, 10k-file wall) is
 the pain point. The **community / third-party [Runpod Network Volume Storage
 Tool](https://github.com/justinwlin/Runpod-Network-Volume-Storage-Tool)** (not
@@ -362,15 +405,18 @@ same S3 API with **resumable multipart uploads** (auto chunk sizing, MD5-verifie
 resume), directory sync with excludes, an interactive browser, a Python SDK, and a
 REST server. It's already in the official docs
 ([community solutions](https://docs.runpod.io/community-solutions/runpod-network-volume-storage-tool)).
+
 ```bash
 git clone https://github.com/justinwlin/Runpod-Network-Volume-Storage-Tool.git
 cd Runpod-Network-Volume-Storage-Tool && uv sync
 export RUNPOD_API_KEY=... RUNPOD_S3_ACCESS_KEY=user_... RUNPOD_S3_SECRET_KEY=rps_...
 uv run runpod-storage upload ./model-artifacts <vol-id>   # resumable; re-run to resume
 ```
+
 > Registered in [runpod-companion-clis → optional: resumable volume transfers](../../../runpod-companion-clis/reference/aws.md#optional-resumable-volume-transfers-community-tool).
 
 ## Relation to other paths & skill gaps
+
 - **07 (network-volume handoff)** is the single-volume pod↔serverless case; **10 scales
   it to N volumes across DCs** for availability.
 - **05/09** produce the artifact you then replicate here.

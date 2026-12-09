@@ -2,10 +2,10 @@
 
 ## Quick Reference
 
-| Property | Value |
-|---|---|
+| Property | Value                              |
+| -------- | ---------------------------------- |
 | Best for | Exact signature plus AKS operation |
-| Output | Cause, fix, and Learn citation |
+| Output   | Cause, fix, and Learn citation     |
 
 Use the [catalog](references/error-code-map.md).
 
@@ -31,8 +31,8 @@ None required. Use advertised read-only Azure tools or CLI queries.
 
 ## Error Handling
 
-| Input | Response |
-|---|---|
+| Input               | Response                                 |
+| ------------------- | ---------------------------------------- |
 | Bare wrapper/number | Request nested signature and CSE context |
-| Generic AKS | `aks-troubleshooting` |
-| Non-AKS | No AKS skill |
+| Generic AKS         | `aks-troubleshooting`                    |
+| Non-AKS             | No AKS skill                             |

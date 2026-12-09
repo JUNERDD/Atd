@@ -12,8 +12,8 @@
    - **utilization**: how much purchased commitment was consumed;
    - **coverage**: how much eligible usage received commitment pricing;
    - **savings**: tool-reported benefit for its stated period.
-   High utilization can coexist with low coverage, and low utilization does not
-   prove that a new purchase is needed.
+     High utilization can coexist with low coverage, and low utilization does not
+     prove that a new purchase is needed.
 4. When the target usage includes AKS, check the host skill inventory and
    invoke `aks-cost-optimization` for its commitment-demand handoff when
    available. Reuse its time-aligned SKU or compatible compute group, region

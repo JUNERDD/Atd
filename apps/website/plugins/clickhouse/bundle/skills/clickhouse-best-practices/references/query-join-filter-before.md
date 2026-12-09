@@ -1,7 +1,7 @@
 ---
 title: Filter Tables Before Joining
 impact: CRITICAL
-impactDescription: "Joining full tables then filtering wastes resources"
+impactDescription: 'Joining full tables then filtering wastes resources'
 tags: [query, JOIN, filtering, subquery]
 ---
 

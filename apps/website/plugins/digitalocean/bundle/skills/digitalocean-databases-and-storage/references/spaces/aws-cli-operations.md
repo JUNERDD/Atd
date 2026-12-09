@@ -53,14 +53,14 @@ alias aws-spaces='aws --endpoint-url https://nyc3.digitaloceanspaces.com'
 
 ### Available Endpoints
 
-| Region | Endpoint |
-|--------|----------|
-| NYC3 | `https://nyc3.digitaloceanspaces.com` |
-| SFO3 | `https://sfo3.digitaloceanspaces.com` |
-| AMS3 | `https://ams3.digitaloceanspaces.com` |
-| SGP1 | `https://sgp1.digitaloceanspaces.com` |
-| FRA1 | `https://fra1.digitaloceanspaces.com` |
-| SYD1 | `https://syd1.digitaloceanspaces.com` |
+| Region | Endpoint                              |
+| ------ | ------------------------------------- |
+| NYC3   | `https://nyc3.digitaloceanspaces.com` |
+| SFO3   | `https://sfo3.digitaloceanspaces.com` |
+| AMS3   | `https://ams3.digitaloceanspaces.com` |
+| SGP1   | `https://sgp1.digitaloceanspaces.com` |
+| FRA1   | `https://fra1.digitaloceanspaces.com` |
+| SYD1   | `https://syd1.digitaloceanspaces.com` |
 
 ---
 

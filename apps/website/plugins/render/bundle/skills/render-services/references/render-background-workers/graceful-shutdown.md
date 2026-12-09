@@ -40,7 +40,7 @@ Sidekiq **handles SIGTERM** by default: it stops fetching new work and waits for
 ```javascript
 let accept = true;
 
-process.on("SIGTERM", async () => {
+process.on('SIGTERM', async () => {
   accept = false;
   await worker.close(); // BullMQ: stops accepting, waits for active jobs
   process.exit(0);
@@ -67,9 +67,9 @@ defer stop()
 
 ## Checklist
 
-| Item | Action |
-|------|--------|
-| Delay | Set **`maxShutdownDelaySeconds`** ≥ longest graceful completion you need |
-| Consumer | On SIGTERM, **stop dequeuing** first |
-| Jobs | **Idempotent** handlers or explicit **checkpoints** |
+| Item      | Action                                                                                    |
+| --------- | ----------------------------------------------------------------------------------------- |
+| Delay     | Set **`maxShutdownDelaySeconds`** ≥ longest graceful completion you need                  |
+| Consumer  | On SIGTERM, **stop dequeuing** first                                                      |
+| Jobs      | **Idempotent** handlers or explicit **checkpoints**                                       |
 | Framework | Use built-in **drain** / **close** APIs (Sidekiq, BullMQ, Celery signals) where available |

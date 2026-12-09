@@ -21,14 +21,14 @@ Transform natural language application descriptions into production-ready Digita
 
 ## Key Decisions This Skill Makes
 
-| Decision | Default | Rationale |
-|----------|---------|-----------|
-| Instance size | `apps-s-1vcpu-1gb` | Good starting point |
-| Database | Dev database | Cost-effective for development |
-| Cache | Valkey (not Redis) | Redis is EOL |
-| Build method | Dockerfile if present | More control |
-| Health check | `/health` or `/healthz` | Industry standard |
-| Region | `nyc` | Good default |
+| Decision      | Default                 | Rationale                      |
+| ------------- | ----------------------- | ------------------------------ |
+| Instance size | `apps-s-1vcpu-1gb`      | Good starting point            |
+| Database      | Dev database            | Cost-effective for development |
+| Cache         | Valkey (not Redis)      | Redis is EOL                   |
+| Build method  | Dockerfile if present   | More control                   |
+| Health check  | `/health` or `/healthz` | Industry standard              |
+| Region        | `nyc`                   | Good default                   |
 
 ## Files
 
@@ -41,13 +41,13 @@ Transform natural language application descriptions into production-ready Digita
 
 ## Integration
 
-| Direction | Skill | Integration |
-|-----------|-------|-------------|
-| → | deployment | Deploy the generated app spec |
-| → | devcontainers | Create local dev environment |
-| → | postgres | Advanced database configuration |
-| → | networking | Custom domains, CORS, VPC |
-| ← | migration | Converts from other platforms |
+| Direction | Skill         | Integration                     |
+| --------- | ------------- | ------------------------------- |
+| →         | deployment    | Deploy the generated app spec   |
+| →         | devcontainers | Create local dev environment    |
+| →         | postgres      | Advanced database configuration |
+| →         | networking    | Custom domains, CORS, VPC       |
+| ←         | migration     | Converts from other platforms   |
 
 ## Related Skills
 

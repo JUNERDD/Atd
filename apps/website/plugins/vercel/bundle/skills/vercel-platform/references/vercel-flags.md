@@ -84,13 +84,13 @@ For frameworks without a Flags SDK entrypoint, use `@vercel/flags-core` directly
 
 ```ts
 // src/flags.ts
-import { createClient } from "@vercel/flags-core";
+import { createClient } from '@vercel/flags-core';
 
 const client = createClient();
 
 // Call from a request handler, not during module loading.
 export async function showNewCheckout(userId: string): Promise<boolean> {
-  const result = await client.evaluate<boolean>("new-checkout", false, {
+  const result = await client.evaluate<boolean>('new-checkout', false, {
     user: { id: userId },
   });
   return result.value;

@@ -44,6 +44,7 @@ viceroy adapt [OPTIONS] <WASM_FILE>
 ### Manual Adaptation
 
 Use `viceroy adapt` when you:
+
 - Have a pre-built core WASM module from another toolchain
 - Need to test adaptation separately from execution
 - Want to inspect the adapted component
@@ -65,6 +66,7 @@ viceroy run --adapt -C fastly.toml module.wasm
 ### Binary WASM (`.wasm`)
 
 Standard WebAssembly binary format:
+
 ```bash
 viceroy adapt module.wasm
 ```
@@ -72,6 +74,7 @@ viceroy adapt module.wasm
 ### Text Format (`.wat`)
 
 WebAssembly text format for debugging or hand-written modules:
+
 ```bash
 viceroy adapt module.wat
 ```
@@ -79,6 +82,7 @@ viceroy adapt module.wat
 ## Checking if Already a Component
 
 Viceroy will error if the input is already a component:
+
 ```
 ERROR File is already a component: module.wasm
 ```
@@ -88,11 +92,13 @@ This is expected behavior - components don't need adaptation.
 ## How Adaptation Works
 
 The adapter:
+
 1. Reads the core WASM module
 2. Wraps it with Fastly Compute host function interfaces (WIT bindings)
 3. Produces a component that can interact with Fastly's runtime
 
 The adapter is bundled with Viceroy at:
+
 ```
 wasm_abi/data/viceroy-component-adapter.wasm
 ```
@@ -102,12 +108,14 @@ wasm_abi/data/viceroy-component-adapter.wasm
 ### "Failed to adapt module"
 
 The module may use unsupported features or have invalid structure. Check:
+
 - Module was compiled for `wasm32-wasi` or `wasm32-wasip1` target
 - Module doesn't use features incompatible with WASI Preview 1
 
 ### "Failed to parse wat"
 
 For WAT files, ensure the syntax is correct. Use a WASM validator:
+
 ```bash
 wasm-tools validate module.wat
 ```
@@ -115,6 +123,7 @@ wasm-tools validate module.wat
 ### Module works locally but fails on Fastly
 
 Some features may work in Viceroy but not in Fastly production:
+
 - Check for use of `--unknown-import-behavior trap` flag
 - Verify all used APIs are supported in Fastly production
 - Review the Fastly Compute API documentation

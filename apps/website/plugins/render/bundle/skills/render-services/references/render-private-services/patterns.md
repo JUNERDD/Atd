@@ -52,7 +52,7 @@ services:
     startCommand: ./server
     envVars:
       - key: GRPC_PORT
-        value: "50051"
+        value: '50051'
 ```
 
 Consumer wiring:

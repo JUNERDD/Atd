@@ -25,14 +25,14 @@ import SnapshotPreferences
 }
 ```
 
-| Modifier | Use when |
-| --- | --- |
-| `.snapshotTags([String: String])` | Sentry needs searchable filters beyond defaults. |
-| `.snapshotAdditionalContext([String: Any])` | Reviewers need extra sidecar context. |
-| `.snapshotDiffThreshold(Float?)` | A deterministic snapshot still has tolerated visual noise. |
-| `.snapshotAccessibility(true)` | Need an accessibility-overlay variant on iOS. |
-| `.snapshotRenderingMode(.coreAnimation)` | Default renderer is wrong for blur, maps, video, or renderer-sensitive content. |
-| `.snapshotExpansion(false)` | Expanded scroll views create unstable or unhelpful images. |
+| Modifier                                    | Use when                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| `.snapshotTags([String: String])`           | Sentry needs searchable filters beyond defaults.                                |
+| `.snapshotAdditionalContext([String: Any])` | Reviewers need extra sidecar context.                                           |
+| `.snapshotDiffThreshold(Float?)`            | A deterministic snapshot still has tolerated visual noise.                      |
+| `.snapshotAccessibility(true)`              | Need an accessibility-overlay variant on iOS.                                   |
+| `.snapshotRenderingMode(.coreAnimation)`    | Default renderer is wrong for blur, maps, video, or renderer-sensitive content. |
+| `.snapshotExpansion(false)`                 | Expanded scroll views create unstable or unhelpful images.                      |
 
 Rules:
 
@@ -74,9 +74,9 @@ Rules:
 
 Do not duplicate workflow templates here.
 
-| CI shape | Read |
-| --- | --- |
-| One simulator destination | `github-actions-simple.md` |
+| CI shape                                                              | Read                       |
+| --------------------------------------------------------------------- | -------------------------- |
+| One simulator destination                                             | `github-actions-simple.md` |
 | Multiple simulators/device families, parallel rendering, large suites | `github-actions-fanout.md` |
 
 Before writing workflows:
@@ -89,12 +89,12 @@ Before writing workflows:
 
 ## Troubleshooting
 
-| Issue | Fix |
-| --- | --- |
+| Issue                       | Fix                                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | No generated tests/previews | Confirm previews are loaded by the hosted app/test process, build conditions match, and test target depends on `SnapshottingTests`. |
-| Package-only project | Ask for the host app/test target; standalone `swift test` rendering is not supported. |
-| Export directory empty | Set `TEST_RUNNER_SNAPSHOTS_EXPORT_DIR`; ensure `TEST_RUNNER_SNAPSHOTS_ALL_IMAGE_NAMES_FILE` is not also set. |
-| Manifest mismatch | Regenerate manifest and subset from same commit; merge shard manifests. |
-| Image too large | Keep images below 40M pixels; constrain preview layout or use `.snapshotExpansion(false)`. |
-| Flaky snapshots | Remove nondeterminism first; then try rendering mode or per-preview diff threshold. |
-| Duplicate path warnings | Make display names unique and avoid overlapping shard filters. |
+| Package-only project        | Ask for the host app/test target; standalone `swift test` rendering is not supported.                                               |
+| Export directory empty      | Set `TEST_RUNNER_SNAPSHOTS_EXPORT_DIR`; ensure `TEST_RUNNER_SNAPSHOTS_ALL_IMAGE_NAMES_FILE` is not also set.                        |
+| Manifest mismatch           | Regenerate manifest and subset from same commit; merge shard manifests.                                                             |
+| Image too large             | Keep images below 40M pixels; constrain preview layout or use `.snapshotExpansion(false)`.                                          |
+| Flaky snapshots             | Remove nondeterminism first; then try rendering mode or per-preview diff threshold.                                                 |
+| Duplicate path warnings     | Make display names unique and avoid overlapping shard filters.                                                                      |

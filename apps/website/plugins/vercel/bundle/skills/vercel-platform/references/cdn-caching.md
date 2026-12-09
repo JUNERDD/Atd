@@ -42,19 +42,19 @@ Vercel caches at multiple layers between the visitor and your backend. A request
 
 - **Cache reason** (`cacheReason`) — the finer _explanation_ of that outcome for a single request. The `cacheResult` metric lumps all `MISS`es (and all `STALE`s) together; the reason is the only thing that tells them apart. Eleven values: four for MISS, three map to BYPASS, three for STALE, one for REVALIDATED:
 
-  | `cacheReason`        | Refines  | Meaning                                                                       |
-  | --------------------- | -------- | ----------------------------------------------------------------------------- |
-  | `cold`                | MISS     | Cache empty for this key/variant (first request or evicted); the function ran |
-  | `collapsed`           | MISS     | Concurrent requests to one uncached path collapsed into a single invocation   |
-  | `error`               | MISS     | An error prevented serving from cache                                         |
-  | `vary_key_denied`     | MISS     | Origin's `Vary` header names a high-cardinality header (e.g. `Cookie`); response can't be cached |
-  | `draft_mode`          | → BYPASS | Next.js Draft Mode active — bypassed so editors see live content              |
-  | `prerender_bypass`    | → BYPASS | Request matched the route's `experimentalBypassFor` config (e.g. bot UA on PPR) |
-  | `crawler`             | → BYPASS | SEO-crawler UA — full response served so bots index real content              |
-  | `stale_time`          | STALE    | Time-based `revalidate` interval elapsed; regenerating in background (SWR)     |
-  | `stale_tag`           | STALE    | Tag invalidated (`invalidateByTag` / `revalidateTag(tag, 'max')`); regenerating |
-  | `stale_error`         | STALE    | A revalidation attempt **failed**; serving the last-good copy (a bug signal)  |
-  | Tag-based deletion    | REVALIDATED | Tag deleted (`dangerouslyDeleteByTag` / `revalidateTag(tag)` with no profile / dashboard purge by tag); foreground regen |
+  | `cacheReason`      | Refines     | Meaning                                                                                                                  |
+  | ------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+  | `cold`             | MISS        | Cache empty for this key/variant (first request or evicted); the function ran                                            |
+  | `collapsed`        | MISS        | Concurrent requests to one uncached path collapsed into a single invocation                                              |
+  | `error`            | MISS        | An error prevented serving from cache                                                                                    |
+  | `vary_key_denied`  | MISS        | Origin's `Vary` header names a high-cardinality header (e.g. `Cookie`); response can't be cached                         |
+  | `draft_mode`       | → BYPASS    | Next.js Draft Mode active — bypassed so editors see live content                                                         |
+  | `prerender_bypass` | → BYPASS    | Request matched the route's `experimentalBypassFor` config (e.g. bot UA on PPR)                                          |
+  | `crawler`          | → BYPASS    | SEO-crawler UA — full response served so bots index real content                                                         |
+  | `stale_time`       | STALE       | Time-based `revalidate` interval elapsed; regenerating in background (SWR)                                               |
+  | `stale_tag`        | STALE       | Tag invalidated (`invalidateByTag` / `revalidateTag(tag, 'max')`); regenerating                                          |
+  | `stale_error`      | STALE       | A revalidation attempt **failed**; serving the last-good copy (a bug signal)                                             |
+  | Tag-based deletion | REVALIDATED | Tag deleted (`dangerouslyDeleteByTag` / `revalidateTag(tag)` with no profile / dashboard purge by tag); foreground regen |
 
   A raw `MISS` with reason `draft_mode` / `prerender_bypass` / `crawler` is **displayed as `BYPASS`** (all usually expected). The three `stale_*` reasons separate a healthy time refresh (`stale_time`) from a broad-tag blast (`stale_tag`) from a failing regen (`stale_error`). Read `cacheReason` from the dashboard Logs "Reason" row, find matching requests with `vercel logs requests --query 'cacheReason:stale_error'` (needs Observability Plus or a Priority project), or aggregate with `vercel metrics vercel.request.count --group-by cacheReason` — the `x-vercel-cache-reason` header is internal-only and not visible via `curl`.
 
@@ -62,9 +62,9 @@ Vercel caches at multiple layers between the visitor and your backend. A request
 
   | `ppr_state` | Meaning                                                                              |
   | ----------- | ------------------------------------------------------------------------------------ |
-  | Static      | Fully prerendered — no postponed state, so the function is not invoked for the body   |
-  | Partial     | A static shell serves from cache + a postponed hole the function resumes per request  |
-  | Dynamic     | The whole body is postponed and rendered by the function per request                  |
+  | Static      | Fully prerendered — no postponed state, so the function is not invoked for the body  |
+  | Partial     | A static shell serves from cache + a postponed hole the function resumes per request |
+  | Dynamic     | The whole body is postponed and rendered by the function per request                 |
 
   A **Partial** serve that still invokes the function is _not_ a cache miss — the cached shell serves immediately while the function fills only the dynamic holes. Read `ppr_state` from the dashboard Logs panel, filter on `pprState` with `vercel logs requests --query` (needs Observability Plus or a Priority project), or aggregate with `vercel metrics vercel.request.count --group-by pprState`. Like `cacheReason`, the `x-vercel-ppr-state` header is internal-only and not visible via `curl`.
 

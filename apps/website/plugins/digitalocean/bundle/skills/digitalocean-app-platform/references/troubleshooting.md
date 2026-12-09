@@ -86,27 +86,27 @@ validate-infra kafka
 
 ## Quick Reference: Exit Codes
 
-| Code | Signal | Meaning |
-|------|--------|---------|
-| 0 | - | Clean exit (shouldn't exit) |
-| 1 | - | General error |
-| 127 | - | Command not found |
-| 137 | SIGKILL | OOM killed |
-| 143 | SIGTERM | Graceful shutdown |
+| Code | Signal  | Meaning                     |
+| ---- | ------- | --------------------------- |
+| 0    | -       | Clean exit (shouldn't exit) |
+| 1    | -       | General error               |
+| 127  | -       | Command not found           |
+| 137  | SIGKILL | OOM killed                  |
+| 143  | SIGTERM | Graceful shutdown           |
 
 ---
 
 ## Quick Reference: Common Fixes
 
-| Problem | Quick Fix |
-|---------|-----------|
-| App exits immediately | Check if listening on $PORT |
-| 502 errors | Check health endpoint, verify running |
+| Problem                   | Quick Fix                                   |
+| ------------------------- | ------------------------------------------- |
+| App exits immediately     | Check if listening on $PORT                 |
+| 502 errors                | Check health endpoint, verify running       |
 | Database connection fails | Use Debug Container, verify trusted sources |
-| Build fails | Check dependencies, review build logs |
-| OOM kills | Upgrade instance size |
-| Health checks fail | Bind to 0.0.0.0, not localhost |
-| Slow startup | Increase initial_delay_seconds |
+| Build fails               | Check dependencies, review build logs       |
+| OOM kills                 | Upgrade instance size                       |
+| Health checks fail        | Bind to 0.0.0.0, not localhost              |
+| Slow startup              | Increase initial_delay_seconds              |
 
 ---
 
@@ -124,12 +124,14 @@ validate-infra kafka
 ## When to Escalate
 
 Contact DigitalOcean Support when:
+
 - Internal error persists after redeploy
 - Resource limit increases needed
 - Multiple apps affected (platform issue)
 - VPC/networking issues can't be diagnosed
 
 **Before escalating, gather:**
+
 ```bash
 doctl apps get <app_id> -o json > app_info.json
 doctl apps logs <app_id> <component> --type run > runtime.log

@@ -70,11 +70,11 @@ Groups apply to: models, seeds, snapshots, tests, analyses, metrics, semantic mo
 
 Access modifiers control which models can `ref` yours:
 
-| Access | Who Can Reference | Use Case |
-|--------|-------------------|----------|
-| **`private`** | Same group only | Internal implementation details, rapidly changing models |
-| **`protected`** | Same project (or installed as a package) | Standard intra-project models (this is the default) |
-| **`public`** | Any group, package, or project | Stable APIs intended for cross-team or cross-project consumption |
+| Access          | Who Can Reference                        | Use Case                                                         |
+| --------------- | ---------------------------------------- | ---------------------------------------------------------------- |
+| **`private`**   | Same group only                          | Internal implementation details, rapidly changing models         |
+| **`protected`** | Same project (or installed as a package) | Standard intra-project models (this is the default)              |
+| **`public`**    | Any group, package, or project           | Stable APIs intended for cross-team or cross-project consumption |
 
 ### Configuring Access
 
@@ -91,8 +91,8 @@ models:
 # ❌ WRONG — breaks Fusion
 models:
   - name: fct_orders
-    access: public     # not under config:
-    group: finance     # not under config:
+    access: public # not under config:
+    group: finance # not under config:
 ```
 
 In `dbt_project.yml` at the directory level, use the `+` prefix:
@@ -124,11 +124,11 @@ Or in SQL:
 
 Access and contracts are complementary:
 
-| Access Level | Contract Recommended? | Why |
-|-------------|----------------------|-----|
-| `public` | Yes | Consumers outside your project depend on schema stability |
-| `protected` | Optional | Useful for high-criticality intra-project models |
-| `private` | No | Internal models change frequently; contracts add friction |
+| Access Level | Contract Recommended? | Why                                                       |
+| ------------ | --------------------- | --------------------------------------------------------- |
+| `public`     | Yes                   | Consumers outside your project depend on schema stability |
+| `protected`  | Optional              | Useful for high-criticality intra-project models          |
+| `private`    | No                    | Internal models change frequently; contracts add friction |
 
 ## Practical Example: Multi-Team Project
 
@@ -147,7 +147,7 @@ models:
   - name: fct_revenue
     config:
       group: finance
-      access: public       # Other projects can ref this
+      access: public # Other projects can ref this
       contract:
         enforced: true
     columns:
@@ -161,17 +161,18 @@ models:
   - name: int_revenue_daily
     config:
       group: finance
-      access: private       # Only finance group can ref this
+      access: private # Only finance group can ref this
 
 # models/marts/marketing/_marketing_models.yml
 models:
   - name: fct_campaigns
     config:
       group: marketing
-      access: protected     # Same project can ref, other projects cannot
+      access: protected # Same project can ref, other projects cannot
 ```
 
 In this setup:
+
 - `fct_revenue` is available to anyone (public, contracted)
 - `int_revenue_daily` is only available within the finance group
 - `fct_campaigns` is available to all models in the same project but not to other projects
@@ -187,11 +188,11 @@ In this setup:
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
-| Not assigning a group to private models | `private` access requires a `group` — dbt errors without one |
-| Making everything `public` | Only public-ify models that are intentional cross-team APIs |
-| Creating groups that don't map to real teams | Groups need an owner who can respond when things break |
-| Relying on `protected` (default) when `private` is more appropriate | Be intentional — `protected` is permissive within the project |
-| Expecting `access` to control database permissions | Access modifiers are a dbt concept — manage database permissions separately |
-| Placing `access` or `group` as top-level model properties in YAML | Nest under `config:` — top-level placement breaks Fusion |
+| Mistake                                                             | Fix                                                                         |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Not assigning a group to private models                             | `private` access requires a `group` — dbt errors without one                |
+| Making everything `public`                                          | Only public-ify models that are intentional cross-team APIs                 |
+| Creating groups that don't map to real teams                        | Groups need an owner who can respond when things break                      |
+| Relying on `protected` (default) when `private` is more appropriate | Be intentional — `protected` is permissive within the project               |
+| Expecting `access` to control database permissions                  | Access modifiers are a dbt concept — manage database permissions separately |
+| Placing `access` or `group` as top-level model properties in YAML   | Nest under `config:` — top-level placement breaks Fusion                    |

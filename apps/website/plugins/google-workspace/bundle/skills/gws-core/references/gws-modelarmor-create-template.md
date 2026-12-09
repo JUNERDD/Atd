@@ -12,13 +12,13 @@ gws modelarmor +create-template --project <PROJECT> --location <LOCATION> --temp
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--project` | ✓ | — | GCP project ID |
-| `--location` | ✓ | — | GCP location (e.g. us-central1) |
-| `--template-id` | ✓ | — | Template ID to create |
-| `--preset` | — | — | Use a preset template: jailbreak |
-| `--json` | — | — | JSON body for the template configuration (overrides --preset) |
+| Flag            | Required | Default | Description                                                   |
+| --------------- | -------- | ------- | ------------------------------------------------------------- |
+| `--project`     | ✓        | —       | GCP project ID                                                |
+| `--location`    | ✓        | —       | GCP location (e.g. us-central1)                               |
+| `--template-id` | ✓        | —       | Template ID to create                                         |
+| `--preset`      | —        | —       | Use a preset template: jailbreak                              |
+| `--json`        | —        | —       | JSON body for the template configuration (overrides --preset) |
 
 ## Examples
 

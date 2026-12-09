@@ -1,4 +1,5 @@
 <!-- shared:environment-variables -->
+
 ## Environment variables and secrets
 
 Render environment-variable values are strings. Applications must explicitly parse values that represent booleans, numbers, lists, or structured data; for example, the string `"false"` is truthy in many languages.

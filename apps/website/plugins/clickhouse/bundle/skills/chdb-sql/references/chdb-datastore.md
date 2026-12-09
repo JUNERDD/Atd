@@ -102,14 +102,14 @@ target.insert_into("category", "total", "count").select_from(
 
 ## Troubleshooting
 
-| Problem | Fix |
-|---------|-----|
-| `ImportError: No module named 'chdb'` | `pip install chdb` |
+| Problem                                  | Fix                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------- |
+| `ImportError: No module named 'chdb'`    | `pip install chdb`                                                              |
 | `ImportError: cannot import 'DataStore'` | Use `from datastore import DataStore` or `from chdb.datastore import DataStore` |
-| Database connection timeout | Include port in host: `host="db:3306"` not `host="db"` |
-| Join returns empty result | Check key types match (both int or both string); use `.to_sql()` to inspect |
-| Unexpected results | Call `ds.to_sql()` to see the generated SQL and debug |
-| Environment check | Run `python scripts/verify_install.py` (from skill directory) |
+| Database connection timeout              | Include port in host: `host="db:3306"` not `host="db"`                          |
+| Join returns empty result                | Check key types match (both int or both string); use `.to_sql()` to inspect     |
+| Unexpected results                       | Call `ds.to_sql()` to see the generated SQL and debug                           |
+| Environment check                        | Run `python scripts/verify_install.py` (from skill directory)                   |
 
 ## References
 
@@ -119,6 +119,6 @@ target.insert_into("category", "total", "count").select_from(
 - [Verify Install](scripts/verify_install.py) — Environment verification script
 - [Official Docs](https://clickhouse.com/docs/chdb)
 
-> Note: This skill teaches how to *use* chdb DataStore.
+> Note: This skill teaches how to _use_ chdb DataStore.
 > For raw SQL queries, use the `chdb-sql` skill.
 > For contributing to chdb source code, see CLAUDE.md in the project root.

@@ -3,10 +3,10 @@
 Sentry separates **what you detect** from **what you do about it**, in three stages —
 **Monitors** detect, **Issues** are the unit you triage, and **Alerts** respond:
 
-- A **Monitor** decides *when* a signal becomes an **issue**.
+- A **Monitor** decides _when_ a signal becomes an **issue**.
 - An **Issue** is the unit you triage — a grouped, stateful object (status, priority,
   assignee, history).
-- An **Alert** decides *what to do* once an issue matches its conditions — notify Slack,
+- An **Alert** decides _what to do_ once an issue matches its conditions — notify Slack,
   page someone, open a ticket, hit a webhook.
 
 Monitors detect; Alerts respond.
@@ -35,8 +35,8 @@ monitor can feed several alerts.
 
 **Monitor config also sets issue attributes at creation** — priority, auto-resolve, and
 assignee (ownership rules can override the assignee).
-The monitor decides not just *that* something becomes an issue but *how important* it is
-and *who owns it*.
+The monitor decides not just _that_ something becomes an issue but _how important_ it is
+and _who owns it_.
 
 ## Alerts — acting on issues
 
@@ -52,11 +52,11 @@ An alert is **sources → triggers → filters → actions**:
 
 ## When to reach for what
 
-- *“Tell me in Slack when a new issue shows up”* → an **Alert** (the default error
+- _“Tell me in Slack when a new issue shows up”_ → an **Alert** (the default error
   monitor already makes the issues).
-- *“Alert when error rate / latency / a metric crosses a line”* → a **Metric Monitor**,
+- _“Alert when error rate / latency / a metric crosses a line”_ → a **Metric Monitor**,
   then an alert.
-- *“My nightly job didn’t run”* → a **Cron Monitor**. *“Is my endpoint up?”* → an
+- _“My nightly job didn’t run”_ → a **Cron Monitor**. _“Is my endpoint up?”_ → an
   **Uptime Monitor**.
 
 ## Coverage honesty

@@ -6,16 +6,16 @@ is facts that identify a request without revealing what was in it.
 
 ## Collect per failing request
 
-| Item | Where it comes from |
-|---|---|
-| UTC time, resource region, API version | Your app log or the request URL (`api-version`) |
-| Operation | analyze, analyzeBinary, GET result, build/train, analyzer create, defaults |
-| HTTP status and error codes | Response body `error.code` and nested `innererror.code`, `x-ms-error-code` header; not the message text |
-| Result ID | The last path segment of the `Operation-Location` response header (DI `analyzeResults/{resultId}`, CU `analyzerResults/{resultId}`) |
-| Client request ID | `x-ms-client-request-id` that your client sets; send one per request so both sides can correlate |
-| Service request ID | Response request-ID headers when present (for example `apim-request-id`); Learn does not document them for DI/CU, so treat absence as normal |
-| Model or analyzer ID | Prebuilt IDs as-is; custom IDs only if they are not sensitive |
-| What changed | Model or analyzer version, API version, SDK version, network or role changes, with dates |
+| Item                                   | Where it comes from                                                                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| UTC time, resource region, API version | Your app log or the request URL (`api-version`)                                                                                              |
+| Operation                              | analyze, analyzeBinary, GET result, build/train, analyzer create, defaults                                                                   |
+| HTTP status and error codes            | Response body `error.code` and nested `innererror.code`, `x-ms-error-code` header; not the message text                                      |
+| Result ID                              | The last path segment of the `Operation-Location` response header (DI `analyzeResults/{resultId}`, CU `analyzerResults/{resultId}`)          |
+| Client request ID                      | `x-ms-client-request-id` that your client sets; send one per request so both sides can correlate                                             |
+| Service request ID                     | Response request-ID headers when present (for example `apim-request-id`); Learn does not document them for DI/CU, so treat absence as normal |
+| Model or analyzer ID                   | Prebuilt IDs as-is; custom IDs only if they are not sensitive                                                                                |
+| What changed                           | Model or analyzer version, API version, SDK version, network or role changes, with dates                                                     |
 
 Never include keys, tokens, SAS query strings, document text, field values,
 file names that identify people, or full resource IDs when the audience does
@@ -48,6 +48,7 @@ document bytes and extracted results. Instead of sharing it:
    bodies, cookies, auth and key headers, query strings, IP addresses and error
    messages. Status `0` entries usually mean the browser blocked the call (CORS,
    DNS, proxy); compare with the console tab.
+
 3. Review the summary, share it, and delete the raw HAR.
 
 Without Node.js, do not share the HAR; copy the status, `error.code` and the

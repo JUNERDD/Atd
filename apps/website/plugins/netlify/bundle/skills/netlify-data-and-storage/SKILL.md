@@ -1,8 +1,7 @@
 ---
 name: netlify-data-and-storage
-description: "Build with Netlify Database (Postgres), Netlify Blobs key/value storage, CDN caching, Netlify Forms, and Image CDN."
+description: 'Build with Netlify Database (Postgres), Netlify Blobs key/value storage, CDN caching, Netlify Forms, and Image CDN.'
 ---
-
 
 # Netlify Database
 
@@ -12,18 +11,18 @@ Managed Postgres built into Netlify. Netlify provisions the database, applies mi
 
 ```ts
 // ✅ Modern: auto-configured, branch-aware
-import { getDatabase } from "@netlify/database";
+import { getDatabase } from '@netlify/database';
 const db = getDatabase();
 const users = await db.sql`SELECT * FROM users WHERE id = ${id}`;
 
 // ✅ Drizzle: native adapter, connection configured automatically
-import { drizzle } from "drizzle-orm/netlify-db";
+import { drizzle } from 'drizzle-orm/netlify-db';
 export const db = drizzle({ schema });
 ```
 
 ```ts
 // ❌ Legacy Neon extension: do not write new code with it
-import { neon } from "@netlify/neon";   // reads NETLIFY_DATABASE_URL
+import { neon } from '@netlify/neon'; // reads NETLIFY_DATABASE_URL
 ```
 
 Netlify Database reads `NETLIFY_DB_URL`. It does **not** read `NETLIFY_DATABASE_URL`.
@@ -54,6 +53,7 @@ db/schema.ts, db/index.ts             # Drizzle schema and client
 ```
 
 Migration name format is `<number>_<slug>`:
+
 - The slug may contain only `[a-z0-9_-]`.
 - Migrations are sorted **lexicographically**. Use timestamp prefixes.
 - A migration's name is its filename minus the extension.
@@ -62,24 +62,25 @@ Migration name format is `<number>_<slug>`:
 
 ```ts
 // netlify/functions/users.ts
-import type { Config } from "@netlify/functions";
-import { getDatabase } from "@netlify/database";
+import type { Config } from '@netlify/functions';
+import { getDatabase } from '@netlify/database';
 
 const db = getDatabase();
 
 export default async (req: Request) => {
-  if (req.method === "GET") {
+  if (req.method === 'GET') {
     return Response.json(await db.sql`SELECT * FROM users ORDER BY id DESC`);
   }
-  if (req.method === "POST") {
+  if (req.method === 'POST') {
     const { name, email } = await req.json();
-    const [user] = await db.sql`INSERT INTO users (name, email) VALUES (${name}, ${email}) RETURNING *`;
+    const [user] =
+      await db.sql`INSERT INTO users (name, email) VALUES (${name}, ${email}) RETURNING *`;
     return Response.json(user, { status: 201 });
   }
-  return new Response("Method not allowed", { status: 405 });
+  return new Response('Method not allowed', { status: 405 });
 };
 
-export const config: Config = { path: "/api/users" };
+export const config: Config = { path: '/api/users' };
 ```
 
 ```sql
@@ -96,18 +97,18 @@ CREATE TABLE users (
 
 ```ts
 // drizzle.config.ts
-import { defineConfig } from "drizzle-kit";
+import { defineConfig } from 'drizzle-kit';
 export default defineConfig({
-  dialect: "postgresql",
-  schema: "./db/schema.ts",
-  out: "netlify/database/migrations",   // REQUIRED: the default "drizzle" dir is never applied
+  dialect: 'postgresql',
+  schema: './db/schema.ts',
+  out: 'netlify/database/migrations', // REQUIRED: the default "drizzle" dir is never applied
 });
 ```
 
 ```ts
 // db/schema.ts
-import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
-export const users = pgTable("users", {
+import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+export const users = pgTable('users', {
   id: serial().primaryKey(),
   name: text().notNull(),
   email: text().notNull().unique(),
@@ -115,23 +116,24 @@ export const users = pgTable("users", {
 });
 
 // db/index.ts
-import { drizzle } from "drizzle-orm/netlify-db";
-import * as schema from "./schema";
+import { drizzle } from 'drizzle-orm/netlify-db';
+import * as schema from './schema';
 export const db = drizzle({ schema });
 ```
 
 After changing the schema:
+
 1. Run `npx drizzle-kit generate`.
 2. Commit the generated files under `netlify/database/migrations/`.
 3. Deploy.
 
 ## API: `@netlify/database`
 
-| Call | Returns |
-|---|---|
-| `getDatabase(options?)` | Client with `sql` and `pool`. Options: `connectionString`, `debug`. Picks the right connector per runtime. |
-| `getConnectionString()` | Postgres URL for the current branch (production or preview), for your own driver. |
-| `process.env.NETLIFY_DB_URL` | Same URL, available in builds, functions, edge functions, and agent runners. |
+| Call                         | Returns                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `getDatabase(options?)`      | Client with `sql` and `pool`. Options: `connectionString`, `debug`. Picks the right connector per runtime. |
+| `getConnectionString()`      | Postgres URL for the current branch (production or preview), for your own driver.                          |
+| `process.env.NETLIFY_DB_URL` | Same URL, available in builds, functions, edge functions, and agent runners.                               |
 
 ### `db.sql`
 
@@ -139,16 +141,21 @@ After changing the schema:
 
 ```ts
 const rows = await db.sql<User>`SELECT * FROM users`;
-for await (const row of db.sql`SELECT * FROM users`.stream()) {}
-for await (const chunk of db.sql`SELECT * FROM users`.chunked(100)) {}
-db.sql`...`.toSQL();                                    // SQL + params, not executed
+for await (const row of db.sql`SELECT * FROM users`.stream()) {
+}
+for await (const chunk of db.sql`SELECT * FROM users`.chunked(100)) {
+}
+db.sql`...`.toSQL(); // SQL + params, not executed
 
-db.sql.identifier({ table: "users" });                  // dynamic table/column names
-const data = db.sql.values([["Ada", "a@x.com"], ["Bob", "b@x.com"]]);
+db.sql.identifier({ table: 'users' }); // dynamic table/column names
+const data = db.sql.values([
+  ['Ada', 'a@x.com'],
+  ['Bob', 'b@x.com'],
+]);
 await db.sql`INSERT INTO users (name, email) VALUES ${data}`;
-db.sql.default;                                         // SQL DEFAULT keyword
-db.sql.raw("DESC");                                     // ⚠️ unparameterized
-await db.sql.unsafe("SELECT * FROM users WHERE id = $1", [42], { rowMode: "object" }); // ⚠️ raw string
+db.sql.default; // SQL DEFAULT keyword
+db.sql.raw('DESC'); // ⚠️ unparameterized
+await db.sql.unsafe('SELECT * FROM users WHERE id = $1', [42], { rowMode: 'object' }); // ⚠️ raw string
 ```
 
 > ⚠️ `sql.raw` and `sql.unsafe` bypass injection protection. Never pass user input to them.
@@ -160,12 +167,12 @@ await db.sql.unsafe("SELECT * FROM users WHERE id = $1", [42], { rowMode: "objec
 ```ts
 const client = await db.pool.connect();
 try {
-  await client.query("BEGIN");
-  await client.query("INSERT INTO users (name, email) VALUES ($1, $2)", ["Ada", "ada@example.com"]);
-  await client.query("INSERT INTO posts (author_id, title) VALUES ($1, $2)", [1, "First post"]);
-  await client.query("COMMIT");
+  await client.query('BEGIN');
+  await client.query('INSERT INTO users (name, email) VALUES ($1, $2)', ['Ada', 'ada@example.com']);
+  await client.query('INSERT INTO posts (author_id, title) VALUES ($1, $2)', [1, 'First post']);
+  await client.query('COMMIT');
 } catch (e) {
-  await client.query("ROLLBACK");
+  await client.query('ROLLBACK');
   throw e;
 } finally {
   client.release();
@@ -175,10 +182,10 @@ try {
 ### Other drivers
 
 ```ts
-import pg from "pg";
+import pg from 'pg';
 const pool = new pg.Pool({ connectionString: getConnectionString() });
 
-import postgres from "postgres";
+import postgres from 'postgres';
 const sql = postgres(process.env.NETLIFY_DB_URL);
 ```
 
@@ -192,12 +199,14 @@ const sql = postgres(process.env.NETLIFY_DB_URL);
 - **Data changes** (backfills, fixes, seeds for production) also ship as migration files containing DML.
 
 > ⚠️ **Never edit, rename, or delete an applied migration.** Checksums are tracked, and the next deploy fails with `has been modified after being applied` or `has been removed after being applied`. To fix:
+>
 > - Restore the original file with `git checkout` or `netlify database migrations pull`.
 > - Write a new corrective migration instead.
 
 > ⚠️ **Out-of-order prefixes fail.** A new migration must sort after every applied one. Generate names with `netlify database migrations new -d "<purpose>"`, which creates `<prefix>_<slug>/migration.sql`.
 
 > ⚠️ **Renames and drops break live traffic.** Old code briefly runs against the new schema during a deploy. Use expand → migrate → contract:
+>
 > 1. Add the new column and write to both columns.
 > 2. Backfill the new column.
 > 3. Drop the old column in a later migration.
@@ -205,6 +214,7 @@ const sql = postgres(process.env.NETLIFY_DB_URL);
 > New tables and new nullable columns are safe in one migration.
 
 **Own migration tool?**
+
 - Keep its files **outside** `netlify/database/migrations`.
 - You must apply migrations to preview branches yourself, for example in the build command.
 - There is no publish hook. Production schema changes must be backwards-compatible and applied out of band before publishing.
@@ -233,19 +243,21 @@ For Vite, add `netlify()` from `@netlify/vite-plugin` to `plugins`. It runs the 
 
 ```ts
 // Vitest: DB only
-import { NetlifyDB } from "@netlify/database-dev";
-const db = new NetlifyDB();                  // in-memory, random port
+import { NetlifyDB } from '@netlify/database-dev';
+const db = new NetlifyDB(); // in-memory, random port
 const url = await db.start();
-await db.applyMigrations("./netlify/database/migrations");
+await db.applyMigrations('./netlify/database/migrations');
 await db.stop();
 
 // Full environment: sets NETLIFY_DB_URL
-import { NetlifyDev } from "@netlify/dev";
-const nd = new NetlifyDev({ projectRoot: "./fixtures/my-project" });
-await nd.start(); /* tests */ await nd.stop();
+import { NetlifyDev } from '@netlify/dev';
+const nd = new NetlifyDev({ projectRoot: './fixtures/my-project' });
+await nd.start();
+/* tests */ await nd.stop();
 ```
 
 Local limitations:
+
 - The local database is a single process, so don't use it for load testing.
 - Auto-scale and sleep settings don't apply locally.
 
@@ -253,30 +265,30 @@ Local limitations:
 
 `netlify database`:
 
-| Command | Purpose |
-|---|---|
-| `init [-y]` | Set up the database in a project |
-| `status [-b <branch>] [--show-credentials] [--json]` | Enabled state, package presence, connection string, applied/pending migrations |
-| `migrations new -d <desc> [-s sequential\|timestamp]` | Create a correctly named migration |
-| `migrations apply [--to <name>]` | Apply pending migrations to the local database |
-| `migrations pull [-b [branch]] [--force]` | ⚠️ Overwrites local migration files with a remote branch's |
-| `migrations reset [-b <branch>]` | Delete unapplied local migration files |
-| `connect [-q <sql>] [--json]` | Query the local database |
-| `reset` | Wipe the local database |
+| Command                                               | Purpose                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `init [-y]`                                           | Set up the database in a project                                               |
+| `status [-b <branch>] [--show-credentials] [--json]`  | Enabled state, package presence, connection string, applied/pending migrations |
+| `migrations new -d <desc> [-s sequential\|timestamp]` | Create a correctly named migration                                             |
+| `migrations apply [--to <name>]`                      | Apply pending migrations to the local database                                 |
+| `migrations pull [-b [branch]] [--force]`             | ⚠️ Overwrites local migration files with a remote branch's                     |
+| `migrations reset [-b <branch>]`                      | Delete unapplied local migration files                                         |
+| `connect [-q <sql>] [--json]`                         | Query the local database                                                       |
+| `reset`                                               | Wipe the local database                                                        |
 
 Full flag details are in `references/cli-commands.md`.
 
 ## Common errors
 
-| Error | Fix |
-|---|---|
-| `database not found` | Install `@netlify/database` and deploy, or run `netlify database init`. |
-| `added out of order` | Rename with a higher prefix. If it was never applied anywhere, `migrations reset`. |
-| `error running migrations: …` | Read the DB error in the deploy log. Reproduce locally with `migrations apply`, and fix on a preview before merging. |
-| `branch limit reached` | Too many active previews. Close stale PRs or upgrade the plan. |
-| `database feature not available for this account` | The account needs a Credit-based plan. |
-| `compute customization requires a Pro or higher plan` | Free/Personal plans use default compute. |
-| `Access Denied` | Permission issue: only Team Owners delete databases, and only Owners and Developers view connection strings. |
+| Error                                                 | Fix                                                                                                                  |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `database not found`                                  | Install `@netlify/database` and deploy, or run `netlify database init`.                                              |
+| `added out of order`                                  | Rename with a higher prefix. If it was never applied anywhere, `migrations reset`.                                   |
+| `error running migrations: …`                         | Read the DB error in the deploy log. Reproduce locally with `migrations apply`, and fix on a preview before merging. |
+| `branch limit reached`                                | Too many active previews. Close stale PRs or upgrade the plan.                                                       |
+| `database feature not available for this account`     | The account needs a Credit-based plan.                                                                               |
+| `compute customization requires a Pro or higher plan` | Free/Personal plans use default compute.                                                                             |
+| `Access Denied`                                       | Permission issue: only Team Owners delete databases, and only Owners and Developers view connection strings.         |
 
 ## Deeper guides
 
@@ -291,6 +303,7 @@ Full flag details are in `references/cli-commands.md`.
 Preview-branch naming and lifetime (re-fork vs reuse on later pushes) is unclear. REST endpoints for branch reset/list are undocumented. -->
 
 <!-- system: agent-context/database/system.md — human-owned, merged by ctx-gen; edit system.md, not this section -->
+
 # Netlify house rules (database)
 
 These are org conventions, not docs facts — merged into the rendered skill by

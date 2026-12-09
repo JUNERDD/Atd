@@ -24,12 +24,12 @@ ingress:
 
 ## Key Decisions This Skill Makes
 
-| Decision | Default | Rationale |
-|----------|---------|-----------|
-| VPC connectivity | VPC CIDR whitelisting | More reliable than app-based rules |
-| CORS credentials | Exact origins only | Required when `allow_credentials: true` |
-| TLS certificates | Auto-provisioned | Let's Encrypt + Google Trust |
-| Ingress order | Specific rules first | Prevents catch-all conflicts |
+| Decision         | Default               | Rationale                               |
+| ---------------- | --------------------- | --------------------------------------- |
+| VPC connectivity | VPC CIDR whitelisting | More reliable than app-based rules      |
+| CORS credentials | Exact origins only    | Required when `allow_credentials: true` |
+| TLS certificates | Auto-provisioned      | Let's Encrypt + Google Trust            |
+| Ingress order    | Specific rules first  | Prevents catch-all conflicts            |
 
 ## Files
 
@@ -43,12 +43,12 @@ ingress:
 
 ## Integration
 
-| Direction | Skill | Integration |
-|-----------|-------|-------------|
-| → | designer | Add domains/ingress to app spec |
-| → | troubleshooting | Debug DNS, CORS, VPC issues |
-| → | postgres | VPC connectivity for databases |
-| → | deployment | Deploy networking changes |
+| Direction | Skill           | Integration                     |
+| --------- | --------------- | ------------------------------- |
+| →         | designer        | Add domains/ingress to app spec |
+| →         | troubleshooting | Debug DNS, CORS, VPC issues     |
+| →         | postgres        | VPC connectivity for databases  |
+| →         | deployment      | Deploy networking changes       |
 
 ## Related Skills
 

@@ -24,18 +24,20 @@ python scripts/secure_setup.py \
 ```
 
 **Options**:
-| Flag | Description |
-|------|-------------|
-| `--admin-url` | Admin connection string (required) |
-| `--app-name` | Application name (required) |
-| `--repo` | GitHub repository owner/repo (required) |
-| `--schema` | Schema name (defaults to app-name) |
-| `--env` | GitHub environment (staging, production) |
-| `--secret-name` | Secret name (default: DATABASE_URL) |
-| `--dry-run` | Show plan without executing |
-| `--skip-confirm` | Skip confirmation prompt |
+
+| Flag             | Description                              |
+| ---------------- | ---------------------------------------- |
+| `--admin-url`    | Admin connection string (required)       |
+| `--app-name`     | Application name (required)              |
+| `--repo`         | GitHub repository owner/repo (required)  |
+| `--schema`       | Schema name (defaults to app-name)       |
+| `--env`          | GitHub environment (staging, production) |
+| `--secret-name`  | Secret name (default: DATABASE_URL)      |
+| `--dry-run`      | Show plan without executing              |
+| `--skip-confirm` | Skip confirmation prompt                 |
 
 **Prerequisites**:
+
 ```bash
 psql --version          # PostgreSQL client
 gh auth status          # GitHub CLI (authenticated)

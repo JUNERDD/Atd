@@ -9,11 +9,11 @@ export const myFunc = defineFunction({
   name: 'my-func',
   entry: './handler.ts',
   timeoutSeconds: 30, // default 3, max 900
-  memoryMB: 512,      // default 512
-  runtime: 22,        // Node 18 | 20 | 22 | 24, default 22; MUST be a number, NOT 'nodejs22.x'
+  memoryMB: 512, // default 512
+  runtime: 22, // Node 18 | 20 | 22 | 24, default 22; MUST be a number, NOT 'nodejs22.x'
   environment: {
     TABLE_NAME: 'my-table',
-    API_KEY: secret('MY_API_KEY'),  // sensitive values MUST use secret(), never literals
+    API_KEY: secret('MY_API_KEY'), // sensitive values MUST use secret(), never literals
   },
 });
 
@@ -43,9 +43,9 @@ A function cannot touch auth, data or storage until granted in `backend.ts`, alw
 const backend = defineBackend({ auth, data, storage, myFunc });
 const fn = backend.myFunc.resources.lambda;
 fn.addEnvironment('USER_POOL_ID', backend.auth.resources.userPool.userPoolId);
-backend.data.resources.tables['Todo'].grantReadData(fn);   // grantWriteData, grantReadWriteData
+backend.data.resources.tables['Todo'].grantReadData(fn); // grantWriteData, grantReadWriteData
 fn.addEnvironment('TODO_TABLE', backend.data.resources.tables['Todo'].tableName);
-backend.storage.resources.bucket.grantReadWrite(fn);       // whole bucket; a key pattern narrows it: grantReadWrite(fn, 'reports/*')
+backend.storage.resources.bucket.grantReadWrite(fn); // whole bucket; a key pattern narrows it: grantReadWrite(fn, 'reports/*')
 ```
 
 Per-path storage access also goes in `defineStorage`: `'reports/*': [allow.resource(myFunc).to(['read', 'write'])]`. Through the data API instead: `allow.resource(myFunc)` on the whole schema only (`a.schema({...}).authorization(allow => [allow.resource(myFunc)])`; a model's or a field's `.authorization()` does not accept it), then the Amplify data client in the Lambda. A function that touches data and sits behind API Gateway, or a resolver that also calls data, SHOULD set `resourceGroupName: 'data'` (joins the data stack; no circular dependency).

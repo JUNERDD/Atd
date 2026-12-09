@@ -54,7 +54,7 @@ async function batchInsert(pool, tenantId, items) {
         await client.query(
           `INSERT INTO entities (tenant_id, name, metadata)
           VALUES ($1, $2, $3)`,
-          [tenantId, item.name, item.metadata]
+          [tenantId, item.name, item.metadata],
         );
       }
 
@@ -103,10 +103,11 @@ async function processBatches(pool, tenantId, batches, startIdx, step) {
       await client.query('BEGIN');
 
       for (const item of batch) {
-        await client.query(
-          'INSERT INTO entities (tenant_id, name, metadata) VALUES ($1, $2, $3)',
-          [tenantId, item.name, item.metadata]
-        );
+        await client.query('INSERT INTO entities (tenant_id, name, metadata) VALUES ($1, $2, $3)', [
+          tenantId,
+          item.name,
+          item.metadata,
+        ]);
       }
 
       await client.query('COMMIT');

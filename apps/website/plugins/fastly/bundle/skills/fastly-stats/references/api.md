@@ -131,9 +131,13 @@ string, `meta` echoing the defaults `limit: 100`, `sort`, `group_by`, `filters: 
 way:
 
 ```json
-{"type":"https://fastly.help/metrics/validation-error","title":"Request parameters were invalid.",
- "status":400,"errors":[{"property":"start","reason":"failed to parse 'start' time"}],
- "detail":"Parameters with invalid values: 'start'"}
+{
+  "type": "https://fastly.help/metrics/validation-error",
+  "title": "Request parameters were invalid.",
+  "status": 400,
+  "errors": [{ "property": "start", "reason": "failed to parse 'start' time" }],
+  "detail": "Parameters with invalid values: 'start'"
+}
 ```
 
 Branch on `.status == "success"`, not on `.status`. Read causes from `errors[].reason`. Content-Type

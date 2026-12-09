@@ -22,22 +22,22 @@ All times are **UTC**. Render does not support local timezones in cron expressio
 
 ## Common Expressions
 
-| Expression | Schedule |
-|------------|----------|
-| `* * * * *` | Every minute |
-| `*/5 * * * *` | Every 5 minutes |
-| `*/15 * * * *` | Every 15 minutes |
-| `0 * * * *` | Every hour (at minute 0) |
-| `30 * * * *` | Every hour (at minute 30) |
-| `0 */2 * * *` | Every 2 hours |
-| `0 0 * * *` | Daily at midnight UTC |
-| `0 6 * * *` | Daily at 6:00 AM UTC |
-| `0 0 * * 0` | Weekly on Sunday at midnight UTC |
-| `0 0 * * 1` | Weekly on Monday at midnight UTC |
-| `0 0 1 * *` | Monthly on the 1st at midnight UTC |
-| `0 0 1 1 *` | Yearly on January 1st at midnight UTC |
-| `0 6 * * 1-5` | Weekdays at 6:00 AM UTC |
-| `0 0,12 * * *` | Twice daily (midnight and noon UTC) |
+| Expression     | Schedule                              |
+| -------------- | ------------------------------------- |
+| `* * * * *`    | Every minute                          |
+| `*/5 * * * *`  | Every 5 minutes                       |
+| `*/15 * * * *` | Every 15 minutes                      |
+| `0 * * * *`    | Every hour (at minute 0)              |
+| `30 * * * *`   | Every hour (at minute 30)             |
+| `0 */2 * * *`  | Every 2 hours                         |
+| `0 0 * * *`    | Daily at midnight UTC                 |
+| `0 6 * * *`    | Daily at 6:00 AM UTC                  |
+| `0 0 * * 0`    | Weekly on Sunday at midnight UTC      |
+| `0 0 * * 1`    | Weekly on Monday at midnight UTC      |
+| `0 0 1 * *`    | Monthly on the 1st at midnight UTC    |
+| `0 0 1 1 *`    | Yearly on January 1st at midnight UTC |
+| `0 6 * * 1-5`  | Weekdays at 6:00 AM UTC               |
+| `0 0,12 * * *` | Twice daily (midnight and noon UTC)   |
 
 ---
 
@@ -49,7 +49,7 @@ All times are **UTC**. Render does not support local timezones in cron expressio
 - type: cron
   name: cleanup
   runtime: python
-  schedule: "0 0 * * *"
+  schedule: '0 0 * * *'
   buildCommand: pip install -r requirements.txt
   startCommand: python scripts/cleanup.py
 ```
@@ -60,7 +60,7 @@ All times are **UTC**. Render does not support local timezones in cron expressio
 - type: cron
   name: report-generator
   runtime: node
-  schedule: "0 6 * * 1"
+  schedule: '0 6 * * 1'
   buildCommand: npm ci
   startCommand: node scripts/weekly-report.js
 ```
@@ -71,8 +71,8 @@ All times are **UTC**. Render does not support local timezones in cron expressio
 - type: cron
   name: sync-data
   runtime: python
-  schedule: "*/30 * * * *"
-  buildCommand: "true"
+  schedule: '*/30 * * * *'
+  buildCommand: 'true'
   startCommand: /bin/bash scripts/sync.sh
 ```
 
@@ -82,7 +82,7 @@ All times are **UTC**. Render does not support local timezones in cron expressio
 - type: cron
   name: daily-task
   runtime: ruby
-  schedule: "0 0 * * *"
+  schedule: '0 0 * * *'
   buildCommand: bundle install
   startCommand: bundle exec ruby scripts/task.rb
 ```

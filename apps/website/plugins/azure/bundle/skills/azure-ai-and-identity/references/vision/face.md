@@ -14,12 +14,12 @@ means.
 Because the response uses the generic message `"Invalid request has been sent"`,
 check which gated operation or attribute triggered it:
 
-| Trigger | Learn | Fix |
-|---|---|---|
-| `returnFaceId=true`, Identify, Verify, Find Similar, or creating a person group | Limited Access: needs an approved registration, S0 or E0 only (not F0). Detection without face ID needs no registration | Apply through the Face Recognition intake form (`https://aka.ms/facerecognition`); until approved, use detection without `returnFaceId` |
-| Liveness session create or get | Liveness is a gated feature (intake form) | Same |
-| `returnFaceAttributes` with `emotion` or `gender` | Retired | Remove |
-| `age`, `smile`, `facialHair`, `hair`, `makeup` | Limited (deprecated for general use; for an approved responsible use case, contact `azureface@microsoft.com` per the Face detection attributes page) | Remove |
+| Trigger                                                                         | Learn                                                                                                                                                | Fix                                                                                                                                     |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `returnFaceId=true`, Identify, Verify, Find Similar, or creating a person group | Limited Access: needs an approved registration, S0 or E0 only (not F0). Detection without face ID needs no registration                              | Apply through the Face Recognition intake form (`https://aka.ms/facerecognition`); until approved, use detection without `returnFaceId` |
+| Liveness session create or get                                                  | Liveness is a gated feature (intake form)                                                                                                            | Same                                                                                                                                    |
+| `returnFaceAttributes` with `emotion` or `gender`                               | Retired                                                                                                                                              | Remove                                                                                                                                  |
+| `age`, `smile`, `facialHair`, `hair`, `makeup`                                  | Limited (deprecated for general use; for an approved responsible use case, contact `azureface@microsoft.com` per the Face detection attributes page) | Remove                                                                                                                                  |
 
 Other attributes (`accessories`, `blur`, `exposure`, `glasses`, `headPose`,
 `mask`, `noise`, `occlusion`, `qualityForRecognition`) remain. `mask` needs

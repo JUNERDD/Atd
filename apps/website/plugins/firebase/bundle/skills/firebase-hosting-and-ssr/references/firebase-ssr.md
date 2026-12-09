@@ -25,11 +25,11 @@ implementing Firebase integration:
   client-to-server token passing (Service Worker request interception and
   `onIdTokenChanged` cookie sync).
 
-*Note: For unlisted frameworks (e.g., SvelteKit, Nuxt), read
+_Note: For unlisted frameworks (e.g., SvelteKit, Nuxt), read
 [references/nextjs.md](references/nextjs.md) and adapt `headers()`/`cookies()`
-to that framework's per-request `event`/`request` object.*
+to that framework's per-request `event`/`request` object._
 
-______________________________________________________________________
+---
 
 ## Core Principles
 
@@ -49,9 +49,9 @@ automatic garbage-collection cleanup, and initialize `getAuth(app)` plus
 `await auth.authStateReady()`:
 
 ```typescript
-import { initializeServerApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeServerApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 
 // Must be called for every incoming request handling routine
 const app = initializeServerApp(firebaseConfig, {
@@ -135,11 +135,11 @@ However, generated SQL Connect functions **must** be passed a `DataConnect`
 instance bound to the request-scoped `FirebaseServerApp`:
 
 ```typescript
-import { getDataConnect } from "firebase/data-connect";
-import { connectorConfig, listMovies } from "@dataconnect/generated";
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, listMovies } from '@dataconnect/generated';
 
 const dc = getDataConnect(app, connectorConfig);
-const result = await listMovies(dc, { genre: "sci-fi" });
+const result = await listMovies(dc, { genre: 'sci-fi' });
 ```
 
 Calling `listMovies({ genre: "sci-fi" })` (or `listMovies()`) without the `dc`

@@ -30,13 +30,13 @@ aws amplifygen3 cache revalidate --tag posts --expiration-period 3600
 
 Both commands scope by `--tag` and target one deployment. The difference is what a matched entry does on its next request:
 
-| | `revalidate` | `purge` |
-|---|---|---|
-| Entry state after the command | Stale | Dropped (cold cache) |
-| Next request serves | The previous (stale) response immediately, while a background rebuild runs | Nothing cached — the request waits for a full rebuild |
-| User-visible latency | None (stale-while-revalidate) | First request per entry pays the rebuild cost |
+|                                 | `revalidate`                                                                  | `purge`                                                                                               |
+| ------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Entry state after the command   | Stale                                                                         | Dropped (cold cache)                                                                                  |
+| Next request serves             | The previous (stale) response immediately, while a background rebuild runs    | Nothing cached — the request waits for a full rebuild                                                 |
+| User-visible latency            | None (stale-while-revalidate)                                                 | First request per entry pays the rebuild cost                                                         |
 | Next.js call that does the same | `revalidateTag(tag, "max")` or another cache profile (Next.js 16.2 and later) | `updateTag(tag)`, or `revalidateTag(tag)` with no profile; before Next.js 16.2, every `revalidateTag` |
-| When to use | Routine content updates where serving slightly stale data briefly is fine | Must-not-serve situations: wrong price published, leaked data, legal takedown |
+| When to use                     | Routine content updates where serving slightly stale data briefly is fine     | Must-not-serve situations: wrong price published, leaked data, legal takedown                         |
 
 Prefer `revalidate` for day-to-day cache refreshes. Reach for `purge` only when the cached content must never be served again.
 
@@ -46,17 +46,17 @@ Prefer `revalidate` for day-to-day cache refreshes. Reach for `purge` only when 
 
 Both commands accept:
 
-| Option | Description |
-|--------|-------------|
-| `--tag <value>` | Cache tag scoping the operation. Repeatable: 1 to 128 tags, each 1 to 256 characters. **At least one `--tag` is required.** Entries matching any supplied tag are affected. |
-| `-e, --env <name>` | Environment whose active deployment is targeted when `--deployment-id` is omitted, and the one a `--deployment-id` must belong to (default: `preview`). |
-| `-d, --deployment-id <id>` | Target a specific deployment of the `--env` environment (exactly 10 lowercase alphanumeric characters). Bypasses active-deployment resolution. |
-| `-a, --app <name>` | App override. Defaults to resolution from `amplify.jsonc` / `package.json` / current directory. |
+| Option                     | Description                                                                                                                                                                 |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--tag <value>`            | Cache tag scoping the operation. Repeatable: 1 to 128 tags, each 1 to 256 characters. **At least one `--tag` is required.** Entries matching any supplied tag are affected. |
+| `-e, --env <name>`         | Environment whose active deployment is targeted when `--deployment-id` is omitted, and the one a `--deployment-id` must belong to (default: `preview`).                     |
+| `-d, --deployment-id <id>` | Target a specific deployment of the `--env` environment (exactly 10 lowercase alphanumeric characters). Bypasses active-deployment resolution.                              |
+| `-a, --app <name>`         | App override. Defaults to resolution from `amplify.jsonc` / `package.json` / current directory.                                                                             |
 
 `revalidate` only:
 
-| Option | Description |
-|--------|-------------|
+| Option                          | Description                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--expiration-period <seconds>` | Optional integer from 0 to 31536000 (one year), sent to the service as `ExpirationPeriodSeconds`: how long the stale content can still be served while it rebuilds; after that, a request waits for the fresh copy, and with 0 stale content is never served. Omitted from the request when not supplied. `purge` rejects this option as unknown. |
 
 ## Deployment Targeting

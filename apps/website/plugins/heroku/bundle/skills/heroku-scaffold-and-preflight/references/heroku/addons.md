@@ -10,13 +10,13 @@
 
 ### Plans
 
-| Tier | Notes |
-|------|-------|
-| Essential | Entry-level, shared infrastructure |
-| Standard | Dedicated, rollback, HA optional |
-| Premium | HA, continuous protection, read replicas |
-| Private | VPN-capable, compliance-ready |
-| Shield | HIPAA/PCI-eligible |
+| Tier      | Notes                                    |
+| --------- | ---------------------------------------- |
+| Essential | Entry-level, shared infrastructure       |
+| Standard  | Dedicated, rollback, HA optional         |
+| Premium   | HA, continuous protection, read replicas |
+| Private   | VPN-capable, compliance-ready            |
+| Shield    | HIPAA/PCI-eligible                       |
 
 ### Key Facts
 
@@ -36,12 +36,12 @@
 
 ### Plans
 
-| Plan | Persistence | HA | Notes |
-|------|-------------|-----|-------|
-| mini | None | No | Dev/test only |
-| premium-0 to premium-7 | AOF | Yes | Production |
-| private | AOF | Yes | VPN-capable |
-| shield | AOF | Yes | Compliance |
+| Plan                   | Persistence | HA  | Notes         |
+| ---------------------- | ----------- | --- | ------------- |
+| mini                   | None        | No  | Dev/test only |
+| premium-0 to premium-7 | AOF         | Yes | Production    |
+| private                | AOF         | Yes | VPN-capable   |
+| shield                 | AOF         | Yes | Compliance    |
 
 ### Key Facts
 
@@ -54,15 +54,15 @@
 
 ## Unsupported Addons (v1)
 
-| Addon | Status |
-|-------|--------|
+| Addon                  | Status                        |
+| ---------------------- | ----------------------------- |
 | Apache Kafka on Heroku | Not supported in v1 — planned |
 
 ---
 
 ## Config Var Reference
 
-| Slug | Config Var | Notes |
-|------|------------|-------|
+| Slug                | Config Var     | Notes                    |
+| ------------------- | -------------- | ------------------------ |
 | `heroku-postgresql` | `DATABASE_URL` | Standard postgres:// URL |
-| `heroku-redis` | `REDIS_URL` | Must use TLS (rediss://) |
+| `heroku-redis`      | `REDIS_URL`    | Must use TLS (rediss://) |

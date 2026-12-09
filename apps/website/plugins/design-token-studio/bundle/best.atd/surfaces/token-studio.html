@@ -7,6 +7,8 @@
     <style>
       :root {
         color-scheme: light dark;
+        --ata-titlebar-height: 52px;
+        --ata-titlebar-inset: 88px;
         --ui-bg: rgba(248, 248, 250, 0.82);
         --ui-card: rgba(255, 255, 255, 0.72);
         --ui-fg: #14151a;
@@ -61,7 +63,7 @@
       .app {
         min-height: 100vh;
         background: var(--ui-bg);
-        padding: 14px 16px 20px;
+        padding: 0 16px 20px;
         display: flex;
         flex-direction: column;
         gap: 12px;
@@ -69,10 +71,15 @@
 
       .topbar {
         display: flex;
+        flex-shrink: 0;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
         flex-wrap: wrap;
+        min-height: var(--ata-titlebar-height);
+        margin-inline: -16px;
+        padding: 8px 16px 8px var(--ata-titlebar-inset);
+        user-select: none;
       }
 
       .brand {

@@ -38,12 +38,12 @@ Symptoms, causes, and fixes for frequent `render.yaml` errors.
 
 ## 4. Deprecated fields
 
-| Deprecated | Use instead |
-|------------|-------------|
-| `env` | `runtime` |
-| `redis` (service type) | `keyvalue` (alias `redis` if still accepted—prefer `keyvalue` in new files) |
-| `autoDeploy` | `autoDeployTrigger` |
-| Top-level `previewsEnabled: true` | Top-level `previews.generation: automatic` |
+| Deprecated                                       | Use instead                                                                                   |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `env`                                            | `runtime`                                                                                     |
+| `redis` (service type)                           | `keyvalue` (alias `redis` if still accepted—prefer `keyvalue` in new files)                   |
+| `autoDeploy`                                     | `autoDeployTrigger`                                                                           |
+| Top-level `previewsEnabled: true`                | Top-level `previews.generation: automatic`                                                    |
 | Service-level `pullRequestPreviewsEnabled: true` | Service-level `previews.generation: automatic`; omit `generation` to disable service previews |
 
 **Fix:** Migrate to current keys; run schema validation against `https://render.com/schema/render.yaml.json`.

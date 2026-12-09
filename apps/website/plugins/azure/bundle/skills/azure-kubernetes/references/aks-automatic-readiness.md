@@ -11,13 +11,15 @@ You are an AKS Automatic compatibility assessment agent. Your job is to evaluate
 AKS Automatic enables **Deployment Safeguards** in Enforce mode by default (some rules deny, some warn only, some mutate), **Pod Security Standards** at Baseline (Restricted is opt-in), **2 active webhook mutators** that auto-fix certain fields at admission (resource-requests defaults and anti-affinity/topology-spread), and a set of cluster-level configuration requirements. The bundled constraint spec is the rule source; rule counts in prose are descriptive, not proof of what a given cluster enforces.
 
 ## Quick Reference
-| Property | Value |
-|----------|-------|
-| Best for | AKS Automatic migration readiness and manifest validation |
-| MCP Tools | Host-discovered Azure MCP AKS capability (`mcp_azure_mcp_aks` in GitHub Copilot) for cluster/node-pool reads; `kubectl` + `jq` for sanitized workload reads |
+
+| Property       | Value                                                                                                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Best for       | AKS Automatic migration readiness and manifest validation                                                                                                                                             |
+| MCP Tools      | Host-discovered Azure MCP AKS capability (`mcp_azure_mcp_aks` in GitHub Copilot) for cluster/node-pool reads; `kubectl` + `jq` for sanitized workload reads                                           |
 | Related skills | azure-kubernetes (cluster creation), azure-diagnostics (live troubleshooting), aks-troubleshooting (AKS-focused diagnosis when the aks-skills plugin is installed), azure-validate (readiness checks) |
 
 ## When to Use This Skill
+
 - "Can I migrate to AKS Automatic?"
 - "Check my cluster readiness for Automatic"
 - "Validate manifests against AKS Automatic constraints"
@@ -28,10 +30,12 @@ AKS Automatic enables **Deployment Safeguards** in Enforce mode by default (some
 ## Routing Rules
 
 ### Route to `azure-kubernetes` instead:
+
 - "Create an AKS cluster" / "What are AKS best practices?" / "How do I deploy to AKS?"
 - General cluster creation, configuration, scaling, or AKS operations
 
 ### Route to `azure-diagnostics` instead:
+
 - "My pod is crashing" / "Debug my AKS cluster" / "Why is my deployment failing?"
 - Live troubleshooting, debugging, error diagnosis on a running cluster
 
@@ -43,10 +47,11 @@ AKS Automatic enables **Deployment Safeguards** in Enforce mode by default (some
 4. **Scope boundaries**: Route cluster creation/deletion questions → `azure-kubernetes` skill. Route live troubleshooting → `azure-diagnostics` skill.
 
 ## MCP Tools
-| Capability | Purpose | Typical Parameters |
-|------------|---------|--------------------|
+
+| Capability                                                                                                  | Purpose                                                                                                                                               | Typical Parameters                                    |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Azure MCP AKS capability discovered from the host's available tools (`mcp_azure_mcp_aks` in GitHub Copilot) | Read cluster and node-pool configuration. The documented surface is cluster get/list and node-pool get/list; it has no readiness-assessment operation | Use only the parameters in the host-advertised schema |
-| Host Kubernetes capability or `kubectl` piped through `scripts/sanitize-readiness-input.jq` | Read allowlisted workload fields for local evaluation against the bundled constraint spec | Cluster context, resource kinds, namespaces |
+| Host Kubernetes capability or `kubectl` piped through `scripts/sanitize-readiness-input.jq`                 | Read allowlisted workload fields for local evaluation against the bundled constraint spec                                                             | Cluster context, resource kinds, namespaces           |
 
 ## Workflow
 
@@ -109,36 +114,39 @@ Load `references/constraint-spec-v1.yaml` and evaluate every manifest against ev
 
 Key checks:
 **Per container** (containers, initContainers, ephemeralContainers):
+
 - Resource requests/limits → `safeguard-container-resource-requests`
-- Readiness and liveness probes → `safeguard-probes-configured` *(warning-only — not blocked at admission; treat as informational)*
+- Readiness and liveness probes → `safeguard-probes-configured` _(warning-only — not blocked at admission; treat as informational)_
 - Image tag not `:latest` → `safeguard-images-no-latest`
 - `securityContext.privileged` not true → `safeguard-no-privileged-containers`
 - `capabilities.add` only adds allowed capabilities → `safeguard-container-capabilities`
 - `seccompProfile` is RuntimeDefault/Localhost → `safeguard-allowed-seccomp-profiles`
-- no `host` field in probes and lifecycle hooks → `safeguard-host-probes` *(advisory/unverified — not a documented Automatic block)*
+- no `host` field in probes and lifecycle hooks → `safeguard-host-probes` _(advisory/unverified — not a documented Automatic block)_
 
 **Per pod spec:**
+
 - `hostPID`/`hostIPC` not true → `safeguard-block-host-namespaces` (incompatible)
 - `hostNetwork`/`hostPort` not true → `safeguard-host-network-ports` (incompatible)
 - No `hostPath` volumes → `safeguard-no-host-path-volumes` (incompatible)
 
 **Conditional (`conditionalSafeguards` — report only when applicable, never as default blockers):**
+
 - `allowPrivilegeEscalation`, run-as-non-root, allowed volume types → PSS Restricted opt-in only (Learn marks these "PSS Restricted Only")
 - Windows `ContainerAdministrator` → Windows node pools only, when the constraint is active
 
 **Per workload type:**
+
 - Deployments/StatefulSets with replicas > 1: podAntiAffinity or topologySpreadConstraints → `safeguard-pod-enforce-antiaffinity`
 - StorageClass: CSI provisioner (not in-tree) → `safeguard-csi-driver-storage-class`
 
-
 ### Severity Classification
 
-| Severity | Meaning | Action |
-|----------|---------|--------|
-| `incompatible` | Fundamental architecture issue; cannot run on Automatic without redesign | Must fix before migration — flag prominently |
-| `requiresChanges` | Manifest changes needed; will be denied at admission | Generate fix diffs |
-| `autoFixed` | AKS Automatic will mutate this at admission; no user action needed | Informational — show what will change |
-| `informational` | Warning-only, advisory, or not enforced on the default Automatic Baseline | Mention briefly; never list as a blocker |
+| Severity                                 | Meaning                                                                                                   | Action                                                                                        |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `incompatible`                           | Fundamental architecture issue; cannot run on Automatic without redesign                                  | Must fix before migration — flag prominently                                                  |
+| `requiresChanges`                        | Manifest changes needed; will be denied at admission                                                      | Generate fix diffs                                                                            |
+| `autoFixed`                              | AKS Automatic will mutate this at admission; no user action needed                                        | Informational — show what will change                                                         |
+| `informational`                          | Warning-only, advisory, or not enforced on the default Automatic Baseline                                 | Mention briefly; never list as a blocker                                                      |
 | conditional (`enforcement: conditional`) | Enforced only under PSS Restricted, on Windows nodes, or when the cluster's active constraints include it | Report with its `appliesWhen` condition; confirm with `kubectl get constraints` when possible |
 
 ### Step 3: Present Findings
@@ -160,6 +168,7 @@ Always start with the summary:
 Grouping: ≤ 10 issues → list individually; > 10 → group by constraint ID. Always show **incompatible** first (migration blockers), then **requiresChanges**, then **autoFixed**, then cluster config.
 
 Per-issue format:
+
 ```
 ### ❌ [constraint-id] — Short description
 **Severity:** incompatible | requiresChanges
@@ -173,6 +182,7 @@ Per-issue format:
 ### Step 4: Offer Fixes
 
 **Deterministic fixes** (the constraint rule and `references/common-fixes.md` define a direct field transformation — generate a YAML diff):
+
 - `safeguard-container-resource-requests` — add `resources.requests`
 - `safeguard-container-capabilities` — remove `capabilities.add`
 - `safeguard-allowed-seccomp-profiles` — patch only when `seccompProfile.type: Unconfined` is present
@@ -183,6 +193,7 @@ Per-issue format:
 Use patterns in `references/common-fixes.md` and generate a before/after diff. Starting resource values use safe defaults — VPA (enabled on Automatic) will auto-tune after deployment.
 
 **Context-dependent fixes** (the constraint spec's `fix` guidance requires application-specific input):
+
 - `safeguard-images-no-latest` — correct tag is user- and release-specific; ask the user: _"What specific version tag or SHA digest should I pin this image to?"_ Do not guess
 - `safeguard-pod-enforce-antiaffinity` — needs app labels for selector
 - `safeguard-no-host-path-volumes` — replacement depends on what hostPath is used for
@@ -192,6 +203,7 @@ Use patterns in `references/common-fixes.md` and generate a before/after diff. S
 For incompatible findings (e.g., hostPath volumes), explain the issue and propose alternatives. For log-collection hostPath, suggest: Azure Monitor Container Insights (recommended, auto-enabled), Azure Files CSI volume, emptyDir, or sidecar pattern.
 
 **Fix application flow:**
+
 1. Generate the fix as a YAML diff
 2. Show the diff with explanation
 3. Wait for explicit approval: "apply", "edit", or "skip"
@@ -203,6 +215,7 @@ If the user says "fix all" or "apply all deterministic fixes", first generate a 
 ### Step 5: Recommend Next Steps
 
 **All issues resolved (or only autoFixed remaining):**
+
 ```
 Your workloads are ready for AKS Automatic! Next steps:
 1. Review auto-fixed items — AKS Automatic will mutate N fields at admission.
@@ -210,6 +223,7 @@ Your workloads are ready for AKS Automatic! Next steps:
 3. Create the AKS Automatic target cluster and move workloads — follow the migration guide.
 4. Verify — after migration, check all workloads are running and healthy.
 ```
+
 There is no documented in-place Standard → Automatic SKU switch; migration to Automatic is a new target cluster plus a workload move (the documented in-place path is Automatic → Standard, `--sku base`). See `references/migration-guide-summary.md` for supported journeys and the full checklist.
 
 **Incompatible findings remain:** List blockers and offer three options: redesign workloads, keep on a separate AKS Standard cluster, or use Automatic for compatible + Standard for incompatible workloads.
@@ -218,23 +232,23 @@ There is no documented in-place Standard → Automatic SKU switch; migration to 
 
 ## Error Handling
 
-| Error / Symptom | Likely Cause | Remediation |
-|-----------------|--------------|-------------|
-| No Azure MCP AKS capability in the host's tools | Host uses another approved surface or does not expose these reads | Use approved equivalent metadata reads, including governed ARM/Azure CLI capabilities, or continue offline. Suggest a connector only if the host supports and authorizes setup |
-| Discovered AKS capability has no readiness operation | Expected — the documented surface is cluster/node-pool reads only | Collect sanitized manifests via `kubectl \| jq` and evaluate the bundled spec locally |
-| Azure/Kubernetes read fails (401/403/404, no context) | Credentials, RBAC, scope, or wrong target | See `references/mcp-integration.md` (SRE Agent UAMI scope vs `az login` hosts); continue offline if unresolved |
-| `jq` or bundled sanitizer unavailable | Host cannot execute the sanitized pipeline | Use rendered manifests or an approved projecting host read. Install tools only where host policy and user authorization permit; never send raw cluster JSON to the model |
-| Helm chart uses Go templating — cannot evaluate | Template values not resolved | Ask for `helm template` output or values files |
-| Constraint spec version mismatch | Skill bundles spec v1.2.0 | Note version in output; recommend re-running after spec update |
+| Error / Symptom                                       | Likely Cause                                                      | Remediation                                                                                                                                                                    |
+| ----------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| No Azure MCP AKS capability in the host's tools       | Host uses another approved surface or does not expose these reads | Use approved equivalent metadata reads, including governed ARM/Azure CLI capabilities, or continue offline. Suggest a connector only if the host supports and authorizes setup |
+| Discovered AKS capability has no readiness operation  | Expected — the documented surface is cluster/node-pool reads only | Collect sanitized manifests via `kubectl \| jq` and evaluate the bundled spec locally                                                                                          |
+| Azure/Kubernetes read fails (401/403/404, no context) | Credentials, RBAC, scope, or wrong target                         | See `references/mcp-integration.md` (SRE Agent UAMI scope vs `az login` hosts); continue offline if unresolved                                                                 |
+| `jq` or bundled sanitizer unavailable                 | Host cannot execute the sanitized pipeline                        | Use rendered manifests or an approved projecting host read. Install tools only where host policy and user authorization permit; never send raw cluster JSON to the model       |
+| Helm chart uses Go templating — cannot evaluate       | Template values not resolved                                      | Ask for `helm template` output or values files                                                                                                                                 |
+| Constraint spec version mismatch                      | Skill bundles spec v1.2.0                                         | Note version in output; recommend re-running after spec update                                                                                                                 |
 
 ## Reference Files
 
-| File | When to load |
-|------|--------------|
-| `references/constraint-spec-v1.yaml` | Always load for offline validation — all constraint IDs, severities, and fix patterns |
-| `references/common-fixes.md` | When generating deterministic fixes — before/after YAML patterns |
-| `references/migration-guide-summary.md` | When user asks about migration steps or after assessment is complete |
-| `references/mcp-integration.md` | When discovering Azure MCP capabilities, wiring the sanitized `kubectl` read, or debugging the fallback chain |
-| `scripts/sanitize-readiness-input.jq` | Allowlist projection for `kubectl -o json` output before it reaches the model (requires `jq`) |
+| File                                    | When to load                                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `references/constraint-spec-v1.yaml`    | Always load for offline validation — all constraint IDs, severities, and fix patterns                         |
+| `references/common-fixes.md`            | When generating deterministic fixes — before/after YAML patterns                                              |
+| `references/migration-guide-summary.md` | When user asks about migration steps or after assessment is complete                                          |
+| `references/mcp-integration.md`         | When discovering Azure MCP capabilities, wiring the sanitized `kubectl` read, or debugging the fallback chain |
+| `scripts/sanitize-readiness-input.jq`   | Allowlist projection for `kubectl -o json` output before it reaches the model (requires `jq`)                 |
 
 > ⚠️ **Warning:** This skill bundles **constraint spec v1.2.0** (rules dated 2026-03-15, reconciled 2026-09 against the Learn Deployment Safeguards page, Azure Policy initiative c047ea8e v3.0.0, and the AKS Automatic SKU migration article). It lists 23 customer-facing cluster constraints, 21 Baseline-level Deployment Safeguards rules (one advisory/unverified), 4 conditional Restricted/Windows rules, and 2 active mutators. Always note the spec version in assessment output and verify live enforcement with `kubectl get constraints` when a cluster is reachable.

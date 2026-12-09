@@ -42,7 +42,10 @@ aws amplifygen3 local gen-types --output-file src/db.types.ts
 - **A function's `returns table (...)` columns are typed non-null**, even when the column behind one is nullable: Postgres records no nullability for them, so `location text` comes out as `location: string`. A scalar return (`returns text`) is typed non-null the same way. When the function returns whole rows of one table, declare it `returns setof <table>`: its rows then take each column's nullability from the table. Otherwise widen the nullable columns in app code, not in the generated file, which the next `gen-types` overwrites:
 
   ```ts
-  type EventRow = Omit<Database['public']['Functions']['find_events']['Returns'][number], 'location'> & { location: string | null }
+  type EventRow = Omit<
+    Database['public']['Functions']['find_events']['Returns'][number],
+    'location'
+  > & { location: string | null };
   ```
 
 - **For a deployed backend**, `aws amplifygen3 backend gen-types --output-file src/db.types.ts [--env <env>]` takes the same flags plus `--app`, `--deployment-id` and `--branch-arn`. It runs psql in a container from the local backend image when Docker or Finch is running, or the psql 16+ that `--psql` or `AWS_AMPLIFY_PSQL_BIN` names ([the client options](backend-database-cloud.md#the-postgresql-client)). It connects as the environment's database role, so objects that role cannot read are left out.

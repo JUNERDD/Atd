@@ -106,49 +106,45 @@ Address input forms SHOULD implement this three-stage flow:
 ```javascript
 // Initialize client
 const authHelper = amazonLocationClient.withAPIKey(API_KEY, REGION);
-const client = new amazonLocationClient.GeoPlacesClient(
-  authHelper.getClientConfig(),
-);
+const client = new amazonLocationClient.GeoPlacesClient(authHelper.getClientConfig());
 
 let selectedPlaceId = null;
 
 // Stage 1: Autocomplete as user types
-document
-  .getElementById("address-input")
-  .addEventListener("input", async (e) => {
-    const query = e.target.value;
+document.getElementById('address-input').addEventListener('input', async (e) => {
+  const query = e.target.value;
 
-    if (query.length < 3) {
-      document.getElementById("suggestions").innerHTML = "";
-      return;
-    }
+  if (query.length < 3) {
+    document.getElementById('suggestions').innerHTML = '';
+    return;
+  }
 
-    try {
-      const command = new amazonLocationClient.places.AutocompleteCommand({
-        QueryText: query,
-        MaxResults: 5,
-      });
+  try {
+    const command = new amazonLocationClient.places.AutocompleteCommand({
+      QueryText: query,
+      MaxResults: 5,
+    });
 
-      const response = await client.send(command);
+    const response = await client.send(command);
 
-      // Display suggestions using Address.Label (NOT Title!)
-      const suggestionsHtml = response.ResultItems.map(
-        (item) =>
-          `<div class="suggestion" data-place-id="${item.Place?.PlaceId}">
+    // Display suggestions using Address.Label (NOT Title!)
+    const suggestionsHtml = response.ResultItems.map(
+      (item) =>
+        `<div class="suggestion" data-place-id="${item.Place?.PlaceId}">
         ${item.Address.Label}
       </div>`,
-      ).join("");
+    ).join('');
 
-      document.getElementById("suggestions").innerHTML = suggestionsHtml;
-    } catch (error) {
-      console.error("Autocomplete error:", error);
-      // Show error to user
-    }
-  });
+    document.getElementById('suggestions').innerHTML = suggestionsHtml;
+  } catch (error) {
+    console.error('Autocomplete error:', error);
+    // Show error to user
+  }
+});
 
 // Stage 2: User selects suggestion → GetPlace
-document.getElementById("suggestions").addEventListener("click", async (e) => {
-  if (!e.target.classList.contains("suggestion")) return;
+document.getElementById('suggestions').addEventListener('click', async (e) => {
+  if (!e.target.classList.contains('suggestion')) return;
 
   const placeId = e.target.dataset.placeId;
   selectedPlaceId = placeId;
@@ -162,29 +158,28 @@ document.getElementById("suggestions").addEventListener("click", async (e) => {
     const place = response;
 
     // Populate form with complete details
-    document.getElementById("address-input").value = place.Address.Label;
-    document.getElementById("street").value =
-      `${place.Address.AddressNumber || ""} ${place.Address.Street || ""}`.trim();
-    document.getElementById("city").value = place.Address.Locality || "";
-    document.getElementById("state").value = place.Address.Region?.Code || "";
-    document.getElementById("zip").value = place.Address.PostalCode || "";
-    document.getElementById("country").value =
-      place.Address.Country?.Code2 || "";
+    document.getElementById('address-input').value = place.Address.Label;
+    document.getElementById('street').value =
+      `${place.Address.AddressNumber || ''} ${place.Address.Street || ''}`.trim();
+    document.getElementById('city').value = place.Address.Locality || '';
+    document.getElementById('state').value = place.Address.Region?.Code || '';
+    document.getElementById('zip').value = place.Address.PostalCode || '';
+    document.getElementById('country').value = place.Address.Country?.Code2 || '';
 
     // Store coordinates for later use
-    document.getElementById("lat").value = place.Position[1];
-    document.getElementById("lon").value = place.Position[0];
+    document.getElementById('lat').value = place.Position[1];
+    document.getElementById('lon').value = place.Position[0];
 
     // Clear suggestions
-    document.getElementById("suggestions").innerHTML = "";
+    document.getElementById('suggestions').innerHTML = '';
   } catch (error) {
-    console.error("GetPlace error:", error);
-    alert("Failed to fetch address details");
+    console.error('GetPlace error:', error);
+    alert('Failed to fetch address details');
   }
 });
 
 // Stage 3: User submits without selecting → Geocode (resolve to coordinates)
-document.getElementById("submit").addEventListener("click", async () => {
+document.getElementById('submit').addEventListener('click', async () => {
   if (selectedPlaceId) {
     // User selected from autocomplete, proceed
     submitForm();
@@ -192,10 +187,10 @@ document.getElementById("submit").addEventListener("click", async () => {
   }
 
   // User typed address without selecting; resolve it to coordinates with Geocode
-  const query = document.getElementById("address-input").value;
+  const query = document.getElementById('address-input').value;
 
   if (!query) {
-    alert("Please enter an address");
+    alert('Please enter an address');
     return;
   }
 
@@ -208,7 +203,7 @@ document.getElementById("submit").addEventListener("click", async () => {
     const response = await client.send(command);
 
     if (response.ResultItems.length === 0) {
-      alert("Address not found. Please check and try again.");
+      alert('Address not found. Please check and try again.');
       return;
     }
 
@@ -221,19 +216,19 @@ document.getElementById("submit").addEventListener("click", async () => {
     }
 
     // Populate with geocoded result
-    document.getElementById("lat").value = result.Position[1];
-    document.getElementById("lon").value = result.Position[0];
+    document.getElementById('lat').value = result.Position[1];
+    document.getElementById('lon').value = result.Position[0];
 
     submitForm();
   } catch (error) {
-    console.error("Geocode error:", error);
-    alert("Failed to resolve address");
+    console.error('Geocode error:', error);
+    alert('Failed to resolve address');
   }
 });
 
 function submitForm() {
   // Proceed with form submission
-  console.log("Submitting form with resolved address");
+  console.log('Submitting form with resolved address');
 }
 ```
 

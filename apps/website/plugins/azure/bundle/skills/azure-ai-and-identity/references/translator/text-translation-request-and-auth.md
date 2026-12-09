@@ -29,6 +29,7 @@ by prompting a chat model deployment: `microsoft-foundry`.
 
    Add `--header Ocp-Apim-Subscription-Region --region <value>` when sent, and
    `--bearer entra|sts` for an `Authorization` header. Without Node, use the tables.
+
 3. Fix, then **verify** by resending and expecting `200`.
 
 ## Two API versions: path, body and methods must match
@@ -36,21 +37,21 @@ by prompting a chat model deployment: `microsoft-foundry`.
 `2026-06-06` is GA and is **not** a drop-in replacement for `3.0` (Learn). The
 authentication rules below apply to both versions.
 
-| | `api-version=3.0` | `api-version=2026-06-06` |
-|---|---|---|
-| Global URL | `/translate?api-version=3.0&to=de` | `/translate?api-version=2026-06-06` |
-| Custom-domain path | `/translator/text/v3.0/translate` | `/translator/text/translate` |
-| Body | `[{"Text":"..."}]`, targets in `to=` | `{"inputs":[{"text":"...","targets":[{"language":"de"}]}]}` |
-| Methods | Translate, Transliterate, Languages, Detect, BreakSentence, Dictionary | Translate, Transliterate, Languages only |
+|                    | `api-version=3.0`                                                      | `api-version=2026-06-06`                                    |
+| ------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Global URL         | `/translate?api-version=3.0&to=de`                                     | `/translate?api-version=2026-06-06`                         |
+| Custom-domain path | `/translator/text/v3.0/translate`                                      | `/translator/text/translate`                                |
+| Body               | `[{"Text":"..."}]`, targets in `to=`                                   | `{"inputs":[{"text":"...","targets":[{"language":"de"}]}]}` |
+| Methods            | Translate, Transliterate, Languages, Detect, BreakSentence, Dictionary | Translate, Transliterate, Languages only                    |
 
 Common errors when mixing versions:
 
-| Mix | Typical response |
-|---|---|
-| Custom-domain path of one version with the other `api-version` | `404` `Resource not found` |
-| Body of one version with the other `api-version` (even valid JSON) | `400074` "not valid JSON" |
-| Detect or BreakSentence with `2026-06-06` | `400021` "API version not valid"; the method was removed (Learn) |
-| `2026-06-06` body without `targets` | `400` "No valid translation targets were supplied" |
+| Mix                                                                | Typical response                                                 |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Custom-domain path of one version with the other `api-version`     | `404` `Resource not found`                                       |
+| Body of one version with the other `api-version` (even valid JSON) | `400074` "not valid JSON"                                        |
+| Detect or BreakSentence with `2026-06-06`                          | `400021` "API version not valid"; the method was removed (Learn) |
+| `2026-06-06` body without `targets`                                | `400` "No valid translation targets were supplied"               |
 
 `2025-10-01-preview` is deprecated 90 days after `2026-06-06` GA (Learn); find
 it in code with the [API version scanner](../api-version-retirement.md). Note
@@ -66,14 +67,14 @@ key). In practice, `401001` can appear for multiple distinct header, key, or
 network mistakes, so the code alone does not identify which header is wrong.
 Check the documented requirements for the endpoint and auth combination:
 
-| Endpoint | Auth | Rule |
-|---|---|---|
-| Global `api.cognitive.microsofttranslator.com` | Key | Regional or multi-service resource: add `Ocp-Apim-Subscription-Region` with the resource **location** name (`eastus`, not display name `East US`). Global resources don't need it (Learn) |
-| Global | Multi-service (`AIServices`) key | Region header must match that resource's region; a multi-service key works only in its own region (Learn) |
-| Global | Microsoft Entra token | Also send `Ocp-Apim-ResourceId` (full resource ID) and, for a regional resource, the region header (Learn) |
-| Custom `https://<name>.cognitiveservices.azure.com/translator/text/...` | Key or Entra token | Learn shows Entra without region or resource ID; custom-endpoint key examples include the region. Use the documented headers for your version and resource type |
-| Global / Custom | STS `issueToken` token | Use on the global endpoint; on custom-domain endpoints, use the key header or a Microsoft Entra token |
-| Any | Speech, Document Intelligence or other service's key | Rejected with an authentication error (`401015` per Learn, or generic `401001`) |
+| Endpoint                                                                | Auth                                                 | Rule                                                                                                                                                                                      |
+| ----------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Global `api.cognitive.microsofttranslator.com`                          | Key                                                  | Regional or multi-service resource: add `Ocp-Apim-Subscription-Region` with the resource **location** name (`eastus`, not display name `East US`). Global resources don't need it (Learn) |
+| Global                                                                  | Multi-service (`AIServices`) key                     | Region header must match that resource's region; a multi-service key works only in its own region (Learn)                                                                                 |
+| Global                                                                  | Microsoft Entra token                                | Also send `Ocp-Apim-ResourceId` (full resource ID) and, for a regional resource, the region header (Learn)                                                                                |
+| Custom `https://<name>.cognitiveservices.azure.com/translator/text/...` | Key or Entra token                                   | Learn shows Entra without region or resource ID; custom-endpoint key examples include the region. Use the documented headers for your version and resource type                           |
+| Global / Custom                                                         | STS `issueToken` token                               | Use on the global endpoint; on custom-domain endpoints, use the key header or a Microsoft Entra token                                                                                     |
+| Any                                                                     | Speech, Document Intelligence or other service's key | Rejected with an authentication error (`401015` per Learn, or generic `401001`)                                                                                                           |
 
 Microsoft Entra calls need **Cognitive Services User** on the Translator
 resource; token scope `https://cognitiveservices.azure.com/.default`. Per
@@ -92,11 +93,11 @@ Network/Firewall rules` for a client IP outside the allowlist. With
 
 ## Request limits (Learn, `3.0`)
 
-| Operation | Array elements | Request size |
-|---|---|---|
-| Translate | 1,000 | 50,000 characters **across all target languages** (3,000 chars to 3 languages = 9,000) |
-| Transliterate | 10 | 5,000 |
-| Detect, BreakSentence | 100 | 50,000 |
+| Operation             | Array elements | Request size                                                                           |
+| --------------------- | -------------- | -------------------------------------------------------------------------------------- |
+| Translate             | 1,000          | 50,000 characters **across all target languages** (3,000 chars to 3 languages = 9,000) |
+| Transliterate         | 10             | 5,000                                                                                  |
+| Detect, BreakSentence | 100            | 50,000                                                                                 |
 
 Common error codes (Learn): `400077` request too large, `400072` too many
 elements, `400050` one text too long, `400021` `api-version` missing, `400036`

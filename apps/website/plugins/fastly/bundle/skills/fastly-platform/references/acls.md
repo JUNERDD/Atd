@@ -93,11 +93,11 @@ Compute ACL entry updates use the same create/update/delete `op` pattern but ent
 
 URLs below serve Markdown (use the `Accept: text/markdown` header).
 
-| Source                     | URL                                                                           |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| ACL API reference          | `https://www.fastly.com/documentation/reference/api/acls/acl`                 |
-| ACL entries API reference  | `https://www.fastly.com/documentation/reference/api/acls/acl-entry`           |
-| Compute ACLs API reference | `https://www.fastly.com/documentation/reference/api/acls/acls`                |
-| ACL guide                  | `https://www.fastly.com/documentation/guides/security/access-control-lists`   |
+| Source                     | URL                                                                         |
+| -------------------------- | --------------------------------------------------------------------------- |
+| ACL API reference          | `https://www.fastly.com/documentation/reference/api/acls/acl`               |
+| ACL entries API reference  | `https://www.fastly.com/documentation/reference/api/acls/acl-entry`         |
+| Compute ACLs API reference | `https://www.fastly.com/documentation/reference/api/acls/acls`              |
+| ACL guide                  | `https://www.fastly.com/documentation/guides/security/access-control-lists` |
 
 For general Fastly platform guidance, documentation source index, and other specialized skills, see the `fastly` skill.

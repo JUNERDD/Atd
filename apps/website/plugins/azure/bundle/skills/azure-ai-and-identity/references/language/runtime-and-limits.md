@@ -27,6 +27,7 @@ Prompting a language model deployment: `microsoft-foundry`.
 
    Without Node, count `analysisInput.documents` and compare with the table, and
    read `results.errors[].error.innererror.code` from the response.
+
 2. Fix, then **verify**: resend and expect `200` with the expected number of
    entries in `results.documents` and an empty `results.errors`. A missing
    result or a validator status of `unknown` is not success.
@@ -37,18 +38,18 @@ Learn: for synchronous calls, a document over the size limit is not processed
 and gets an invalid-document error while the other documents are processed.
 Because the HTTP status is still `200`, inspect `results.errors`:
 
-| `innererror.code` | Cause | Fix |
-|---|---|---|
-| `InvalidDocument` | Document longer than 5,120 text elements, or empty text | Split long documents; drop empty ones |
-| `UnsupportedLanguageCode` | The language isn't supported by this feature | Check the feature's language support, or detect language first |
+| `innererror.code`         | Cause                                                   | Fix                                                            |
+| ------------------------- | ------------------------------------------------------- | -------------------------------------------------------------- |
+| `InvalidDocument`         | Document longer than 5,120 text elements, or empty text | Split long documents; drop empty ones                          |
+| `UnsupportedLanguageCode` | The language isn't supported by this feature            | Check the feature's language support, or detect language first |
 
 ## Per-request limits (Learn, synchronous)
 
-| Feature (`kind`) | Documents per request |
-|---|---|
-| `LanguageDetection` | 1,000 |
-| `SentimentAnalysis` (incl. opinion mining), `KeyPhraseExtraction` | 10 |
-| `EntityRecognition`, `PiiEntityRecognition`, `EntityLinking` | 5 |
+| Feature (`kind`)                                                  | Documents per request |
+| ----------------------------------------------------------------- | --------------------- |
+| `LanguageDetection`                                               | 1,000                 |
+| `SentimentAnalysis` (incl. opinion mining), `KeyPhraseExtraction` | 10                    |
+| `EntityRecognition`, `PiiEntityRecognition`, `EntityLinking`      | 5                     |
 
 Each document: up to 5,120 text elements (`StringInfo.LengthInTextElements`).
 Request body: up to 1 MB. The tool estimates compact UTF-8 JSON size; measure
@@ -57,14 +58,14 @@ document caps above are hard limits: send more documents in several requests,
 or use an asynchronous job. Asynchronous jobs allow 125,000 characters across up to
 25 documents, and reject the **whole** job if one document is too long (Learn).
 
-| Whole-request rejection | Common response | Fix |
-|---|---|---|
+| Whole-request rejection            | Common response                              | Fix                                                                        |
+| ---------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
 | Too many documents for the feature | `400 InvalidDocumentBatch` (Learn: HTTP 400) | Batch to the limit (e.g. 6 PII documents fail; 6 sentiment documents pass) |
-| Body over 1 MB | `413 PayloadTooLarge` | Smaller batches |
-| No documents | `400 MissingInputRecords` | Send at least one |
-| Duplicate document `id` | `400 InvalidDocument` | Unique IDs |
-| Unknown `kind` or field | `400 InvalidRequestBodyFormat` | Match the API reference |
-| `modelVersion` not available | `400 ModelVersionIncorrect` | Omit it for the latest model |
+| Body over 1 MB                     | `413 PayloadTooLarge`                        | Smaller batches                                                            |
+| No documents                       | `400 MissingInputRecords`                    | Send at least one                                                          |
+| Duplicate document `id`            | `400 InvalidDocument`                        | Unique IDs                                                                 |
+| Unknown `kind` or field            | `400 InvalidRequestBodyFormat`               | Match the API reference                                                    |
+| `modelVersion` not available       | `400 ModelVersionIncorrect`                  | Omit it for the latest model                                               |
 
 Throughput (Learn, measured per feature separately): `S` / Multi-service up to
 1,000 requests/second **and** 1,000 requests/minute (a 1,000-request burst uses

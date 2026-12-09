@@ -1,8 +1,7 @@
 ---
 name: aws-step-functions
-description: "Author and debug AWS Step Functions state machines using Amazon States Language (ASL), JSONata, and error handling patterns."
+description: 'Author and debug AWS Step Functions state machines using Amazon States Language (ASL), JSONata, and error handling patterns.'
 ---
-
 
 # AWS Step Functions
 
@@ -34,7 +33,7 @@ Load the appropriate reference file based on what the user is working on:
 - **Architecture patterns**, **examples**, **polling**, **saga**, **compensation**, **scatter-gather**, **semaphore**, **lock**, **human-in-the-loop**, **escalation**, **Express to Standard** → see [references/architecture-patterns.md](references/architecture-patterns.md)
 - **Data transformation**, **JSONata expressions**, **filtering**, **aggregation**, **string operations**, **$reduce**, **$lookup**, **$toMillis**, **$partition**, **$parse**, **$hash**, **$uuid** → see [references/transforming-data.md](references/transforming-data.md)
 - **State input/output**, **$states**, **Assign**, **Output**, **Arguments**, **variable scope**, **variable limits**, **evaluation order**, **passing data between states** → see [references/processing-state-inputs-and-outputs.md](references/processing-state-inputs-and-outputs.md)
-- **Deployment**, **SAM**, **CloudFormation**, **IaC**, **DefinitionSubstitutions**, **X-Ray tracing**, **logging** → see the [aws-serverless-deployment skill](../aws-serverless-deployment/) or [deploy-on-aws plugin](../../deploy-on-aws/)
+- **Deployment**, **SAM**, **CloudFormation**, **IaC**, **DefinitionSubstitutions**, **X-Ray tracing**, **logging** → see the [aws-serverless-deployment skill](../aws-serverless-deployment/) or the `deploy-on-aws` plugin
 
 ## Quick Reference
 

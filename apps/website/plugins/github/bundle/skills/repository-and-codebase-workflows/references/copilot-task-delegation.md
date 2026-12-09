@@ -111,9 +111,9 @@ review comments, or repeatedly on the same proposal.
 
 Make the difference between launched, suggested and declined visible:
 
-| Issue | Judgement | Action | Result |
-| --- | --- | --- | --- |
-| #128 | well-scoped, test attached | launched from the default branch | ✅ started |
-| #131 | plausible, needs a decision first | recorded as a suggestion | ⚠️ not launched |
-| #140 | requirements not stated | none | ⚠️ declined, detail missing |
-| #144 | agent not enabled here | none | ❌ refused |
+| Issue | Judgement                         | Action                           | Result                      |
+| ----- | --------------------------------- | -------------------------------- | --------------------------- |
+| #128  | well-scoped, test attached        | launched from the default branch | ✅ started                  |
+| #131  | plausible, needs a decision first | recorded as a suggestion         | ⚠️ not launched             |
+| #140  | requirements not stated           | none                             | ⚠️ declined, detail missing |
+| #144  | agent not enabled here            | none                             | ❌ refused                  |

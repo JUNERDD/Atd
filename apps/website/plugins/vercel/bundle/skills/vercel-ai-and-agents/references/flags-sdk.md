@@ -20,7 +20,9 @@ import { flag } from 'flags/next';
 
 export const exampleFlag = flag({
   key: 'example-flag',
-  decide() { return false; },
+  decide() {
+    return false;
+  },
 });
 
 const value = await exampleFlag();
@@ -65,11 +67,13 @@ Check the project state to adapt commands and decide which steps you can skip:
 ### Steps
 
 1. **Install packages** (if not already in `package.json`):
+
    ```bash
    pnpm i flags @flags-sdk/vercel
    ```
 
 2. **Link the project to Vercel** (required for `vercel env pull` and local OIDC token refresh):
+
    > **Prerequisite**: The Vercel CLI must be installed and authenticated. If it is not installed, run `pnpm i -g vercel`. For authentication or linking issues, follow the `vercel-cli` skill if it's already available. If it isn't, suggest the user install it with `npx skills add vercel/vercel@vercel-cli` (don't auto-install it) and rely on `vercel <command> --help` in the meantime.
 
    Verify the link with `vercel project inspect --non-interactive` and check the reported owner and project name; a `.vercel/` directory alone does not prove a link. If it reports `link_required`, run `vercel link`. If the user named a project or team and the output differs, stop and ask instead of relinking.
@@ -80,7 +84,7 @@ Check the project state to adapt commands and decide which steps you can skip:
    - Run `pnpm i @vercel/toolbar`
    - Wrap `next.config.ts` with the toolbar plugin
    - Render `<VercelToolbar />` in the root layout
-   See [references/nextjs.md — Toolbar Setup](references/nextjs.md#toolbar-setup) for the full code.
+     See [references/nextjs.md — Toolbar Setup](references/nextjs.md#toolbar-setup) for the full code.
 
 5. **Ensure `flags.ts` exists**: If missing, create `flags.ts` (or `lib/flags.ts` / `src/flags.ts` to match the project) with `export {}` so TypeScript treats it as a module. Flags Explorer imports this file — create it before the discovery route.
 
@@ -114,6 +118,7 @@ When a user asks you to create or add a feature flag that does not exist on Verc
 3. **Pull environment variables**: If this is the project's first flag, follow [Pull environment variables](#pull-environment-variables) again; activation created the `FLAGS_SECRET`.
 
 4. **Declare the flag in code**: Add it to `flags.ts` (or create the file if it doesn't exist) using `vercelAdapter`:
+
    ```ts
    import { flag } from 'flags/next';
    import { vercelAdapter } from '@flags-sdk/vercel';
@@ -183,7 +188,9 @@ export const showBanner = flag<boolean>({
     { value: false, label: 'Hide' },
     { value: true, label: 'Show' },
   ],
-  decide() { return false; },
+  decide() {
+    return false;
+  },
 });
 ```
 
@@ -199,12 +206,10 @@ interface Entities {
   user?: { id: string };
 }
 
-const identify = dedupe(
-  ({ cookies }: { cookies: ReadonlyRequestCookies }): Entities => {
-    const userId = cookies.get('user-id')?.value;
-    return { user: userId ? { id: userId } : undefined };
-  },
-);
+const identify = dedupe(({ cookies }: { cookies: ReadonlyRequestCookies }): Entities => {
+  const userId = cookies.get('user-id')?.value;
+  return { user: userId ? { id: userId } : undefined };
+});
 
 export const dashboardFlag = flag<boolean, Entities>({
   key: 'new-dashboard',
@@ -237,16 +242,16 @@ See [references/providers.md](references/providers.md) for all supported adapter
 
 ### Key parameters
 
-| Parameter      | Type                               | Description                                          |
-| -------------- | ---------------------------------- | ---------------------------------------------------- |
-| `key`          | `string`                           | Unique flag identifier                               |
-| `decide`       | `function`                         | Resolves the flag value                              |
-| `defaultValue` | `any`                              | Fallback if `decide` returns undefined or throws     |
-| `description`  | `string`                           | Shown in Flags Explorer                              |
-| `origin`       | `string`                           | URL to manage the flag in provider dashboard         |
-| `options`      | `{ label?: string, value: any }[]` | Possible values, used for precompute + Flags Explorer|
-| `adapter`      | `Adapter`                          | Provider adapter implementing `decide` and `origin`  |
-| `identify`     | `function`                         | Returns evaluation context (entities) for `decide`   |
+| Parameter      | Type                               | Description                                           |
+| -------------- | ---------------------------------- | ----------------------------------------------------- |
+| `key`          | `string`                           | Unique flag identifier                                |
+| `decide`       | `function`                         | Resolves the flag value                               |
+| `defaultValue` | `any`                              | Fallback if `decide` returns undefined or throws      |
+| `description`  | `string`                           | Shown in Flags Explorer                               |
+| `origin`       | `string`                           | URL to manage the flag in provider dashboard          |
+| `options`      | `{ label?: string, value: any }[]` | Possible values, used for precompute + Flags Explorer |
+| `adapter`      | `Adapter`                          | Provider adapter implementing `decide` and `origin`   |
+| `identify`     | `function`                         | Returns evaluation context (entities) for `decide`    |
 
 ## Dedupe
 
@@ -336,12 +341,14 @@ Only generate a secret for an environment where it is absent. Use 32 cryptograph
 Use precompute to keep pages static while using feature flags. Middleware evaluates flags and encodes results into the URL via rewrite. The page reads precomputed values instead of re-evaluating.
 
 High-level flow:
+
 1. Declare flags and group them in an array
 2. Call `precompute(flagGroup)` in middleware, get a `code` string
 3. Rewrite request to `/${code}/original-path`
 4. Page reads flag values from `code`: `await myFlag(code, flagGroup)`
 
 For full implementation details, see framework-specific references:
+
 - **Next.js**: See [references/nextjs.md](references/nextjs.md) — covers proxy middleware, precompute setup, ISR, generatePermutations, multiple groups
 - **SvelteKit**: See [references/sveltekit.md](references/sveltekit.md) — covers reroute hook, middleware, precompute setup, ISR, prerendering
 
@@ -353,14 +360,14 @@ Create an adapter factory that returns an object with `origin` and `decide`. For
 
 For keeping flag data confidential in the browser (used by Flags Explorer):
 
-| Function                   | Purpose                             |
-| -------------------------- | ----------------------------------- |
-| `encryptFlagValues`        | Encrypt resolved flag values        |
-| `decryptFlagValues`        | Decrypt flag values                 |
-| `encryptFlagDefinitions`   | Encrypt flag definitions/metadata   |
-| `decryptFlagDefinitions`   | Decrypt flag definitions            |
-| `encryptOverrides`         | Encrypt toolbar overrides           |
-| `decryptOverrides`         | Decrypt toolbar overrides           |
+| Function                 | Purpose                           |
+| ------------------------ | --------------------------------- |
+| `encryptFlagValues`      | Encrypt resolved flag values      |
+| `decryptFlagValues`      | Decrypt flag values               |
+| `encryptFlagDefinitions` | Encrypt flag definitions/metadata |
+| `decryptFlagDefinitions` | Decrypt flag definitions          |
+| `encryptOverrides`       | Encrypt toolbar overrides         |
+| `decryptOverrides`       | Decrypt toolbar overrides         |
 
 All use `FLAGS_SECRET` by default. Example:
 

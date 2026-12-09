@@ -4,11 +4,11 @@ One base URL serves `/rest`, `/auth` and `/health`: locally `local.endpoint` in 
 
 One base URL serves everything. Locally it is printed by `local run` (`endpoint`, `http://localhost:3001` in a new project) and recorded in `amplify.local.json` → `local.endpoint`. Read it from there; do not hardcode it, because the port moves when it is taken. For a deployed backend, every deployment carries it as the env var `AMPLIFY_BACKEND_URL`, next to the publishable key `AMPLIFY_BACKEND_PUBLISHABLE_KEY` ([Calling a deployed backend](#calling-a-deployed-backend)).
 
-| Path | Serves |
-|---|---|
+| Path                      | Serves                                                               |
+| ------------------------- | -------------------------------------------------------------------- |
 | `<endpoint>/rest/<table>` | Data API (PostgREST-compatible; unversioned, there is no `/rest/v1`) |
-| `<endpoint>/auth/...` | Sign-up, sign-in, session → JWT |
-| `<endpoint>/health` | Gateway health |
+| `<endpoint>/auth/...`     | Sign-up, sign-in, session → JWT                                      |
+| `<endpoint>/health`       | Gateway health                                                       |
 
 Every call sends the publishable key as `apikey`. Details and request examples: [backend-auth-data-api.md](backend-auth-data-api.md).
 
@@ -16,24 +16,24 @@ Every call sends the publishable key as `apikey`. Details and request examples: 
 
 A deployed app has three addresses, each on a host of its own. Read each one where this table says; never build one from another or from the app's name:
 
-| Address | Read it from |
-|---|---|
-| The site (frontend) | the deploy's `Visit:` line, or `aws amplifygen3 app get --app <name> --output json` → `Environments[].url` |
+| Address                                   | Read it from                                                                                                                                                                                                                                                                       |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The site (frontend)                       | the deploy's `Visit:` line, or `aws amplifygen3 app get --app <name> --output json` → `Environments[].url`                                                                                                                                                                         |
 | The backend (`/rest`, `/auth`, `/health`) | the live deployment's `AMPLIFY_BACKEND_URL`: `aws amplifygen3 backend info -e <env>` (`BackendUrl`, with `BackendUrlSource` `DEPLOYMENT`) or `deployment get` (below). `branch get`'s `Backend.Url` is the URL the next deployment gets, and can differ from the one the app calls |
-| The branch's Postgres database | `aws amplifygen3 branch get --name <branch> --env <env> --output json` → `Backend.DatabaseConnection.Host` |
+| The branch's Postgres database            | `aws amplifygen3 branch get --name <branch> --env <env> --output json` → `Backend.DatabaseConnection.Host`                                                                                                                                                                         |
 
 The site's host never serves the backend: a backend path under it, such as `<site>/_amplify/backend/rest/...`, goes to the site like any other path.
 
 Each deployment of an app with a backend carries these environment variables; none is a secret, and no secret key is injected:
 
-| Variable | Value | Client-safe? |
-|---|---|---|
-| `AMPLIFY_BACKEND_URL` | The base `https://` URL of the branch the deployment uses, on that branch's own host, which ends in `.backend.amplify.app`. `/rest` and `/auth` are under it, as locally | yes |
-| `AMPLIFY_BACKEND_PUBLIC_URL` | The same URL | yes |
-| `AMPLIFY_BACKEND_PUBLISHABLE_KEY` | The publishable key (a long JWT when deployed; `hpk_v1.local` locally), sent as `apikey` | yes |
-| `AMPLIFY_APP_URL` | The environment's own `https://` origin (the site). A deployment in `production` or a custom environment has it; a `preview` deployment doesn't | yes |
-| `AMPLIFY_BACKEND_BRANCH_ARN` | The branch's ARN (`.../environment/<env>/branch/<name>`, as `branch get` shows it), for server code that connects to Postgres directly (`@aws-amplifygen3/db-js` reads it by default: [Direct Postgres and ORMs](backend-database-orm.md)) | not secret; server-side use |
-| `AMPLIFY_DATABASE_HOST`, `AMPLIFY_DATABASE_PORT`, `AMPLIFY_DATABASE_NAME` | The branch's Postgres relay connection, all three or none, set where the branch has a relay; `db-js` connects only through it, and throws without it | not secret; server-side use |
+| Variable                                                                  | Value                                                                                                                                                                                                                                      | Client-safe?                |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| `AMPLIFY_BACKEND_URL`                                                     | The base `https://` URL of the branch the deployment uses, on that branch's own host, which ends in `.backend.amplify.app`. `/rest` and `/auth` are under it, as locally                                                                   | yes                         |
+| `AMPLIFY_BACKEND_PUBLIC_URL`                                              | The same URL                                                                                                                                                                                                                               | yes                         |
+| `AMPLIFY_BACKEND_PUBLISHABLE_KEY`                                         | The publishable key (a long JWT when deployed; `hpk_v1.local` locally), sent as `apikey`                                                                                                                                                   | yes                         |
+| `AMPLIFY_APP_URL`                                                         | The environment's own `https://` origin (the site). A deployment in `production` or a custom environment has it; a `preview` deployment doesn't                                                                                            | yes                         |
+| `AMPLIFY_BACKEND_BRANCH_ARN`                                              | The branch's ARN (`.../environment/<env>/branch/<name>`, as `branch get` shows it), for server code that connects to Postgres directly (`@aws-amplifygen3/db-js` reads it by default: [Direct Postgres and ORMs](backend-database-orm.md)) | not secret; server-side use |
+| `AMPLIFY_DATABASE_HOST`, `AMPLIFY_DATABASE_PORT`, `AMPLIFY_DATABASE_NAME` | The branch's Postgres relay connection, all three or none, set where the branch has a relay; `db-js` connects only through it, and throws without it                                                                                       | not secret; server-side use |
 
 - Another app that calls this backend doesn't get them: there is no `backend` integration type, so the CLI can't connect one app to another app's backend. Give the second app this backend's URL and publishable key as its own variables, and list its origins in this backend's `trustedOrigins` for calls from its pages ([backend-available.md](backend-available.md)).
 - Deployed code reads them from the environment (`process.env.AMPLIFY_BACKEND_URL`). To use them in browser code, pass them through your framework's public-env mechanism; the URL and the key are safe to expose. Use `AMPLIFY_BACKEND_URL` in app code for publishable-key and signed-in calls, with the SDK or `fetch`, and don't define your own variables with these names.

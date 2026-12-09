@@ -37,13 +37,13 @@ These are two separate lookups.
 An event search filtered by `release:` only ever tells you about the tag, never about
 the object.
 
-| What you find | What it means | Go to |
-| --- | --- | --- |
-| Events carry no release, or `release: unknown` | Nothing is tagging | [`tagging.md`](tagging.md) |
-| Events tagged, but no release object — or one with no commits | The CI half is missing | [`ci-pipeline.md`](ci-pipeline.md) |
+| What you find                                                      | What it means                       | Go to                                      |
+| ------------------------------------------------------------------ | ----------------------------------- | ------------------------------------------ |
+| Events carry no release, or `release: unknown`                     | Nothing is tagging                  | [`tagging.md`](tagging.md)                 |
+| Events tagged, but no release object — or one with no commits      | The CI half is missing              | [`ci-pipeline.md`](ci-pipeline.md)         |
 | A release object with commits and a deploy, but **0 events** on it | Name mismatch — the classic failure | [`troubleshooting.md`](troubleshooting.md) |
-| Both halves in place, but no suspect commits | Blame wiring, not release wiring | [`suspect-commits.md`](suspect-commits.md) |
-| Both halves in place, some other feature empty | Any of a dozen quiet failures | [`troubleshooting.md`](troubleshooting.md) |
+| Both halves in place, but no suspect commits                       | Blame wiring, not release wiring    | [`suspect-commits.md`](suspect-commits.md) |
+| Both halves in place, some other feature empty                     | Any of a dozen quiet failures       | [`troubleshooting.md`](troubleshooting.md) |
 
 Two facts worth establishing early, because they change the plan:
 
@@ -57,12 +57,12 @@ Two facts worth establishing early, because they change the plan:
 
 ## The files
 
-| File | What it covers |
-| --- | --- |
-| [`tagging.md`](tagging.md) | Choosing the name, the naming rules, and the per-platform `release` / `environment` / `dist` options. The half that is only configuration. |
-| [`ci-pipeline.md`](ci-pipeline.md) | Creating the release in CI: the bundler-plugin path, `getsentry/action-release`, the `sentry` CLI, mobile and Flutter. Commit association, finalize, deploys. |
-| [`suspect-commits.md`](suspect-commits.md) | The SCM integration, code mappings, resolve-by-commit, and auto-assignment — plus why suspect commits mostly do *not* run on release commits. |
-| [`troubleshooting.md`](troubleshooting.md) | Symptom to cause, for the failures that produce no error message. |
+| File                                       | What it covers                                                                                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`tagging.md`](tagging.md)                 | Choosing the name, the naming rules, and the per-platform `release` / `environment` / `dist` options. The half that is only configuration.                    |
+| [`ci-pipeline.md`](ci-pipeline.md)         | Creating the release in CI: the bundler-plugin path, `getsentry/action-release`, the `sentry` CLI, mobile and Flutter. Commit association, finalize, deploys. |
+| [`suspect-commits.md`](suspect-commits.md) | The SCM integration, code mappings, resolve-by-commit, and auto-assignment — plus why suspect commits mostly do _not_ run on release commits.                 |
+| [`troubleshooting.md`](troubleshooting.md) | Symptom to cause, for the failures that produce no error message.                                                                                             |
 
 Anything CI writes to Sentry needs an auth token:
 [`../auth-token.md`](../auth-token.md).

@@ -27,29 +27,29 @@ What networking do you need?
 
 ## When to Use
 
-| Scenario | Need This Skill |
-|----------|-----------------|
-| Starter domain only | No |
-| Custom domain | Yes |
-| Multiple services, different paths | Yes |
-| Multiple subdomains | Yes |
-| Cross-subdomain API calls (CORS) | Yes |
-| Secure database access via VPC | Yes |
-| Firewall allowlisting (egress IP) | Yes |
+| Scenario                           | Need This Skill |
+| ---------------------------------- | --------------- |
+| Starter domain only                | No              |
+| Custom domain                      | Yes             |
+| Multiple services, different paths | Yes             |
+| Multiple subdomains                | Yes             |
+| Cross-subdomain API calls (CORS)   | Yes             |
+| Secure database access via VPC     | Yes             |
+| Firewall allowlisting (egress IP)  | Yes             |
 
 ---
 
 ## Quick Reference
 
-| Feature | App Spec Field | Example |
-|---------|----------------|---------|
-| Custom domain | `domains[].domain` | `example.com` |
-| Wildcard | `domains[].wildcard` | `true` |
-| Path routing | `ingress.rules[].match.path.prefix` | `/api` |
+| Feature           | App Spec Field                          | Example           |
+| ----------------- | --------------------------------------- | ----------------- |
+| Custom domain     | `domains[].domain`                      | `example.com`     |
+| Wildcard          | `domains[].wildcard`                    | `true`            |
+| Path routing      | `ingress.rules[].match.path.prefix`     | `/api`            |
 | Subdomain routing | `ingress.rules[].match.authority.exact` | `api.example.com` |
-| CORS | `ingress.rules[].cors` | See reference |
-| VPC | `vpc.id` | UUID |
-| Dedicated egress | `egress.type` | `DEDICATED_IP` |
+| CORS              | `ingress.rules[].cors`                  | See reference     |
+| VPC               | `vpc.id`                                | UUID              |
+| Dedicated egress  | `egress.type`                           | `DEDICATED_IP`    |
 
 ---
 
@@ -126,17 +126,19 @@ vpc:
 ```
 
 **VPC CIDR whitelisting (recommended):**
+
 ```bash
 doctl vpcs get $VPC_ID --format IPRange  # e.g., 10.126.0.0/20
 doctl databases firewalls append $CLUSTER_ID --rule ip_addr:10.126.0.0/20
 ```
 
-| Setup | Trusted Source Rule |
-|-------|---------------------|
-| Public only | `app:$APP_ID` |
+| Setup       | Trusted Source Rule  |
+| ----------- | -------------------- |
+| Public only | `app:$APP_ID`        |
 | VPC enabled | `ip_addr:<vpc-cidr>` |
 
 **Critical:** Bindable variables return PUBLIC hostnames even with VPC. Use private URLs:
+
 ```bash
 doctl databases connection --private <cluster-id> --format URI
 ```
@@ -158,13 +160,13 @@ doctl databases connection --private <cluster-id> --format URI
 
 ## Common Issues
 
-| Issue | Fix |
-|-------|-----|
-| Domain not resolving | Check DNS records, allow 72h propagation |
-| SSL certificate error | Add CAA records for letsencrypt.org + pki.goog |
-| CORS preflight fails | Add OPTIONS to allow_methods |
+| Issue                  | Fix                                            |
+| ---------------------- | ---------------------------------------------- |
+| Domain not resolving   | Check DNS records, allow 72h propagation       |
+| SSL certificate error  | Add CAA records for letsencrypt.org + pki.goog |
+| CORS preflight fails   | Add OPTIONS to allow_methods                   |
 | VPC connection refused | Use VPC CIDR whitelisting, not app-based rules |
-| Wrong component serves | Reorder rules (specific first) |
+| Wrong component serves | Reorder rules (specific first)                 |
 
 ---
 

@@ -14,6 +14,7 @@ If git check fails, surface the preflight error and stop.
 **Read `.heroku-plugin-scaffold.json` first.** You need `stack`, `addons`, and `secret_env_vars` in later steps, and `stack` determines which other files are required.
 
 Then verify the target directory contains:
+
 - `project.toml` (CNB buildpack specification — required for all stacks)
 - `.git/` directory (git repo initialized with at least one commit)
 - `Procfile` with `web:` process — **required for all stacks except `website`**. The `heroku/static-web-server` buildpack provides the web process — **do not create a Procfile** for a website stack app.
@@ -41,11 +42,11 @@ Output: { app_uuid, web_url, git_url, git_credentials: { token, expires_at }, mc
 - Store `app_uuid` — required for all remaining MCP calls
 - Store `git_url` and `git_credentials.token` — used in Step 7
 - Do **not** surface `web_url` from this step — it is the raw `*.herokuapp.com` address, not the link to give the user
-- `git_credentials` expire quickly (~5 min) — the push (Step 7) must land inside that window. Everything between here and the push is kept to *fast* calls only (Steps 5–6); the *slow* work (addon readiness, build) is deferred to Step 8, after the push, so it never eats the credential window
+- `git_credentials` expire quickly (~5 min) — the push (Step 7) must land inside that window. Everything between here and the push is kept to _fast_ calls only (Steps 5–6); the _slow_ work (addon readiness, build) is deferred to Step 8, after the push, so it never eats the credential window
 
 > **Steps 5–8 ordering — the credential clock.** The push (Step 7) is the critical path: it
-> must happen before the Step 4 token lapses (~5 min). So Steps 5 and 6 are *fast* calls only —
-> set secrets, then fire addon creation without waiting. The *slow* work (addon readiness + the
+> must happen before the Step 4 token lapses (~5 min). So Steps 5 and 6 are _fast_ calls only —
+> set secrets, then fire addon creation without waiting. The _slow_ work (addon readiness + the
 > build) is deferred to Step 8 and polled concurrently, **after** the push. Never let addon
 > readiness polling block the push.
 
@@ -79,7 +80,7 @@ Read the `addons` array from `.heroku-plugin-scaffold.json`. If empty, skip this
 
 For each addon slug, **fire** the provision — call `create_addon` and move straight on. Do
 **not** poll `get_addon_status` here; readiness is polled in Step 8, concurrently with the
-build. `create_addon` returns quickly and only *starts* provisioning, so firing it before the
+build. `create_addon` returns quickly and only _starts_ provisioning, so firing it before the
 push lets provisioning overlap the build — maximizing the chance the addon is ready before any
 release phase runs.
 
@@ -92,10 +93,11 @@ Output: { id, app, plan, state, config_vars }
 Store each `id` — Step 8 polls it for readiness as `addon_id`.
 
 **Service slug mapping** (pass exactly these values as `service`):
+
 | `.heroku-plugin-scaffold.json` slug | MCP `service` value |
-|---|---|
-| `heroku-postgresql` | `heroku-postgresql` |
-| `heroku-redis` | `heroku-redis` |
+| ----------------------------------- | ------------------- |
+| `heroku-postgresql`                 | `heroku-postgresql` |
+| `heroku-redis`                      | `heroku-redis`      |
 
 If `create_addon` returns `isError: true`, surface the error and ask the user whether to
 continue without the addon or stop.
@@ -138,11 +140,13 @@ Output: { web_url, expires_at, build: { done, failed, log }, database }
 ```
 
 Poll every 30 seconds until `build.done === true`. Show progress:
+
 ```
 Building... (checking every 30s)
 ```
 
 If `build.failed === true`:
+
 - Surface the tail of `build.log` (last 30 lines) to the user
 - Stop — do not proceed to Step 9
 - Suggest checking the Procfile, requirements, or build errors shown
@@ -167,6 +171,7 @@ Store `web_url` and `expires_at` from `get_deployment_status` — `web_url` is t
 ## Step 9 — Save session state
 
 Write to `.heroku-plugin-session.json` in target_dir:
+
 ```json
 {
   "conversation_id": "<conversation_id>",

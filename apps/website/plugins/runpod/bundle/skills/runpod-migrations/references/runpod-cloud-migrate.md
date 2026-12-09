@@ -4,15 +4,15 @@ Moves a project that runs on another cloud or GPU platform onto Runpod. This ski
 **migration procedure and the per-platform maps**. It does not own how Runpod works or how
 to operate it: for those it hands off to the lanes ([router](../runpod/SKILL.md)).
 
-| Need | Owner |
-| --- | --- |
-| What the other platform's thing becomes on Runpod | the platform playbook in `reference/` (table below) |
-| Pods vs Serverless, storage, GPU choice, networking | [runpod-usage](../runpod-usage/SKILL.md) |
-| Creating and managing Runpod resources | [runpod-mcp](../runpod-mcp/SKILL.md) or [runpodctl](../runpodctl/SKILL.md), per the router's matrix |
-| Python apps without a Dockerfile (`runpod.App`) | [runpod-flash](../runpod-flash/SKILL.md) |
-| A Dockerfile and handler for a custom image | [runpod-build-template](../runpod-build-template/SKILL.md) |
-| Serving an LLM with an OpenAI-compatible route | [runpod-vllm](../runpod-vllm/SKILL.md) |
-| Ordering, flags and traps for a deploy | the [golden paths](../runpod/golden-paths/README.md) |
+| Need                                                | Owner                                                                                               |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| What the other platform's thing becomes on Runpod   | the platform playbook in `reference/` (table below)                                                 |
+| Pods vs Serverless, storage, GPU choice, networking | [runpod-usage](../runpod-usage/SKILL.md)                                                            |
+| Creating and managing Runpod resources              | [runpod-mcp](../runpod-mcp/SKILL.md) or [runpodctl](../runpodctl/SKILL.md), per the router's matrix |
+| Python apps without a Dockerfile (`runpod.App`)     | [runpod-flash](../runpod-flash/SKILL.md)                                                            |
+| A Dockerfile and handler for a custom image         | [runpod-build-template](../runpod-build-template/SKILL.md)                                          |
+| Serving an LLM with an OpenAI-compatible route      | [runpod-vllm](../runpod-vllm/SKILL.md)                                                              |
+| Ordering, flags and traps for a deploy              | the [golden paths](../runpod/golden-paths/README.md)                                                |
 
 ## Rules that hold for the whole migration
 
@@ -28,7 +28,7 @@ to operate it: for those it hands off to the lanes ([router](../runpod/SKILL.md)
    ([development loop, step 3](../runpod-usage/reference/development-loop.md#3-plan-resources)).
 4. **One workload at a time, smallest first.** Verify it with a real request before
    starting the next.
-5. **Credentials move as secrets, never as text.** Carry credential *names* across. Ask the
+5. **Credentials move as secrets, never as text.** Carry credential _names_ across. Ask the
    user to set values as Runpod secrets or environment variables; do not read a value out
    of the source platform, print one, or commit one.
 6. **Keep the old path callable.** Put the new endpoint behind a config switch (an env var
@@ -74,22 +74,22 @@ what runs where. Do not guess a platform.
 
 ### 2. Open the playbook for each platform found
 
-| Platform | Playbook |
-| --- | --- |
-| Vast.ai | [reference/vast-ai.md](reference/vast-ai.md) |
-| Lambda | [reference/lambda.md](reference/lambda.md) |
-| CoreWeave, and Kubernetes GPU workloads on any cloud | [reference/coreweave.md](reference/coreweave.md) |
-| Paperspace and DigitalOcean GPU | [reference/paperspace.md](reference/paperspace.md) |
-| Modal | [reference/modal.md](reference/modal.md) |
-| Replicate and Cog | [reference/replicate.md](reference/replicate.md) |
-| Baseten and Truss | [reference/baseten.md](reference/baseten.md) |
-| Together AI | [reference/together-ai.md](reference/together-ai.md) |
-| Fireworks AI | [reference/fireworks-ai.md](reference/fireworks-ai.md) |
-| fal | [reference/fal.md](reference/fal.md) |
-| Hugging Face Inference Endpoints, Spaces | [reference/hugging-face.md](reference/hugging-face.md) |
-| AWS (EC2, SageMaker, Bedrock, Batch) | [reference/aws.md](reference/aws.md) |
-| Google Cloud (Compute Engine, Vertex AI, Cloud Run) | [reference/google-cloud.md](reference/google-cloud.md) |
-| Azure (GPU VMs, Azure Machine Learning, Azure OpenAI) | [reference/azure.md](reference/azure.md) |
+| Platform                                              | Playbook                                               |
+| ----------------------------------------------------- | ------------------------------------------------------ |
+| Vast.ai                                               | [reference/vast-ai.md](reference/vast-ai.md)           |
+| Lambda                                                | [reference/lambda.md](reference/lambda.md)             |
+| CoreWeave, and Kubernetes GPU workloads on any cloud  | [reference/coreweave.md](reference/coreweave.md)       |
+| Paperspace and DigitalOcean GPU                       | [reference/paperspace.md](reference/paperspace.md)     |
+| Modal                                                 | [reference/modal.md](reference/modal.md)               |
+| Replicate and Cog                                     | [reference/replicate.md](reference/replicate.md)       |
+| Baseten and Truss                                     | [reference/baseten.md](reference/baseten.md)           |
+| Together AI                                           | [reference/together-ai.md](reference/together-ai.md)   |
+| Fireworks AI                                          | [reference/fireworks-ai.md](reference/fireworks-ai.md) |
+| fal                                                   | [reference/fal.md](reference/fal.md)                   |
+| Hugging Face Inference Endpoints, Spaces              | [reference/hugging-face.md](reference/hugging-face.md) |
+| AWS (EC2, SageMaker, Bedrock, Batch)                  | [reference/aws.md](reference/aws.md)                   |
+| Google Cloud (Compute Engine, Vertex AI, Cloud Run)   | [reference/google-cloud.md](reference/google-cloud.md) |
+| Azure (GPU VMs, Azure Machine Learning, Azure OpenAI) | [reference/azure.md](reference/azure.md)               |
 
 Read only the playbooks the inventory calls for. A platform with no playbook still
 migrates: classify each workload by shape with the table in step 3 and translate from
@@ -103,32 +103,32 @@ project is on Runpod already: read those files first and reuse their conventions
 
 Classify every workload by its shape, not by the product name it had:
 
-| Workload shape | Runpod target |
-| --- | --- |
-| Calls a hosted model someone else runs | A Public Endpoint when Runpod hosts that model, else your own endpoint |
-| Request in, response out, idle between requests | Serverless queue-based endpoint |
-| Your own HTTP server, low latency, custom routes | Serverless load-balancing endpoint |
-| An LLM behind an OpenAI-compatible API | Serverless endpoint running the vLLM worker |
-| A job that runs to completion (training, batch) | A Pod, or one ephemeral Pod per call from the Runpod SDK |
-| Interactive machine (notebook, SSH, IDE) | Pod |
-| Always-on service with a stable address | Pod |
-| Multi-node training or HPC with Slurm | Instant Cluster |
+| Workload shape                                   | Runpod target                                                          |
+| ------------------------------------------------ | ---------------------------------------------------------------------- |
+| Calls a hosted model someone else runs           | A Public Endpoint when Runpod hosts that model, else your own endpoint |
+| Request in, response out, idle between requests  | Serverless queue-based endpoint                                        |
+| Your own HTTP server, low latency, custom routes | Serverless load-balancing endpoint                                     |
+| An LLM behind an OpenAI-compatible API           | Serverless endpoint running the vLLM worker                            |
+| A job that runs to completion (training, batch)  | A Pod, or one ephemeral Pod per call from the Runpod SDK               |
+| Interactive machine (notebook, SSH, IDE)         | Pod                                                                    |
+| Always-on service with a stable address          | Pod                                                                    |
+| Multi-node training or HPC with Slurm            | Instant Cluster                                                        |
 
 The reasoning behind each row is in
 [runpod-usage concepts](../runpod-usage/reference/concepts.md).
 
 Write the plan as one table and show it before acting:
 
-| Column | Content |
-| --- | --- |
-| Workload | Name on the source platform, and the files that define it |
-| Target | Row from the table above, and the lane that will create it |
-| Compute | GPU type or pool sized to the model's memory needs, worker bounds |
-| Image and code | Reused as is, rebuilt for `linux/amd64`, or ported (which contract changes) |
-| Data | What moves, how large, from where to which storage layer |
-| Callers | Files that call the workload and what changes in each |
-| Gaps | Rows from the playbook's gaps section that apply, with the options |
-| Cost bound | Hourly rate of what will run and for how long during the test, and the monthly cost of any worker minimum above 0 |
+| Column         | Content                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Workload       | Name on the source platform, and the files that define it                                                         |
+| Target         | Row from the table above, and the lane that will create it                                                        |
+| Compute        | GPU type or pool sized to the model's memory needs, worker bounds                                                 |
+| Image and code | Reused as is, rebuilt for `linux/amd64`, or ported (which contract changes)                                       |
+| Data           | What moves, how large, from where to which storage layer                                                          |
+| Callers        | Files that call the workload and what changes in each                                                             |
+| Gaps           | Rows from the playbook's gaps section that apply, with the options                                                |
+| Cost bound     | Hourly rate of what will run and for how long during the test, and the monthly cost of any worker minimum above 0 |
 
 Read live GPU stock before naming a GPU or data center
 ([gpu-selection](../runpod-usage/reference/gpu-selection.md)); stock varies, so the plan
@@ -175,10 +175,10 @@ user approves that specific resource.
 
 ## When the user wants only part of this
 
-| The user says | Do |
-| --- | --- |
-| "What would it take to move off X?" | Steps 1 to 3, then stop at the plan |
-| "Compare X and Runpod for this project" | Steps 1 and 2, then the playbook's product map and gaps. No prices for the other platform: point at both pricing pages |
-| "Port this file" | Step 4 for that file, and say which other files the inventory found |
-| "Move our Terraform" | Step 1 with attention to `iac` hits, then the playbook's Terraform rows |
-| "We already moved the compute, fix the callers" | Step 1, then the playbook's client and API call map |
+| The user says                                   | Do                                                                                                                     |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| "What would it take to move off X?"             | Steps 1 to 3, then stop at the plan                                                                                    |
+| "Compare X and Runpod for this project"         | Steps 1 and 2, then the playbook's product map and gaps. No prices for the other platform: point at both pricing pages |
+| "Port this file"                                | Step 4 for that file, and say which other files the inventory found                                                    |
+| "Move our Terraform"                            | Step 1 with attention to `iac` hits, then the playbook's Terraform rows                                                |
+| "We already moved the compute, fix the callers" | Step 1, then the playbook's client and API call map                                                                    |

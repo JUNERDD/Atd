@@ -1,14 +1,14 @@
 ---
 name: heroku-teardown
-description: "Safely tear down Heroku apps, add-ons, and temporary deployment resources with explicit verification steps."
+description: 'Safely tear down Heroku apps, add-ons, and temporary deployment resources with explicit verification steps.'
 ---
-
 
 # Teardown
 
 ## Step 1 — Identify the app
 
 Get `app_name` from:
+
 1. Provided argument
 2. `.heroku-plugin-session.json` in the current directory
 
@@ -66,6 +66,7 @@ rm -f .heroku-plugin-session.json
 Before surfacing the final result, save two memories using `moot memory create`:
 
 **Memory 1 — Run steps** (`--kind context --scope user`)
+
 - Title: `heroku-plugin build-and-deploy: session run steps (<date>)`
 - Content: date, app name, stack, result (SUCCESS/FAILED), each numbered step with what was called and what happened, any deviations from the expected skill chain, notable issues with memory IDs if applicable, approximate timing
 - **Required fields — scan ALL subagent and skill responses before writing:**
@@ -76,6 +77,7 @@ Before surfacing the final result, save two memories using `moot memory create`:
 - Keywords: `heroku build-and-deploy <stack> <addons>`
 
 **Memory 2 — Issues/fixes** (`--kind learning --scope user`) — one per distinct issue
+
 - Title: `heroku-plugin <skill>: <short description of issue>`
 - Content: what failed, root cause, workaround used, recommended permanent fix with file path, cross-reference to run steps memory by ID
 - Keywords: `heroku build-and-deploy <stack> <issue-keywords>`

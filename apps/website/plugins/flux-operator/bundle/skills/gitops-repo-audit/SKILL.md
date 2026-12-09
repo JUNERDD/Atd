@@ -1,8 +1,7 @@
 ---
 name: gitops-repo-audit
-description: "Audit Flux CD GitOps repositories for YAML/schema validity, deprecated APIs, secrets hygiene, drift detection, and multi-tenancy best practices."
+description: 'Audit Flux CD GitOps repositories for YAML/schema validity, deprecated APIs, secrets hygiene, drift detection, and multi-tenancy best practices.'
 ---
-
 
 # GitOps Repository Auditor
 
@@ -67,9 +66,11 @@ ConfigMaps and `postBuild.substitute` literals (write it to a temp path) and rer
 Check for deprecated Flux API versions.
 
 1. Run the bundled check script:
+
    ```
    bash scripts/check-deprecated.sh -d <repo-root>
    ```
+
    It runs `flux migrate -f . --dry-run` and prints file:line, kind and target version per finding. Exit codes:
    - `0`: scan completed, no deprecated APIs found
    - `1`: scan completed, deprecated APIs found
@@ -82,19 +83,20 @@ Check for deprecated Flux API versions.
 ### Phase 4: Best Practices Assessment
 
 Read [best-practices.md](references/best-practices.md) in full, do not summarize. Assess the repository
-against each applicable category. Not every checklist item applies to every repo 
+against each applicable category. Not every checklist item applies to every repo
 — use judgment based on the repo's pattern, size, and maturity.
 
 Focus on the categories most relevant to what you found in discovery:
+
 - Monorepo? Check structure, ArtifactGenerator usage, dependency chains
 - Directory-driven monorepo (ArtifactGenerator `pathPattern` + `ExternalArtifact` provider)? Classify it as such — the absence of hand-written per-app Kustomizations is the point, not a gap
 - Multi-repo fleet? Check RBAC, multi-tenancy, service accounts
 - Has HelmReleases? Check remediation, drift detection, versioning
 - Has valuesFrom or substituteFrom? Find the referenced ConfigMaps/Secrets in the repo and verify they have the `reconcile.fluxcd.io/watch: "Enabled"` label — without it, changes to those resources won't trigger reconciliation until the next interval
 - Has image automation? Check ImagePolicy semver ranges, update paths
-- Has ResourceSets? Check `dependsOn` namespaces, `wait: true` (mandatory with `spec.steps`), Job annotations (`force`, no `ttlSecondsAfterFinished`, `recreateOnFailure` only if idempotent), step vs applier timeouts — see *ResourceSet Pipelines and Jobs*
+- Has ResourceSets? Check `dependsOn` namespaces, `wait: true` (mandatory with `spec.steps`), Job annotations (`force`, no `ttlSecondsAfterFinished`, `recreateOnFailure` only if idempotent), step vs applier timeouts — see _ResourceSet Pipelines and Jobs_
 - Has ArtifactGenerators? Verify the FluxInstance lists `source-watcher`, and that `pathPattern` generators copy both base and overlay when overlays reference `../../base`
-- Has `postBuild.substitute` or variable ConfigMaps? Check substituted values don't start with a YAML indicator (`>=1.0.0`), `spec.images[].name` equals the image reference written in the base manifests, and `substituteFrom` targets exist in the same namespace — see *Post-Build Substitution*
+- Has `postBuild.substitute` or variable ConfigMaps? Check substituted values don't start with a YAML indicator (`>=1.0.0`), `spec.images[].name` equals the image reference written in the base manifests, and `substituteFrom` targets exist in the same namespace — see _Post-Build Substitution_
 - Has Kustomize overlays? Grep `$bundle` (if written) to see resources in rendered form — an overlay `patch`/`images` can change the effective manifest; cite line numbers from the raw file
 
 Also check for **consistency** across similar resources. For example, if some
@@ -118,6 +120,7 @@ applicable category. Use the scanning procedures at the end of the checklist to
 find common issues.
 
 Focus on the categories most relevant to what you found in discovery:
+
 - Has Secrets? Check secrets management (SOPS, External Secrets)
 - Has private sources? Check source authentication and Workload Identity
 - Has OCI sources? Check supply chain security (Cosign verification, immutable tags)
@@ -144,27 +147,27 @@ Structure findings as a markdown report with these sections if applicable:
 
 Use this table to check API versions and grep the field index before recommending YAML changes.
 
-| Controller | Kind | apiVersion | Field Index |
-|---|---|---|---|
-| flux-operator | FluxInstance | `fluxcd.controlplane.io/v1` | [fluxinstance-fluxcd-v1.fields.txt](assets/schemas/fluxinstance-fluxcd-v1.fields.txt) |
-| flux-operator | FluxReport | `fluxcd.controlplane.io/v1` | [fluxreport-fluxcd-v1.fields.txt](assets/schemas/fluxreport-fluxcd-v1.fields.txt) |
-| flux-operator | ResourceSet | `fluxcd.controlplane.io/v1` | [resourceset-fluxcd-v1.fields.txt](assets/schemas/resourceset-fluxcd-v1.fields.txt) |
-| flux-operator | ResourceSetInputProvider | `fluxcd.controlplane.io/v1` | [resourcesetinputprovider-fluxcd-v1.fields.txt](assets/schemas/resourcesetinputprovider-fluxcd-v1.fields.txt) |
-| source-controller | GitRepository | `source.toolkit.fluxcd.io/v1` | [gitrepository-source-v1.fields.txt](assets/schemas/gitrepository-source-v1.fields.txt) |
-| source-controller | OCIRepository | `source.toolkit.fluxcd.io/v1` | [ocirepository-source-v1.fields.txt](assets/schemas/ocirepository-source-v1.fields.txt) |
-| source-controller | Bucket | `source.toolkit.fluxcd.io/v1` | [bucket-source-v1.fields.txt](assets/schemas/bucket-source-v1.fields.txt) |
-| source-controller | HelmRepository | `source.toolkit.fluxcd.io/v1` | [helmrepository-source-v1.fields.txt](assets/schemas/helmrepository-source-v1.fields.txt) |
-| source-controller | HelmChart | `source.toolkit.fluxcd.io/v1` | [helmchart-source-v1.fields.txt](assets/schemas/helmchart-source-v1.fields.txt) |
-| source-controller | ExternalArtifact | `source.toolkit.fluxcd.io/v1` | [externalartifact-source-v1.fields.txt](assets/schemas/externalartifact-source-v1.fields.txt) |
-| source-watcher | ArtifactGenerator | `source.extensions.fluxcd.io/v1beta1` | [artifactgenerator-source-v1beta1.fields.txt](assets/schemas/artifactgenerator-source-v1beta1.fields.txt) |
-| kustomize-controller | Kustomization | `kustomize.toolkit.fluxcd.io/v1` | [kustomization-kustomize-v1.fields.txt](assets/schemas/kustomization-kustomize-v1.fields.txt) |
-| helm-controller | HelmRelease | `helm.toolkit.fluxcd.io/v2` | [helmrelease-helm-v2.fields.txt](assets/schemas/helmrelease-helm-v2.fields.txt) |
-| notification-controller | Provider | `notification.toolkit.fluxcd.io/v1` | [provider-notification-v1.fields.txt](assets/schemas/provider-notification-v1.fields.txt) |
-| notification-controller | Alert | `notification.toolkit.fluxcd.io/v1` | [alert-notification-v1.fields.txt](assets/schemas/alert-notification-v1.fields.txt) |
-| notification-controller | Receiver | `notification.toolkit.fluxcd.io/v1` | [receiver-notification-v1.fields.txt](assets/schemas/receiver-notification-v1.fields.txt) |
-| image-reflector-controller | ImageRepository | `image.toolkit.fluxcd.io/v1` | [imagerepository-image-v1.fields.txt](assets/schemas/imagerepository-image-v1.fields.txt) |
-| image-reflector-controller | ImagePolicy | `image.toolkit.fluxcd.io/v1` | [imagepolicy-image-v1.fields.txt](assets/schemas/imagepolicy-image-v1.fields.txt) |
-| image-automation-controller | ImageUpdateAutomation | `image.toolkit.fluxcd.io/v1` | [imageupdateautomation-image-v1.fields.txt](assets/schemas/imageupdateautomation-image-v1.fields.txt) |
+| Controller                  | Kind                     | apiVersion                            | Field Index                                                                                                   |
+| --------------------------- | ------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| flux-operator               | FluxInstance             | `fluxcd.controlplane.io/v1`           | [fluxinstance-fluxcd-v1.fields.txt](assets/schemas/fluxinstance-fluxcd-v1.fields.txt)                         |
+| flux-operator               | FluxReport               | `fluxcd.controlplane.io/v1`           | [fluxreport-fluxcd-v1.fields.txt](assets/schemas/fluxreport-fluxcd-v1.fields.txt)                             |
+| flux-operator               | ResourceSet              | `fluxcd.controlplane.io/v1`           | [resourceset-fluxcd-v1.fields.txt](assets/schemas/resourceset-fluxcd-v1.fields.txt)                           |
+| flux-operator               | ResourceSetInputProvider | `fluxcd.controlplane.io/v1`           | [resourcesetinputprovider-fluxcd-v1.fields.txt](assets/schemas/resourcesetinputprovider-fluxcd-v1.fields.txt) |
+| source-controller           | GitRepository            | `source.toolkit.fluxcd.io/v1`         | [gitrepository-source-v1.fields.txt](assets/schemas/gitrepository-source-v1.fields.txt)                       |
+| source-controller           | OCIRepository            | `source.toolkit.fluxcd.io/v1`         | [ocirepository-source-v1.fields.txt](assets/schemas/ocirepository-source-v1.fields.txt)                       |
+| source-controller           | Bucket                   | `source.toolkit.fluxcd.io/v1`         | [bucket-source-v1.fields.txt](assets/schemas/bucket-source-v1.fields.txt)                                     |
+| source-controller           | HelmRepository           | `source.toolkit.fluxcd.io/v1`         | [helmrepository-source-v1.fields.txt](assets/schemas/helmrepository-source-v1.fields.txt)                     |
+| source-controller           | HelmChart                | `source.toolkit.fluxcd.io/v1`         | [helmchart-source-v1.fields.txt](assets/schemas/helmchart-source-v1.fields.txt)                               |
+| source-controller           | ExternalArtifact         | `source.toolkit.fluxcd.io/v1`         | [externalartifact-source-v1.fields.txt](assets/schemas/externalartifact-source-v1.fields.txt)                 |
+| source-watcher              | ArtifactGenerator        | `source.extensions.fluxcd.io/v1beta1` | [artifactgenerator-source-v1beta1.fields.txt](assets/schemas/artifactgenerator-source-v1beta1.fields.txt)     |
+| kustomize-controller        | Kustomization            | `kustomize.toolkit.fluxcd.io/v1`      | [kustomization-kustomize-v1.fields.txt](assets/schemas/kustomization-kustomize-v1.fields.txt)                 |
+| helm-controller             | HelmRelease              | `helm.toolkit.fluxcd.io/v2`           | [helmrelease-helm-v2.fields.txt](assets/schemas/helmrelease-helm-v2.fields.txt)                               |
+| notification-controller     | Provider                 | `notification.toolkit.fluxcd.io/v1`   | [provider-notification-v1.fields.txt](assets/schemas/provider-notification-v1.fields.txt)                     |
+| notification-controller     | Alert                    | `notification.toolkit.fluxcd.io/v1`   | [alert-notification-v1.fields.txt](assets/schemas/alert-notification-v1.fields.txt)                           |
+| notification-controller     | Receiver                 | `notification.toolkit.fluxcd.io/v1`   | [receiver-notification-v1.fields.txt](assets/schemas/receiver-notification-v1.fields.txt)                     |
+| image-reflector-controller  | ImageRepository          | `image.toolkit.fluxcd.io/v1`          | [imagerepository-image-v1.fields.txt](assets/schemas/imagerepository-image-v1.fields.txt)                     |
+| image-reflector-controller  | ImagePolicy              | `image.toolkit.fluxcd.io/v1`          | [imagepolicy-image-v1.fields.txt](assets/schemas/imagepolicy-image-v1.fields.txt)                             |
+| image-automation-controller | ImageUpdateAutomation    | `image.toolkit.fluxcd.io/v1`          | [imageupdateautomation-image-v1.fields.txt](assets/schemas/imageupdateautomation-image-v1.fields.txt)         |
 
 ## Loading References
 

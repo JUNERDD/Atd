@@ -17,23 +17,24 @@ ingress:
           - POST
         allow_headers:
           - Content-Type
-        max_age: "1h"
+        max_age: '1h'
 ```
 
 ## CORS Fields
 
-| Field | Description |
-|-------|-------------|
-| `allow_origins` | Domains allowed to make requests |
-| `allow_methods` | HTTP methods allowed |
-| `allow_headers` | Request headers allowed |
-| `expose_headers` | Response headers exposed |
-| `max_age` | Preflight cache ("1h" to "24h") |
-| `allow_credentials` | Allow cookies/auth |
+| Field               | Description                      |
+| ------------------- | -------------------------------- |
+| `allow_origins`     | Domains allowed to make requests |
+| `allow_methods`     | HTTP methods allowed             |
+| `allow_headers`     | Request headers allowed          |
+| `expose_headers`    | Response headers exposed         |
+| `max_age`           | Preflight cache ("1h" to "24h")  |
+| `allow_credentials` | Allow cookies/auth               |
 
 ## allow_origins Patterns
 
 **Exact match:**
+
 ```yaml
 allow_origins:
   - exact: https://example.com
@@ -41,12 +42,14 @@ allow_origins:
 ```
 
 **Regex match:**
+
 ```yaml
 allow_origins:
   - regex: ^https://.*\.example\.com$
 ```
 
 **Combined:**
+
 ```yaml
 allow_origins:
   - exact: https://example.com
@@ -75,6 +78,7 @@ cors:
 ## CORS with Credentials
 
 When `allow_credentials: true`:
+
 - Cannot use regex in `allow_origins`
 - Must use exact origins only
 - Cookies and auth headers will be sent
@@ -82,18 +86,20 @@ When `allow_credentials: true`:
 ```yaml
 cors:
   allow_origins:
-    - exact: https://app.example.com  # Must be exact
+    - exact: https://app.example.com # Must be exact
   allow_credentials: true
 ```
 
 ## Preflight Requests
 
 Browsers send OPTIONS preflight for:
+
 - Non-simple methods (PUT, DELETE)
 - Custom headers (Authorization)
 - Non-standard Content-Type
 
 **Always include OPTIONS:**
+
 ```yaml
 cors:
   allow_methods:
@@ -101,14 +107,14 @@ cors:
     - POST
     - PUT
     - DELETE
-    - OPTIONS  # Required for preflight
+    - OPTIONS # Required for preflight
 ```
 
 ## Common CORS Errors
 
-| Error | Fix |
-|-------|-----|
-| No Access-Control-Allow-Origin | Add origin to allow_origins |
-| Method not allowed | Add method to allow_methods |
-| Preflight fails | Add OPTIONS to allow_methods |
-| Credentials not supported | Use exact origins only |
+| Error                          | Fix                          |
+| ------------------------------ | ---------------------------- |
+| No Access-Control-Allow-Origin | Add origin to allow_origins  |
+| Method not allowed             | Add method to allow_methods  |
+| Preflight fails                | Add OPTIONS to allow_methods |
+| Credentials not supported      | Use exact origins only       |

@@ -18,7 +18,6 @@ Where possible, use the [`cf` CLI](https://developers.cloudflare.com/cf/index.md
 
 If `cf` isn't available, consider prompting the user whether they would like to install it.
 
-
 The profiling API will return a pprof file which you can analyze directly, or using appropriate tools like Go's `pprof` utility.
 
 ## Inspect the evidence

@@ -6,17 +6,17 @@ Pull request (PR) previews spin up temporary stacks from your Blueprint so each 
 
 ```yaml
 previews:
-  generation: off          # default
+  generation: off # default
   expireAfterDays: 3
 ```
 
 ### `previews.generation`
 
-| Value | Behavior |
-|-------|----------|
-| `off` | No automatic preview creation from PRs (default). |
-| `manual` | Previews are created on demand (Dashboard/workflow action—exact UX may vary by integration). |
-| `automatic` | Previews are created for eligible PRs per Render’s Git integration rules. |
+| Value       | Behavior                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| `off`       | No automatic preview creation from PRs (default).                                            |
+| `manual`    | Previews are created on demand (Dashboard/workflow action—exact UX may vary by integration). |
+| `automatic` | Previews are created for eligible PRs per Render’s Git integration rules.                    |
 
 ### `previews.expireAfterDays`
 

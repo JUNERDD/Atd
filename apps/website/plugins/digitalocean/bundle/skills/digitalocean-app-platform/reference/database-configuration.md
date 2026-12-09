@@ -8,9 +8,9 @@ Complete guide to configuring databases in App Platform specs.
 
 App Platform supports two database types:
 
-| Type | Creation | Management | Cost |
-|------|----------|------------|------|
-| **Dev Database** | Automatic | App Platform | ~$7/mo |
+| Type                 | Creation               | Management   | Cost   |
+| -------------------- | ---------------------- | ------------ | ------ |
+| **Dev Database**     | Automatic              | App Platform | ~$7/mo |
 | **Managed Database** | Manual (doctl/console) | DO Databases | Varies |
 
 ---
@@ -21,14 +21,14 @@ Dev databases are fully managed by App Platform. They don't appear in your DO Da
 
 ### Supported Engines
 
-| Engine | Dev DB Available |
-|--------|------------------|
-| PostgreSQL (`PG`) | Yes |
-| Valkey (`VALKEY`) | Yes |
-| MySQL (`MYSQL`) | No |
-| MongoDB (`MONGODB`) | No |
-| Kafka (`KAFKA`) | No |
-| OpenSearch (`OPENSEARCH`) | No |
+| Engine                    | Dev DB Available |
+| ------------------------- | ---------------- |
+| PostgreSQL (`PG`)         | Yes              |
+| Valkey (`VALKEY`)         | Yes              |
+| MySQL (`MYSQL`)           | No               |
+| MongoDB (`MONGODB`)       | No               |
+| Kafka (`KAFKA`)           | No               |
+| OpenSearch (`OPENSEARCH`) | No               |
 
 ### Dev Database Configuration
 
@@ -36,11 +36,12 @@ Dev databases are fully managed by App Platform. They don't appear in your DO Da
 databases:
   - name: db
     engine: PG
-    production: false  # or omit entirely
-    version: "16"      # optional: 13, 14, 15, 16
+    production: false # or omit entirely
+    version: '16' # optional: 13, 14, 15, 16
 ```
 
 **Characteristics:**
+
 - $7/month, 1GB storage limit
 - PostgreSQL and Valkey only
 - Good for development, testing, small production apps
@@ -147,15 +148,15 @@ Dev DB or Managed?
 
 Both dev and managed databases expose connection details via bindable variables.
 
-| Variable | Description | Example |
-|----------|-------------|---------|
+| Variable             | Description            | Example                                                |
+| -------------------- | ---------------------- | ------------------------------------------------------ |
 | `${db.DATABASE_URL}` | Full connection string | `postgresql://user:pass@host:25060/db?sslmode=require` |
-| `${db.HOSTNAME}` | Database host | `cluster-do-user-123.db.ondigitalocean.com` |
-| `${db.PORT}` | Database port | `25060` |
-| `${db.USERNAME}` | Database user | `myappuser` |
-| `${db.PASSWORD}` | Database password | (auto-populated) |
-| `${db.DATABASE}` | Database name | `myappdb` |
-| `${db.CA_CERT}` | CA certificate | (certificate content) |
+| `${db.HOSTNAME}`     | Database host          | `cluster-do-user-123.db.ondigitalocean.com`            |
+| `${db.PORT}`         | Database port          | `25060`                                                |
+| `${db.USERNAME}`     | Database user          | `myappuser`                                            |
+| `${db.PASSWORD}`     | Database password      | (auto-populated)                                       |
+| `${db.DATABASE}`     | Database name          | `myappdb`                                              |
+| `${db.CA_CERT}`      | CA certificate         | (certificate content)                                  |
 
 Replace `db` with your database component name.
 
@@ -265,13 +266,13 @@ doctl databases firewalls append <cluster-id> --rule ip_addr:10.x.x.x
 
 ### Limitations
 
-| Engine | Trusted Sources Support |
-|--------|------------------------|
-| PostgreSQL | Yes |
-| MySQL | Yes |
-| Valkey | Yes |
-| MongoDB | Yes |
-| Kafka | **No** — must be disabled |
+| Engine     | Trusted Sources Support         |
+| ---------- | ------------------------------- |
+| PostgreSQL | Yes                             |
+| MySQL      | Yes                             |
+| Valkey     | Yes                             |
+| MongoDB    | Yes                             |
+| Kafka      | **No** — must be disabled       |
 | OpenSearch | Limited — breaks log forwarding |
 
 **Build time:** Cannot connect with trusted sources enabled. Use PRE_DEPLOY job for migrations.
@@ -379,13 +380,13 @@ services:
 
 ## Common Issues
 
-| Issue | Cause | Fix |
-|-------|-------|-----|
-| `${db.X}` not resolving | Typo in database name | Verify `name:` matches |
-| "cluster not found" | Cluster doesn't exist | Create via `doctl databases create` |
-| "user not found" | User created via SQL | Create via `doctl databases user create` |
-| Connection refused | Trusted sources | Add app to firewall rules |
-| SSL error | Missing sslmode | `DATABASE_URL` includes it automatically |
+| Issue                   | Cause                 | Fix                                      |
+| ----------------------- | --------------------- | ---------------------------------------- |
+| `${db.X}` not resolving | Typo in database name | Verify `name:` matches                   |
+| "cluster not found"     | Cluster doesn't exist | Create via `doctl databases create`      |
+| "user not found"        | User created via SQL  | Create via `doctl databases user create` |
+| Connection refused      | Trusted sources       | Add app to firewall rules                |
+| SSL error               | Missing sslmode       | `DATABASE_URL` includes it automatically |
 
 ---
 

@@ -148,6 +148,7 @@ python <skill-path>/scripts/analyze_architecture.py /tmp/migration-work --json
 ```
 
 Parse results. Read Heroku config files directly:
+
 - `Procfile` → process types and commands
 - `app.json` → add-ons, env declarations, buildpacks, formation
 - `heroku.yml` → Docker config, setup, release phase
@@ -190,6 +191,7 @@ git checkout -b migrate/test
 ```
 
 Apply code changes:
+
 1. **Environment variables**: Update references per mapping
 2. **Redis → Valkey**: Update connection variable names if needed
 3. **S3 → Spaces**: Update endpoints and credential env vars if applicable
@@ -197,6 +199,7 @@ Apply code changes:
 5. **Port binding**: Ensure web process binds to correct port
 
 Generate files:
+
 1. `.do/app.yaml` — using `generate_app_spec.py` or manual composition
 2. `.do/deploy.template.yaml` — Deploy-to-DO button
 3. `MIGRATION.md` — using `generate_checklist.py`
@@ -249,6 +252,7 @@ Data migration: See MIGRATION.md for database migration steps
 #### Phase 5: Handoff
 
 Suggest next skills:
+
 - **deployment** skill → set up GitHub Actions CI/CD
 - **postgres** skill → if complex DB setup needed
 - **devcontainers** skill → if local dev environment needed
@@ -286,7 +290,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: npm test    # or pytest, etc.
+      - run: npm test # or pytest, etc.
 
   deploy-staging:
     needs: test

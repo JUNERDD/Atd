@@ -46,8 +46,8 @@ Do not use a disk snapshot to recover a self-managed database such as MySQL: a f
 
 ## References
 
-| Document | Contents |
-|----------|----------|
+| Document                                      | Contents                                                                            |
+| --------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `references/render-disks/persistent-disks.md` | Current disk constraints, configuration, sizing, snapshots, restores, and transfers |
 
 ## Related Skills
@@ -58,6 +58,7 @@ Do not use a disk snapshot to recover a self-managed database such as MySQL: a f
 - **render-postgres** — Managed database alternative (no disk management needed)
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

@@ -12,11 +12,11 @@ gws events +renew
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--name` | — | — | Subscription name to reactivate (e.g., subscriptions/SUB_ID) |
-| `--all` | — | — | Renew all subscriptions expiring within --within window |
-| `--within` | — | 1h | Time window for --all (e.g., 1h, 30m, 2d) |
+| Flag       | Required | Default | Description                                                  |
+| ---------- | -------- | ------- | ------------------------------------------------------------ |
+| `--name`   | —        | —       | Subscription name to reactivate (e.g., subscriptions/SUB_ID) |
+| `--all`    | —        | —       | Renew all subscriptions expiring within --within window      |
+| `--within` | —        | 1h      | Time window for --all (e.g., 1h, 30m, 2d)                    |
 
 ## Examples
 

@@ -15,19 +15,20 @@ Use `dbt show` to interactively explore raw data, understand table structures, a
 
 ## Rationalizations That Mean STOP
 
-| You're Thinking... | Reality |
-|-------------------|---------|
-| "I don't have time for full discovery" | You don't have time for wrong models. |
-| "It's just a quick stakeholder briefing" | Quick briefings become "can you build a model from this?" You need to do full discovery before building anything. |
-| "I'll do proper discovery later" | You won't. Document now or create technical debt someone else inherits. |
-| "This is technical debt I'm accepting" | You're not accepting it - you're passing it to your future self or teammates. |
-| "47 tables is too many for full methodology" | Then prioritize which tables you'll actually use and do full discovery on those. Don't half-discover everything. |
-| "I'll just do the critical tables thoroughly" | ALL tables you build on are critical. If it's not worth full discovery, don't build models on it yet. |
-| "Standard patterns, I know this data" | You know the pattern. This instance's data might vary. Verify. |
+| You're Thinking...                            | Reality                                                                                                           |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| "I don't have time for full discovery"        | You don't have time for wrong models.                                                                             |
+| "It's just a quick stakeholder briefing"      | Quick briefings become "can you build a model from this?" You need to do full discovery before building anything. |
+| "I'll do proper discovery later"              | You won't. Document now or create technical debt someone else inherits.                                           |
+| "This is technical debt I'm accepting"        | You're not accepting it - you're passing it to your future self or teammates.                                     |
+| "47 tables is too many for full methodology"  | Then prioritize which tables you'll actually use and do full discovery on those. Don't half-discover everything.  |
+| "I'll just do the critical tables thoroughly" | ALL tables you build on are critical. If it's not worth full discovery, don't build models on it yet.             |
+| "Standard patterns, I know this data"         | You know the pattern. This instance's data might vary. Verify.                                                    |
 
 ## Red Flags - You're About to Skip Steps
 
 Stop if you catch yourself:
+
 - Running only `SELECT *` without grain analysis
 - Saying "the join worked" without checking orphan counts
 - Noting "some nulls" without quantifying null rates
@@ -109,26 +110,31 @@ Create a discovery report that other agents can consume. Place in a `data_discov
 ## Source: {source_name}.{table_name}
 
 ### Overview
+
 - **Row count**: X
 - **Grain**: One row per [entity] per [time period]
 - **Primary key**: column_name (verified unique)
 
 ### Column Analysis
-| Column | Type | Nulls | Notes |
-|--------|------|-------|-------|
-| id | integer | 0% | Primary key |
-| status | string | 2% | Values: active, inactive, pending |
-| created_at | timestamp | 0% | UTC timezone |
+
+| Column     | Type      | Nulls | Notes                             |
+| ---------- | --------- | ----- | --------------------------------- |
+| id         | integer   | 0%    | Primary key                       |
+| status     | string    | 2%    | Values: active, inactive, pending |
+| created_at | timestamp | 0%    | UTC timezone                      |
 
 ### Data Quality Issues
+
 - [ ] `status` has 15 rows with value "unknown" - clarify with stakeholder
 - [ ] `amount` has negative values - confirm if valid or error
 
 ### Relationships
+
 - `user_id` → `users.id` (5 orphan records found)
 - `product_id` → `products.id` (clean join)
 
 ### Recommended Staging Transformations
+
 1. Filter out `status = 'unknown'` rows or map to valid value
 2. Cast `created_at` to consistent timezone
 3. Add surrogate key if natural key unreliable

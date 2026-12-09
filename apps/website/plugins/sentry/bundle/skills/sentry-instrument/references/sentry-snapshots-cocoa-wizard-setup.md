@@ -34,14 +34,14 @@ for `ios/MyApp.xcodeproj`.
 
 ## Handle Wizard Outcomes
 
-| Outcome | Action |
-| --- | --- |
-| Wizard completes | Continue with the main skill’s completion checks. |
-| Dirty working tree blocks non-interactive mode | Inspect `git status --short` and explain the files the wizard may change. Ask the user to approve proceeding with `--ignore-git-changes` before rerunning. Preserve existing work. |
-| Wizard asks for app target or hosted XCTest target | Follow [Target Disambiguation](#target-disambiguation). |
-| Wizard reports no hosted XCTest target | Follow [Target Disambiguation](#target-disambiguation) to confirm. If no hosted target exists, stop and ask the user to add or identify one. |
-| Wizard reports no Swift previews | Stop and ask whether to add Swift previews or use another snapshot image source. Do not add, restore, or rewrite previews just to make SnapshotPreviews produce images unless the user explicitly approves that source change. |
-| Wizard is unavailable, rejects `appleSnapshots`, or still fails after requested disambiguation | Follow [Manual Fallback](#manual-fallback) only if a hosted XCTest target exists. |
+| Outcome                                                                                        | Action                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Wizard completes                                                                               | Continue with the main skill’s completion checks.                                                                                                                                                                              |
+| Dirty working tree blocks non-interactive mode                                                 | Inspect `git status --short` and explain the files the wizard may change. Ask the user to approve proceeding with `--ignore-git-changes` before rerunning. Preserve existing work.                                             |
+| Wizard asks for app target or hosted XCTest target                                             | Follow [Target Disambiguation](#target-disambiguation).                                                                                                                                                                        |
+| Wizard reports no hosted XCTest target                                                         | Follow [Target Disambiguation](#target-disambiguation) to confirm. If no hosted target exists, stop and ask the user to add or identify one.                                                                                   |
+| Wizard reports no Swift previews                                                               | Stop and ask whether to add Swift previews or use another snapshot image source. Do not add, restore, or rewrite previews just to make SnapshotPreviews produce images unless the user explicitly approves that source change. |
+| Wizard is unavailable, rejects `appleSnapshots`, or still fails after requested disambiguation | Follow [Manual Fallback](#manual-fallback) only if a hosted XCTest target exists.                                                                                                                                              |
 
 ## Target Disambiguation
 
@@ -52,9 +52,9 @@ target was found. Start from the wizard’s error output.
 Only gather values the wizard asked for.
 Probe first; ask the user only if probing cannot identify a safe single target.
 
-| Wizard asks for | How to investigate | Add flag |
-| --- | --- | --- |
-| App target | `xcodebuild -list -project <Project>.xcodeproj 2>/dev/null` | `--app-target <AppTarget>` |
+| Wizard asks for      | How to investigate                                                              | Add flag                                   |
+| -------------------- | ------------------------------------------------------------------------------- | ------------------------------------------ |
+| App target           | `xcodebuild -list -project <Project>.xcodeproj 2>/dev/null`                     | `--app-target <AppTarget>`                 |
 | Hosted XCTest target | `grep -rE "TEST_HOST\|BUNDLE_LOADER" --include='project.pbxproj' . 2>/dev/null` | `--hosted-test-target <HostedTestsTarget>` |
 
 If the wizard asks for multiple values, gather all requested values through probing or
@@ -94,11 +94,11 @@ https://github.com/getsentry/SnapshotPreviews
 
 1. Link products:
 
-| Product | Target |
-| --- | --- |
-| `SnapshottingTests` | Hosted snapshot/layout XCTest target |
+| Product               | Target                                                                       |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `SnapshottingTests`   | Hosted snapshot/layout XCTest target                                         |
 | `SnapshotPreferences` | Preview-declaring target only when custom tags/context/thresholds are needed |
-| `PreviewGallery` | Internal app target only when an in-app preview gallery is requested |
+| `PreviewGallery`      | Internal app target only when an in-app preview gallery is requested         |
 
 2. Add or verify one hosted XCTest class importing `SnapshottingTests` and inheriting
    from `SnapshotTest`.

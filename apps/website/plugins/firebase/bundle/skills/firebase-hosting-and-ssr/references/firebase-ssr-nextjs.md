@@ -41,23 +41,23 @@ object.
 > mutations—never pass Firebase Admin session cookies into `authIdToken`).
 
 ```tsx
-import { initializeServerApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-import { headers } from "next/headers";
+import { initializeServerApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
+import { headers } from 'next/headers';
 
 export async function setupFirebaseSSR() {
   const firebaseConfig = {
-    apiKey: "...",
-    authDomain: "...",
-    projectId: "...",
+    apiKey: '...',
+    authDomain: '...',
+    projectId: '...',
     // ...
   };
 
   const reqHeaders = await headers();
-  const authHeader = reqHeaders.get("authorization");
+  const authHeader = reqHeaders.get('authorization');
   const authIdToken = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1];
-  const appCheckToken = reqHeaders.get("x-firebase-appcheck") ?? undefined;
+  const appCheckToken = reqHeaders.get('x-firebase-appcheck') ?? undefined;
 
   const app = initializeServerApp(firebaseConfig, {
     authIdToken,
@@ -99,12 +99,12 @@ for server reads or writes.
 
 ```tsx
 // app/page.tsx (Server Component)
-import { doc, getDoc } from "firebase/firestore";
-import ClientComponent from "./ClientComponent";
+import { doc, getDoc } from 'firebase/firestore';
+import ClientComponent from './ClientComponent';
 
 export default async function Page() {
   const { db } = await setupFirebaseSSR();
-  const docSnap = await getDoc(doc(db, "users", "123"));
+  const docSnap = await getDoc(doc(db, 'users', '123'));
 
   if (!docSnap.exists()) return null;
 
@@ -114,17 +114,13 @@ export default async function Page() {
 
 ```tsx
 // app/ClientComponent.tsx (Client Component)
-"use client";
-import { documentSnapshotFromJSON, getFirestore } from "firebase/firestore";
-import { app } from "./firebaseClient";
+'use client';
+import { documentSnapshotFromJSON, getFirestore } from 'firebase/firestore';
+import { app } from './firebaseClient';
 
 const db = getFirestore(app);
 
-export default function ClientComponent({
-  serializedDoc,
-}: {
-  serializedDoc: object;
-}) {
+export default function ClientComponent({ serializedDoc }: { serializedDoc: object }) {
   const docSnap = documentSnapshotFromJSON(db, serializedDoc);
   const data = docSnap.data();
 
@@ -141,9 +137,9 @@ Always pass a `DataConnect` instance bound to the request-scoped
 
 ```tsx
 // app/menu/page.tsx (Server Component)
-import { getDataConnect } from "firebase/data-connect";
-import { connectorConfig, listAllMenuItems } from "@dataconnect/generated";
-import { MenuList } from "./client-components/MenuList";
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, listAllMenuItems } from '@dataconnect/generated';
+import { MenuList } from './client-components/MenuList';
 
 export default async function MenuPage() {
   const { app } = await setupFirebaseSSR();
@@ -167,14 +163,14 @@ straightforward to pass to Client Components without type mapping.
 
 ```tsx
 // app/rtdb/page.tsx (Server Component)
-import { getDatabase, ref, get } from "firebase/database";
-import ClientComponent from "./ClientComponent";
+import { getDatabase, ref, get } from 'firebase/database';
+import ClientComponent from './ClientComponent';
 
 export default async function RealtimeDataPage() {
   const { app } = await setupFirebaseSSR();
   const db = getDatabase(app);
 
-  const snapshot = await get(ref(db, "leaderboard"));
+  const snapshot = await get(ref(db, 'leaderboard'));
   const data = snapshot.val(); // Fully serializable JSON
 
   return <ClientComponent leaderboardData={data} />;
@@ -188,14 +184,14 @@ request-isolated `FirebaseServerApp`.
 
 ```tsx
 // app/storage/page.tsx (Server Component)
-import { getStorage, ref, getDownloadURL } from "firebase/storage";
-import Image from "next/image";
+import { getStorage, ref, getDownloadURL } from 'firebase/storage';
+import Image from 'next/image';
 
 export default async function StorageImagePage() {
   const { app } = await setupFirebaseSSR();
   const storage = getStorage(app);
 
-  const fileRef = ref(storage, "users/me/avatar.png");
+  const fileRef = ref(storage, 'users/me/avatar.png');
   const url = await getDownloadURL(fileRef);
 
   return <Image src={url} alt="User Avatar" width={100} height={100} />;
@@ -217,17 +213,17 @@ standard `appCheckToken` to `initializeServerApp`.
 
 ```tsx
 // app/actions/subscription.ts
-"use server";
-import { getFunctions, httpsCallable } from "firebase/functions";
+'use server';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 
 export async function checkoutTier(plan: string) {
   const { app } = await setupFirebaseSSR();
   const functions = getFunctions(app);
 
-  const createSubscription = httpsCallable<
-    { plan: string },
-    { id: string; status: string }
-  >(functions, "createSubscription");
+  const createSubscription = httpsCallable<{ plan: string }, { id: string; status: string }>(
+    functions,
+    'createSubscription',
+  );
   const result = await createSubscription({ plan });
 
   return result.data;
@@ -248,16 +244,11 @@ methods.
 
 ```tsx
 // app/authTypes.ts
-import type { User } from "firebase/auth";
+import type { User } from 'firebase/auth';
 
-export type SerializableUser = Pick<
-  User,
-  "uid" | "email" | "displayName" | "photoURL"
->;
+export type SerializableUser = Pick<User, 'uid' | 'email' | 'displayName' | 'photoURL'>;
 
-export function toSerializableUser(
-  user: User | null
-): SerializableUser | null {
+export function toSerializableUser(user: User | null): SerializableUser | null {
   if (!user) return null;
   return {
     uid: user.uid,
@@ -270,23 +261,17 @@ export function toSerializableUser(
 
 ```tsx
 // app/layout.tsx (Server Component)
-import { ClientAuthProvider } from "./ClientAuthProvider";
-import { toSerializableUser } from "./authTypes";
+import { ClientAuthProvider } from './ClientAuthProvider';
+import { toSerializableUser } from './authTypes';
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { auth } = await setupFirebaseSSR();
   const initialUser = toSerializableUser(auth.currentUser);
 
   return (
     <html lang="en">
       <body>
-        <ClientAuthProvider initialUser={initialUser}>
-          {children}
-        </ClientAuthProvider>
+        <ClientAuthProvider initialUser={initialUser}>{children}</ClientAuthProvider>
       </body>
     </html>
   );
@@ -295,11 +280,11 @@ export default async function RootLayout({
 
 ```tsx
 // app/ClientAuthProvider.tsx (Client Component)
-"use client";
-import { useEffect, useState } from "react";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { app } from "./firebaseClient"; // standard initializeApp setup
-import { type SerializableUser, toSerializableUser } from "./authTypes";
+'use client';
+import { useEffect, useState } from 'react';
+import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import { app } from './firebaseClient'; // standard initializeApp setup
+import { type SerializableUser, toSerializableUser } from './authTypes';
 
 export function ClientAuthProvider({
   initialUser,
@@ -331,14 +316,14 @@ snapshot.
 
 ```tsx
 // app/posts/page.tsx (Server Component)
-import { getFirestore, collection, getDocs, query } from "firebase/firestore";
-import PostList from "./PostList";
+import { getFirestore, collection, getDocs, query } from 'firebase/firestore';
+import PostList from './PostList';
 
 export default async function Page() {
   const { app } = await setupFirebaseSSR();
   const db = getFirestore(app);
 
-  const q = query(collection(db, "posts"));
+  const q = query(collection(db, 'posts'));
   const snapshot = await getDocs(q);
 
   return <PostList serializedSnapshot={snapshot.toJSON()} />;
@@ -347,25 +332,21 @@ export default async function Page() {
 
 ```tsx
 // app/posts/PostList.tsx (Client Component)
-"use client";
-import { useEffect, useState } from "react";
+'use client';
+import { useEffect, useState } from 'react';
 import {
   getFirestore,
   onSnapshotResume,
   querySnapshotFromJSON,
   type QuerySnapshot,
-} from "firebase/firestore";
-import { app } from "./firebaseClient";
+} from 'firebase/firestore';
+import { app } from './firebaseClient';
 
 const db = getFirestore(app);
 
-export default function PostList({
-  serializedSnapshot,
-}: {
-  serializedSnapshot: object;
-}) {
+export default function PostList({ serializedSnapshot }: { serializedSnapshot: object }) {
   const [snapshot, setSnapshot] = useState<QuerySnapshot>(() =>
-    querySnapshotFromJSON(db, serializedSnapshot)
+    querySnapshotFromJSON(db, serializedSnapshot),
   );
 
   useEffect(() => {
@@ -374,7 +355,7 @@ export default function PostList({
       db,
       serializedSnapshot,
       (nextSnapshot: QuerySnapshot) => setSnapshot(nextSnapshot),
-      (err) => console.error("Firestore resume error:", err)
+      (err) => console.error('Firestore resume error:', err),
     );
   }, [serializedSnapshot]);
 
@@ -397,14 +378,14 @@ client default app is initialized before calling
 
 ```tsx
 // app/movies/page.tsx (Server Component)
-import { getDataConnect } from "firebase/data-connect";
-import { connectorConfig, listMovies } from "@dataconnect/generated";
-import MoviesList from "./MoviesList";
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, listMovies } from '@dataconnect/generated';
+import MoviesList from './MoviesList';
 
 export default async function MoviesPage() {
   const { app } = await setupFirebaseSSR();
   const dc = getDataConnect(app, connectorConfig);
-  const result = await listMovies(dc, { genre: "sci-fi" });
+  const result = await listMovies(dc, { genre: 'sci-fi' });
 
   return <MoviesList serializedQuery={result.toJSON()} />;
 }
@@ -412,11 +393,11 @@ export default async function MoviesPage() {
 
 ```tsx
 // app/movies/MoviesList.tsx (Client Component)
-"use client";
-import { useEffect, useState } from "react";
-import { subscribe, type SerializedRef } from "firebase/data-connect";
-import type { ListMoviesData, ListMoviesVariables } from "@dataconnect/generated";
-import "./firebaseClient"; // Initializes the default client FirebaseApp required by subscribe()
+'use client';
+import { useEffect, useState } from 'react';
+import { subscribe, type SerializedRef } from 'firebase/data-connect';
+import type { ListMoviesData, ListMoviesVariables } from '@dataconnect/generated';
+import './firebaseClient'; // Initializes the default client FirebaseApp required by subscribe()
 
 export default function MoviesList({
   serializedQuery,
@@ -429,7 +410,7 @@ export default function MoviesList({
   useEffect(() => {
     const unsubscribe = subscribe(serializedQuery, {
       onNext: (res) => setMovies(res.data.movies),
-      onErr: (err) => console.error("SQL Connect subscribe error:", err),
+      onErr: (err) => console.error('SQL Connect subscribe error:', err),
     });
 
     return unsubscribe;

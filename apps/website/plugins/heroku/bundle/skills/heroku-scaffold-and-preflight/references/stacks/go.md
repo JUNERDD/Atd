@@ -5,6 +5,7 @@
 ## Supported Versions
 
 Last 2 major versions of Go. Set version in `go.mod`:
+
 ```
 go 1.24
 ```
@@ -13,10 +14,10 @@ Or via `GOVERSION` environment variable. Version spec like `go1.22` expands to t
 
 ## Required Files
 
-| File | Purpose |
-|------|---------|
-| `go.mod` | Go module definition (triggers Go detection) |
-| `go.sum` | Dependency checksums |
+| File       | Purpose                                             |
+| ---------- | --------------------------------------------------- |
+| `go.mod`   | Go module definition (triggers Go detection)        |
+| `go.sum`   | Dependency checksums                                |
 | `Procfile` | Process types (optional — auto-generated if absent) |
 
 ## Procfile
@@ -26,11 +27,13 @@ web: bin/<app-name>
 ```
 
 Or if building in place:
+
 ```
 web: go run main.go
 ```
 
 App must bind to `$PORT`:
+
 ```go
 port := os.Getenv("PORT")
 if port == "" {
@@ -135,6 +138,7 @@ gosec ./...
 ```
 
 Key rules:
+
 - Never hardcode secrets — read all credentials from `os.Getenv`
 - Always check and handle errors — no `_` on error returns in production code
 - Validate and sanitize external input before use

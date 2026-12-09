@@ -26,7 +26,7 @@ Create `dependencies.yml` at the root of your downstream project:
 ```yaml
 # dependencies.yml
 projects:
-  - name: core_platform  # Must exactly match the upstream project's dbt_project.yml 'name' field
+  - name: core_platform # Must exactly match the upstream project's dbt_project.yml 'name' field
 ```
 
 You can combine project dependencies with package dependencies:
@@ -100,13 +100,13 @@ select ...
 
 ## Advantages Over Package Dependencies
 
-| Aspect | Cross-Project Refs | Package Dependencies |
-|--------|-------------------|----------------------|
-| Code installed | Metadata only | Full source code |
-| Can accidentally build upstream | No | Yes (common mistake) |
-| Parse time impact | Minimal | Increases with package size |
-| Model renames | Auto-resolved via metadata | Breaks downstream refs |
-| Schema changes | Auto-resolved | Breaks downstream refs |
+| Aspect                          | Cross-Project Refs         | Package Dependencies        |
+| ------------------------------- | -------------------------- | --------------------------- |
+| Code installed                  | Metadata only              | Full source code            |
+| Can accidentally build upstream | No                         | Yes (common mistake)        |
+| Parse time impact               | Minimal                    | Increases with package size |
+| Model renames                   | Auto-resolved via metadata | Breaks downstream refs      |
+| Schema changes                  | Auto-resolved              | Breaks downstream refs      |
 
 ## Cross-Project Orchestration
 
@@ -164,11 +164,11 @@ When working in a downstream project and you need to understand what's available
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
-| Using single-argument `ref()` for cross-project models | Always use `ref('project_name', 'model_name')` |
-| Mismatched project name in `dependencies.yml` | Must exactly match the upstream `dbt_project.yml` `name` (case-sensitive) |
-| No production job run in upstream project | Run at least one successful production deployment job before referencing |
-| Referencing non-public upstream models | Only `access: public` models are available cross-project |
-| Using `packages.yml` instead of `dependencies.yml` for project deps | Cross-project refs use `dependencies.yml`, not `packages.yml` |
-| Forgetting to set up job completion triggers | Without orchestration, downstream may build against stale upstream data |
+| Mistake                                                             | Fix                                                                       |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Using single-argument `ref()` for cross-project models              | Always use `ref('project_name', 'model_name')`                            |
+| Mismatched project name in `dependencies.yml`                       | Must exactly match the upstream `dbt_project.yml` `name` (case-sensitive) |
+| No production job run in upstream project                           | Run at least one successful production deployment job before referencing  |
+| Referencing non-public upstream models                              | Only `access: public` models are available cross-project                  |
+| Using `packages.yml` instead of `dependencies.yml` for project deps | Cross-project refs use `dependencies.yml`, not `packages.yml`             |
+| Forgetting to set up job completion triggers                        | Without orchestration, downstream may build against stale upstream data   |

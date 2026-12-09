@@ -246,7 +246,7 @@ x-amazon-apigateway-integration:
   type: AWS_PROXY
   httpMethod: POST
   uri:
-    Fn::Sub: "arn:aws:apigateway:${AWS::Region}:lambda:path/2021-11-15/functions/${MyFunction.Arn}/response-streaming-invocations"
+    Fn::Sub: 'arn:aws:apigateway:${AWS::Region}:lambda:path/2021-11-15/functions/${MyFunction.Arn}/response-streaming-invocations'
   responseTransferMode: STREAM
   passthroughBehavior: when_no_match
 ```
@@ -256,7 +256,7 @@ Compare to the standard (non-streaming) path:
 ```yaml
 # Standard (buffered) integration
 uri:
-  Fn::Sub: "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${MyFunction.Arn}/invocations"
+  Fn::Sub: 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${MyFunction.Arn}/invocations'
 ```
 
 This feature is available on all endpoint types — regional, private, and edge-optimized.
@@ -271,7 +271,7 @@ MyFunction:
   Properties:
     FunctionUrlConfig:
       AuthType: AWS_IAM
-      InvokeMode: RESPONSE_STREAM   # default is BUFFERED
+      InvokeMode: RESPONSE_STREAM # default is BUFFERED
 ```
 
 ### Server-Sent Events (SSE) Pattern
@@ -289,7 +289,10 @@ Client-side consumption (JavaScript):
 ```javascript
 const es = new EventSource('/streaming');
 es.onmessage = (e) => {
-  if (e.data === '[DONE]') { es.close(); return; }
+  if (e.data === '[DONE]') {
+    es.close();
+    return;
+  }
   appendToken(JSON.parse(e.data).token);
 };
 ```

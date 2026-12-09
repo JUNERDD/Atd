@@ -19,13 +19,13 @@ Start here, route to the platform file.
 Three different problems look identical in a stack trace and have different fixes.
 If an event already exists, read it before touching build config.
 
-| What you see | What it means | Go to |
-| --- | --- | --- |
-| Minified/obfuscated frames, hex addresses, nothing uploaded for this build | No artifacts exist | the platform file below |
-| Sentry found artifacts but frames stay unreadable; missing Debug ID or mismatched release/dist | Artifacts don’t match the event | [`matching.md`](matching.md) |
-| Some frames readable, others not — often native frames inside an otherwise fine trace | A second artifact family is missing | the platform file for *that* family |
-| Readable file/line but no surrounding code shown | Source context wasn’t uploaded (separate from symbolication) | the platform file’s source-context note |
-| Method names read fine, but no file names or line numbers | .NET without PDBs — a different failure from minification | [`dotnet.md`](dotnet.md) |
+| What you see                                                                                   | What it means                                                | Go to                                   |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------- |
+| Minified/obfuscated frames, hex addresses, nothing uploaded for this build                     | No artifacts exist                                           | the platform file below                 |
+| Sentry found artifacts but frames stay unreadable; missing Debug ID or mismatched release/dist | Artifacts don’t match the event                              | [`matching.md`](matching.md)            |
+| Some frames readable, others not — often native frames inside an otherwise fine trace          | A second artifact family is missing                          | the platform file for _that_ family     |
+| Readable file/line but no surrounding code shown                                               | Source context wasn’t uploaded (separate from symbolication) | the platform file’s source-context note |
+| Method names read fine, but no file names or line numbers                                      | .NET without PDBs — a different failure from minification    | [`dotnet.md`](dotnet.md)                |
 
 Two facts that change the answer, worth establishing early:
 
@@ -48,15 +48,15 @@ Keep generated source maps out of publicly served assets.
 
 ## Platform routing
 
-| Platform | Family | Read |
-| --- | --- | --- |
-| Browser, Node, Next.js, React, Svelte, Nest, Cloudflare, TanStack Start, React Router | Source maps | [`javascript.md`](javascript.md) |
-| Apple — iOS, macOS, tvOS, watchOS, visionOS | dSYM | [`apple.md`](apple.md) |
-| Android — Kotlin/Java, NDK | ProGuard/R8 mapping, `.so` symbols | [`android.md`](android.md) |
-| React Native / Expo | **Both** — JS source maps *and* native debug files | [`react-native.md`](react-native.md) |
-| Flutter / Dart | Obfuscation map + native debug files (+ web source maps) | [`flutter.md`](flutter.md) |
-| .NET — ASP.NET Core, MAUI, WPF, WinForms, Azure Functions | Portable PDB | [`dotnet.md`](dotnet.md) |
-| Python, Ruby, PHP, Go, Elixir | Usually none — frames come from readable source | see below |
+| Platform                                                                              | Family                                                   | Read                                 |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------ |
+| Browser, Node, Next.js, React, Svelte, Nest, Cloudflare, TanStack Start, React Router | Source maps                                              | [`javascript.md`](javascript.md)     |
+| Apple — iOS, macOS, tvOS, watchOS, visionOS                                           | dSYM                                                     | [`apple.md`](apple.md)               |
+| Android — Kotlin/Java, NDK                                                            | ProGuard/R8 mapping, `.so` symbols                       | [`android.md`](android.md)           |
+| React Native / Expo                                                                   | **Both** — JS source maps _and_ native debug files       | [`react-native.md`](react-native.md) |
+| Flutter / Dart                                                                        | Obfuscation map + native debug files (+ web source maps) | [`flutter.md`](flutter.md)           |
+| .NET — ASP.NET Core, MAUI, WPF, WinForms, Azure Functions                             | Portable PDB                                             | [`dotnet.md`](dotnet.md)             |
+| Python, Ruby, PHP, Go, Elixir                                                         | Usually none — frames come from readable source          | see below                            |
 
 Every path needs an auth token: [`../auth-token.md`](../auth-token.md).
 It is the single most common reason a correct-looking setup uploads nothing.

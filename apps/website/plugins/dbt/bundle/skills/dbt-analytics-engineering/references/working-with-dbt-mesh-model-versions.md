@@ -5,12 +5,14 @@ Model versioning lets you introduce breaking changes to a contracted model while
 ## When to Version
 
 Version a model **only** for breaking changes to a contract:
+
 - Removing a column
 - Renaming a column
 - Changing a column's data type
 - Changing nullability constraints
 
 Do **NOT** version for:
+
 - Adding new columns (non-breaking)
 - Bug fixes (fix in place)
 - Performance optimizations (transparent to consumers)
@@ -40,7 +42,7 @@ models:
     versions:
       - v: 1
         config:
-          alias: fct_orders  # Without this, resolves to fct_orders_v1
+          alias: fct_orders # Without this, resolves to fct_orders_v1
 ```
 
 ## Adding a New Version with Breaking Changes
@@ -50,7 +52,7 @@ When you need to rename `order_total` to `order_amount` and change a data type:
 ```yaml
 models:
   - name: fct_orders
-    latest_version: 1  # Keep pointing to v1 until consumers migrate
+    latest_version: 1 # Keep pointing to v1 until consumers migrate
     config:
       access: public
       contract:
@@ -73,10 +75,10 @@ models:
       - v: 2
         columns:
           - include: all
-            exclude: [order_total]  # Remove old column name
-          - name: order_amount      # Add new column name
+            exclude: [order_total] # Remove old column name
+          - name: order_amount # Add new column name
             data_type: number
-          - name: ordered_at        # Change data type
+          - name: ordered_at # Change data type
             data_type: date
 ```
 
@@ -92,18 +94,18 @@ Within a version's `columns` key:
 
 Each version needs its own SQL file:
 
-| Version | SQL File |
-|---------|----------|
-| v1 (latest) | `fct_orders.sql` or `fct_orders_v1.sql` |
-| v2 (prerelease) | `fct_orders_v2.sql` |
-| Old version | `fct_orders_v1.sql` |
+| Version         | SQL File                                |
+| --------------- | --------------------------------------- |
+| v1 (latest)     | `fct_orders.sql` or `fct_orders_v1.sql` |
+| v2 (prerelease) | `fct_orders_v2.sql`                     |
+| Old version     | `fct_orders_v1.sql`                     |
 
 Use `defined_in` to specify a custom file name:
 
 ```yaml
 versions:
   - v: 1
-    defined_in: fct_orders_v1  # Points to fct_orders_v1.sql
+    defined_in: fct_orders_v1 # Points to fct_orders_v1.sql
     config:
       alias: fct_orders
   - v: 2
@@ -111,19 +113,19 @@ versions:
 
 ## Database Naming
 
-| Version State | Default Relation Name |
-|---------------|----------------------|
-| Latest version | `fct_orders_v{N}` (or `fct_orders` via `alias`) |
-| Non-latest version | `fct_orders_v{N}` |
+| Version State                   | Default Relation Name                                                                                                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Latest version                  | `fct_orders_v{N}` (or `fct_orders` via `alias`)                                                                                                                        |
+| Non-latest version              | `fct_orders_v{N}`                                                                                                                                                      |
 | Latest version pointer (opt-in) | `fct_orders` — view resolving to the latest version (built-in `latest_version_pointer` on v1.12+, currently **beta**; `create_latest_version_view` post-hook on ≤1.11) |
 
-To keep consumers querying an **unsuffixed** name (e.g. `fct_orders`) that always resolves to the latest version, use a *latest version pointer* — see [Latest version pointer](#latest-version-pointer) below. **This is the recommended default for breaking-change migrations**, in both version ranges. (`config.alias` is a different tool: it pins *one specific version* to a fixed relation name, e.g. anchoring a non-latest version at the unsuffixed name during a migration. It is not a moving "latest" pointer, so it's a **manual fallback only** — reach for it only when neither pointer mechanism is available or the user explicitly declines.)
+To keep consumers querying an **unsuffixed** name (e.g. `fct_orders`) that always resolves to the latest version, use a _latest version pointer_ — see [Latest version pointer](#latest-version-pointer) below. **This is the recommended default for breaking-change migrations**, in both version ranges. (`config.alias` is a different tool: it pins _one specific version_ to a fixed relation name, e.g. anchoring a non-latest version at the unsuffixed name during a migration. It is not a moving "latest" pointer, so it's a **manual fallback only** — reach for it only when neither pointer mechanism is available or the user explicitly declines.)
 
 ## Latest Version Pointer
 
-A *latest version pointer* is an unsuffixed relation (e.g. `fct_orders`) that always resolves to the model's latest version (e.g. `fct_orders_v2`). It gives consumers querying outside dbt the same "latest unless pinned" behavior that `ref()` gives inside dbt: no suffix → latest; `_vN` suffix → that specific version. **How you create it depends on your dbt version.**
+A _latest version pointer_ is an unsuffixed relation (e.g. `fct_orders`) that always resolves to the model's latest version (e.g. `fct_orders_v2`). It gives consumers querying outside dbt the same "latest unless pinned" behavior that `ref()` gives inside dbt: no suffix → latest; `_vN` suffix → that specific version. **How you create it depends on your dbt version.**
 
-> ⚠️ **The pointer always tracks `latest_version` — it does NOT shield unsuffixed consumers from a breaking shape change.** Enabling the pointer re-points every unsuffixed consumer to the new shape the instant you bump `latest_version`. It protects against version *suffixes* changing, not against the *shape* changing. During a migration, **keep `latest_version` on the old version** so the pointer keeps serving the old shape; promote to the new version only after consumers have migrated. See "Versioning alone does NOT create the migration window" in SKILL.md.
+> ⚠️ **The pointer always tracks `latest_version` — it does NOT shield unsuffixed consumers from a breaking shape change.** Enabling the pointer re-points every unsuffixed consumer to the new shape the instant you bump `latest_version`. It protects against version _suffixes_ changing, not against the _shape_ changing. During a migration, **keep `latest_version` on the old version** so the pointer keeps serving the old shape; promote to the new version only after consumers have migrated. See "Versioning alone does NOT create the migration window" in SKILL.md.
 
 **Three objects from two files:** a versioned model defined by two SQL files — `fct_orders_v1.sql` and `fct_orders_v2.sql` (latest) — produces **three** database relations once a pointer exists: `fct_orders_v1`, `fct_orders_v2`, and the pointer relation `fct_orders`.
 
@@ -225,7 +227,7 @@ On ≤1.11 there is no built-in pointer. **dbt's own docs recommend this pattern
 # dbt_project.yml
 models:
   +post-hook:
-    - "{{ create_latest_version_view() }}"
+    - '{{ create_latest_version_view() }}'
 ```
 
 ## Referencing Versioned Models
@@ -289,16 +291,16 @@ unit_tests:
     model: fct_orders
     versions:
       include:
-        - 2  # Only test v2
+        - 2 # Only test v2
 ```
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
-| Versioning for additive changes | New columns are non-breaking — just add them to the contract |
-| Bumping `latest_version` before consumers migrate | Keep `latest_version` on the old version until migration is complete |
-| Leaving no pointer to the latest version | Consumers querying the unsuffixed name break when you bump `latest_version`. ≥1.12: enable `latest_version_pointer` (currently **beta**); ≤1.11: use the `create_latest_version_view` post-hook (see [Latest Version Pointer](#latest-version-pointer)). `config.alias` pins one version to a name — it is not a moving pointer. |
-| Using `config.alias` as the default canonical-name mechanism | It collapses to 2 relations and forces manual un-aliasing + rewiring when you bump `latest_version`. Default to the version-appropriate pointer (`latest_version_pointer` ≥1.12, `create_latest_version_view` post-hook ≤1.11); use `config.alias` only as a fallback. |
-| Not creating a SQL file for the new version | Each version needs its own SQL file (or a `defined_in` reference) |
-| Removing old version too quickly | Set a deprecation date and give consumers a migration window |
+| Mistake                                                      | Fix                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Versioning for additive changes                              | New columns are non-breaking — just add them to the contract                                                                                                                                                                                                                                                                     |
+| Bumping `latest_version` before consumers migrate            | Keep `latest_version` on the old version until migration is complete                                                                                                                                                                                                                                                             |
+| Leaving no pointer to the latest version                     | Consumers querying the unsuffixed name break when you bump `latest_version`. ≥1.12: enable `latest_version_pointer` (currently **beta**); ≤1.11: use the `create_latest_version_view` post-hook (see [Latest Version Pointer](#latest-version-pointer)). `config.alias` pins one version to a name — it is not a moving pointer. |
+| Using `config.alias` as the default canonical-name mechanism | It collapses to 2 relations and forces manual un-aliasing + rewiring when you bump `latest_version`. Default to the version-appropriate pointer (`latest_version_pointer` ≥1.12, `create_latest_version_view` post-hook ≤1.11); use `config.alias` only as a fallback.                                                           |
+| Not creating a SQL file for the new version                  | Each version needs its own SQL file (or a `defined_in` reference)                                                                                                                                                                                                                                                                |
+| Removing old version too quickly                             | Set a deprecation date and give consumers a migration window                                                                                                                                                                                                                                                                     |

@@ -9,6 +9,7 @@ python3 scripts/preflight.py --json
 ```
 
 Capture the JSON output. Parse it to determine:
+
 - `git`: true/false
 - `docker`: true/false
 - `docker_skipped`: true/false
@@ -68,6 +69,7 @@ Ready to build.  (or: git missing — cannot proceed.)
 ## Step 5 — Return status
 
 Return a structured result so calling skills can gate on it:
+
 ```json
 {
   "ready": true,

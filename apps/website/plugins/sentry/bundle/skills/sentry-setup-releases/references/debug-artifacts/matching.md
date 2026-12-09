@@ -1,7 +1,7 @@
 # Artifacts exist but don’t match the event
 
 This is a different failure from “nothing was uploaded,” and uploading again won’t fix
-it. Something about *this* event doesn’t line up with *those* artifacts.
+it. Something about _this_ event doesn’t line up with _those_ artifacts.
 Work the four causes in order — they’re ranked by how often they’re the answer.
 
 ## 1. The artifacts were uploaded after the event happened
@@ -35,13 +35,13 @@ Did a rebuild or a cached build step run after the upload?
 
 Which identifier depends on the platform:
 
-| Platform | Identifier | What goes wrong |
-| --- | --- | --- |
-| JavaScript (modern) | **Debug ID** injected into both the minified file and its map | `sourcemap upload` ran without `sourcemap inject`, so there’s no Debug ID to match on and it silently falls back to legacy matching |
-| JavaScript (legacy) | `release` + `dist` + file path | The `release` in `Sentry.init()` doesn’t equal the release the artifacts were uploaded under; or paths don’t line up with the URLs frames report |
-| Apple | dSYM **UUID** | dSYM belongs to a different compile of the binary |
-| Android | mapping **UUID** | Manual upload with a UUID that doesn’t match the one in `AndroidManifest.xml` |
-| React Native (manual upload) | `release` as `packageName@version+build` | Hand-written `--release` differs from what the SDK reports at runtime |
+| Platform                     | Identifier                                                    | What goes wrong                                                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| JavaScript (modern)          | **Debug ID** injected into both the minified file and its map | `sourcemap upload` ran without `sourcemap inject`, so there’s no Debug ID to match on and it silently falls back to legacy matching              |
+| JavaScript (legacy)          | `release` + `dist` + file path                                | The `release` in `Sentry.init()` doesn’t equal the release the artifacts were uploaded under; or paths don’t line up with the URLs frames report |
+| Apple                        | dSYM **UUID**                                                 | dSYM belongs to a different compile of the binary                                                                                                |
+| Android                      | mapping **UUID**                                              | Manual upload with a UUID that doesn’t match the one in `AndroidManifest.xml`                                                                    |
+| React Native (manual upload) | `release` as `packageName@version+build`                      | Hand-written `--release` differs from what the SDK reports at runtime                                                                            |
 
 **Fix for JS:** add `sentry sourcemap inject` before `upload`, or use the bundler plugin
 — Debug IDs remove this entire class of problem.

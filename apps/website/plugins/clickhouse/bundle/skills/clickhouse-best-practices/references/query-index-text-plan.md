@@ -1,7 +1,7 @@
 ---
 title: Verify the Text Index Execution Path
 impact: HIGH
-impactDescription: "Distinguish exact posting-list filters, candidate hints, and scan fallback"
+impactDescription: 'Distinguish exact posting-list filters, candidate hints, and scan fallback'
 tags: [query, index, text, explain, diagnosis]
 ---
 

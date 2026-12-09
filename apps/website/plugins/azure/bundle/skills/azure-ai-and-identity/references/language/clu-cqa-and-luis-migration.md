@@ -7,10 +7,10 @@ prompting models in Foundry: `microsoft-foundry`.
 
 ## LUIS and QnA Maker are retired
 
-| Service | Learn | What to do |
-|---|---|---|
-| LUIS | Runtime and authoring endpoints fully retired; "all LUIS requests fail" (Language page: 2026-03-31; the Bot Service page says 2025-10-01) | Migrate to CLU |
-| QnA Maker | Retired 2025-03-31 | Custom question answering (itself retiring 2029-03-31) or Microsoft Foundry |
+| Service   | Learn                                                                                                                                     | What to do                                                                  |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| LUIS      | Runtime and authoring endpoints fully retired; "all LUIS requests fail" (Language page: 2026-03-31; the Bot Service page says 2025-10-01) | Migrate to CLU                                                              |
+| QnA Maker | Retired 2025-03-31                                                                                                                        | Custom question answering (itself retiring 2029-03-31) or Microsoft Foundry |
 
 LUIS to CLU after retirement:
 
@@ -39,11 +39,11 @@ Find remaining LUIS or QnA Maker calls in code with the
 Learn). Common error responses (confirm against the caller's actual response
 and REST reference):
 
-| Response | Likely cause | Fix |
-|---|---|---|
-| `404 NotFound`, "The specified deployment cannot be found within the provided subscription" | Project or deployment name doesn't exist on this resource, or the model isn't deployed | Check names (case), deploy a trained model |
-| `400 InvalidArgument`, "The input deploymentName is invalid" | `deploymentName` missing | Add it |
-| `404` "Resource not found" with `api-version=2025-11-01` | That version is for `:analyze-text`, not `:analyze-conversations` | Use a supported conversations version (`2024-11-01` or `2023-04-01`) |
+| Response                                                                                    | Likely cause                                                                           | Fix                                                                  |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `404 NotFound`, "The specified deployment cannot be found within the provided subscription" | Project or deployment name doesn't exist on this resource, or the model isn't deployed | Check names (case), deploy a trained model                           |
+| `400 InvalidArgument`, "The input deploymentName is invalid"                                | `deploymentName` missing                                                               | Add it                                                               |
+| `404` "Resource not found" with `api-version=2025-11-01`                                    | That version is for `:analyze-text`, not `:analyze-conversations`                      | Use a supported conversations version (`2024-11-01` or `2023-04-01`) |
 
 Deployed models also expire: CLU and orchestration models trained with
 configuration `2022-09-01` stop serving after 2029-03-31 (Learn model

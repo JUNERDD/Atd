@@ -86,9 +86,9 @@ services:
       - key: SPACES_BUCKET
         value: myapp-uploads
       - key: SPACES_REGION
-        value: ${SPACES_REGION}           # Your bucket's region
+        value: ${SPACES_REGION} # Your bucket's region
       - key: SPACES_ENDPOINT
-        value: ${SPACES_ENDPOINT}         # e.g., https://syd1.digitaloceanspaces.com
+        value: ${SPACES_ENDPOINT} # e.g., https://syd1.digitaloceanspaces.com
       - key: SPACES_ACCESS_KEY
         scope: RUN_TIME
         type: SECRET
@@ -107,18 +107,18 @@ services:
 
 Spaces uses different slugs than App Platform. See [shared/regions.yaml](../../shared/regions.yaml).
 
-| App Platform | Spaces | Endpoint |
-|--------------|--------|----------|
-| `nyc` | `nyc3` | `https://nyc3.digitaloceanspaces.com` |
-| `sfo` | `sfo3` | `https://sfo3.digitaloceanspaces.com` |
-| `ams` | `ams3` | `https://ams3.digitaloceanspaces.com` |
-| `lon` | `lon1` | `https://lon1.digitaloceanspaces.com` |
-| `fra` | `fra1` | `https://fra1.digitaloceanspaces.com` |
-| `tor` | `tor1` | `https://tor1.digitaloceanspaces.com` |
-| `sgp` | `sgp1` | `https://sgp1.digitaloceanspaces.com` |
-| `blr` | `blr1` | `https://blr1.digitaloceanspaces.com` |
-| `syd` | `syd1` | `https://syd1.digitaloceanspaces.com` |
-| `atl` | `atl1` | `https://atl1.digitaloceanspaces.com` |
+| App Platform | Spaces | Endpoint                              |
+| ------------ | ------ | ------------------------------------- |
+| `nyc`        | `nyc3` | `https://nyc3.digitaloceanspaces.com` |
+| `sfo`        | `sfo3` | `https://sfo3.digitaloceanspaces.com` |
+| `ams`        | `ams3` | `https://ams3.digitaloceanspaces.com` |
+| `lon`        | `lon1` | `https://lon1.digitaloceanspaces.com` |
+| `fra`        | `fra1` | `https://fra1.digitaloceanspaces.com` |
+| `tor`        | `tor1` | `https://tor1.digitaloceanspaces.com` |
+| `sgp`        | `sgp1` | `https://sgp1.digitaloceanspaces.com` |
+| `blr`        | `blr1` | `https://blr1.digitaloceanspaces.com` |
+| `syd`        | `syd1` | `https://syd1.digitaloceanspaces.com` |
+| `atl`        | `atl1` | `https://atl1.digitaloceanspaces.com` |
 
 ---
 
@@ -153,12 +153,12 @@ aws $EP s3 sync ./local-dir/ s3://myapp-uploads/prefix/
 
 ## Scripts (AI-Friendly)
 
-| Script | Purpose |
-|--------|---------|
-| `references/spaces/scripts/bootstrap_app_spaces.sh` | Full setup: key + buckets + logging |
-| `references/spaces/scripts/enable_bucket_logging.sh` | Enable/verify logging (idempotent) |
-| `references/spaces/scripts/view_access_logs.sh` | List/download access logs |
-| `references/spaces/scripts/rotate_spaces_key.sh` | Rotate credentials safely |
+| Script                                               | Purpose                             |
+| ---------------------------------------------------- | ----------------------------------- |
+| `references/spaces/scripts/bootstrap_app_spaces.sh`  | Full setup: key + buckets + logging |
+| `references/spaces/scripts/enable_bucket_logging.sh` | Enable/verify logging (idempotent)  |
+| `references/spaces/scripts/view_access_logs.sh`      | List/download access logs           |
+| `references/spaces/scripts/rotate_spaces_key.sh`     | Rotate credentials safely           |
 
 ```bash
 # Set env vars then run
@@ -169,33 +169,33 @@ aws $EP s3 sync ./local-dir/ s3://myapp-uploads/prefix/
 
 ## Reference Files
 
-| File | Content |
-|------|---------|
-| [aws-cli-operations.md](references/spaces/aws-cli-operations.md) | Complete aws CLI reference |
-| [key-management.md](references/spaces/key-management.md) | Per-app keys, rotation workflow |
-| [access-logging.md](references/spaces/access-logging.md) | Bucket logging setup |
-| [sdk-configuration.md](references/spaces/sdk-configuration.md) | Node.js, Python, Go SDK setup |
-| [troubleshooting.md](references/spaces/troubleshooting.md) | Common errors and fixes |
+| File                                                             | Content                         |
+| ---------------------------------------------------------------- | ------------------------------- |
+| [aws-cli-operations.md](references/spaces/aws-cli-operations.md) | Complete aws CLI reference      |
+| [key-management.md](references/spaces/key-management.md)         | Per-app keys, rotation workflow |
+| [access-logging.md](references/spaces/access-logging.md)         | Bucket logging setup            |
+| [sdk-configuration.md](references/spaces/sdk-configuration.md)   | Node.js, Python, Go SDK setup   |
+| [troubleshooting.md](references/spaces/troubleshooting.md)       | Common errors and fixes         |
 
 ---
 
 ## URL Patterns
 
-| Type | Format |
-|------|--------|
-| Standard | `https://<bucket>.<region>.digitaloceanspaces.com/<key>` |
-| CDN | `https://<bucket>.<region>.cdn.digitaloceanspaces.com/<key>` |
+| Type     | Format                                                       |
+| -------- | ------------------------------------------------------------ |
+| Standard | `https://<bucket>.<region>.digitaloceanspaces.com/<key>`     |
+| CDN      | `https://<bucket>.<region>.cdn.digitaloceanspaces.com/<key>` |
 
 ---
 
 ## Quick Troubleshooting
 
-| Error | Fix |
-|-------|-----|
-| BucketAlreadyExists (409) | Use unique prefix: `mycompany-myapp-uploads` |
-| Access Denied (403) | Verify keys, check endpoint matches bucket region |
-| CORS error | Configure via `aws s3api put-bucket-cors` |
-| SignatureDoesNotMatch | Use `https://` prefix, no trailing slash |
+| Error                     | Fix                                               |
+| ------------------------- | ------------------------------------------------- |
+| BucketAlreadyExists (409) | Use unique prefix: `mycompany-myapp-uploads`      |
+| Access Denied (403)       | Verify keys, check endpoint matches bucket region |
+| CORS error                | Configure via `aws s3api put-bucket-cors`         |
+| SignatureDoesNotMatch     | Use `https://` prefix, no trailing slash          |
 
 See [troubleshooting.md](references/spaces/troubleshooting.md) for details.
 

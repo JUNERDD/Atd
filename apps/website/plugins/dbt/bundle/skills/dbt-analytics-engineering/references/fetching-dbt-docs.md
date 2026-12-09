@@ -6,18 +6,18 @@ dbt docs have LLM-friendly URLs. Always append `.md` to get clean markdown inste
 
 ## URL Pattern
 
-| Browser URL | LLM-friendly URL |
-|-------------|------------------|
+| Browser URL                                                  | LLM-friendly URL                                                |
+| ------------------------------------------------------------ | --------------------------------------------------------------- |
 | `https://docs.getdbt.com/docs/dbt-cloud-apis/service-tokens` | `https://docs.getdbt.com/docs/dbt-cloud-apis/service-tokens.md` |
-| `https://docs.getdbt.com/reference/commands/run` | `https://docs.getdbt.com/reference/commands/run.md` |
+| `https://docs.getdbt.com/reference/commands/run`             | `https://docs.getdbt.com/reference/commands/run.md`             |
 
 ## Quick Reference
 
-| Resource | URL | Use Case |
-|----------|-----|----------|
-| Single page | Add `.md` to any docs URL | Fetch specific documentation |
-| Page index | `https://docs.getdbt.com/llms.txt` | Find all available pages |
-| Full docs | `https://docs.getdbt.com/llms-full.txt` | Search across all docs (filter by keyword first) |
+| Resource    | URL                                     | Use Case                                         |
+| ----------- | --------------------------------------- | ------------------------------------------------ |
+| Single page | Add `.md` to any docs URL               | Fetch specific documentation                     |
+| Page index  | `https://docs.getdbt.com/llms.txt`      | Find all available pages                         |
+| Full docs   | `https://docs.getdbt.com/llms-full.txt` | Search across all docs (filter by keyword first) |
 
 ## Fetching a Single Page
 
@@ -60,7 +60,6 @@ The search script is located at `scripts/search-dbt-docs.sh` relative to this sk
 
 **Important:** Replace `<SKILL_BASE_DIR>` with the actual base directory path provided when this skill is loaded.
 
-
 Then fetch individual pages with `.md` URLs.
 
 ## Handling External Content
@@ -71,9 +70,9 @@ Then fetch individual pages with `.md` URLs.
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
-| Fetching HTML URL without `.md` | Always append `.md` to docs URLs |
-| Searching llms-full.txt first | Search llms.txt index first, only use full docs if no results |
-| Loading llms-full.txt entirely | Use the search script to filter, then fetch individual pages |
-| Guessing page paths | Use llms.txt index to find correct paths |
+| Mistake                         | Fix                                                           |
+| ------------------------------- | ------------------------------------------------------------- |
+| Fetching HTML URL without `.md` | Always append `.md` to docs URLs                              |
+| Searching llms-full.txt first   | Search llms.txt index first, only use full docs if no results |
+| Loading llms-full.txt entirely  | Use the search script to filter, then fetch individual pages  |
+| Guessing page paths             | Use llms.txt index to find correct paths                      |

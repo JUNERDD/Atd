@@ -182,10 +182,7 @@ clientFetch.bodyPreview includes "<expected body>"
     },
     {
       "path": "/",
-      "tests": [
-        "originFetches.count() is 0",
-        "events.where(fnName=hit).count() is 1"
-      ]
+      "tests": ["originFetches.count() is 0", "events.where(fnName=hit).count() is 1"]
     }
   ]
 }

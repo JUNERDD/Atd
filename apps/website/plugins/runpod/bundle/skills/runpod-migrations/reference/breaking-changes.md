@@ -18,10 +18,15 @@ v2 sets `additionalProperties: false` on every request body. A leftover v1 field
 `422` that names it:
 
 ```json
-{"detail": "Request validation failed.",
- "errors": ["$: missing property 'dataCenter'",
-            "$: additional properties 'dataCenterId' not allowed"],
- "status": 422, "title": "Unprocessable Entity"}
+{
+  "detail": "Request validation failed.",
+  "errors": [
+    "$: missing property 'dataCenter'",
+    "$: additional properties 'dataCenterId' not allowed"
+  ],
+  "status": 422,
+  "title": "Unprocessable Entity"
+}
 ```
 
 **This is the good news, and worth telling the user explicitly.** No renamed request
@@ -55,16 +60,16 @@ fear, and the one to walk through explicitly.
 v1/REST `flashboot: true` · GraphQL `flashBootType: FLASHBOOT` → v2
 `flashboot: "OFF" | "FLASHBOOT" | "PRIORITY_FLASHBOOT"`.
 
-`true` is a `422`, so the *rename* is loud — but `false` → `"OFF"` and a **default of
+`true` is a `422`, so the _rename_ is loud — but `false` → `"OFF"` and a **default of
 `OFF` when omitted** is quiet. Dropping the field during migration silently turns
 FlashBoot off, and the symptom is slower cold starts, not an error.
 
 ### 2. `/billing/endpoints` means a different product
 
-| Path | v1 | v2 |
-| --- | --- | --- |
-| `/billing/endpoints` | **serverless** spend | **[Runpod public endpoints](../../runpod/golden-paths/11-public-endpoints/README.md)** spend |
-| `/billing/serverless` | — | serverless spend |
+| Path                  | v1                   | v2                                                                                           |
+| --------------------- | -------------------- | -------------------------------------------------------------------------------------------- |
+| `/billing/endpoints`  | **serverless** spend | **[Runpod public endpoints](../../runpod/golden-paths/11-public-endpoints/README.md)** spend |
+| `/billing/serverless` | —                    | serverless spend                                                                             |
 
 Both return `200` and neither is broken — v2's `/billing/endpoints` reports public
 endpoint spend accurately. The problem is that it answers a question you did not ask.
@@ -78,7 +83,7 @@ v1 pod/template create defaulted `ports` to `8888/http,22/tcp`. v2 defaults to n
 Observed on a v2 template created without `ports`: `"ports": []`. Code that relied on
 SSH being reachable "because it always was" gets a pod with no exposed ports.
 
-### 4. Omitting storage now means *no storage*
+### 4. Omitting storage now means _no storage_
 
 v1 pod create defaulted `volumeInGb: 20` at `volumeMountPath: "/workspace"` — every pod
 got a persistent volume whether you asked or not. In v2, omitting `mounts` gives the pod
@@ -109,7 +114,7 @@ the value across explicitly.
 
 ### 7. `status` reports reality, not intent
 
-v1 `desiredStatus` was the *requested* state (3 values). v2 `status` is the *observed*
+v1 `desiredStatus` was the _requested_ state (3 values). v2 `status` is the _observed_
 lifecycle state (6 values, adding `PROVISIONING`, `STARTING`, `ERROR`). A poll loop
 written as `while pod["desiredStatus"] != "RUNNING"` translated literally to
 `while pod["status"] != "RUNNING"` changes meaning: it now correctly waits for the pod to
@@ -119,7 +124,7 @@ that has gone to `ERROR` unless you add that branch.
 ### 8. `env` shape (GraphQL only)
 
 `env: [{key: "K", value: "v"}]` → `env: {"K": "v"}`. A list survives JSON encoding and
-fails schema validation, so this one is mostly loud — but any code that *reads* env back
+fails schema validation, so this one is mostly loud — but any code that _reads_ env back
 and iterates `for e in env: e["key"]` breaks quietly on the map.
 
 ### 9. `stockStatus` → `availability` also flipped case (GraphQL only)
@@ -200,8 +205,7 @@ is reported in `gpu.memory` and `gpu.vcpuCount`.
 ### 16. List routes return pages
 
 `GET /v2/pods`, `/v2/serverless`, `/v2/templates` and an endpoint's `releases` and
-`builds` are cursor-paginated. A response holds up to `limit` items (1–1000, default
-1000) and a `pagination` object; follow `pagination.nextCursor` with `?cursor=` while
+`builds` are cursor-paginated. A response holds up to `limit` items (1–1000, default 1000) and a `pagination` object; follow `pagination.nextCursor` with `?cursor=` while
 `pagination.hasNextPage` is true. Code that reads one response as the full list works
 until the account passes one page, then silently drops the rest. Walk every page before
 filtering client-side.
@@ -213,22 +217,22 @@ filtering client-side.
 Not a translation problem. If the code depends on these, either it stays on the old API
 or the behavior changes. Decide with the user; do not silently drop them.
 
-| Capability | v1 / GraphQL | Status in v2 |
-| --- | --- | --- |
-| **GPU fallback list (pods)** | `gpuTypeIds: [a, b, c]` + `gpuTypePriority: availability` | a **pod**'s `gpu.id` is a single type. Move the loop into your code — see below. Endpoints keep multi-target placement: `gpu.pools` is a list and workers land on whichever listed pool has capacity, so no loop is needed there. |
-| **Spot / interruptible pods** | `interruptible: true`, `podRentInterruptable`, `podBidResume` | none |
-| **Savings plans** | `Pod.savingsPlans`, `adjustedCostPerHr` | not exposed |
-| **Pod `reset`** | `POST /pods/{id}/reset` | `422` — actions are `start`/`stop`/`restart`/`terminate` |
-| **Placement constraints** | `countryCodes`, `minDownloadMbps`, `minUploadMbps`, `minDiskBandwidthMBps`, `supportPublicIp` | no create-time equivalent (`minRAMPerGPU` and `minVCPUPerGPU` moved, Class 2 §15). `countryCodes` is the one with a rebuild: catalog filter → `dataCenterIds` → verify where it landed, [below](#replacing-countrycodes-and-the-rest-of-the-placement-constraints). The rest have no v2 filter at all. |
-| **Server-side list filters / expansions** | `?desiredStatus=`, `?includeMachine=`, … | filter client-side, after walking every page (Class 2 §16) |
-| **Host machine identity** | `machineId`, `machine { podHostId }` | only `dataCenterId` |
-| **Account identity / balance** | `myself { email clientBalance currentSpendPerHr }` | no v2 route — keep GraphQL |
-| **Volume encryption flag** | `volumeEncrypted` | not exposed |
+| Capability                                | v1 / GraphQL                                                                                  | Status in v2                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **GPU fallback list (pods)**              | `gpuTypeIds: [a, b, c]` + `gpuTypePriority: availability`                                     | a **pod**'s `gpu.id` is a single type. Move the loop into your code — see below. Endpoints keep multi-target placement: `gpu.pools` is a list and workers land on whichever listed pool has capacity, so no loop is needed there.                                                                      |
+| **Spot / interruptible pods**             | `interruptible: true`, `podRentInterruptable`, `podBidResume`                                 | none                                                                                                                                                                                                                                                                                                   |
+| **Savings plans**                         | `Pod.savingsPlans`, `adjustedCostPerHr`                                                       | not exposed                                                                                                                                                                                                                                                                                            |
+| **Pod `reset`**                           | `POST /pods/{id}/reset`                                                                       | `422` — actions are `start`/`stop`/`restart`/`terminate`                                                                                                                                                                                                                                               |
+| **Placement constraints**                 | `countryCodes`, `minDownloadMbps`, `minUploadMbps`, `minDiskBandwidthMBps`, `supportPublicIp` | no create-time equivalent (`minRAMPerGPU` and `minVCPUPerGPU` moved, Class 2 §15). `countryCodes` is the one with a rebuild: catalog filter → `dataCenterIds` → verify where it landed, [below](#replacing-countrycodes-and-the-rest-of-the-placement-constraints). The rest have no v2 filter at all. |
+| **Server-side list filters / expansions** | `?desiredStatus=`, `?includeMachine=`, …                                                      | filter client-side, after walking every page (Class 2 §16)                                                                                                                                                                                                                                             |
+| **Host machine identity**                 | `machineId`, `machine { podHostId }`                                                          | only `dataCenterId`                                                                                                                                                                                                                                                                                    |
+| **Account identity / balance**            | `myself { email clientBalance currentSpendPerHr }`                                            | no v2 route — keep GraphQL                                                                                                                                                                                                                                                                             |
+| **Volume encryption flag**                | `volumeEncrypted`                                                                             | not exposed                                                                                                                                                                                                                                                                                            |
 
 ### Replacing the GPU fallback list (pods only)
 
 The one removal that needs real code. v1 walked `gpuTypeIds` server-side; a v2 **pod**
-rents one type. The replacement is *better* than what it replaces, because v2 will tell
+rents one type. The replacement is _better_ than what it replaces, because v2 will tell
 you the stock level first — v1 made you guess:
 
 For **endpoints**, do not write this loop. `gpu.pools` already takes a list and workers
@@ -320,7 +324,7 @@ Let the filter do the country-to-data-center mapping. Data center IDs look like 
 so the country appears to be a parseable prefix; do not parse it, the list changes.
 
 **`dataCenterIds` is enforced, despite the wording.** The v2 spec describes it as
-*preferred* data centers, which reads like a hint the scheduler may override. It is not.
+_preferred_ data centers, which reads like a hint the scheduler may override. It is not.
 Verified 2026-08-18 against the live API: an RTX 4090 requested in `["US-KS-2","US-IL-1"]`
 — two data centers where that GPU is not offered — was **refused**, not relocated,
 while the same request naming `EU-RO-1` succeeded. The scheduler will not place you
@@ -347,8 +351,8 @@ if r.status_code == 400 and allowed:
 ```
 
 **What to actually ask the user.** This still belongs in the stop-and-ask bucket, but the
-question is narrower than "what should I do here": *was the country restriction a
-preference or a compliance requirement?* Both are satisfied by the code above, since the
+question is narrower than "what should I do here": _was the country restriction a
+preference or a compliance requirement?_ Both are satisfied by the code above, since the
 restriction is enforced — what differs is the fallback. A preference can widen the
 country list when capacity runs out; a compliance requirement must fail closed instead,
 which is the opposite reflex to the GPU-fallback loop above and worth writing explicitly
@@ -369,15 +373,15 @@ redesign.
 
 ## Reading a 422
 
-| Message | What it actually means |
-| --- | --- |
-| `additional properties 'X' not allowed` | leftover v1/GraphQL field named `X` — rename or drop it |
-| `missing property 'X'` | v2 requires `X`. Schema-required: pod create `name`; endpoint create `name`, `type`, `scaling`. `image` is not schema-required because `templateId` can supply it — a create with neither fails, so treat "`image` or `templateId`" as the real requirement. `gpu` is the field most often lost in a `gpuTypeIds` → `gpu.pools` rewrite. |
-| `value must be one of '…'` | enum tightened (`action`, `flashboot`, `category`, `cloud`) |
-| `missing property 'image'` **plus** `additional properties 'gpu', 'name', 'scaling', 'type' not allowed` — where those fields are obviously valid | **Look at the missing one only.** A missing required field knocks the body out of its schema branch, and the validator then reports every valid field as unexpected. Add the missing field and the rest of the noise disappears. |
-| `4xx` with prose instead of a schema path | a resource-level constraint, not schema validation — e.g. a datacenter that does not support network volumes (`400`, and the message enumerates the ones that do), or a container image that is not on the registry (`422`). Read the prose; there is no `$.field` to fix. |
-| `500 {"error": "…"}` | you are still talking to **v1** — v2 never uses that envelope |
+| Message                                                                                                                                           | What it actually means                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `additional properties 'X' not allowed`                                                                                                           | leftover v1/GraphQL field named `X` — rename or drop it                                                                                                                                                                                                                                                                                  |
+| `missing property 'X'`                                                                                                                            | v2 requires `X`. Schema-required: pod create `name`; endpoint create `name`, `type`, `scaling`. `image` is not schema-required because `templateId` can supply it — a create with neither fails, so treat "`image` or `templateId`" as the real requirement. `gpu` is the field most often lost in a `gpuTypeIds` → `gpu.pools` rewrite. |
+| `value must be one of '…'`                                                                                                                        | enum tightened (`action`, `flashboot`, `category`, `cloud`)                                                                                                                                                                                                                                                                              |
+| `missing property 'image'` **plus** `additional properties 'gpu', 'name', 'scaling', 'type' not allowed` — where those fields are obviously valid | **Look at the missing one only.** A missing required field knocks the body out of its schema branch, and the validator then reports every valid field as unexpected. Add the missing field and the rest of the noise disappears.                                                                                                         |
+| `4xx` with prose instead of a schema path                                                                                                         | a resource-level constraint, not schema validation — e.g. a datacenter that does not support network volumes (`400`, and the message enumerates the ones that do), or a container image that is not on the registry (`422`). Read the prose; there is no `$.field` to fix.                                                               |
+| `500 {"error": "…"}`                                                                                                                              | you are still talking to **v1** — v2 never uses that envelope                                                                                                                                                                                                                                                                            |
 
-That last row is a useful tell during a partial migration: the error *shape* tells you
+That last row is a useful tell during a partial migration: the error _shape_ tells you
 which API answered. v1 errors are `{"error": "...", "status": …}`; v2 errors are
 `{"title", "status", "detail", "errors"[]}`.

@@ -197,13 +197,13 @@ export async function accountSummary() {
 // N per-GPU lowestPrice queries -> one catalog call
 export async function gpuPrices() {
   const r = await fetch(`${V2}/catalog/gpus?include=AVAILABILITY&product=POD`, { headers });
-  return (await r.json()).gpus;   // price.secure, availability, dataCenters[].availability
+  return (await r.json()).gpus; // price.secure, availability, dataCenters[].availability
 }
 
 // myself { pods } -> GET /v2/pods
 export async function runningPods() {
   const r = await fetch(`${V2}/pods`, { headers });
-  return (await r.json()).pods.filter((p) => p.status === "RUNNING");
+  return (await r.json()).pods.filter((p) => p.status === 'RUNNING');
   //   desiredStatus -> status, costPerHr -> cost,
   //   runtime.uptimeInSeconds -> runtime.uptime,
   //   runtime.gpus[].gpuUtilPercent -> runtime.gpus[].util,
@@ -215,6 +215,7 @@ export async function runningPods() {
 
 ```markdown
 ## Required for the migration
+
 - gpu_farm/runpod_client.py — pod create rewritten (image/disk/gpu/mounts); the
   gpuTypeIds fallback became an availability-ordered loop; list filtering moved
   client-side; start/stop now POST /action.
@@ -226,11 +227,13 @@ export async function runningPods() {
 - dashboard/capacity.js — gpuTypes/saveEndpoint/deleteEndpoint → REST v2.
 
 ## Cleanup enabled by v2
+
 - Deleted endpoint_run_url(): endpoints return requestUrls.run.
 - Deleted 3 per-GPU lowestPrice queries: one catalog call replaces them.
 - wait_until_running() now fails fast on status ERROR instead of a 10-min timeout.
 
 ## Behavior changes to watch
+
 - flashboot: true → "FLASHBOOT". Omitting it means OFF, i.e. slower cold starts.
 - timeout: v2 does not apply the documented 300000 default (observed 0) — carried
   the v1 value explicitly.
@@ -241,9 +244,11 @@ export async function runningPods() {
   Pods are now on-demand only — confirm that is acceptable.
 
 ## Still on GraphQL (no v2 equivalent)
+
 - dashboard/capacity.js accountSummary() — myself { email, clientBalance }.
 
 ## Unlocks: what you can build now
+
 - Your renderer retries pod creation blind. /v2/catalog/gpus?include=AVAILABILITY&product=POD
   returns stock per GPU per datacenter, so it can pick a GPU that exists instead of
   discovering capacity by failing.

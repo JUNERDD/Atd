@@ -34,13 +34,13 @@ psql -h ${CLUSTER}.dsql.${REGION}.on.aws -U admin -d postgres
 Source: [aurora-dsql-samples/javascript](https://github.com/aws-samples/aurora-dsql-samples/tree/main/javascript)
 
 ```javascript
-import { AuroraDSQLPool } from "@aws/aurora-dsql-node-postgres-connector";
+import { AuroraDSQLPool } from '@aws/aurora-dsql-node-postgres-connector';
 
 function createPool(clusterEndpoint, user) {
   return new AuroraDSQLPool({
     host: clusterEndpoint,
     user: user,
-    application_name: "<app-name>/<model-id>",
+    application_name: '<app-name>/<model-id>',
     max: 10,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
@@ -51,7 +51,7 @@ async function example() {
   const pool = createPool(process.env.CLUSTER_ENDPOINT, process.env.CLUSTER_USER);
 
   try {
-    const result = await pool.query("SELECT $1::int as value", [42]);
+    const result = await pool.query('SELECT $1::int as value', [42]);
     console.log(`Result: ${result.rows[0].value}`);
   } finally {
     await pool.end();
@@ -64,7 +64,7 @@ async function example() {
 For custom drivers or languages without DSQL Connector. Source: [aurora-dsql-samples/javascript/authentication](https://github.com/aws-samples/aurora-dsql-samples/tree/main/javascript/authentication)
 
 ```javascript
-import { DsqlSigner } from "@aws-sdk/dsql-signer";
+import { DsqlSigner } from '@aws-sdk/dsql-signer';
 
 // PREFERRED: Generate token for scoped role (uses dsql:DbConnect)
 async function generateToken(clusterEndpoint, region) {

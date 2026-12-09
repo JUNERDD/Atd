@@ -74,6 +74,7 @@ pip install "do-app-sandbox[spaces]"
 ```
 
 **Requirements:**
+
 - Python 3.10.12+
 - `doctl` CLI installed and authenticated
 - DigitalOcean account with App Platform access
@@ -151,23 +152,23 @@ asyncio.run(main())
 
 ## Quick Reference: When to Use Sandbox
 
-| Scenario | Recommendation |
-|----------|----------------|
-| AI code interpreter | Hot Pool (instant response) |
+| Scenario                  | Recommendation                                     |
+| ------------------------- | -------------------------------------------------- |
+| AI code interpreter       | Hot Pool (instant response)                        |
 | Multi-step agent workflow | Single sandbox (state persists within one sandbox) |
-| One-off script test | Cold Sandbox (simple) |
-| CI integration testing | Cold Sandbox (per-job) |
-| Short tasks (< 30s) | Consider Lambda instead |
-| High concurrency (1000+) | Consider Lambda instead |
+| One-off script test       | Cold Sandbox (simple)                              |
+| CI integration testing    | Cold Sandbox (per-job)                             |
+| Short tasks (< 30s)       | Consider Lambda instead                            |
+| High concurrency (1000+)  | Consider Lambda instead                            |
 
 ---
 
 ## Quick Reference: Available Images
 
-| Image | Registry | Use Case |
-|-------|----------|----------|
+| Image    | Registry                              | Use Case             |
+| -------- | ------------------------------------- | -------------------- |
 | `python` | `ghcr.io/bikramkgupta/sandbox-python` | Python 3.13, uv, pip |
-| `node` | `ghcr.io/bikramkgupta/sandbox-node` | Node.js 24, nvm |
+| `node`   | `ghcr.io/bikramkgupta/sandbox-node`   | Node.js 24, nvm      |
 
 Working directory: `/home/<sandbox-user>/app` (with `/app` symlink). Ports: 8080 (user apps), 9090 (health checks).
 
@@ -177,24 +178,24 @@ Custom images supported — any Docker image with HTTP server capability.
 
 ## Quick Reference: SDK Methods
 
-| Method | Purpose |
-|--------|---------|
+| Method                            | Purpose                                 |
+| --------------------------------- | --------------------------------------- |
 | `Sandbox.create(image, mode=...)` | Create sandbox (WORKER or SERVICE mode) |
-| `Sandbox.get_from_id()` | Connect to existing app |
-| `sandbox.exec(cmd)` | Run shell command |
-| `sandbox.exec_stream(cmd)` | Streaming output (SERVICE mode) |
-| `sandbox.expose_port(port)` | Get public URL for port (SERVICE mode) |
-| `sandbox.hibernate()` | Snapshot + delete for cost savings |
-| `Sandbox.wake(hibernated)` | Restore hibernated sandbox |
-| `sandbox.filesystem.read_file()` | Read file contents |
-| `sandbox.filesystem.write_file()` | Write file |
-| `sandbox.delete()` | Delete sandbox (always call when done) |
-| `SandboxManager(pools={...})` | Configure hot pool |
-| `manager.start()` | Start background pool management |
-| `manager.warm_up(timeout)` | Block until pool reaches target (async) |
-| `manager.acquire(image=...)` | Get sandbox from pool (async) |
-| `manager.acquire_with_snapshot()` | Get sandbox with pre-configured state |
-| `manager.shutdown()` | Tear down pool (cleans up pool only) |
+| `Sandbox.get_from_id()`           | Connect to existing app                 |
+| `sandbox.exec(cmd)`               | Run shell command                       |
+| `sandbox.exec_stream(cmd)`        | Streaming output (SERVICE mode)         |
+| `sandbox.expose_port(port)`       | Get public URL for port (SERVICE mode)  |
+| `sandbox.hibernate()`             | Snapshot + delete for cost savings      |
+| `Sandbox.wake(hibernated)`        | Restore hibernated sandbox              |
+| `sandbox.filesystem.read_file()`  | Read file contents                      |
+| `sandbox.filesystem.write_file()` | Write file                              |
+| `sandbox.delete()`                | Delete sandbox (always call when done)  |
+| `SandboxManager(pools={...})`     | Configure hot pool                      |
+| `manager.start()`                 | Start background pool management        |
+| `manager.warm_up(timeout)`        | Block until pool reaches target (async) |
+| `manager.acquire(image=...)`      | Get sandbox from pool (async)           |
+| `manager.acquire_with_snapshot()` | Get sandbox with pre-configured state   |
+| `manager.shutdown()`              | Tear down pool (cleans up pool only)    |
 
 ---
 
@@ -223,8 +224,8 @@ Hot Pool trade-off:
 
 ## Integration with Other Skills
 
-| Direction | Skill | When |
-|-----------|-------|------|
-| **→** | troubleshooting | Debug an existing sandbox (use `Sandbox.get_from_id()`) |
-| **→** | designer | Include sandbox-compatible worker in app spec |
-| **←** | deployment | Sandboxes are standalone, not part of main app deployment |
+| Direction | Skill           | When                                                      |
+| --------- | --------------- | --------------------------------------------------------- |
+| **→**     | troubleshooting | Debug an existing sandbox (use `Sandbox.get_from_id()`)   |
+| **→**     | designer        | Include sandbox-compatible worker in app spec             |
+| **←**     | deployment      | Sandboxes are standalone, not part of main app deployment |

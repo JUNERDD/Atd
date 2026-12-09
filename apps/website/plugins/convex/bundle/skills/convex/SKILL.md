@@ -1,6 +1,6 @@
 ---
 name: convex
-description: "Core Convex TypeScript backend development: queries, mutations, actions, validators, testing, seeding, and reusable components."
+description: 'Core Convex TypeScript backend development: queries, mutations, actions, validators, testing, seeding, and reusable components.'
 ---
 
 <!-- GENERATED from convex-agents content/agent-skills-main.md + content/capabilities/*.json (do not edit by hand) -->
@@ -79,4 +79,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from convex/agent-skills (Apache-2.0) and convex/convex-agent-plugins (MIT).*
+_Adapted from convex/agent-skills (Apache-2.0) and convex/convex-agent-plugins (MIT)._

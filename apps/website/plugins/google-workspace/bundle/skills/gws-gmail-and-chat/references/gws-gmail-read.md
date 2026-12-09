@@ -12,13 +12,13 @@ gws gmail +read --id <ID>
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--id` | ✓ | — | The Gmail message ID to read |
-| `--headers` | — | — | Include headers (From, To, Subject, Date) in the output |
-| `--format` | — | text | Output format (text, json) |
-| `--html` | — | — | Return HTML body instead of plain text |
-| `--dry-run` | — | — | Show the request that would be sent without executing it |
+| Flag        | Required | Default | Description                                              |
+| ----------- | -------- | ------- | -------------------------------------------------------- |
+| `--id`      | ✓        | —       | The Gmail message ID to read                             |
+| `--headers` | —        | —       | Include headers (From, To, Subject, Date) in the output  |
+| `--format`  | —        | text    | Output format (text, json)                               |
+| `--html`    | —        | —       | Return HTML body instead of plain text                   |
+| `--dry-run` | —        | —       | Show the request that would be sent without executing it |
 
 ## Examples
 

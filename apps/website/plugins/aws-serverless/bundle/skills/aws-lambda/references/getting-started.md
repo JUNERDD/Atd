@@ -132,7 +132,7 @@ MyScheduledFunction:
       DailyReport:
         Type: Schedule
         Properties:
-          Schedule: cron(0 8 * * ? *)   # 8:00 AM UTC daily
+          Schedule: cron(0 8 * * ? *) # 8:00 AM UTC daily
           Enabled: true
 ```
 

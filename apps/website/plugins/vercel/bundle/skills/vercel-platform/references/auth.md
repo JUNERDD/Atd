@@ -16,6 +16,7 @@ vercel integration add clerk
 ```
 
 Auto-provisioned environment variables:
+
 - `CLERK_SECRET_KEY` — server-side API key
 - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` — client-side publishable key
 
@@ -30,16 +31,16 @@ npm install @clerk/nextjs
 
 ```ts
 // proxy.ts (Next.js 16; middleware.ts on Next.js 15 and earlier)
-import { clerkMiddleware } from "@clerk/nextjs/server";
+import { clerkMiddleware } from '@clerk/nextjs/server';
 
 export default clerkMiddleware();
 
 export const config = {
   matcher: [
     // Skip Next.js internals and static files
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
     // Always run for API routes
-    "/(api|trpc)(.*)",
+    '/(api|trpc)(.*)',
   ],
 };
 ```
@@ -48,9 +49,9 @@ export const config = {
 
 ```ts
 // proxy.ts — protect specific routes
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 
-const isProtectedRoute = createRouteMatcher(["/dashboard(.*)", "/api(.*)"]);
+const isProtectedRoute = createRouteMatcher(['/dashboard(.*)', '/api(.*)']);
 
 export default clerkMiddleware(async (auth, req) => {
   if (isProtectedRoute(req)) {
@@ -74,13 +75,9 @@ export default clerkMiddleware({
 
 ```tsx
 // app/layout.tsx
-import { ClerkProvider } from "@clerk/nextjs";
+import { ClerkProvider } from '@clerk/nextjs';
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
@@ -95,7 +92,7 @@ export default function RootLayout({
 
 ```tsx
 // app/sign-in/[[...sign-in]]/page.tsx
-import { SignIn } from "@clerk/nextjs";
+import { SignIn } from '@clerk/nextjs';
 
 export default function Page() {
   return <SignIn />;
@@ -104,7 +101,7 @@ export default function Page() {
 
 ```tsx
 // app/sign-up/[[...sign-up]]/page.tsx
-import { SignUp } from "@clerk/nextjs";
+import { SignUp } from '@clerk/nextjs';
 
 export default function Page() {
   return <SignUp />;
@@ -122,7 +119,7 @@ NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
 
 ```tsx
 // Server component
-import { currentUser } from "@clerk/nextjs/server";
+import { currentUser } from '@clerk/nextjs/server';
 
 export default async function Page() {
   const user = await currentUser();
@@ -132,8 +129,8 @@ export default async function Page() {
 
 ```tsx
 // Client component
-"use client";
-import { useUser } from "@clerk/nextjs";
+'use client';
+import { useUser } from '@clerk/nextjs';
 
 export default function UserGreeting() {
   const { user, isLoaded } = useUser();
@@ -146,12 +143,12 @@ export default function UserGreeting() {
 
 ```ts
 // app/api/protected/route.ts
-import { auth } from "@clerk/nextjs/server";
+import { auth } from '@clerk/nextjs/server';
 
 export async function GET() {
   const { userId } = await auth();
   if (!userId) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
+    return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
   return Response.json({ userId });
 }
@@ -195,9 +192,9 @@ BETTER_AUTH_URL=http://localhost:3000
 
 ```ts
 // lib/auth.ts
-import { betterAuth } from "better-auth";
-import { nextCookies } from "better-auth/next-js";
-import { Pool } from "pg";
+import { betterAuth } from 'better-auth';
+import { nextCookies } from 'better-auth/next-js';
+import { Pool } from 'pg';
 
 export const auth = betterAuth({
   database: new Pool({ connectionString: process.env.DATABASE_URL }),
@@ -227,8 +224,8 @@ Prisma / Drizzle / MongoDB users pass an adapter instead of a pool: `prismaAdapt
 
 ```ts
 // app/api/auth/[...all]/route.ts
-import { auth } from "@/lib/auth";
-import { toNextJsHandler } from "better-auth/next-js";
+import { auth } from '@/lib/auth';
+import { toNextJsHandler } from 'better-auth/next-js';
 
 export const { GET, POST } = toNextJsHandler(auth);
 ```
@@ -246,18 +243,18 @@ Re-run after adding or removing plugins. Verify with `GET /api/auth/ok` → `{ "
 
 ```ts
 // lib/auth-client.ts
-import { createAuthClient } from "better-auth/react";
+import { createAuthClient } from 'better-auth/react';
 
 export const authClient = createAuthClient();
 ```
 
 ```tsx
-"use client";
-import { authClient } from "@/lib/auth-client";
+'use client';
+import { authClient } from '@/lib/auth-client';
 
 // Sign in
-await authClient.signIn.email({ email, password, callbackURL: "/dashboard" });
-await authClient.signIn.social({ provider: "github", callbackURL: "/dashboard" });
+await authClient.signIn.email({ email, password, callbackURL: '/dashboard' });
+await authClient.signIn.social({ provider: 'github', callbackURL: '/dashboard' });
 await authClient.signUp.email({ email, password, name });
 await authClient.signOut();
 
@@ -269,13 +266,13 @@ const { data: session, isPending } = authClient.useSession();
 
 ```tsx
 // Server Component, Server Action, or Route Handler
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { auth } from '@/lib/auth';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 
 export default async function Page() {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/sign-in");
+  if (!session) redirect('/sign-in');
   return <p>Hello, {session.user.name}</p>;
 }
 ```
@@ -288,17 +285,17 @@ Only check for the session **cookie** in middleware/proxy — never call the dat
 
 ```ts
 // proxy.ts (Next.js 16) — rename to middleware.ts on Next.js 15
-import { NextRequest, NextResponse } from "next/server";
-import { getSessionCookie } from "better-auth/cookies";
+import { NextRequest, NextResponse } from 'next/server';
+import { getSessionCookie } from 'better-auth/cookies';
 
 export function proxy(request: NextRequest) {
   if (!getSessionCookie(request)) {
-    return NextResponse.redirect(new URL("/sign-in", request.url));
+    return NextResponse.redirect(new URL('/sign-in', request.url));
   }
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/dashboard/:path*"] };
+export const config = { matcher: ['/dashboard/:path*'] };
 ```
 
 ### Keep It Fast on Vercel
@@ -311,29 +308,29 @@ export const config = { matcher: ["/dashboard/:path*"] };
 
 ### Common Mistakes
 
-| Symptom | Cause | Fix |
-|---------|-------|-----|
-| Cookies not set from a Server Action | `nextCookies()` missing or not last in `plugins` | Add it as the last plugin |
-| Middleware slow or fails on Edge | `auth.api.getSession()` in middleware | Use `getSessionCookie()`; verify in the page |
-| "Invalid origin" on a separate frontend | Origin not trusted | Add it to `trustedOrigins` |
-| Type errors or missing tables after adding a plugin | Schema not regenerated | Re-run `npx auth@latest migrate` / `generate` |
-| Adapter can't find a model | Config uses the DB table name | Use the ORM **model** name (`modelName: "user"`, not `"users"`) |
-| Rate limits reset per request in production | Default in-memory rate-limit storage | Use `secondaryStorage` (Redis) or `rateLimit.storage: "database"` |
-| Callback URL wrong on Vercel | `BETTER_AUTH_URL` points at localhost or a preview | Set the production domain in Production; leave unset for Preview |
+| Symptom                                             | Cause                                              | Fix                                                               |
+| --------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
+| Cookies not set from a Server Action                | `nextCookies()` missing or not last in `plugins`   | Add it as the last plugin                                         |
+| Middleware slow or fails on Edge                    | `auth.api.getSession()` in middleware              | Use `getSessionCookie()`; verify in the page                      |
+| "Invalid origin" on a separate frontend             | Origin not trusted                                 | Add it to `trustedOrigins`                                        |
+| Type errors or missing tables after adding a plugin | Schema not regenerated                             | Re-run `npx auth@latest migrate` / `generate`                     |
+| Adapter can't find a model                          | Config uses the DB table name                      | Use the ORM **model** name (`modelName: "user"`, not `"users"`)   |
+| Rate limits reset per request in production         | Default in-memory rate-limit storage               | Use `secondaryStorage` (Redis) or `rateLimit.storage: "database"` |
+| Callback URL wrong on Vercel                        | `BETTER_AUTH_URL` points at localhost or a preview | Set the production domain in Production; leave unset for Preview  |
 
 ### Plugins
 
 Server plugin + matching client plugin + re-run migrations.
 
-| Feature | Server import | Client plugin |
-|---------|--------------|---------------|
-| Two-factor (TOTP/OTP) | `twoFactor` from `better-auth/plugins/two-factor` | `twoFactorClient` |
-| Organizations / teams | `organization` from `better-auth/plugins/organization` | `organizationClient` |
-| Magic link | `magicLink` from `better-auth/plugins/magic-link` | `magicLinkClient` |
-| Admin / user management | `admin` from `better-auth/plugins/admin` | `adminClient` |
-| Passkeys (WebAuthn) | `passkey` from `@better-auth/passkey` | `passkeyClient` |
-| Enterprise SSO (SAML/OIDC) | `sso` from `@better-auth/sso` | — |
-| Stripe subscriptions | `stripe` from `@better-auth/stripe` | `stripeClient` |
+| Feature                                    | Server import                                                                                         | Client plugin                                                                                           |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Two-factor (TOTP/OTP)                      | `twoFactor` from `better-auth/plugins/two-factor`                                                     | `twoFactorClient`                                                                                       |
+| Organizations / teams                      | `organization` from `better-auth/plugins/organization`                                                | `organizationClient`                                                                                    |
+| Magic link                                 | `magicLink` from `better-auth/plugins/magic-link`                                                     | `magicLinkClient`                                                                                       |
+| Admin / user management                    | `admin` from `better-auth/plugins/admin`                                                              | `adminClient`                                                                                           |
+| Passkeys (WebAuthn)                        | `passkey` from `@better-auth/passkey`                                                                 | `passkeyClient`                                                                                         |
+| Enterprise SSO (SAML/OIDC)                 | `sso` from `@better-auth/sso`                                                                         | —                                                                                                       |
+| Stripe subscriptions                       | `stripe` from `@better-auth/stripe`                                                                   | `stripeClient`                                                                                          |
 | Sign in through a Vercel Connect connector | `genericOAuth` from `better-auth/plugins/generic-oauth` + `connect` from `@vercel/connect/betterauth` | — (v1.7 signs in with `authClient.signIn.social`; `genericOAuthClient` only exists on v1.6 and earlier) |
 
 ### Agent Tooling
@@ -366,13 +363,9 @@ npm install @descope/nextjs-sdk
 
 ```tsx
 // app/layout.tsx
-import { AuthProvider } from "@descope/nextjs-sdk";
+import { AuthProvider } from '@descope/nextjs-sdk';
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider projectId={process.env.NEXT_PUBLIC_DESCOPE_PROJECT_ID!}>
       <html lang="en">
@@ -385,19 +378,19 @@ export default function RootLayout({
 
 ```ts
 // proxy.ts
-import { authMiddleware } from "@descope/nextjs-sdk/server";
+import { authMiddleware } from '@descope/nextjs-sdk/server';
 
 export default authMiddleware({
   projectId: process.env.DESCOPE_PROJECT_ID!,
-  publicRoutes: ["/", "/sign-in"],
+  publicRoutes: ['/', '/sign-in'],
 });
 ```
 
 ### Sign-In Flow
 
 ```tsx
-"use client";
-import { Descope } from "@descope/nextjs-sdk";
+'use client';
+import { Descope } from '@descope/nextjs-sdk';
 
 export default function SignInPage() {
   return <Descope flowId="sign-up-or-in" />;
@@ -418,7 +411,7 @@ npm install @auth0/nextjs-auth0
 
 ```ts
 // lib/auth0.ts
-import { Auth0Client } from "@auth0/nextjs-auth0/server";
+import { Auth0Client } from '@auth0/nextjs-auth0/server';
 
 export const auth0 = new Auth0Client();
 ```
@@ -437,17 +430,15 @@ AUTH0_CLIENT_SECRET=<client-secret>
 
 ```ts
 // proxy.ts
-import { auth0 } from "@/lib/auth0";
-import type { NextRequest } from "next/server";
+import { auth0 } from '@/lib/auth0';
+import type { NextRequest } from 'next/server';
 
 export async function proxy(request: NextRequest) {
   return await auth0.middleware(request);
 }
 
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
-  ],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)'],
 };
 ```
 
@@ -455,15 +446,11 @@ export const config = {
 
 ```tsx
 // Server component
-import { auth0 } from "@/lib/auth0";
+import { auth0 } from '@/lib/auth0';
 
 export default async function Page() {
   const session = await auth0.getSession();
-  return session ? (
-    <p>Hello, {session.user.name}</p>
-  ) : (
-    <a href="/auth/login">Log in</a>
-  );
+  return session ? <p>Hello, {session.user.name}</p> : <a href="/auth/login">Log in</a>;
 }
 ```
 
@@ -485,19 +472,19 @@ KMS signs JWTs and messages with keys that never leave Vercel. Create an issuer 
 
 ## Decision Matrix
 
-| Need | Recommended | Why |
-|------|------------|-----|
-| Fastest setup on Vercel | Clerk | Native Marketplace, auto-provisioned env vars |
-| Passwordless / social login flows | Descope | Visual flow builder, Marketplace native |
-| Enterprise SSO / SAML / multi-tenant | Auth0 | Deep enterprise identity support |
-| Pre-built UI components | Clerk | Drop-in `<SignIn />`, `<UserButton />` |
-| Vercel unified billing | Clerk or Descope | Both are native Marketplace integrations |
-| Auth in your own database, no hosted vendor | Better Auth | Runs in your app, data in your own database, no vendor dashboard to configure |
-| Not Next.js (SvelteKit, Nuxt, Hono, Expo, plain Node) | Better Auth | Framework-agnostic handler + client adapters |
-| Orgs, 2FA, passkeys, SSO, Stripe as code | Better Auth | Plugin system with generated schema |
-| "Log in with Vercel" for a developer tool | Sign in with Vercel | Vercel is the identity provider |
-| Restrict a deployment to employees behind Okta/Entra | Vercel Passport | Platform-level, no app code |
-| Sign JWTs without storing private keys | Vercel KMS | Managed keys, OIDC-authorized signing |
+| Need                                                  | Recommended         | Why                                                                           |
+| ----------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------- |
+| Fastest setup on Vercel                               | Clerk               | Native Marketplace, auto-provisioned env vars                                 |
+| Passwordless / social login flows                     | Descope             | Visual flow builder, Marketplace native                                       |
+| Enterprise SSO / SAML / multi-tenant                  | Auth0               | Deep enterprise identity support                                              |
+| Pre-built UI components                               | Clerk               | Drop-in `<SignIn />`, `<UserButton />`                                        |
+| Vercel unified billing                                | Clerk or Descope    | Both are native Marketplace integrations                                      |
+| Auth in your own database, no hosted vendor           | Better Auth         | Runs in your app, data in your own database, no vendor dashboard to configure |
+| Not Next.js (SvelteKit, Nuxt, Hono, Expo, plain Node) | Better Auth         | Framework-agnostic handler + client adapters                                  |
+| Orgs, 2FA, passkeys, SSO, Stripe as code              | Better Auth         | Plugin system with generated schema                                           |
+| "Log in with Vercel" for a developer tool             | Sign in with Vercel | Vercel is the identity provider                                               |
+| Restrict a deployment to employees behind Okta/Entra  | Vercel Passport     | Platform-level, no app code                                                   |
+| Sign JWTs without storing private keys                | Vercel KMS          | Managed keys, OIDC-authorized signing                                         |
 
 ## Clerk Core 3 Breaking Changes (March 2026)
 

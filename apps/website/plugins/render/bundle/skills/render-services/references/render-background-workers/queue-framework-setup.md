@@ -59,19 +59,19 @@ celery -A tasks worker --loglevel=info
 **Blueprint (worker)**
 
 ```yaml
-  - type: worker
-    name: celery-worker
-    runtime: python
-    region: oregon
-    plan: starter
-    buildCommand: pip install -r requirements.txt
-    startCommand: celery -A tasks worker --loglevel=info
-    envVars:
-      - key: REDIS_URL
-        fromService:
-          name: jobs
-          type: keyvalue
-          property: connectionString
+- type: worker
+  name: celery-worker
+  runtime: python
+  region: oregon
+  plan: starter
+  buildCommand: pip install -r requirements.txt
+  startCommand: celery -A tasks worker --loglevel=info
+  envVars:
+    - key: REDIS_URL
+      fromService:
+        name: jobs
+        type: keyvalue
+        property: connectionString
 ```
 
 ---
@@ -105,19 +105,19 @@ bundle exec sidekiq
 **Blueprint (worker)**
 
 ```yaml
-  - type: worker
-    name: sidekiq
-    runtime: ruby
-    region: oregon
-    plan: starter
-    buildCommand: bundle install
-    startCommand: bundle exec sidekiq
-    envVars:
-      - key: REDIS_URL
-        fromService:
-          name: jobs
-          type: keyvalue
-          property: connectionString
+- type: worker
+  name: sidekiq
+  runtime: ruby
+  region: oregon
+  plan: starter
+  buildCommand: bundle install
+  startCommand: bundle exec sidekiq
+  envVars:
+    - key: REDIS_URL
+      fromService:
+        name: jobs
+        type: keyvalue
+        property: connectionString
 ```
 
 ---
@@ -133,14 +133,14 @@ npm install bullmq ioredis
 **Minimal worker** (`worker.js`):
 
 ```javascript
-const { Worker } = require("bullmq");
-const IORedis = require("ioredis");
+const { Worker } = require('bullmq');
+const IORedis = require('ioredis');
 
 const connection = new IORedis(process.env.REDIS_URL, {
   maxRetriesPerRequest: null,
 });
 
-const worker = new Worker("myqueue", async (job) => job.data, { connection });
+const worker = new Worker('myqueue', async (job) => job.data, { connection });
 ```
 
 **Start command**
@@ -152,19 +152,19 @@ node worker.js
 **Blueprint (worker)**
 
 ```yaml
-  - type: worker
-    name: bullmq-worker
-    runtime: node
-    region: oregon
-    plan: starter
-    buildCommand: npm ci
-    startCommand: node worker.js
-    envVars:
-      - key: REDIS_URL
-        fromService:
-          name: jobs
-          type: keyvalue
-          property: connectionString
+- type: worker
+  name: bullmq-worker
+  runtime: node
+  region: oregon
+  plan: starter
+  buildCommand: npm ci
+  startCommand: node worker.js
+  envVars:
+    - key: REDIS_URL
+      fromService:
+        name: jobs
+        type: keyvalue
+        property: connectionString
 ```
 
 ---
@@ -212,19 +212,19 @@ func main() {
 **Blueprint (worker)**
 
 ```yaml
-  - type: worker
-    name: asynq-worker
-    runtime: go
-    region: oregon
-    plan: starter
-    buildCommand: go build -o worker ./cmd/worker
-    startCommand: ./worker
-    envVars:
-      - key: REDIS_URL
-        fromService:
-          name: jobs
-          type: keyvalue
-          property: connectionString
+- type: worker
+  name: asynq-worker
+  runtime: go
+  region: oregon
+  plan: starter
+  buildCommand: go build -o worker ./cmd/worker
+  startCommand: ./worker
+  envVars:
+    - key: REDIS_URL
+      fromService:
+        name: jobs
+        type: keyvalue
+        property: connectionString
 ```
 
 ---

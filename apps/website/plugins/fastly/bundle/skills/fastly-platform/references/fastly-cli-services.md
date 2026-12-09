@@ -28,6 +28,7 @@ Common service fields:
 `ActiveVersion` shape varies: `service list --json` commonly returns a number, while `service describe --json` may return an object. Prefer CLI shortcuts like `--version active`; otherwise use `jq -r '.ActiveVersion.Number // .ActiveVersion'`.
 
 Use `.Name` (not `.name`) in jq filters:
+
 ```bash
 # Correct
 fastly service list --json | jq -r '.[] | select(.Name=="my-service") | .ServiceID'
@@ -141,6 +142,7 @@ Certificate verification (`ssl_check_cert`) is enabled by default — do not pas
 All three hostnames should typically match the origin's hostname. Omitting `--ssl-sni-hostname` causes TLS handshake failures when the origin uses SNI-based certificate selection (shared hosting, CDNs, cloud load balancers).
 
 **When the Host header differs from the origin hostname** (e.g., sending `Host: cdn.example.com` to `origin.example.com`): set `--override-host` to the desired Host header value, and set `--ssl-cert-hostname` and `--ssl-sni-hostname` to the origin's actual hostname (what its TLS certificate covers). Example:
+
 ```bash
 fastly service backend create \
   --service-id SERVICE_ID --version 1 --name origin \
@@ -223,6 +225,7 @@ fastly domain update \
   --description "Existing description" \
   --routing-config-id ROUTING_CONFIG_ID
 ```
+
 Investigate 403 as an access error, not a reason to switch command families.
 
 ### Test Domains
@@ -662,6 +665,7 @@ fastly service version activate --service-id SERVICE_ID --version 1
 ## Propagation Delays
 
 After activating a service version, allow time for changes to propagate across Fastly's network before testing:
+
 - **New service (first activation)**: 500 "Domain Not Found" for 10-60 seconds while the domain propagates. This is normal.
 - **Version updates**: 15-30 seconds for the new version to take effect at all POPs, up to 10 minutes in rare cases.
 - **Error diagnosis**: If you see 503 after the 500 clears, it's a backend configuration issue (commonly SSL hostname mismatch), not a propagation issue. Fix the backend config instead of waiting longer.

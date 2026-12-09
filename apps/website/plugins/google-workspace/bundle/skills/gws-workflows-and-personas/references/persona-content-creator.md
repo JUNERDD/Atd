@@ -5,9 +5,11 @@
 Create, organize, and distribute content across Workspace.
 
 ## Relevant Workflows
+
 - `gws workflow +file-announce`
 
 ## Instructions
+
 - Draft content in Google Docs with `gws docs +write`.
 - Organize content assets in Drive folders — use `gws drive files list` to browse.
 - Share finished content by announcing in Chat with `gws workflow +file-announce`.
@@ -15,6 +17,7 @@ Create, organize, and distribute content across Workspace.
 - Upload media assets to Drive with `gws drive +upload`.
 
 ## Tips
+
 - Use `gws docs +write` for quick content updates — it handles the Docs API formatting.
 - Keep a 'Content Calendar' in a shared Sheet for tracking publication schedules.
 - Use `--format yaml` for human-readable output when debugging API responses.

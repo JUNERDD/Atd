@@ -15,6 +15,7 @@
 Read these in priority order. The first signal that gives you enough information for a structural proposal to the user is where to pause and confirm. Remaining signals may be revisited during the actual refactor.
 
 **1. Original source code** — if the user provided a path/URL. **This is the primary structural reference.** Read it first, before looking at anything else:
+
 - Top-level file layout → informs how to split the Pulumi program into files.
 - Class/module/subdirectory names → suggest natural `ComponentResource` boundaries and file names.
 - Loops, reusable modules, naming conventions → guide how to group and parameterize in Pulumi.
@@ -23,11 +24,13 @@ Read these in priority order. The first signal that gives you enough information
 When a source repo is present, use it as the starting point for refactoring decisions, then adapt based on what the import model actually produced. The goal is recognizable and maintainable project structure.
 
 **2. The discovered-stacks API response** (on disk at `.migration/resources-baseline.json`):
+
 - `resource.parent` and `resource.dependencies[]` — explicit URN-level relationships. If `A`'s dependencies include `B`, `A` likely references `B`'s ARN/ID/name somewhere in its inputs.
 - `inputs.providerId` and `inputs._fingerprint` — the exact literal values hardcoded in the generated code. Build a map `{providerId|_fingerprint → resource.name}` once, then grep the code for those literals to find replacement sites.
 - For CDK-synthesized stacks, `inputs.cdkPath` gives natural component boundaries — see [`cloudformation.md §5`](cloudformation.md).
 
 **3. Original CF/ARM template** (always fetchable):
+
 - **CloudFormation:** `aws cloudformation get-template --region <r> --stack-name <cfn-stack> --query 'TemplateBody' --output json > .migration/template.json`
 - **ARM:** `az group export --name <rg> --output json > .migration/template.json`
 - Signals: parameters (→ `pulumi.Config`), conditionals (→ TS conditionals), cross-resource `!Ref`/`!GetAtt` (confirms interpolation targets).
@@ -80,7 +83,7 @@ If the resources have a clear grouping (for CDK stacks this is `cdkPath` — see
 
 **F. Split into files — after components, not before.**
 
-File splits are a *last* consideration. They're the lowest-value change on their own: the file a resource lives in has no semantic impact. Split only when the program exceeds ~1000 lines, there are clear natural isles, or the user has asked for a specific layout. When a source repo is available, let it inform this decision.
+File splits are a _last_ consideration. They're the lowest-value change on their own: the file a resource lives in has no semantic impact. Split only when the program exceeds ~1000 lines, there are clear natural isles, or the user has asked for a specific layout. When a source repo is available, let it inform this decision.
 
 **G. Parameterize for multi-env.**
 

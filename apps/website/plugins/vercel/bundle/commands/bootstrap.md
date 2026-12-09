@@ -5,6 +5,7 @@ Run a deterministic bootstrap flow for new or partially configured repositories.
 ## Preflight
 
 <!-- Sourced from bootstrap skill: Preflight -->
+
 1. Confirm Vercel CLI is installed and authenticated.
 
 ```bash
@@ -43,6 +44,7 @@ Execute in this order:
 4. Application bootstrap (`db:*` then `dev`) only after env checks pass.
 
 <!-- Sourced from bootstrap skill: Rules -->
+
 - Do not run `db:push`, `db:migrate`, `db:seed`, or `dev` until Vercel linking is complete and env keys are verified.
 - Prefer Vercel-managed provisioning (`vercel integration ...`) for shared resources.
 - Use provider CLIs only as fallback when Vercel integration flow is unavailable.
@@ -63,6 +65,7 @@ If `.env.example` is absent, use `.env.sample` or `.env.template`.
 ### 2. Provision Postgres
 
 <!-- Sourced from bootstrap skill: Resource Setup: Postgres -->
+
 ### Prisma ORM projects
 
 If the repo has `prisma/schema.prisma`, provision Prisma Postgres with these steps instead of the preferred path below:
@@ -107,6 +110,7 @@ Use Neon CLI only when Vercel-managed provisioning is unavailable. After creatin
 ### 3. Generate and store `AUTH_SECRET`
 
 <!-- Sourced from bootstrap skill: AUTH_SECRET Generation -->
+
 Generate a high-entropy secret without printing it, then store it in Vercel and refresh local env:
 
 ```bash
@@ -120,6 +124,7 @@ vercel env pull .env.local --yes
 ### 4. Verify required env keys
 
 <!-- Sourced from bootstrap skill: Env Verification -->
+
 Compare required keys from template file against `.env.local` keys (names only, never values):
 
 ```bash
@@ -143,6 +148,7 @@ Do not continue if any required keys are missing.
 ### 5. Run app bootstrap commands (after verification)
 
 <!-- Sourced from bootstrap skill: App Setup -->
+
 After linkage + env verification:
 
 ```bash
@@ -156,6 +162,7 @@ Use the repository package manager (`npm`, `pnpm`, `bun`, or `yarn`) and run onl
 ## Verification
 
 <!-- Sourced from bootstrap skill: Bootstrap Verification -->
+
 Confirm each checkpoint:
 
 - `vercel whoami` succeeds.
@@ -171,10 +178,12 @@ If verification fails, stop and report exact failing step plus remediation.
 ## Summary
 
 <!-- Sourced from bootstrap skill: Summary Format -->
+
 Return a final bootstrap summary in this format:
 
 ```md
 ## Bootstrap Result
+
 - **Linked Project**: <team>/<project>
 - **Resource Path**: vercel-integration-prisma | vercel-integration-neon | dashboard-neon | neon-cli
 - **Env Keys**: <count> required, <count> present, <count> missing
@@ -186,6 +195,7 @@ Return a final bootstrap summary in this format:
 ## Next Steps
 
 <!-- Sourced from bootstrap skill: Bootstrap Next Steps -->
+
 - If env keys are still missing, add the missing keys in Vercel and re-run `vercel env pull .env.local --yes`.
 - If DB commands fail, fix connectivity/schema issues and re-run only the failed db step.
 - If `dev` fails, resolve runtime errors, then restart with your package manager's `run dev`.

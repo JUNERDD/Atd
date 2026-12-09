@@ -20,16 +20,16 @@ Filter on a field, not on a bare term: a migration is logged whole, comments inc
 
 To read the live schema or check a write's effect, query the database: `aws amplifygen3 db query --env production "<sql>"`. The SQL is positional (or `--file <path>`); there is no `--sql` flag. It logs in as `amplify_admin`, which bypasses RLS, and a write is real, so get the user's go-ahead before one on production ([backend-database-cloud.md](backend-database-cloud.md)).
 
-| Field | Meaning |
-|---|---|
-| `error_severity` | `ERROR`, `LOG` (a statement, a slow statement, DDL); `STATEMENT`, `DETAIL`, `HINT` and `CONTEXT` lines follow an `ERROR` with the same `session_id` |
-| `sql_state_code` | The SQLSTATE (`42703`; `00000` on a non-error line): the backend line's `error_reason` for a Postgres error |
-| `event_message` | The error text (`column "total" does not exist`) or the statement |
-| `user_name` | `api` for the app's Data API calls, `migration` for a deployment's migrations, `amplify_admin` for the `db` commands and clients that log in with `db token` |
-| `application_name` | The client's own `application_name`; `api` and `migration` for those sessions. A script that sets it can be found by it |
-| `branch` | The backend branch, by name ([Correlate](debugging.md#correlate-lines-across-logs)) |
-| `deployment_id` | The deployment whose migration ran it |
-| also | `event_timestamp`, `session_id`, `transaction_id` |
+| Field              | Meaning                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `error_severity`   | `ERROR`, `LOG` (a statement, a slow statement, DDL); `STATEMENT`, `DETAIL`, `HINT` and `CONTEXT` lines follow an `ERROR` with the same `session_id`          |
+| `sql_state_code`   | The SQLSTATE (`42703`; `00000` on a non-error line): the backend line's `error_reason` for a Postgres error                                                  |
+| `event_message`    | The error text (`column "total" does not exist`) or the statement                                                                                            |
+| `user_name`        | `api` for the app's Data API calls, `migration` for a deployment's migrations, `amplify_admin` for the `db` commands and clients that log in with `db token` |
+| `application_name` | The client's own `application_name`; `api` and `migration` for those sessions. A script that sets it can be found by it                                      |
+| `branch`           | The backend branch, by name ([Correlate](debugging.md#correlate-lines-across-logs))                                                                          |
+| `deployment_id`    | The deployment whose migration ran it                                                                                                                        |
+| also               | `event_timestamp`, `session_id`, `transaction_id`                                                                                                            |
 
 A connection refused because the database is at its connection limit is a `FATAL` line with `sql_state_code` `53300` (`too many connections for database ...`) and the connecting `user_name`; its `application_name` is `[unknown]`. Many of these point at a client that opens connections and doesn't close them.
 

@@ -7,6 +7,7 @@ Execute KQL queries and manage Azure Data Explorer resources for fast, scalable 
 This skill enables querying and managing Azure Data Explorer (Kusto), a fast and highly scalable data exploration service optimized for log and telemetry data. Azure Data Explorer provides sub-second query performance on billions of records using the Kusto Query Language (KQL).
 
 Key capabilities:
+
 - **Query Execution**: Run KQL queries against massive datasets
 - **Schema Exploration**: Discover tables, columns, and data types
 - **Resource Management**: List clusters and databases
@@ -22,9 +23,11 @@ Key capabilities:
 ## Query Patterns
 
 ### Pattern 1: Basic Data Retrieval
+
 Fetch recent records from a table with simple filtering.
 
 **Example KQL**:
+
 ```kql
 Events
 | where Timestamp > ago(1h)
@@ -34,9 +37,11 @@ Events
 **Use for**: Quick data inspection, recent event retrieval
 
 ### Pattern 2: Aggregation Analysis
+
 Summarize data by dimensions for insights and reporting.
 
 **Example KQL**:
+
 ```kql
 Events
 | summarize count() by EventType, bin(Timestamp, 1h)
@@ -46,9 +51,11 @@ Events
 **Use for**: Event counting, distribution analysis, top-N queries
 
 ### Pattern 3: Time Series Analytics
+
 Analyze data over time windows for trends and patterns.
 
 **Example KQL**:
+
 ```kql
 Telemetry
 | where Timestamp > ago(24h)
@@ -59,9 +66,11 @@ Telemetry
 **Use for**: Performance monitoring, trend analysis, anomaly detection
 
 ### Pattern 4: Join and Correlation
+
 Combine multiple tables for cross-dataset analysis.
 
 **Example KQL**:
+
 ```kql
 Events
 | where EventType == "Error"
@@ -75,6 +84,7 @@ Events
 **Use for**: Root cause analysis, correlated event tracking
 
 ### Pattern 5: Schema Discovery
+
 Explore table structure before querying.
 
 **Tools**: `kusto_table_schema_get`
@@ -82,9 +92,11 @@ Explore table structure before querying.
 **Use for**: Understanding data model, query planning
 
 ### Pattern 6: Batch Search Across Candidate Sources
+
 When a table's location is unknown and there are several candidate clusters, databases, or workspaces, batch read-only metadata discovery instead of querying candidates one at a time. List tables in each candidate database or workspace and match the exact table name before querying data.
 
 After confirming which sources contain the table, query those sources together when needed:
+
 ```kql
 union workspace('ws1').Requests, workspace('ws2').Requests
 | take 1
@@ -95,6 +107,7 @@ union workspace('ws1').Requests, workspace('ws2').Requests
 ## Key Data Fields
 
 When executing queries, common field patterns:
+
 - **Timestamp**: Time of event (datetime) - use `ago()`, `between()`, `bin()` for time filtering
 - **EventType/Category**: Classification field for grouping
 - **CorrelationId/SessionId**: For tracing related events
@@ -104,6 +117,7 @@ When executing queries, common field patterns:
 ## Result Format
 
 Query results include:
+
 - **Columns**: Field names and data types
 - **Rows**: Data records matching query
 - **Statistics**: Row count, execution time, resource utilization
@@ -112,12 +126,14 @@ Query results include:
 ## KQL Best Practices
 
 **🔵 Query Patterns:**
+
 - Use `summarize` for aggregations instead of `count()` alone
 - Use `bin()` for time bucketing in time series
 - Use `project` to select only needed columns
 - Use `extend` to add calculated fields
 
 **🟡 Common Functions:**
+
 - `ago(timespan)`: Relative time (ago(1h), ago(7d))
 - `between(start .. end)`: Range filtering
 - `startswith()`, `contains()`, `matches regex`: String filtering
@@ -138,14 +154,15 @@ Query results include:
 
 ## MCP Tools Used
 
-| Tool | Purpose |
-|------|---------|
-| `kusto_cluster_list` | List all Azure Data Explorer clusters in a subscription |
-| `kusto_database_list` | List all databases in a specific Kusto cluster |
-| `kusto_query` | Execute KQL queries against a Kusto database |
-| `kusto_table_schema_get` | Retrieve schema information for a specific table |
+| Tool                     | Purpose                                                 |
+| ------------------------ | ------------------------------------------------------- |
+| `kusto_cluster_list`     | List all Azure Data Explorer clusters in a subscription |
+| `kusto_database_list`    | List all databases in a specific Kusto cluster          |
+| `kusto_query`            | Execute KQL queries against a Kusto database            |
+| `kusto_table_schema_get` | Retrieve schema information for a specific table        |
 
 **Required Parameters**:
+
 - `subscription`: Azure subscription ID or display name
 - `cluster`: Kusto cluster name (e.g., "mycluster")
 - `database`: Database name
@@ -153,6 +170,7 @@ Query results include:
 - `table`: Table name (for schema operations)
 
 **Optional Parameters**:
+
 - `resource-group`: Resource group name (for listing operations)
 - `tenant`: Azure AD tenant ID
 
@@ -162,16 +180,17 @@ If Azure MCP Kusto tools fail, timeout, or are unavailable, use Azure CLI comman
 
 ### CLI Command Reference
 
-| Operation | Azure CLI Command |
-|-----------|-------------------|
-| List clusters | `az kusto cluster list --resource-group <rg-name>` |
-| List databases | `az kusto database list --cluster-name <cluster> --resource-group <rg-name>` |
-| Show cluster | `az kusto cluster show --name <cluster> --resource-group <rg-name>` |
-| Show database | `az kusto database show --cluster-name <cluster> --database-name <db> --resource-group <rg-name>` |
+| Operation      | Azure CLI Command                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| List clusters  | `az kusto cluster list --resource-group <rg-name>`                                                |
+| List databases | `az kusto database list --cluster-name <cluster> --resource-group <rg-name>`                      |
+| Show cluster   | `az kusto cluster show --name <cluster> --resource-group <rg-name>`                               |
+| Show database  | `az kusto database show --cluster-name <cluster> --database-name <db> --resource-group <rg-name>` |
 
 ### KQL Query via Azure CLI
 
 For queries, use the Kusto REST API or direct cluster URL:
+
 ```bash
 az rest --method post \
   --url "https://<cluster>.<region>.kusto.windows.net/v1/rest/query" \
@@ -181,6 +200,7 @@ az rest --method post \
 ### When to Fallback
 
 Switch to Azure CLI when:
+
 - MCP tool returns timeout error (queries > 60 seconds)
 - MCP tool returns "service unavailable" or connection errors
 - Authentication failures with MCP tools

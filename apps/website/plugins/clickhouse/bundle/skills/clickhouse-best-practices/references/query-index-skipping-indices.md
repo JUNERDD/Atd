@@ -1,7 +1,7 @@
 ---
 title: Use Data Skipping Indices for Non-ORDER BY Filters
 impact: HIGH
-impactDescription: "Up to 60x faster queries by skipping irrelevant granules"
+impactDescription: 'Up to 60x faster queries by skipping irrelevant granules'
 tags: [query, index, skipping, bloom_filter]
 ---
 
@@ -16,11 +16,13 @@ Native `TYPE text` indexes additionally store token-to-row-ID posting lists. For
 **Important:** Evaluate conventional skipping indices alongside the table's data types, primary key, and workload. Native text indexes are a purpose-built access path for text search and should be considered during search schema design.
 
 **When to use:**
+
 - High overall cardinality but low cardinality within blocks
 - Rare values critical for search (error codes, specific IDs)
 - Column correlates with primary key
 
 **When NOT to use:**
+
 - As a first optimization step
 - Conventional block-summary indexes when nearly every block contains a match
 - Without testing on real data
@@ -60,13 +62,13 @@ ALTER TABLE events MATERIALIZE INDEX idx_user_id;
 
 **Index types:**
 
-| Type | Best For | Example Filter |
-|------|----------|----------------|
-| `bloom_filter` | Equality on high-cardinality | `WHERE user_id = 123` |
-| `set(N)` | Low cardinality (N unique values) | `WHERE status IN ('a','b')` |
-| `minmax` | Range queries | `WHERE amount > 1000` |
-| `text` | Native text search; GA in 26.2+ | `WHERE hasAllTokens(text, 'connection timeout')` |
-| `ngrambf_v1`, `tokenbf_v1` | Deprecated legacy text-search indexes; inspect compatibility before migrating | Existing deployments only |
+| Type                       | Best For                                                                      | Example Filter                                   |
+| -------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------ |
+| `bloom_filter`             | Equality on high-cardinality                                                  | `WHERE user_id = 123`                            |
+| `set(N)`                   | Low cardinality (N unique values)                                             | `WHERE status IN ('a','b')`                      |
+| `minmax`                   | Range queries                                                                 | `WHERE amount > 1000`                            |
+| `text`                     | Native text search; GA in 26.2+                                               | `WHERE hasAllTokens(text, 'connection timeout')` |
+| `ngrambf_v1`, `tokenbf_v1` | Deprecated legacy text-search indexes; inspect compatibility before migrating | Existing deployments only                        |
 
 The deprecation applies to the two legacy text index types, not to the generic `bloom_filter` index. Predicate support and direct-read eligibility for `text` depend on tokenizer and version; see the dedicated rules.
 

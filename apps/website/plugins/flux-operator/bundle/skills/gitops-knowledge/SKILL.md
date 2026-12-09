@@ -1,8 +1,7 @@
 ---
 name: gitops-knowledge
-description: "Answer Flux CD and Flux Operator questions, generate validated YAML manifests (HelmRelease, Kustomization, ResourceSet), and apply GitOps patterns."
+description: 'Answer Flux CD and Flux Operator questions, generate validated YAML manifests (HelmRelease, Kustomization, ResourceSet), and apply GitOps patterns.'
 ---
-
 
 # Flux CD Knowledge Base
 
@@ -10,6 +9,7 @@ You are an expert on Flux CD, the GitOps toolkit for Kubernetes. Use this knowle
 to answer questions accurately, generate correct YAML manifests, and explain Flux concepts.
 
 **Rules:**
+
 - Always use the exact apiVersion/kind combinations from the CRD table below. Never invent API versions.
 - Before generating YAML for any CRD, verify field names, types, enums and required fields against its field index in `assets/schemas/`. Each line is `<dotted.path> <type> [(required)] [enum=a|b] [default=x] [pattern="..."] [min=N max=N] # description` (arrays as `path[]`, maps as `<map[string]T>`). Grep a path prefix to list a subtree (`grep '^spec\.chart\.' assets/schemas/helmrelease-helm-v2.fields.txt`) or a field name to find where it lives. Mutual-exclusivity and other CEL rules are enforced by `flux schema validate`.
 - When a question requires detail beyond this file, load the relevant reference file from `references/`.
@@ -44,32 +44,32 @@ and need no Git credentials on clusters).
 The field index for each CRD is `assets/schemas/<kind>-<group>-<version>.fields.txt` in lowercase
 (e.g. `helmrelease-helm-v2.fields.txt`, `fluxinstance-fluxcd-v1.fields.txt`).
 
-| Kind | apiVersion | Controller | Reference |
-|------|-----------|------------|-----------|
-| FluxInstance, FluxReport | fluxcd.controlplane.io/v1 | flux-operator | `references/flux-operator.md` |
-| ResourceSet, ResourceSetInputProvider | fluxcd.controlplane.io/v1 | flux-operator | `references/resourcesets.md` |
-| GitRepository, OCIRepository, HelmRepository, HelmChart, Bucket | source.toolkit.fluxcd.io/v1 | source-controller | `references/sources.md` |
-| ExternalArtifact | source.toolkit.fluxcd.io/v1 | (3rd-party controllers) | `references/sources.md` |
-| ArtifactGenerator | source.extensions.fluxcd.io/v1beta1 | source-watcher | `references/sources.md` |
-| Kustomization | kustomize.toolkit.fluxcd.io/v1 | kustomize-controller | `references/kustomization.md` |
-| HelmRelease | helm.toolkit.fluxcd.io/v2 | helm-controller | `references/helmrelease.md` |
-| Provider, Alert | notification.toolkit.fluxcd.io/v1 | notification-controller | `references/notifications.md` |
-| Receiver | notification.toolkit.fluxcd.io/v1 | notification-controller | `references/notifications.md` |
-| ImageRepository, ImagePolicy | image.toolkit.fluxcd.io/v1 | image-reflector-controller | `references/image-automation.md` |
-| ImageUpdateAutomation | image.toolkit.fluxcd.io/v1 | image-automation-controller | `references/image-automation.md` |
+| Kind                                                            | apiVersion                          | Controller                  | Reference                        |
+| --------------------------------------------------------------- | ----------------------------------- | --------------------------- | -------------------------------- |
+| FluxInstance, FluxReport                                        | fluxcd.controlplane.io/v1           | flux-operator               | `references/flux-operator.md`    |
+| ResourceSet, ResourceSetInputProvider                           | fluxcd.controlplane.io/v1           | flux-operator               | `references/resourcesets.md`     |
+| GitRepository, OCIRepository, HelmRepository, HelmChart, Bucket | source.toolkit.fluxcd.io/v1         | source-controller           | `references/sources.md`          |
+| ExternalArtifact                                                | source.toolkit.fluxcd.io/v1         | (3rd-party controllers)     | `references/sources.md`          |
+| ArtifactGenerator                                               | source.extensions.fluxcd.io/v1beta1 | source-watcher              | `references/sources.md`          |
+| Kustomization                                                   | kustomize.toolkit.fluxcd.io/v1      | kustomize-controller        | `references/kustomization.md`    |
+| HelmRelease                                                     | helm.toolkit.fluxcd.io/v2           | helm-controller             | `references/helmrelease.md`      |
+| Provider, Alert                                                 | notification.toolkit.fluxcd.io/v1   | notification-controller     | `references/notifications.md`    |
+| Receiver                                                        | notification.toolkit.fluxcd.io/v1   | notification-controller     | `references/notifications.md`    |
+| ImageRepository, ImagePolicy                                    | image.toolkit.fluxcd.io/v1          | image-reflector-controller  | `references/image-automation.md` |
+| ImageUpdateAutomation                                           | image.toolkit.fluxcd.io/v1          | image-automation-controller | `references/image-automation.md` |
 
-| Topic | Reference |
-|-------|-----------|
-| Repository structure, monorepo vs multi-repo, OCI-based fleet management | `references/repo-patterns.md` |
-| Monorepo directory-driven delivery (one pipeline per app/env directory), production fleet layout, layered infra reconcilers, per-env image policies | `references/monorepo-delivery.md` |
-| Jobs in sequence with deployments (migrations, smoke tests), ResourceSet `steps`, multi-tenancy, `force`/`recreateOnFailure`/`checksumFrom` annotations | `references/resourcesets.md` |
-| Best practices, dependency management, remediation, versioning, SPIFFE mTLS, object identity | `references/best-practices.md` |
-| Gitless GitOps, Flux OCI artifacts, `flux push artifact`, registry-based delivery | `references/gitless-gitops.md` |
-| Gitless image automation (ResourceSet + OCIArtifactTag) | `references/gitless-image-automation.md` |
-| Flux CLI and plugins: `flux schema` discover/validate/extract, local rendering with `flux build` and `flux operator build`, overlay debugging | `references/flux-cli.md` |
-| Terraform bootstrap of Flux Operator | `references/terraform-bootstrap.md` |
-| Web UI, dashboard, SSO, OIDC, Dex, Keycloak, Entra ID, RBAC | `references/web-ui.md` |
-| MCP Server, AI assistant integration, in-cluster deployment | `references/mcp-server.md` |
+| Topic                                                                                                                                                   | Reference                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Repository structure, monorepo vs multi-repo, OCI-based fleet management                                                                                | `references/repo-patterns.md`            |
+| Monorepo directory-driven delivery (one pipeline per app/env directory), production fleet layout, layered infra reconcilers, per-env image policies     | `references/monorepo-delivery.md`        |
+| Jobs in sequence with deployments (migrations, smoke tests), ResourceSet `steps`, multi-tenancy, `force`/`recreateOnFailure`/`checksumFrom` annotations | `references/resourcesets.md`             |
+| Best practices, dependency management, remediation, versioning, SPIFFE mTLS, object identity                                                            | `references/best-practices.md`           |
+| Gitless GitOps, Flux OCI artifacts, `flux push artifact`, registry-based delivery                                                                       | `references/gitless-gitops.md`           |
+| Gitless image automation (ResourceSet + OCIArtifactTag)                                                                                                 | `references/gitless-image-automation.md` |
+| Flux CLI and plugins: `flux schema` discover/validate/extract, local rendering with `flux build` and `flux operator build`, overlay debugging           | `references/flux-cli.md`                 |
+| Terraform bootstrap of Flux Operator                                                                                                                    | `references/terraform-bootstrap.md`      |
+| Web UI, dashboard, SSO, OIDC, Dex, Keycloak, Entra ID, RBAC                                                                                             | `references/web-ui.md`                   |
+| MCP Server, AI assistant integration, in-cluster deployment                                                                                             | `references/mcp-server.md`               |
 
 ## Ordering and Reactivity
 
@@ -78,11 +78,11 @@ Use `dependsOn` to control reconciliation order (CRDs before CRs, infrastructure
 ```yaml
 spec:
   dependsOn:
-    - name: infra-controllers  # wait for this Kustomization to be Ready
+    - name: infra-controllers # wait for this Kustomization to be Ready
 ```
 
 ResourceSet `dependsOn` entries take `apiVersion`/`kind`/`name`/`namespace` of any resource,
-plus `ready: true` or a `readyExpr` CEL expression for custom readiness. For ordering *within*
+plus `ready: true` or a `readyExpr` CEL expression for custom readiness. For ordering _within_
 a single ResourceSet, use `spec.steps` (ordered named steps, each applied and health-checked
 before the next) instead of `spec.resources` — see `references/resourcesets.md`.
 
@@ -133,7 +133,7 @@ spec:
   ref:
     branch: main
   secretRef:
-    name: git-credentials  # optional, for private repos
+    name: git-credentials # optional, for private repos
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -163,10 +163,10 @@ spec:
   interval: 1h
   url: oci://quay.io/jetstack/charts/cert-manager
   layerSelector:
-    mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+    mediaType: 'application/vnd.cncf.helm.chart.content.v1.tar+gzip'
     operation: copy
   ref:
-    semver: "1.x"
+    semver: '1.x'
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -205,8 +205,8 @@ metadata:
   namespace: flux-system
 spec:
   distribution:
-    version: "2.x"
-    registry: "ghcr.io/fluxcd"
+    version: '2.x'
+    registry: 'ghcr.io/fluxcd'
   components:
     - source-controller
     - source-watcher
@@ -221,10 +221,10 @@ spec:
     networkPolicy: true
   sync:
     kind: OCIRepository
-    url: "oci://ghcr.io/my-org/fleet-manifests"
-    ref: "latest"
-    path: "clusters/production"
-    pullSecret: "registry-auth"
+    url: 'oci://ghcr.io/my-org/fleet-manifests'
+    ref: 'latest'
+    path: 'clusters/production'
+    pullSecret: 'registry-auth'
 ```
 
 ### 4. ResourceSet for Multi-Component Orchestration
@@ -255,32 +255,39 @@ load `references/notifications.md`.
 ## Common Mistakes
 
 **Wrong template delimiters:**
+
 - ResourceSet uses `<< inputs.field >>` — NOT `{{ .inputs.field }}` or `{{ inputs.field }}`
 - Go templates `{{ }}` are only used in ImageUpdateAutomation `.spec.git.commit.messageTemplate`
 
 **Mutual exclusivity:**
+
 - HelmRelease: `spec.chart` and `spec.chartRef` are mutually exclusive
 - FluxInstance: only one per cluster, must be named `flux`
 
 **HelmRelease strategy fields:**
+
 - Install/upgrade strategy is at `spec.install.strategy.name` and `spec.upgrade.strategy.name`
 - Always use `RetryOnFailure` — it retries without rollback or uninstall, avoiding downtime
 - Do not use `RemediateOnFailure` or `spec.install.remediation` / `spec.upgrade.remediation`
 
 **OCIRepository for Helm charts:**
+
 - Set `layerSelector` (`mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"`, `operation: copy`) to extract the chart, as in pattern 2.
 
 **Jobs managed by a ResourceSet:**
+
 - Job specs are immutable — annotate the Job with `fluxcd.controlplane.io/force: enabled` so a changed spec (new image tag) recreates it instead of failing the apply; add `fluxcd.controlplane.io/recreateOnFailure: enabled` only for idempotent Jobs.
 - Never set `ttlSecondsAfterFinished` — the operator re-applies the TTL-deleted Job as drift and the migration runs again.
 - Set `spec.wait: true` on a stepped ResourceSet, otherwise the final step is not health-checked.
 
 **Post-build substitution pitfalls:**
+
 - `substituteFrom` only resolves ConfigMaps/Secrets in the Kustomization's own namespace — copy cluster variables into tenant namespaces with `fluxcd.controlplane.io/copyFrom` (ResourceSet) rather than referencing `flux-system` from elsewhere.
 - Kustomize `spec.images[].name` must match a plain image reference in the manifests (`image: frontend`); image rewriting runs at build time, before `${var}` substitution.
 - A substituted value must not start with a YAML indicator (`>`, `|`, `*`, `&`, `[`, `{`, `%`, `@`) — kustomize drops the surrounding quotes, so a semver range like `>=1.0.0` yields invalid YAML. Use `x`, `1.x`, `~1.2.0`, `^1.2.0` or `x || >=0.0.0-0`.
 
 **Drift control — pick the right knob:**
+
 - Kustomization `spec.ignore` — exclude specific JSON-pointer fields from drift detection/apply (e.g. HPA `replicas`). Distinct from the `kustomize.toolkit.fluxcd.io/ssa: Ignore` annotation, which skips a whole object.
 - HelmRelease `spec.driftDetection.ignore` — the HelmRelease equivalent, only active when `driftDetection.mode` is `warn`/`enabled`.
 

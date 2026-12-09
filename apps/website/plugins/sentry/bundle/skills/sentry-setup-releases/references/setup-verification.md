@@ -24,7 +24,7 @@ and the query in step 3.
 > “Sentry is instrumented — now let’s get real instrumentation data flowing through it
 > so we know it works.”
 
-### 2. Produce the signal from the *real* running application
+### 2. Produce the signal from the _real_ running application
 
 The point is to prove the **actual app’s** instrumentation works end to end — not that a
 snippet can reach Sentry.
@@ -83,7 +83,7 @@ Offer to open the issue in the user’s browser.
 Then **offer to resolve the test issue as cleanup** — share the URL and let the user
 open it before you change anything.
 
-### 4. Verify it’s *usable*
+### 4. Verify it’s _usable_
 
 Arrival isn’t the whole story.
 The event may have landed with **minified** frames (JavaScript) or **unsymbolicated**
@@ -96,7 +96,7 @@ for events with no stack trace at all.)
 Say so plainly — readable stack traces need source maps (JS) or debug symbols
 (native/mobile) — and treat it as not-yet-done rather than calling it complete.
 [`debug-artifacts/index.md`](debug-artifacts/index.md) has the fix, per platform; note
-that uploading artifacts now won’t repair *this* event on its own (native events can be
+that uploading artifacts now won’t repair _this_ event on its own (native events can be
 reprocessed, source maps can’t), so re-verify on a new one.
 
 ### 5. Fallback
@@ -105,7 +105,7 @@ If nothing lands within ~2 minutes of polling:
 
 - Double-check the DSN, that `init` runs before the error, and that the app actually
   executed the triggering code.
-- Check `search_events` for *any* recent event (wrong project?
+- Check `search_events` for _any_ recent event (wrong project?
   different environment?).
 - **Keep debugging until you find why the data didn’t reach Sentry.** Don’t stop at
   pointing the user at their Issues dashboard and calling it done — work the DSN, `init`

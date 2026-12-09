@@ -11,5 +11,5 @@ Copy a Google Docs template, fill in content, and share with collaborators.
 3. Add content: `gws docs +write --document-id NEW_DOC_ID --text '## Project: Q2 Launch
 
 ### Objective
-Launch the new feature by end of Q2.'`
-4. Share with team: `gws drive permissions create --params '{"fileId": "NEW_DOC_ID"}' --json '{"role": "writer", "type": "user", "emailAddress": "team@company.com"}'`
+
+Launch the new feature by end of Q2.'`4. Share with team:`gws drive permissions create --params '{"fileId": "NEW_DOC_ID"}' --json '{"role": "writer", "type": "user", "emailAddress": "team@company.com"}'`

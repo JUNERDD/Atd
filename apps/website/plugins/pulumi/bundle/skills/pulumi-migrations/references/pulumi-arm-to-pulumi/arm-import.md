@@ -13,15 +13,20 @@ This document provides detailed procedures for importing existing Azure resource
 **TypeScript:**
 
 ```typescript
-const storageAccount = new azure_native.storage.StorageAccount("storageAccount", {
-    accountName: "mystorageaccount",
-    resourceGroupName: "myResourceGroup",
-    location: "eastus",
-    sku: { name: "Standard_LRS" },
-    kind: "StorageV2",
-}, {
-    import: "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/myResourceGroup/providers/Microsoft.Storage/storageAccounts/mystorageaccount"
-});
+const storageAccount = new azure_native.storage.StorageAccount(
+  'storageAccount',
+  {
+    accountName: 'mystorageaccount',
+    resourceGroupName: 'myResourceGroup',
+    location: 'eastus',
+    sku: { name: 'Standard_LRS' },
+    kind: 'StorageV2',
+  },
+  {
+    import:
+      '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/myResourceGroup/providers/Microsoft.Storage/storageAccounts/mystorageaccount',
+  },
+);
 ```
 
 **Python:**
@@ -135,9 +140,9 @@ For child resources, the pattern extends:
 ```typescript
 // Pattern: /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/{resourceProviderNamespace}/{resourceType}/{resourceName}
 
-const subscriptionId = "00000000-0000-0000-0000-000000000000";
-const resourceGroupName = "myResourceGroup";
-const storageAccountName = "mystorageaccount";
+const subscriptionId = '00000000-0000-0000-0000-000000000000';
+const resourceGroupName = 'myResourceGroup';
+const storageAccountName = 'mystorageaccount';
 
 const importId = `/subscriptions/${subscriptionId}/resourceGroups/${resourceGroupName}/providers/Microsoft.Storage/storageAccounts/${storageAccountName}`;
 ```
@@ -186,9 +191,7 @@ Some ARM properties are separate resources in Pulumi and must be imported separa
   "type": "Microsoft.Web/sites",
   "properties": {
     "siteConfig": {
-      "appSettings": [
-        {"name": "WEBSITE_NODE_DEFAULT_VERSION", "value": "14.17.0"}
-      ]
+      "appSettings": [{ "name": "WEBSITE_NODE_DEFAULT_VERSION", "value": "14.17.0" }]
     }
   }
 }
@@ -198,24 +201,32 @@ Some ARM properties are separate resources in Pulumi and must be imported separa
 
 ```typescript
 // Main Web App
-const webApp = new azure_native.web.WebApp("webApp", {
-    name: "mywebapp",
+const webApp = new azure_native.web.WebApp(
+  'webApp',
+  {
+    name: 'mywebapp',
     resourceGroupName: resourceGroup.name,
     // ... other properties
-}, {
-    import: "/subscriptions/.../Microsoft.Web/sites/mywebapp"
-});
+  },
+  {
+    import: '/subscriptions/.../Microsoft.Web/sites/mywebapp',
+  },
+);
 
 // Application Settings (separate resource)
-const appSettings = new azure_native.web.WebAppApplicationSettings("appSettings", {
+const appSettings = new azure_native.web.WebAppApplicationSettings(
+  'appSettings',
+  {
     name: webApp.name,
     resourceGroupName: resourceGroup.name,
     properties: {
-        "WEBSITE_NODE_DEFAULT_VERSION": "14.17.0",
+      WEBSITE_NODE_DEFAULT_VERSION: '14.17.0',
     },
-}, {
-    import: "/subscriptions/.../Microsoft.Web/sites/mywebapp/config/appsettings"
-});
+  },
+  {
+    import: '/subscriptions/.../Microsoft.Web/sites/mywebapp/config/appsettings',
+  },
+);
 ```
 
 **Other common examples:**
@@ -256,15 +267,19 @@ Azure will return many default values it has set dynamically that are not repres
 **Resolution:** These properties were set by Azure with default values but are missing from your Pulumi code. **ADD them to your code:**
 
 ```typescript
-const storageAccount = new azure_native.storage.StorageAccount("storageAccount", {
-    accountName: "mystorageaccount",
+const storageAccount = new azure_native.storage.StorageAccount(
+  'storageAccount',
+  {
+    accountName: 'mystorageaccount',
     resourceGroupName: resourceGroup.name,
     // ... other properties
     minimumTlsVersion: azure_native.storage.MinimumTlsVersion.TLS1_2, // ADD this
     allowBlobPublicAccess: false, // ADD this
-}, {
-    import: "...",
-});
+  },
+  {
+    import: '...',
+  },
+);
 ```
 
 **How to find the correct values:**
@@ -297,12 +312,16 @@ az storage account show \
 **Resolution:** These are **computed/read-only properties** set by Azure. Use `ignoreChanges` for these properties ONLY:
 
 ```typescript
-const storageAccount = new azure_native.storage.StorageAccount("storageAccount", {
+const storageAccount = new azure_native.storage.StorageAccount(
+  'storageAccount',
+  {
     // ... properties
-}, {
-    import: "...",
-    ignoreChanges: ["creationTime", "statusOfPrimary"],
-});
+  },
+  {
+    import: '...',
+    ignoreChanges: ['creationTime', 'statusOfPrimary'],
+  },
+);
 ```
 
 **CRITICAL:** Only use `ignoreChanges` for properties that:
@@ -343,13 +362,17 @@ az network vnet show \
 **Step 3:** Update your code to match the desired state:
 
 ```typescript
-const vnet = new azure_native.network.VirtualNetwork("vnet", {
-    virtualNetworkName: "myVNet",
+const vnet = new azure_native.network.VirtualNetwork(
+  'vnet',
+  {
+    virtualNetworkName: 'myVNet',
     resourceGroupName: resourceGroup.name,
     enableDdosProtection: true, // Match actual Azure state if that's desired
-}, {
-    import: "...",
-});
+  },
+  {
+    import: '...',
+  },
+);
 ```
 
 ## DEBUGGING WORKFLOW FOR DIFFS

@@ -16,13 +16,13 @@ An Amplify Gen 3 app is one service. Its site, its server code, its backend (`/r
 
 `aws amplifygen3 logs get --log-type <type> -e <env>` reads every type over a time window (`--since 30m`; 1 hour by default, the whole log for `build`). Every command defaults to `preview`: pass `-e production` for production. `aws amplifygen3 logs-config get -e <env>` shows what is delivered and at what rate. You never pass a log group; it is named here for CloudWatch Logs Insights and alarms.
 
-| Log | `--log-type` | Log group | Sampled | Readable after |
-|---|---|---|---|---|
-| Build and deployment: one deployment's sign-in configuration, migrations, install and build | `deployment` (alias `build`) | `/aws/amplifygen3/<app>/build` | No | Seconds; live during the build |
-| Runtime: what the server code (server rendering, API routes, middleware) prints | `runtime` (default) | `/aws/amplifygen3/<app>/<env>/runtime-logs.local` | No | Seconds |
-| Access: one line per request to the site (`surface` `web`) and to the backend's `/rest` and `/auth` (`surface` `backend`) | `access` | `/aws/amplifygen3/<app>/<env>/access-logs` | 5% on `production` by default; off on `preview` until a rate is set | About 10 seconds |
-| Database: errors, slow statements and schema changes | `database` | `/aws/amplifygen3/<app>/<env>/database-logs` | Every line by default (rate 100) on every environment of an app with a backend | Usually about 15 seconds; sometimes over a minute |
-| Firewall: the managed firewall's decision per request | `firewall` | `/aws/amplifygen3/<app>/<env>/waf` | Off until a rate is set | About a minute |
+| Log                                                                                                                       | `--log-type`                 | Log group                                         | Sampled                                                                        | Readable after                                    |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------- |
+| Build and deployment: one deployment's sign-in configuration, migrations, install and build                               | `deployment` (alias `build`) | `/aws/amplifygen3/<app>/build`                    | No                                                                             | Seconds; live during the build                    |
+| Runtime: what the server code (server rendering, API routes, middleware) prints                                           | `runtime` (default)          | `/aws/amplifygen3/<app>/<env>/runtime-logs.local` | No                                                                             | Seconds                                           |
+| Access: one line per request to the site (`surface` `web`) and to the backend's `/rest` and `/auth` (`surface` `backend`) | `access`                     | `/aws/amplifygen3/<app>/<env>/access-logs`        | 5% on `production` by default; off on `preview` until a rate is set            | About 10 seconds                                  |
+| Database: errors, slow statements and schema changes                                                                      | `database`                   | `/aws/amplifygen3/<app>/<env>/database-logs`      | Every line by default (rate 100) on every environment of an app with a backend | Usually about 15 seconds; sometimes over a minute |
+| Firewall: the managed firewall's decision per request                                                                     | `firewall`                   | `/aws/amplifygen3/<app>/<env>/waf`                | Off until a rate is set                                                        | About a minute                                    |
 
 Filter on a field with `--filter '{ $.<field> = "<value>" }'`.
 
@@ -55,14 +55,14 @@ Filter on a field with `--filter '{ $.<field> = "<value>" }'`.
 
 ## Where to look
 
-| What you're debugging | Read first | Then |
-|---|---|---|
-| A deployment or build that failed | `deployment get --id <id>`, then the [build and deployment log](debugging-build-runtime.md#build-and-deployment-log) with `-d <id>` | The [database log](debugging-database-log.md#database-log) with `-d <id>` when a migration failed |
-| Errors in the server code | The [runtime log](debugging-build-runtime.md#runtime-log) | The same requests' [web lines](debugging-access-log.md#access-log-web-lines) |
-| Requests that fail or are slow | The access log: [web lines](debugging-access-log.md#access-log-web-lines) for the site, [backend lines](debugging-access-log.md#access-log-backend-lines) for `/rest` and `/auth` | The runtime log for the site's requests; the [database log](debugging-database-log.md#database-log) for the backend's |
-| Requests that are blocked | The [firewall log](debugging-firewall-log.md#firewall-waf-log), off until a rate is set | The blocked requests' web lines |
-| Data or query errors | The backend lines' `error_reason` | The [database log](debugging-database-log.md#database-log) for the SQL and its SQLSTATE |
-| Something that changed since some time | The metrics, to find when and which part ([metrics.md](metrics.md)) | `deployment list` for what changed then, and that minute's logs |
+| What you're debugging                  | Read first                                                                                                                                                                        | Then                                                                                                                  |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| A deployment or build that failed      | `deployment get --id <id>`, then the [build and deployment log](debugging-build-runtime.md#build-and-deployment-log) with `-d <id>`                                               | The [database log](debugging-database-log.md#database-log) with `-d <id>` when a migration failed                     |
+| Errors in the server code              | The [runtime log](debugging-build-runtime.md#runtime-log)                                                                                                                         | The same requests' [web lines](debugging-access-log.md#access-log-web-lines)                                          |
+| Requests that fail or are slow         | The access log: [web lines](debugging-access-log.md#access-log-web-lines) for the site, [backend lines](debugging-access-log.md#access-log-backend-lines) for `/rest` and `/auth` | The runtime log for the site's requests; the [database log](debugging-database-log.md#database-log) for the backend's |
+| Requests that are blocked              | The [firewall log](debugging-firewall-log.md#firewall-waf-log), off until a rate is set                                                                                           | The blocked requests' web lines                                                                                       |
+| Data or query errors                   | The backend lines' `error_reason`                                                                                                                                                 | The [database log](debugging-database-log.md#database-log) for the SQL and its SQLSTATE                               |
+| Something that changed since some time | The metrics, to find when and which part ([metrics.md](metrics.md))                                                                                                               | `deployment list` for what changed then, and that minute's logs                                                       |
 
 Once the line shows the cause, the fix for a common one is in the file for its symptom:
 

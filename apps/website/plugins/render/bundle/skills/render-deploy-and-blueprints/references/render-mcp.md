@@ -61,10 +61,10 @@ See `references/render-mcp/troubleshooting.md` for connection errors, auth failu
 
 ## References
 
-| Document | Contents |
-|----------|----------|
-| `references/render-mcp/render-access.md` | Current MCP and CLI access, authentication, workspace, capability-discovery, and authorization workflow |
-| `references/render-mcp/troubleshooting.md` | Connection errors, auth failures, tool-specific issues, timeout handling |
+| Document                                   | Contents                                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `references/render-mcp/render-access.md`   | Current MCP and CLI access, authentication, workspace, capability-discovery, and authorization workflow |
+| `references/render-mcp/troubleshooting.md` | Connection errors, auth failures, tool-specific issues, timeout handling                                |
 
 ## Related Skills
 
@@ -74,6 +74,7 @@ See `references/render-mcp/troubleshooting.md` for connection errors, auth failu
 - **render-cli** — CLI alternative when MCP is unavailable
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

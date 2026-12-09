@@ -26,26 +26,31 @@ Logs are categorized by severity:
 ### Basic Log Retrieval
 
 **Get deploy logs (build/deployment phase):**
+
 ```bash
 render logs -r <service-id> --type deploy -o json
 ```
 
 **Get runtime logs (after service starts):**
+
 ```bash
 render logs -r <service-id> -o json
 ```
 
 **Get error logs only:**
+
 ```bash
 render logs -r <service-id> --level error -o json
 ```
 
 **Get recent logs (limit output):**
+
 ```bash
 render logs -r <service-id> --limit 200 -o json
 ```
 
 **Stream logs in real-time:**
+
 ```bash
 render logs -r <service-id> --tail -o text
 ```
@@ -53,11 +58,13 @@ render logs -r <service-id> --tail -o text
 ### Advanced Filtering
 
 **Combine filters:**
+
 ```bash
 render logs -r <service-id> --type deploy --level error --limit 100 -o json
 ```
 
 **Output formats:**
+
 - `-o json` - JSON format (easier to parse)
 - `-o text` - Plain text (human-readable)
 - `-o yaml` - YAML format
@@ -101,6 +108,7 @@ Deploy logs show the build and deployment process. Read them **sequentially** fr
 ### Key Sections to Check
 
 **1. Build Command Execution:**
+
 ```
 ==> Running 'npm ci'
 npm WARN deprecated package@1.0.0
@@ -108,11 +116,13 @@ added 250 packages in 15s
 ```
 
 Look for:
+
 - `npm ERR!` - npm errors
 - `error: ` - compilation errors
 - `FATAL:` - critical build errors
 
 **2. Start Command Execution:**
+
 ```
 ==> Running 'npm start'
 > app@1.0.0 start
@@ -122,11 +132,13 @@ Server listening on port 10000
 ```
 
 Look for:
+
 - Server startup messages
 - Port binding confirmation
 - Error messages during startup
 
 **3. Health Check Results:**
+
 ```
 ==> Checking service health at https://myapp.onrender.com/
 Health check passed
@@ -134,6 +146,7 @@ Deploy succeeded
 ```
 
 Look for:
+
 - `Health check timeout` - Service not responding
 - `Health check failed` - Service responding with error
 - `Health check passed` - Success
@@ -145,6 +158,7 @@ Runtime logs show application output after successful deployment.
 ### Understanding Runtime Log Entries
 
 Each log entry typically contains:
+
 ```json
 {
   "timestamp": "2024-01-24T10:30:45.123Z",
@@ -158,6 +172,7 @@ Each log entry typically contains:
 ### Common Runtime Log Patterns
 
 **1. Application Startup:**
+
 ```
 Server started successfully
 Listening on port 10000
@@ -165,12 +180,14 @@ Database connected
 ```
 
 **2. Request Handling:**
+
 ```
 GET /api/users 200 - 45ms
 POST /api/auth 401 - 12ms
 ```
 
 **3. Errors:**
+
 ```
 Error: Cannot find module 'express'
 UnhandledPromiseRejectionWarning: Error: Connection timeout
@@ -178,6 +195,7 @@ TypeError: Cannot read property 'id' of undefined
 ```
 
 **4. Database Operations:**
+
 ```
 Connected to PostgreSQL
 Query executed: SELECT * FROM users
@@ -189,6 +207,7 @@ Database connection pool: 5/20 active
 ### Finding the Error Line
 
 **Look for these keywords:**
+
 - `Error:`
 - `Exception:`
 - `FATAL:`
@@ -198,6 +217,7 @@ Database connection pool: 5/20 active
 - `refused`
 
 **Error message structure:**
+
 ```
 Error: Cannot find module 'express'
     at Function.Module._resolveFilename (internal/modules/cjs/loader.js:880:15)
@@ -219,6 +239,7 @@ The first line with `/app/` is usually your code.
 4. **Line numbers** - Shows exact line in your code
 
 **Example:**
+
 ```
 ReferenceError: DATABASE_URL is not defined
     at connectDatabase (/app/database.js:15:23)  ← Error on line 15
@@ -292,12 +313,14 @@ FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memor
 ### What to Focus On
 
 **For Build Failures:**
+
 1. Look at build command output
 2. Find first error in build logs
 3. Check dependency installation section
 4. Review compilation errors
 
 **For Runtime Failures:**
+
 1. Look at start command output
 2. Check first few seconds of runtime logs
 3. Look for startup errors
@@ -357,6 +380,7 @@ render logs -r <service-id> --tail -o text
 ### 6. Search for Specific Patterns
 
 Look for common error keywords:
+
 - "Error:"
 - "Exception"
 - "failed"
@@ -368,17 +392,20 @@ Look for common error keywords:
 ## Troubleshooting Workflow
 
 **Step 1:** Get error-level logs
+
 ```bash
 render logs -r <service-id> --level error -o json --limit 100
 ```
 
 **Step 2:** Identify error type
+
 - Missing env var?
 - Port binding issue?
 - Build failure?
 - Database connection?
 
 **Step 3:** Get context
+
 ```bash
 render logs -r <service-id> --limit 500 -o json
 ```
@@ -473,6 +500,7 @@ render logs -r <id> --type deploy --level error --limit 100 -o json
 ## Next Steps
 
 After analyzing logs:
+
 1. Identify error pattern in [error-patterns.md](error-patterns.md)
 2. Follow fix procedure in [troubleshooting.md](troubleshooting.md)
 3. Apply fix and redeploy

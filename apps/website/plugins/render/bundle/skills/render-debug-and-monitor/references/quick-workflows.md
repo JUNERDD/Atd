@@ -32,6 +32,7 @@ list_logs(
 ```
 
 **Common causes:**
+
 - Missing dependencies in package.json/requirements.txt
 - Build command syntax errors
 - Missing environment variables during build
@@ -70,6 +71,7 @@ get_service(serviceId: "<service-id>")
 ```
 
 **Common causes:**
+
 - Missing environment variables
 - Port binding to localhost instead of 0.0.0.0
 - Unhandled exceptions
@@ -112,6 +114,7 @@ query_render_postgres(
 ```
 
 **Common causes:**
+
 - Slow database queries (missing indexes)
 - External API timeouts
 - CPU-intensive operations
@@ -154,6 +157,7 @@ get_service(serviceId: "<service-id>")
 ```
 
 **Common causes:**
+
 - DATABASE_URL not set or incorrect
 - Connection pool exhaustion
 - Database not provisioned yet

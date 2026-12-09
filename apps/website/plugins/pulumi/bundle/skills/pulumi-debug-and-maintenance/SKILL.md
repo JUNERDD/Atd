@@ -1,8 +1,7 @@
 ---
 name: pulumi-debug-and-maintenance
-description: "Diagnose failed Pulumi updates/previews, resolve state issues, upgrade provider repos, and manage upstream patches."
+description: 'Diagnose failed Pulumi updates/previews, resolve state issues, upgrade provider repos, and manage upstream patches.'
 ---
-
 
 # Debug a failed Pulumi operation
 

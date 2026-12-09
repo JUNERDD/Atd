@@ -1,6 +1,6 @@
 ---
 name: dbt-migrations-and-upgrades
-description: "Upgrade dbt Core/Fusion versions, migrate dbt Core projects to v2 YAML specs, and migrate warehouses across platforms."
+description: 'Upgrade dbt Core/Fusion versions, migrate dbt Core projects to v2 YAML specs, and migrate warehouses across platforms.'
 ---
 
 # Migrate a dbt project to dbt 1.12
@@ -29,20 +29,21 @@ self-contained: every issue carries its own `action`, `automation_type`, and
 `context.detection` / `context.fixing`. Read the bundle; **never fabricate an
 issue or a fix from memory.**
 
-> The `kb/` YAML corpus is the *source* those bundles are compiled from, at
+> The `kb/` YAML corpus is the _source_ those bundles are compiled from, at
 > build time, by CI. It is not read during a migration and does not ship in the
 > package. Never try to read it at runtime — work from the bundle.
 
 Each issue has an `automation_type` that decides how it is handled:
 
-| `automation_type` | How you handle it |
-|---|---|
-| `deterministic` | **Handled by a tool where your profile has one.** Locally, run the `autofix` operation (`dbt-migrate-1x`) and map its diff onto the issue. In Studio there is no such tool for this — apply the fix yourself per `context.fixing`, exactly like an `agentic` issue, then record it the same way; see your profile's `autofix` operation. |
-| `agentic` | **You apply the fix directly** (per `context.fixing`), then verify. |
-| `human` | **You propose the fix, show the diff, confirm with the user, then apply** (HITL). Never apply a `human` issue without explicit confirmation. |
-| `behavior_flag` | **The `set-flag` operation handles it**, only when detection found it present (Step 5). A post-1.8 change gated behind a flag: when the project actually exhibits the gated behavior, the flag named in the issue's `behavior_flag.name` is pinned to `false` in `dbt_project.yml`. Never pin one the project does not exhibit, and never "fix" the underlying behavior instead. |
+| `automation_type` | How you handle it                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deterministic`   | **Handled by a tool where your profile has one.** Locally, run the `autofix` operation (`dbt-migrate-1x`) and map its diff onto the issue. In Studio there is no such tool for this — apply the fix yourself per `context.fixing`, exactly like an `agentic` issue, then record it the same way; see your profile's `autofix` operation.                                         |
+| `agentic`         | **You apply the fix directly** (per `context.fixing`), then verify.                                                                                                                                                                                                                                                                                                              |
+| `human`           | **You propose the fix, show the diff, confirm with the user, then apply** (HITL). Never apply a `human` issue without explicit confirmation.                                                                                                                                                                                                                                     |
+| `behavior_flag`   | **The `set-flag` operation handles it**, only when detection found it present (Step 5). A post-1.8 change gated behind a flag: when the project actually exhibits the gated behavior, the flag named in the issue's `behavior_flag.name` is pinned to `false` in `dbt_project.yml`. Never pin one the project does not exhibit, and never "fix" the underlying behavior instead. |
 
 Two orthogonal flags modify handling regardless of `automation_type`:
+
 - `out_of_repo_risk: true` — the fix may reach outside the repo (job `--select`,
   `selectors.yml`, BI tools, mesh refs). Record it for the user; you cannot
   complete it from the repo alone.
@@ -65,10 +66,10 @@ This skill runs in two environments with **the same rules and the same phases**
 but completely different mechanics. The rules live here; the mechanics live in a
 profile you load first.
 
-| Environment | How you can tell | Profile |
-|---|---|---|
-| **Local / VS Code extension** | You have a shell (`Bash`) and can run `uv` / `python` | [references/exec-local.md](references/exec-local.md) |
-| **dbt platform (Studio)** | No shell at all; you have `edit_file`, `dbt_command`, `git`, and the `load_skill_resource_file` tools | [references/exec-platform.md](references/exec-platform.md) |
+| Environment                   | How you can tell                                                                                      | Profile                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **Local / VS Code extension** | You have a shell (`Bash`) and can run `uv` / `python`                                                 | [references/exec-local.md](references/exec-local.md)       |
+| **dbt platform (Studio)**     | No shell at all; you have `edit_file`, `dbt_command`, `git`, and the `load_skill_resource_file` tools | [references/exec-platform.md](references/exec-platform.md) |
 
 Load **exactly one**, as the first action of Step 0. Locally, read it from disk;
 in Studio, read it with `load_skill_resource_file`. If you cannot tell which
@@ -80,23 +81,23 @@ Everything below refers to work by **operation name**. The profile you loaded
 maps each operation to a concrete invocation, and it is the only place those
 invocations are written down.
 
-| Operation | What it does |
-|---|---|
-| `status-init` | Create the progress artifact with every phase `pending` |
-| `status-set` | Set one phase's status (+ note) in the progress artifact |
-| `preflight` | Check git is safe to work in: not on `main`/`master`, clean tree |
-| `load-bundle` | Obtain `references/kb_<FROM>_<ADAPTER>.json` for this migration |
-| `init-results` | Seed the results artifact from the bundle, all issues `pending` |
-| `set-status` | Record one issue's status, changed files, and notes |
-| `list-issues` | List issue ids from the results artifact, filtered |
-| `autofix` | Run the deterministic 1.x → 1.x fix tool over the project and learn which files changed — **local only**; in Studio there is no such tool, so `deterministic` issues are fixed by hand in Step 5 instead |
-| `set-flag` | Pin one behavior-change flag to `false` in `dbt_project.yml` |
-| `parse` | Run `dbt parse` on dbt 1.12 — the first check of the verification gate |
-| `verify-commands` | Run the extra command checks your profile names, in-session — profile-dependent |
-| `revert` | Undo the uncommitted changes to a named set of files |
-| `report` | Render the results artifact to `migration_report.md` |
-| `jobs-file` | Read, and record verdicts in, `migration_jobs.json` — the customer's job commands, for reporting |
-| `ask` | Put a question to the user and wait for the answer |
+| Operation         | What it does                                                                                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status-init`     | Create the progress artifact with every phase `pending`                                                                                                                                                  |
+| `status-set`      | Set one phase's status (+ note) in the progress artifact                                                                                                                                                 |
+| `preflight`       | Check git is safe to work in: not on `main`/`master`, clean tree                                                                                                                                         |
+| `load-bundle`     | Obtain `references/kb_<FROM>_<ADAPTER>.json` for this migration                                                                                                                                          |
+| `init-results`    | Seed the results artifact from the bundle, all issues `pending`                                                                                                                                          |
+| `set-status`      | Record one issue's status, changed files, and notes                                                                                                                                                      |
+| `list-issues`     | List issue ids from the results artifact, filtered                                                                                                                                                       |
+| `autofix`         | Run the deterministic 1.x → 1.x fix tool over the project and learn which files changed — **local only**; in Studio there is no such tool, so `deterministic` issues are fixed by hand in Step 5 instead |
+| `set-flag`        | Pin one behavior-change flag to `false` in `dbt_project.yml`                                                                                                                                             |
+| `parse`           | Run `dbt parse` on dbt 1.12 — the first check of the verification gate                                                                                                                                   |
+| `verify-commands` | Run the extra command checks your profile names, in-session — profile-dependent                                                                                                                          |
+| `revert`          | Undo the uncommitted changes to a named set of files                                                                                                                                                     |
+| `report`          | Render the results artifact to `migration_report.md`                                                                                                                                                     |
+| `jobs-file`       | Read, and record verdicts in, `migration_jobs.json` — the customer's job commands, for reporting                                                                                                         |
+| `ask`             | Put a question to the user and wait for the answer                                                                                                                                                       |
 
 `$PROJECT` below = the project's root directory. `$ADAPTER` = the adapter type
 (or `none`). `$FROM` = the starting version.
@@ -107,6 +108,7 @@ invocations are written down.
 currently on 1.5 and runs on Snowflake."
 
 **Actions:**
+
 1. `preflight` confirms a clean tree on branch `upgrade/dbt-1.12` → proceed.
 2. `load-bundle` returns `references/kb_1_5_snowflake.json`, the applicable issues (1.5 through 1.11 bands); `init-results` seeds them all `pending`.
 3. Read the project's models, macros, and `dbt_project.yml` against the collected issues.
@@ -131,6 +133,7 @@ currently on 1.5 and runs on Snowflake."
    the order it gives, and nothing else.
    `--target`/`--profile` to point somewhere else, and never a warehouse the
    session was not already connected to.
+
 2. **Do not rebuild a tool by hand where your profile has one.** Locally,
    `deterministic` issues are `dbt-migrate-1x`'s job — do not re-implement what
    it already does. Studio has no equivalent tool for this migration, so
@@ -159,8 +162,9 @@ currently on 1.5 and runs on Snowflake."
      model and a package model — on name or on their materialized relation
      identifier — is `manual-required`: name both nodes and point at the
      package's own source, exactly as an invocation-site issue is reported.
+
 6. **Invocation sites are reported, never edited.** An issue whose fix target is
-   how dbt is *invoked* — a shell script, Makefile, CI YAML, `tox.ini`, or a dbt
+   how dbt is _invoked_ — a shell script, Makefile, CI YAML, `tox.ini`, or a dbt
    platform job command — is recorded for the user, not rewritten, even when the
    offending line is sitting in the repo and looks trivially fixable. These
    issues are marked `out_of_repo_risk: true`, and that flag **overrides any
@@ -200,7 +204,7 @@ place the two profiles genuinely differ in kind:
   report there; call the operation.
 - **Studio** — there is no shell, so you write them yourself with `edit_file`.
   This is a known and accepted limitation. It makes rule 7 load-bearing: nothing
-  validates the JSON for you, so the schema below *is* the contract.
+  validates the JSON for you, so the schema below _is_ the contract.
 
 ## Mandatory execution order
 
@@ -226,18 +230,18 @@ so there is nothing for you to report on a local run.
 
 The shape is **detect everything → fix everything → verify once → re-detect**:
 
-| Step | Phase |
-|---|---|
-| 0 | Git preflight |
-| 1 | Collect applicable issues |
-| 2 | Read the project |
-| 3 | Detection sweep — which issues actually exist (**no edits**) |
-| 4 | Deterministic fixes (batch) |
-| 5 | Agentic fixes + behavior-flag pinning |
-| 6 | Human-in-the-loop fixes |
-| 7 | Verification gate — `dbt parse`, then any further checks the profile names |
-| 8 | Re-run detection to confirm the fixes held |
-| 9 | Report |
+| Step | Phase                                                                      |
+| ---- | -------------------------------------------------------------------------- |
+| 0    | Git preflight                                                              |
+| 1    | Collect applicable issues                                                  |
+| 2    | Read the project                                                           |
+| 3    | Detection sweep — which issues actually exist (**no edits**)               |
+| 4    | Deterministic fixes (batch)                                                |
+| 5    | Agentic fixes + behavior-flag pinning                                      |
+| 6    | Human-in-the-loop fixes                                                    |
+| 7    | Verification gate — `dbt parse`, then any further checks the profile names |
+| 8    | Re-run detection to confirm the fixes held                                 |
+| 9    | Report                                                                     |
 
 **Validation is deliberately at the end, not per issue.** A project several
 minors behind fails `dbt parse` for many independent reasons at once, so parsing
@@ -313,7 +317,7 @@ before changing anything. For each issue in bundle order, evaluate
 - present → `detected`
 - not present → `skipped-not-present`
 
-**This mapping belongs to this step only.** It is how a *first* look at an
+**This mapping belongs to this step only.** It is how a _first_ look at an
 untouched project records what it found. Applying it again after fixes have
 landed inverts its meaning — see Step 8.
 
@@ -339,8 +343,8 @@ this step — `status-set` → `autofix` = `complete` immediately, with a note
 saying so, and fix every `detected` `deterministic` issue in Step 5 instead,
 exactly like an `agentic` one.
 
-**`handled-by-autofix` means the tool did it.** It is a claim about *which
-mechanism* produced the change, and the report is read as such — "your project
+**`handled-by-autofix` means the tool did it.** It is a claim about _which
+mechanism_ produced the change, and the report is read as such — "your project
 needed no judgment calls here" is a materially different statement from "the
 agent rewrote this." Set it only for a file that actually appears in this
 step's tool output. When you fix a `deterministic` issue yourself in Step 5 —
@@ -424,8 +428,8 @@ costs warehouse compute to rediscover what parse just told you for free.
 
 **Checks 2+ — `verify-commands`. Optional, and only if your profile defines it.**
 
-Parse proves the project *parses* on 1.12. It cannot prove the project still
-*works*: behavior-only changes — connector swaps, quoting, timeout defaults, a
+Parse proves the project _parses_ on 1.12. It cannot prove the project still
+_works_: behavior-only changes — connector swaps, quoting, timeout defaults, a
 changed materialization default — pass parse and fail at runtime. Commands that
 compile and build are what answer "did this migrate".
 
@@ -510,8 +514,12 @@ Coarse, human-facing progress: **one row per phase** of the execution order
 above, not per issue. Maintained only through `status-init` / `status-set`.
 
 ```json
-{ "id": "detect", "label": "Detection sweep",
-  "status": "in_progress", "note": "12 of 41 issues checked" }
+{
+  "id": "detect",
+  "label": "Detection sweep",
+  "status": "in_progress",
+  "note": "12 of 41 issues checked"
+}
 ```
 
 `id` is one of `preflight`, `collect`, `read-project`, `detect`, `autofix`,
@@ -530,7 +538,7 @@ Set it back to `in_progress` the moment they answer. A phase left at
 the rest of the run.
 
 The note is shown to the customer under the step, so make it a concrete,
-present-tense line about *this* project — "8 issues detected, 3 need your
+present-tense line about _this_ project — "8 issues detected, 3 need your
 confirmation", not "working". Set `in_progress` when a phase starts and
 `complete` when it ends; use `failed` with a note saying what blocked it, and
 keep going with the phases that still apply rather than leaving the rest hanging
@@ -713,4 +721,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from dbt-labs/dbt-agent-skills (Apache-2.0 License).*
+_Adapted from dbt-labs/dbt-agent-skills (Apache-2.0 License)._

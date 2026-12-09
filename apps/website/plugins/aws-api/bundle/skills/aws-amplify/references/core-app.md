@@ -56,15 +56,15 @@ Name an app with lowercase letters, digits and hyphens, at most 40 characters (`
   "deploy": {
     "install": "npm ci",
     "build": "npm run build",
-    "output_directory": ".amplify"
+    "output_directory": ".amplify",
   },
   "routes": {
-    "/old-pricing": { "to": "/pricing", "status": 308 }
+    "/old-pricing": { "to": "/pricing", "status": 308 },
   },
   "env": {
     "preview": {},
-    "production": {}
-  }
+    "production": {},
+  },
 }
 ```
 
@@ -74,17 +74,17 @@ The file is JSONC (JSON with comments). At deploy time, a non-empty `amplify.jso
 
 ### Key fields
 
-| Field | Description |
-|-------|-------------|
-| `name` | App name — must match the Amplify Gen 3 app |
-| `deploy.install` | Dependency install command (e.g., `npm ci`) |
-| `deploy.build` | Build command (e.g., `npm run build`) |
-| `deploy.output_directory` | Framework-specific output directory |
-| `deploy.exclude_files` | **Not read**, with no warning: exclude paths with a `.amplifyignore` file at the app root (`.gitignore` patterns, `!` re-includes) |
-| `routes`, `spa_fallback` | Rewrites, redirects and a single-page app's fallback file: [Routes](core-routes.md) |
-| `cache_key` | Cookies in the edge cache key: [isr-cache.md](isr-cache.md#what-the-edge-caches) |
-| `backend` | The backend's `auth` (sign-in) and `database` settings: [backend-auth-config.md](backend-auth-config.md), [backend-deploy.md](backend-deploy.md) |
-| `env.<name>` | Per-environment `routes` and `backend` |
+| Field                     | Description                                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                    | App name — must match the Amplify Gen 3 app                                                                                                      |
+| `deploy.install`          | Dependency install command (e.g., `npm ci`)                                                                                                      |
+| `deploy.build`            | Build command (e.g., `npm run build`)                                                                                                            |
+| `deploy.output_directory` | Framework-specific output directory                                                                                                              |
+| `deploy.exclude_files`    | **Not read**, with no warning: exclude paths with a `.amplifyignore` file at the app root (`.gitignore` patterns, `!` re-includes)               |
+| `routes`, `spa_fallback`  | Rewrites, redirects and a single-page app's fallback file: [Routes](core-routes.md)                                                              |
+| `cache_key`               | Cookies in the edge cache key: [isr-cache.md](isr-cache.md#what-the-edge-caches)                                                                 |
+| `backend`                 | The backend's `auth` (sign-in) and `database` settings: [backend-auth-config.md](backend-auth-config.md), [backend-deploy.md](backend-deploy.md) |
+| `env.<name>`              | Per-environment `routes` and `backend`                                                                                                           |
 
 Output directories per framework and the `.amplify/` build directory: [getting-started.md](getting-started.md) "Framework Adapters".
 

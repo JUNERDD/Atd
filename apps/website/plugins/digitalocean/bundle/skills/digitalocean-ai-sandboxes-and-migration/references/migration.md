@@ -31,16 +31,16 @@ What's your source platform?
 
 ## Supported Platforms
 
-| Platform | Config Files | Support Level |
-|----------|--------------|---------------|
-| **Heroku** | `Procfile`, `app.json`, `heroku.yml` | Full (deep chapter) |
-| **Docker Compose** | `docker-compose.yml` | Full |
-| **Render** | `render.yaml` | Full |
-| **Railway** | `railway.json`, `railway.toml` | Full |
-| **Fly.io** | `fly.toml` | Full |
-| **AWS ECS** | Task Definition JSON | Partial |
-| **AWS App Runner** | `apprunner.yaml` | Partial |
-| **Generic Docker** | `Dockerfile` only | Full |
+| Platform           | Config Files                         | Support Level       |
+| ------------------ | ------------------------------------ | ------------------- |
+| **Heroku**         | `Procfile`, `app.json`, `heroku.yml` | Full (deep chapter) |
+| **Docker Compose** | `docker-compose.yml`                 | Full                |
+| **Render**         | `render.yaml`                        | Full                |
+| **Railway**        | `railway.json`, `railway.toml`       | Full                |
+| **Fly.io**         | `fly.toml`                           | Full                |
+| **AWS ECS**        | Task Definition JSON                 | Partial             |
+| **AWS App Runner** | `apprunner.yaml`                     | Partial             |
+| **Generic Docker** | `Dockerfile` only                    | Full                |
 
 ---
 
@@ -119,17 +119,17 @@ For Heroku-specific migrations, a comprehensive chapter is available with deep k
 
 ### Quick Mapping (Heroku)
 
-| Heroku | App Platform |
-|--------|--------------|
-| `web` process | `services` |
-| `worker` process | `workers` |
-| `release` phase | `jobs` (PRE_DEPLOY) |
-| `heroku-postgresql` | Managed Postgres |
-| `heroku-redis` | Managed Valkey |
-| Config Vars | GitHub Secrets |
-| Pipelines | GitHub Actions |
-| Review Apps | Preview environments |
-| Heroku Scheduler | `jobs` (CRON_TRIGGER) |
+| Heroku              | App Platform          |
+| ------------------- | --------------------- |
+| `web` process       | `services`            |
+| `worker` process    | `workers`             |
+| `release` phase     | `jobs` (PRE_DEPLOY)   |
+| `heroku-postgresql` | Managed Postgres      |
+| `heroku-redis`      | Managed Valkey        |
+| Config Vars         | GitHub Secrets        |
+| Pipelines           | GitHub Actions        |
+| Review Apps         | Preview environments  |
+| Heroku Scheduler    | `jobs` (CRON_TRIGGER) |
 
 **Full mapping**: See [heroku-mapping.md](references/migration/heroku/heroku-mapping.md)
 
@@ -139,13 +139,13 @@ For Heroku-specific migrations, a comprehensive chapter is available with deep k
 
 ### Docker Compose
 
-| Docker Compose | App Platform |
-|----------------|--------------|
-| `services.<name>.ports` | `services` |
-| `services.<name>` (no ports) | `workers` |
-| `services.postgres` | Managed Postgres |
-| `services.redis` | Managed Valkey |
-| `volumes` | Spaces (no persistent volumes) |
+| Docker Compose               | App Platform                   |
+| ---------------------------- | ------------------------------ |
+| `services.<name>.ports`      | `services`                     |
+| `services.<name>` (no ports) | `workers`                      |
+| `services.postgres`          | Managed Postgres               |
+| `services.redis`             | Managed Valkey                 |
+| `volumes`                    | Spaces (no persistent volumes) |
 
 **Full mapping tables**: See [platform-mappings.md](references/migration/platform-mappings.md)
 
@@ -153,12 +153,12 @@ For Heroku-specific migrations, a comprehensive chapter is available with deep k
 
 ## Unmappable Items (Quick Reference)
 
-| Source | Issue | Options |
-|--------|-------|---------|
-| CloudFront CDN | No DO CDN | External CDN (Cloudflare) or skip |
-| AWS Secrets Manager | Different model | GitHub Secrets |
-| Persistent volumes | Not supported | Spaces for files, managed DB for data |
-| ARM containers | AMD64 only | Rebuild for AMD64 |
+| Source              | Issue           | Options                               |
+| ------------------- | --------------- | ------------------------------------- |
+| CloudFront CDN      | No DO CDN       | External CDN (Cloudflare) or skip     |
+| AWS Secrets Manager | Different model | GitHub Secrets                        |
+| Persistent volumes  | Not supported   | Spaces for files, managed DB for data |
+| ARM containers      | AMD64 only      | Rebuild for AMD64                     |
 
 **Full list**: See [platform-mappings.md](references/migration/platform-mappings.md#unmappable-items)
 
@@ -166,12 +166,12 @@ For Heroku-specific migrations, a comprehensive chapter is available with deep k
 
 ## Output Artifacts
 
-| File | Purpose |
-|------|---------|
-| `.do/app.yaml` | App Platform specification |
-| `.do/deploy.template.yaml` | Deploy to DO button |
-| `MIGRATION.md` | Migration checklist and status |
-| `.env.example` | Environment variable template |
+| File                       | Purpose                        |
+| -------------------------- | ------------------------------ |
+| `.do/app.yaml`             | App Platform specification     |
+| `.do/deploy.template.yaml` | Deploy to DO button            |
+| `MIGRATION.md`             | Migration checklist and status |
+| `.env.example`             | Environment variable template  |
 
 **App spec templates**: See [app-spec-generation.md](references/migration/app-spec-generation.md)
 
@@ -179,12 +179,12 @@ For Heroku-specific migrations, a comprehensive chapter is available with deep k
 
 ## Scripts
 
-| Script | Purpose |
-|--------|---------|
-| `references/migration/scripts/detect_platform.py` | Detect source platform from files |
-| `references/migration/scripts/analyze_architecture.py` | Analyze application architecture |
-| `references/migration/scripts/generate_app_spec.py` | Generate .do/app.yaml |
-| `references/migration/scripts/generate_checklist.py` | Generate migration checklist |
+| Script                                                 | Purpose                           |
+| ------------------------------------------------------ | --------------------------------- |
+| `references/migration/scripts/detect_platform.py`      | Detect source platform from files |
+| `references/migration/scripts/analyze_architecture.py` | Analyze application architecture  |
+| `references/migration/scripts/generate_app_spec.py`    | Generate .do/app.yaml             |
+| `references/migration/scripts/generate_checklist.py`   | Generate migration checklist      |
 
 ---
 
@@ -209,13 +209,13 @@ For Heroku-specific migrations, a comprehensive chapter is available with deep k
 
 ## Common Issues (Quick Fixes)
 
-| Issue | Cause | Fix |
-|-------|-------|-----|
-| App spec validation fails | Invalid YAML | Check indentation, `doctl apps spec validate` |
-| Database connection fails | Wrong URL format | Use `${db.DATABASE_URL}` binding |
-| Build fails | Missing dependencies | Check Dockerfile build deps |
-| Port binding fails | Wrong PORT handling | Bind to `$PORT` or `0.0.0.0:8080` |
-| Health check fails | Wrong path | Verify `/health` endpoint exists |
+| Issue                     | Cause                | Fix                                           |
+| ------------------------- | -------------------- | --------------------------------------------- |
+| App spec validation fails | Invalid YAML         | Check indentation, `doctl apps spec validate` |
+| Database connection fails | Wrong URL format     | Use `${db.DATABASE_URL}` binding              |
+| Build fails               | Missing dependencies | Check Dockerfile build deps                   |
+| Port binding fails        | Wrong PORT handling  | Bind to `$PORT` or `0.0.0.0:8080`             |
+| Health check fails        | Wrong path           | Verify `/health` endpoint exists              |
 
 **Full troubleshooting**: See [code-refactoring.md](references/migration/code-refactoring.md#troubleshooting-code-changes)
 

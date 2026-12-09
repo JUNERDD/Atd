@@ -14,13 +14,13 @@ For simple command execution without streaming, use WORKER mode (default).
 
 ## Mode Comparison
 
-| Aspect | WORKER (default) | SERVICE |
-|--------|------------------|---------|
-| Execution | `doctl apps console` | HTTP API with SSE |
-| Output | Returns when complete | Streams in real-time |
-| Port access | Not available | `expose_port()` supported |
-| Startup | ~30s | ~30s |
-| Best for | Background tasks, batch jobs | Interactive AI agents |
+| Aspect      | WORKER (default)             | SERVICE                   |
+| ----------- | ---------------------------- | ------------------------- |
+| Execution   | `doctl apps console`         | HTTP API with SSE         |
+| Output      | Returns when complete        | Streams in real-time      |
+| Port access | Not available                | `expose_port()` supported |
+| Startup     | ~30s                         | ~30s                      |
+| Best for    | Background tasks, batch jobs | Interactive AI agents     |
 
 ---
 
@@ -68,12 +68,12 @@ sandbox.delete()
 
 ### StreamEvent Types
 
-| Type | Description |
-|------|-------------|
-| `stdout` | Standard output data |
-| `stderr` | Standard error data |
-| `exit` | Command completed, data is exit code |
-| `error` | Execution error occurred |
+| Type     | Description                          |
+| -------- | ------------------------------------ |
+| `stdout` | Standard output data                 |
+| `stderr` | Standard error data                  |
+| `exit`   | Command completed, data is exit code |
+| `error`  | Execution error occurred             |
 
 ---
 

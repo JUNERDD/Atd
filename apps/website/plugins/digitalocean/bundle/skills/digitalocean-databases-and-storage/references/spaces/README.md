@@ -31,12 +31,12 @@ envs:
 
 ## Key Decisions This Skill Makes
 
-| Decision | Default | Rationale |
-|----------|---------|-----------|
-| SDK compatibility | AWS S3 SDK | Industry standard |
-| Credential storage | GitHub Secrets | Secure, AI never sees keys |
-| Local testing | MinIO | S3-compatible, easy setup |
-| CDN | Enabled for public assets | Better performance |
+| Decision           | Default                   | Rationale                  |
+| ------------------ | ------------------------- | -------------------------- |
+| SDK compatibility  | AWS S3 SDK                | Industry standard          |
+| Credential storage | GitHub Secrets            | Secure, AI never sees keys |
+| Local testing      | MinIO                     | S3-compatible, easy setup  |
+| CDN                | Enabled for public assets | Better performance         |
 
 ## Files
 
@@ -46,11 +46,11 @@ envs:
 
 ## Integration
 
-| Direction | Skill | Integration |
-|-----------|-------|-------------|
-| → | designer | Include Spaces env vars in app spec |
-| → | deployment | Store credentials in GitHub Secrets |
-| → | devcontainers | MinIO provides local Spaces parity |
+| Direction | Skill         | Integration                         |
+| --------- | ------------- | ----------------------------------- |
+| →         | designer      | Include Spaces env vars in app spec |
+| →         | deployment    | Store credentials in GitHub Secrets |
+| →         | devcontainers | MinIO provides local Spaces parity  |
 
 ## Related Skills
 

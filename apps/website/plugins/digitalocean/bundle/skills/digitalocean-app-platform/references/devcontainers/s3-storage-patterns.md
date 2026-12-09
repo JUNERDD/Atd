@@ -6,12 +6,12 @@ Local vs production S3 configuration patterns for DigitalOcean Spaces compatibil
 
 DigitalOcean Spaces and local S3 storage (RustFS/MinIO) require different configurations:
 
-| Aspect | Local (RustFS) | Production (DO Spaces) |
-|--------|----------------|------------------------|
-| Endpoint | `http://minio:9000` | `https://{region}.digitaloceanspaces.com` |
-| Path Style | `true` (required) | `false` |
-| Bucket Creation | Auto-create on connect | Manual via dashboard/CLI |
-| Credentials | `rustfsadmin/rustfsadmin` | Your Spaces access keys |
+| Aspect          | Local (RustFS)            | Production (DO Spaces)                    |
+| --------------- | ------------------------- | ----------------------------------------- |
+| Endpoint        | `http://minio:9000`       | `https://{region}.digitaloceanspaces.com` |
+| Path Style      | `true` (required)         | `false`                                   |
+| Bucket Creation | Auto-create on connect    | Manual via dashboard/CLI                  |
+| Credentials     | `rustfsadmin/rustfsadmin` | Your Spaces access keys                   |
 
 ---
 
@@ -57,8 +57,8 @@ function isLocalS3Endpoint(): boolean {
 
 // S3 Client configuration
 const s3Client = new S3Client({
-  endpoint: process.env.SPACES_ENDPOINT ||
-    `https://${process.env.SPACES_REGION}.digitaloceanspaces.com`,
+  endpoint:
+    process.env.SPACES_ENDPOINT || `https://${process.env.SPACES_REGION}.digitaloceanspaces.com`,
   region: process.env.SPACES_REGION || 'us-east-1',
   forcePathStyle: isLocalS3Endpoint(),
   credentials: {
@@ -234,13 +234,13 @@ curl -sf http://minio:9000/health
 
 This skill uses RustFS (`rustfs/rustfs:latest`) as the S3-compatible storage:
 
-| Feature | RustFS | MinIO |
-|---------|--------|-------|
-| Image size | Smaller | Larger |
-| Memory usage | Lower | Higher |
-| S3 compatibility | Good | Excellent |
-| Console UI | Port 9001 | Port 9001 |
-| Default creds | `rustfsadmin/rustfsadmin` | `minioadmin/minioadmin` |
+| Feature          | RustFS                    | MinIO                   |
+| ---------------- | ------------------------- | ----------------------- |
+| Image size       | Smaller                   | Larger                  |
+| Memory usage     | Lower                     | Higher                  |
+| S3 compatibility | Good                      | Excellent               |
+| Console UI       | Port 9001                 | Port 9001               |
+| Default creds    | `rustfsadmin/rustfsadmin` | `minioadmin/minioadmin` |
 
 The profile name `minio` is kept for backward compatibility.
 

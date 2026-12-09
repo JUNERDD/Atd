@@ -10,16 +10,18 @@
 // amplify/data/resource.ts
 import { summarizeHandler } from '../functions/summarize/resource';
 const schema = a.schema({
-  summarize: a.query()
+  summarize: a
+    .query()
     .arguments({ text: a.string().required() })
     .returns(a.string())
     .handler(a.handler.function(summarizeHandler)) // or the name string, which MUST match defineFunction's name
-    .authorization(allow => [allow.authenticated()]),
-  processOrder: a.mutation()
+    .authorization((allow) => [allow.authenticated()]),
+  processOrder: a
+    .mutation()
     .arguments({ orderId: a.string().required() })
     .returns(a.json())
     .handler(a.handler.function(processOrderHandler))
-    .authorization(allow => [allow.authenticated()]),
+    .authorization((allow) => [allow.authenticated()]),
 });
 // client: const { data } = await client.queries.summarize({ text: '...' }); client.mutations.processOrder({ orderId })
 ```
@@ -50,47 +52,82 @@ const { userPool, userPoolClient } = backend.auth.resources;
 
 // Access logs: encrypted with a key CloudWatch Logs may use, and kept for a bounded time.
 const logKey = new kms.Key(apiStack, 'ApiLogKey', { enableKeyRotation: true });
-logKey.addToResourcePolicy(new iam.PolicyStatement({
-  principals: [new iam.ServicePrincipal(`logs.${apiStack.region}.amazonaws.com`)],
-  actions: ['kms:Encrypt*', 'kms:Decrypt*', 'kms:ReEncrypt*', 'kms:GenerateDataKey*', 'kms:Describe*'],
-  resources: ['*'],
-  conditions: { ArnLike: { 'kms:EncryptionContext:aws:logs:arn': `arn:aws:logs:${apiStack.region}:${apiStack.account}:log-group:*` } },
-}));
+logKey.addToResourcePolicy(
+  new iam.PolicyStatement({
+    principals: [new iam.ServicePrincipal(`logs.${apiStack.region}.amazonaws.com`)],
+    actions: [
+      'kms:Encrypt*',
+      'kms:Decrypt*',
+      'kms:ReEncrypt*',
+      'kms:GenerateDataKey*',
+      'kms:Describe*',
+    ],
+    resources: ['*'],
+    conditions: {
+      ArnLike: {
+        'kms:EncryptionContext:aws:logs:arn': `arn:aws:logs:${apiStack.region}:${apiStack.account}:log-group:*`,
+      },
+    },
+  }),
+);
 const accessLogs = (id: string) =>
-  new logs.LogGroup(apiStack, id, { encryptionKey: logKey, retention: logs.RetentionDays.THREE_MONTHS });
+  new logs.LogGroup(apiStack, id, {
+    encryptionKey: logKey,
+    retention: logs.RetentionDays.THREE_MONTHS,
+  });
 
-const api = new apigateway.RestApi(apiStack, 'MyRestApi', {        // REST v1: APIGatewayProxyHandler
+const api = new apigateway.RestApi(apiStack, 'MyRestApi', {
+  // REST v1: APIGatewayProxyHandler
   restApiName: 'my-rest-api',
-  defaultCorsPreflightOptions: { allowOrigins: ['https://app.example.com'], // the site's own origins, never '*'
-    allowMethods: ['GET'], allowHeaders: ['authorization', 'content-type'] }, // the browser sends Authorization: preflight
+  defaultCorsPreflightOptions: {
+    allowOrigins: ['https://app.example.com'], // the site's own origins, never '*'
+    allowMethods: ['GET'],
+    allowHeaders: ['authorization', 'content-type'],
+  }, // the browser sends Authorization: preflight
   deployOptions: {
     stageName: 'v1',
-    throttlingRateLimit: 100, throttlingBurstLimit: 200,           // size these to the app's traffic
+    throttlingRateLimit: 100,
+    throttlingBurstLimit: 200, // size these to the app's traffic
     accessLogDestination: new apigateway.LogGroupLogDestination(accessLogs('RestApiAccessLogs')),
     accessLogFormat: apigateway.AccessLogFormat.jsonWithStandardFields(),
   },
 });
-const restAuthorizer = new apigateway.CognitoUserPoolsAuthorizer(apiStack, 'RestAuthorizer', { cognitoUserPools: [userPool] });
-api.root.addResource('items').addMethod('GET', new apigateway.LambdaIntegration(backend.myFunc.resources.lambda), {
-  authorizer: restAuthorizer, authorizationType: apigateway.AuthorizationType.COGNITO,
+const restAuthorizer = new apigateway.CognitoUserPoolsAuthorizer(apiStack, 'RestAuthorizer', {
+  cognitoUserPools: [userPool],
 });
+api.root
+  .addResource('items')
+  .addMethod('GET', new apigateway.LambdaIntegration(backend.myFunc.resources.lambda), {
+    authorizer: restAuthorizer,
+    authorizationType: apigateway.AuthorizationType.COGNITO,
+  });
 
-const httpApi = new apigwv2.HttpApi(apiStack, 'MyHttpApi', {       // HTTP v2: APIGatewayProxyHandlerV2
+const httpApi = new apigwv2.HttpApi(apiStack, 'MyHttpApi', {
+  // HTTP v2: APIGatewayProxyHandlerV2
   corsPreflight: {
-    allowOrigins: ['https://app.example.com'],                      // the site's own origins, never '*'
-    allowMethods: [apigwv2.CorsHttpMethod.GET], allowHeaders: ['authorization'],
+    allowOrigins: ['https://app.example.com'], // the site's own origins, never '*'
+    allowMethods: [apigwv2.CorsHttpMethod.GET],
+    allowHeaders: ['authorization'],
   },
-  defaultAuthorizer: new HttpUserPoolAuthorizer('HttpAuthorizer', userPool, { userPoolClients: [userPoolClient] }),
+  defaultAuthorizer: new HttpUserPoolAuthorizer('HttpAuthorizer', userPool, {
+    userPoolClients: [userPoolClient],
+  }),
 });
 httpApi.addRoutes({
-  path: '/items', methods: [apigwv2.HttpMethod.GET],
+  path: '/items',
+  methods: [apigwv2.HttpMethod.GET],
   integration: new HttpLambdaIntegration('GetItems', backend.myFunc.resources.lambda),
 });
 const httpStage = httpApi.defaultStage!.node.defaultChild as apigwv2.CfnStage;
 httpStage.defaultRouteSettings = { throttlingRateLimit: 100, throttlingBurstLimit: 200 };
 httpStage.accessLogSettings = {
   destinationArn: accessLogs('HttpApiAccessLogs').logGroupArn,
-  format: JSON.stringify({ requestId: '$context.requestId', ip: '$context.identity.sourceIp', routeKey: '$context.routeKey', status: '$context.status' }),
+  format: JSON.stringify({
+    requestId: '$context.requestId',
+    ip: '$context.identity.sourceIp',
+    routeKey: '$context.routeKey',
+    status: '$context.status',
+  }),
 };
 
 backend.addOutput({ custom: { restApiUrl: api.url, httpApiUrl: httpApi.url! } });

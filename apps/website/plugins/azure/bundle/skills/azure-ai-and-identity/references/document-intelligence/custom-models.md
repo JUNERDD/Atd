@@ -41,6 +41,7 @@ storage and Studio permissions in [Studio and storage](../foundry-tools/storage-
    documents but not others needs review: confirm the value is truly absent in
    the unlabeled ones. The launcher exit codes are `0` report/help, `1`
    folder/read/JSON error, `2` usage error and `3` Node.js 22+ unavailable.
+
 2. **Same input, two models.** Analyze the same file with the previous and the
    new model. If the layout text is the same but fields differ, the cause is the
    model or its training data. Compare field presence and confidence, never values.

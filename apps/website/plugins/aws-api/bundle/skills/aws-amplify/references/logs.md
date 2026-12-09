@@ -66,13 +66,13 @@ aws amplifygen3 logs-config edit --access-log-cwl-sampling-rate 100 -e productio
 
 `--log-type` selects the stream. Default is `runtime`.
 
-| `--log-type` | What it shows | Scope | Sampled |
-|---|---|---|---|
-| `runtime` (default) | Application stdout/stderr from the environment's deployments | Environment | No — always 100% |
-| `access` | HTTP request/response entries: the site's (`surface` `web`) and the backend's `/rest` and `/auth` calls (`surface` `backend`) ([fields](debugging-access-log.md#access-log-web-lines)) | Environment | Yes — 5% on `production`; **off on `preview` until you enable it** |
-| `deployment` (alias `build`) | One deployment's whole log: its migration lines (prefixed `[migrate]`) for an app with a backend, then its build output. A `--prebuilt` deployment has none (`logs get` says it skipped the server-side build) | Deployment | No |
-| `firewall` | WAF Secured-by-default request logs | Environment | Yes, when configured; may be blocked-requests-only |
-| `database` | The app's backend database (Postgres) logs: errors, slow statements, DDL ([fields](debugging-database-log.md#database-log)) | Environment (one deployment with `-d`; one branch with `--branch-arn`) | Yes: 100% unless `--database-log-cwl-sampling-rate` sets less; on by default for every environment of an app with a backend |
+| `--log-type`                 | What it shows                                                                                                                                                                                                  | Scope                                                                  | Sampled                                                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `runtime` (default)          | Application stdout/stderr from the environment's deployments                                                                                                                                                   | Environment                                                            | No — always 100%                                                                                                            |
+| `access`                     | HTTP request/response entries: the site's (`surface` `web`) and the backend's `/rest` and `/auth` calls (`surface` `backend`) ([fields](debugging-access-log.md#access-log-web-lines))                         | Environment                                                            | Yes — 5% on `production`; **off on `preview` until you enable it**                                                          |
+| `deployment` (alias `build`) | One deployment's whole log: its migration lines (prefixed `[migrate]`) for an app with a backend, then its build output. A `--prebuilt` deployment has none (`logs get` says it skipped the server-side build) | Deployment                                                             | No                                                                                                                          |
+| `firewall`                   | WAF Secured-by-default request logs                                                                                                                                                                            | Environment                                                            | Yes, when configured; may be blocked-requests-only                                                                          |
+| `database`                   | The app's backend database (Postgres) logs: errors, slow statements, DDL ([fields](debugging-database-log.md#database-log))                                                                                    | Environment (one deployment with `-d`; one branch with `--branch-arn`) | Yes: 100% unless `--database-log-cwl-sampling-rate` sets less; on by default for every environment of an app with a backend |
 
 You never pass a log group name: the CLI derives it from the app, environment and log type.
 
@@ -82,11 +82,11 @@ You never pass a log group name: the CLI derives it from the app, environment an
 
 Three mutually exclusive flags decide which deployment's logs you get:
 
-| Flag | Behavior |
-|---|---|
-| `--latest` | The most recently **created** deployment for `--env`. This is the default when no scope flag is given. |
-| `--active` | The deployment(s) serving traffic: the environment's leader, plus the canary during a gradual rollout. |
-| `-d, --deployment-id <id>` | One specific deployment, verified to exist first. |
+| Flag                       | Behavior                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `--latest`                 | The most recently **created** deployment for `--env`. This is the default when no scope flag is given. |
+| `--active`                 | The deployment(s) serving traffic: the environment's leader, plus the canary during a gradual rollout. |
+| `-d, --deployment-id <id>` | One specific deployment, verified to exist first.                                                      |
 
 Passing more than one fails with exit code 252:
 
@@ -114,11 +114,11 @@ This is non-fatal by design — the deployment id you asked for wins over the en
 
 ## Time Range
 
-| Flag | Default | Accepts |
-|---|---|---|
+| Flag           | Default    | Accepts                                                                                                 |
+| -------------- | ---------- | ------------------------------------------------------------------------------------------------------- |
 | `--start-time` | 1 hour ago | `now`, `yesterday`, `N <unit> ago` (`3 hours ago`, `30 minutes ago`), ISO-8601 (`2026-04-30T12:00:00Z`) |
-| `--end-time` | `now` | Same formats as `--start-time` |
-| `--since` | — | Compact duration matching `^\d+\s*[smhdw]$` — `45s`, `30m`, `3h`, `7d`, `1w` |
+| `--end-time`   | `now`      | Same formats as `--start-time`                                                                          |
+| `--since`      | —          | Compact duration matching `^\d+\s*[smhdw]$` — `45s`, `30m`, `3h`, `7d`, `1w`                            |
 
 - `--since <dur>` is shorthand for a relative start: it sets `startTime = now - dur` and leaves `--end-time` alone.
 - `--since` and `--start-time` are **mutually exclusive**; providing both fails with exit code 252 (`--since and --start-time are mutually exclusive. Provide at most one.`).
@@ -199,7 +199,7 @@ aws amplifygen3 env edit --access-log-cwl-sampling-rate 100 --env preview
 aws amplifygen3 logs get --log-type access -e preview
 ```
 
-Any non-zero rate enables delivery; `0` turns it off again. Only requests served *after* the change are captured — enabling delivery does not backfill traffic that was never logged. `aws amplifygen3 logs-config edit --access-log-cwl-sampling-rate <rate> -e preview` does the same thing if you prefer the focused subcommand.
+Any non-zero rate enables delivery; `0` turns it off again. Only requests served _after_ the change are captured — enabling delivery does not backfill traffic that was never logged. `aws amplifygen3 logs-config edit --access-log-cwl-sampling-rate <rate> -e preview` does the same thing if you prefer the focused subcommand.
 
 The backend's rate-limited auth routes (sign-in, sign-up, a password change or reset request, the verification email, magic link, email OTP, two-factor) are the exception to sampling: at any rate above 0, every one of their lines is kept.
 
@@ -207,12 +207,12 @@ A changed rate applies within about a second of the command returning to the web
 
 Once a rate is in play, the notices printed to stderr are:
 
-| Configured delivery | Behavior |
-|---|---|
-| Delivery disabled | Warning: new logs are not being delivered; historical logs from before it was disabled may still appear. Command continues, exit 0. |
-| `0` | Warning: new logs are not being delivered to CloudWatch; historical logs from before the change may still appear. Command continues, exit 0. |
-| `1`–`99` | `Note: Access logs are sampled at {rate}% — results may not reflect all traffic.` Command continues. |
-| `100`, or no rate configured | Silent. |
+| Configured delivery          | Behavior                                                                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Delivery disabled            | Warning: new logs are not being delivered; historical logs from before it was disabled may still appear. Command continues, exit 0.          |
+| `0`                          | Warning: new logs are not being delivered to CloudWatch; historical logs from before the change may still appear. Command continues, exit 0. |
+| `1`–`99`                     | `Note: Access logs are sampled at {rate}% — results may not reflect all traffic.` Command continues.                                         |
+| `100`, or no rate configured | Silent.                                                                                                                                      |
 
 The 0% case still fetches. A 0% rate stops new delivery, it does not erase what was already written.
 
@@ -230,21 +230,21 @@ Every `logs-config get` and `logs-config edit` flag (the access, firewall and da
 
 ## Flag Reference: `logs get`
 
-| Option | Default | Description |
-|---|---|---|
-| `-e, --env <name>` | `preview` | Environment to read logs from. |
-| `--log-type <type>` | `runtime` | One of `runtime`, `access`, `deployment` (alias `build`), `firewall`, `database`. |
-| `--start-time <expr>` | 1 hour ago | Start of the window. Natural language or ISO-8601. |
-| `--since <dur>` | — | Relative start shorthand (`30m`, `3h`, `7d`). Excludes `--start-time`. |
-| `--end-time <expr>` | `now` | End of the window. |
-| `--filter <pattern>` | — | CloudWatch filter pattern, applied server-side. |
-| `-f, --follow` | off | Tail after the initial fetch. |
-| `--timeout <dur>` | none at a terminal (30m for `deployment`, and for `database` with `-d`); 60s in CI or an agent session (2m for `database`) | Stop following after this long (`30s`, `5m`, `1h`). `--follow` only. |
-| `--latest` | on | Most recently created deployment. |
-| `--active` | off | Deployment(s) currently serving traffic. |
-| `-d, --deployment-id <id>` | — | A specific deployment. |
-| `--branch-arn <arn>` | — | Only this branch's lines. Requires `--log-type database`. The app and environment come from the ARN, and `--env` is ignored. |
-| `-a, --app <name>` | resolved | App name override. |
+| Option                     | Default                                                                                                                    | Description                                                                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `-e, --env <name>`         | `preview`                                                                                                                  | Environment to read logs from.                                                                                               |
+| `--log-type <type>`        | `runtime`                                                                                                                  | One of `runtime`, `access`, `deployment` (alias `build`), `firewall`, `database`.                                            |
+| `--start-time <expr>`      | 1 hour ago                                                                                                                 | Start of the window. Natural language or ISO-8601.                                                                           |
+| `--since <dur>`            | —                                                                                                                          | Relative start shorthand (`30m`, `3h`, `7d`). Excludes `--start-time`.                                                       |
+| `--end-time <expr>`        | `now`                                                                                                                      | End of the window.                                                                                                           |
+| `--filter <pattern>`       | —                                                                                                                          | CloudWatch filter pattern, applied server-side.                                                                              |
+| `-f, --follow`             | off                                                                                                                        | Tail after the initial fetch.                                                                                                |
+| `--timeout <dur>`          | none at a terminal (30m for `deployment`, and for `database` with `-d`); 60s in CI or an agent session (2m for `database`) | Stop following after this long (`30s`, `5m`, `1h`). `--follow` only.                                                         |
+| `--latest`                 | on                                                                                                                         | Most recently created deployment.                                                                                            |
+| `--active`                 | off                                                                                                                        | Deployment(s) currently serving traffic.                                                                                     |
+| `-d, --deployment-id <id>` | —                                                                                                                          | A specific deployment.                                                                                                       |
+| `--branch-arn <arn>`       | —                                                                                                                          | Only this branch's lines. Requires `--log-type database`. The app and environment come from the ARN, and `--env` is ignored. |
+| `-a, --app <name>`         | resolved                                                                                                                   | App name override.                                                                                                           |
 
 `logs get` has **no `--config` flag** — it always reads `amplify.jsonc` from the current directory. `logs-config get` and `logs-config edit` do accept `-c/--config` to point at a different path.
 
@@ -271,25 +271,25 @@ amplify.jsonc contains invalid JSON: <parser detail>
 
 ## Exit Codes
 
-| Code | Meaning |
-|---|---|
-| `0` | Success |
-| `10` | Still in progress: a state, not a failure |
-| `11` | Being deleted: a state, not a failure |
-| `130` | Interrupted (Ctrl+C) |
-| `243` | No response received: the outcome is unknown, and the request may already have taken effect |
-| `244` | The service could not be reached: the request was not delivered, so a retry is safe |
-| `245` | The service failed internally |
-| `246` | Throttled: a retry after a delay may succeed |
-| `247` | A quota is reached: a retry does not help |
-| `248` | Conflict: the resource exists, or its state refuses the request |
-| `249` | Not found |
-| `250` | Not authorized: authenticated, but denied |
-| `251` | The service rejected the request (validation) |
+| Code  | Meaning                                                                                                                                                                                                                                                                                              |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | Success                                                                                                                                                                                                                                                                                              |
+| `10`  | Still in progress: a state, not a failure                                                                                                                                                                                                                                                            |
+| `11`  | Being deleted: a state, not a failure                                                                                                                                                                                                                                                                |
+| `130` | Interrupted (Ctrl+C)                                                                                                                                                                                                                                                                                 |
+| `243` | No response received: the outcome is unknown, and the request may already have taken effect                                                                                                                                                                                                          |
+| `244` | The service could not be reached: the request was not delivered, so a retry is safe                                                                                                                                                                                                                  |
+| `245` | The service failed internally                                                                                                                                                                                                                                                                        |
+| `246` | Throttled: a retry after a delay may succeed                                                                                                                                                                                                                                                         |
+| `247` | A quota is reached: a retry does not help                                                                                                                                                                                                                                                            |
+| `248` | Conflict: the resource exists, or its state refuses the request                                                                                                                                                                                                                                      |
+| `249` | Not found                                                                                                                                                                                                                                                                                            |
+| `250` | Not authorized: authenticated, but denied                                                                                                                                                                                                                                                            |
+| `251` | The service rejected the request (validation)                                                                                                                                                                                                                                                        |
 | `252` | Bad command line or parameter value: the CLI never called the service. Also a missing `--yes` where the command can't ask (under `CI=true`, which the CLI sets in an agent session it recognizes unless `CI` is set; for a `local` command, also when stdout is not a terminal): nothing was changed |
-| `253` | Configuration or credentials (a malformed `amplify.jsonc` too), or a `local` command's environment, such as no project, Docker or Finch not running, or no local stack (`not_running`) |
-| `254` | Another service error |
-| `255` | Anything else |
+| `253` | Configuration or credentials (a malformed `amplify.jsonc` too), or a `local` command's environment, such as no project, Docker or Finch not running, or no local stack (`not_running`)                                                                                                               |
+| `254` | Another service error                                                                                                                                                                                                                                                                                |
+| `255` | Anything else                                                                                                                                                                                                                                                                                        |
 
 The installed CLI lists these codes in `aws help return-codes`. A `local` command's error also names its `kind`. `local run` exits with its dev server's own non-zero code, and `db connect` and `local db connect` with psql's: [backend-local-commands.md](backend-local-commands.md#scripting-json-output-and-exit-codes).
 
@@ -345,8 +345,10 @@ Backend lines are sampled like the app's own ([Access logs](#access-logs)), so n
 A server-rendered page's backend calls share one `trace_id` when its server code sends the page request's `x-amz-cf-id` header (the page's CloudFront id, also the page response's `x-amz-cf-id`) as `x-amplify-trace-id` on its backend client:
 
 ```ts
-const pageId = (await headers()).get('x-amz-cf-id')   // next/headers
-const backend = createClient(url, key, { global: { headers: pageId ? { 'x-amplify-trace-id': pageId } : {} } })
+const pageId = (await headers()).get('x-amz-cf-id'); // next/headers
+const backend = createClient(url, key, {
+  global: { headers: pageId ? { 'x-amplify-trace-id': pageId } : {} },
+});
 ```
 
 ```bash

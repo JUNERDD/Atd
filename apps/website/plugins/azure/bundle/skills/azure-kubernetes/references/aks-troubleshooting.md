@@ -34,19 +34,19 @@ Record unavailable evidence rather than treating it as a negative result.
 
 ## Route by symptom
 
-| Symptom | Reference |
-|---------|-----------|
-| Broad investigation, unknown root cause | [general-diagnostics.md](general-diagnostics.md) |
-| Pod crash, OOMKilled, ImagePullBackOff, Pending, readiness probe | [pod-failures.md](pod-failures.md) |
-| Node NotReady, node pressure, node scaling / autoscaler not triggering | [node-issues.md](node-issues.md) |
-| Service connectivity, DNS, pod-to-pod networking | [networking.md](networking.md) |
-| Ingress 502/503, load-balancer health probe, external access | [load-balancer-and-ingress.md](load-balancer-and-ingress.md) |
-| Network policy blocking traffic | [network-policy.md](network-policy.md) |
+| Symptom                                                                                    | Reference                                                                            |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Broad investigation, unknown root cause                                                    | [general-diagnostics.md](general-diagnostics.md)                                     |
+| Pod crash, OOMKilled, ImagePullBackOff, Pending, readiness probe                           | [pod-failures.md](pod-failures.md)                                                   |
+| Node NotReady, node pressure, node scaling / autoscaler not triggering                     | [node-issues.md](node-issues.md)                                                     |
+| Service connectivity, DNS, pod-to-pod networking                                           | [networking.md](networking.md)                                                       |
+| Ingress 502/503, load-balancer health probe, external access                               | [load-balancer-and-ingress.md](load-balancer-and-ingress.md)                         |
+| Network policy blocking traffic                                                            | [network-policy.md](network-policy.md)                                               |
 | API latency/429/timeouts, webhook failures, node-dependent logs/exec/port-forward failures | [references/api-server-webhooks-tunnel.md](references/api-server-webhooks-tunnel.md) |
-| Upgrade stuck, cordon/drain failure | [upgrade-operations.md](upgrade-operations.md) |
-| Expected auto-upgrade or node image update did not happen | [references/auto-upgrade-evidence.md](references/auto-upgrade-evidence.md) |
-| Spot eviction, zone rebalance failure | [spot-and-zone-issues.md](spot-and-zone-issues.md) |
-| Any symptom → exact commands, in order | [references/symptom-map.md](references/symptom-map.md) |
+| Upgrade stuck, cordon/drain failure                                                        | [upgrade-operations.md](upgrade-operations.md)                                       |
+| Expected auto-upgrade or node image update did not happen                                  | [references/auto-upgrade-evidence.md](references/auto-upgrade-evidence.md)           |
+| Spot eviction, zone rebalance failure                                                      | [spot-and-zone-issues.md](spot-and-zone-issues.md)                                   |
+| Any symptom → exact commands, in order                                                     | [references/symptom-map.md](references/symptom-map.md)                               |
 
 For node-pool scaling or quota failures, load [node-issues.md](node-issues.md)
 before diagnosing or proposing owner action. Its quota section defines the

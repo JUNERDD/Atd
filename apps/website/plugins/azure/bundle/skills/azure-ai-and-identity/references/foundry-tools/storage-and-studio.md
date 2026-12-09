@@ -8,13 +8,13 @@ about who can see Studio projects. Caller roles on the DI/CU resource are in
 
 ## Which identity touches the Blob container
 
-| Scenario | Identity that reads/writes Blob | Needs |
-|---|---|---|
-| DI Studio custom project (list, label, auto label) | **Signed-in user**, from the browser | Storage Blob Data Contributor on the storage account; Blob CORS rule (below); Cognitive Services User on the DI resource; Reader to open Studio |
-| DI build or analyze from a Blob URL with managed identity | DI resource **system-assigned** managed identity | Storage Blob Data Reader; Contributor when Studio uses a network-restricted account for auto label, human-in-the-loop or project sharing |
-| DI from a Blob URL with SAS | The SAS | Read (and list for training) permission, valid expiry; never paste the SAS |
-| CU Studio project samples and labels | **Managed identity** behind the Foundry storage connection, not the user | Storage Blob Data Contributor (Learn's guide assigns it to the Foundry project managed identity) |
-| CU `analyze` with a URL | CU service fetches the URL | The URL "must be accessible to the Content Understanding resource"; for private storage send bytes with `analyzeBinary` instead |
+| Scenario                                                  | Identity that reads/writes Blob                                          | Needs                                                                                                                                           |
+| --------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| DI Studio custom project (list, label, auto label)        | **Signed-in user**, from the browser                                     | Storage Blob Data Contributor on the storage account; Blob CORS rule (below); Cognitive Services User on the DI resource; Reader to open Studio |
+| DI build or analyze from a Blob URL with managed identity | DI resource **system-assigned** managed identity                         | Storage Blob Data Reader; Contributor when Studio uses a network-restricted account for auto label, human-in-the-loop or project sharing        |
+| DI from a Blob URL with SAS                               | The SAS                                                                  | Read (and list for training) permission, valid expiry; never paste the SAS                                                                      |
+| CU Studio project samples and labels                      | **Managed identity** behind the Foundry storage connection, not the user | Storage Blob Data Contributor (Learn's guide assigns it to the Foundry project managed identity)                                                |
+| CU `analyze` with a URL                                   | CU service fetches the URL                                               | The URL "must be accessible to the Content Understanding resource"; for private storage send bytes with `analyzeBinary` instead                 |
 
 Consequences:
 
@@ -42,11 +42,11 @@ Consequences:
 
 ## Blob error codes
 
-| Code | Usually means |
-|---|---|
+| Code                              | Usually means                                                          |
+| --------------------------------- | ---------------------------------------------------------------------- |
 | `AuthorizationPermissionMismatch` | The identity lacks the Blob data role, or the SAS lacks the permission |
-| `AuthorizationFailure` | Network: public network access disabled, IP or virtual network rules |
-| `AuthenticationFailed` | Bad SAS signature/key or clock skew |
+| `AuthorizationFailure`            | Network: public network access disabled, IP or virtual network rules   |
+| `AuthenticationFailed`            | Bad SAS signature/key or clock skew                                    |
 
 Learn conflict: one Storage page says `Disabled` public network access accepts
 only private endpoint traffic; another says resource instance rules and
@@ -55,12 +55,12 @@ of assuming either.
 
 ## Read-only checks
 
-| Data | Azure MCP (if enabled) | Without MCP |
-|---|---|---|
-| Storage network | `storage_account_get` (network/CORS fields may be absent) | `az storage account show -n <st> -g <rg> --query "{publicNetworkAccess:publicNetworkAccess, defaultAction:networkRuleSet.defaultAction, bypass:networkRuleSet.bypass, allowSharedKeyAccess:allowSharedKeyAccess}"` |
-| CORS | none | `az storage account blob-service-properties show --account-name <st> -g <rg> --query "cors.corsRules[].{origins:allowedOrigins, methods:allowedMethods}"` |
-| Roles on storage | role assignment list at the storage scope | `az role assignment list --scope <storage-id> --assignee <principal> --include-inherited --query "[].roleDefinitionName"` |
-| DI/CU identity | `foundryextensions_resource_get` | `az cognitiveservices account show -n <name> -g <rg> --query "identity.type"` |
+| Data             | Azure MCP (if enabled)                                    | Without MCP                                                                                                                                                                                                        |
+| ---------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Storage network  | `storage_account_get` (network/CORS fields may be absent) | `az storage account show -n <st> -g <rg> --query "{publicNetworkAccess:publicNetworkAccess, defaultAction:networkRuleSet.defaultAction, bypass:networkRuleSet.bypass, allowSharedKeyAccess:allowSharedKeyAccess}"` |
+| CORS             | none                                                      | `az storage account blob-service-properties show --account-name <st> -g <rg> --query "cors.corsRules[].{origins:allowedOrigins, methods:allowedMethods}"`                                                          |
+| Roles on storage | role assignment list at the storage scope                 | `az role assignment list --scope <storage-id> --assignee <principal> --include-inherited --query "[].roleDefinitionName"`                                                                                          |
+| DI/CU identity   | `foundryextensions_resource_get`                          | `az cognitiveservices account show -n <name> -g <rg> --query "identity.type"`                                                                                                                                      |
 
 Propose role, CORS or firewall changes as a plan and apply them only after the
 user confirms. Role changes can take up to 30 minutes to apply.

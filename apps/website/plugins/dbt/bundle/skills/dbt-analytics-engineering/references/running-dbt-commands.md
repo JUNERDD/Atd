@@ -33,11 +33,11 @@ dbt list --select my_model+ --resource-type model
 
 Three CLIs exist. **Ask the user which one if unsure.**
 
-| Flavor | Location | Notes |
-|--------|----------|-------|
-| **dbt Core** | Python venv | `pip show dbt-core` or `uv pip show dbt-core` |
-| **dbt Fusion** | `~/.local/bin/dbt` or `dbtf` | Faster and has stronger SQL comprehension |
-| **dbt Cloud CLI** | `~/.local/bin/dbt` | Go-based, runs on platform |
+| Flavor            | Location                     | Notes                                         |
+| ----------------- | ---------------------------- | --------------------------------------------- |
+| **dbt Core**      | Python venv                  | `pip show dbt-core` or `uv pip show dbt-core` |
+| **dbt Fusion**    | `~/.local/bin/dbt` or `dbtf` | Faster and has stronger SQL comprehension     |
+| **dbt Cloud CLI** | `~/.local/bin/dbt`           | Go-based, runs on platform                    |
 
 **Common setup:** Core in venv + Fusion at `~/.local/bin`. Running `dbt` uses Core. Use `dbtf` or `~/.local/bin/dbt` for Fusion.
 
@@ -45,12 +45,12 @@ Three CLIs exist. **Ask the user which one if unsure.**
 
 **Always provide a selector.** Graph operators:
 
-| Operator | Meaning | Example |
-|----------|---------|---------|
-| `model+` | Model and all downstream | `stg_orders+` |
-| `+model` | Model and all upstream | `+dim_customers` |
-| `+model+` | Both directions | `+orders+` |
-| `model+N` | Model and N levels downstream | `stg_orders+1` |
+| Operator  | Meaning                       | Example          |
+| --------- | ----------------------------- | ---------------- |
+| `model+`  | Model and all downstream      | `stg_orders+`    |
+| `+model`  | Model and all upstream        | `+dim_customers` |
+| `+model+` | Both directions               | `+orders+`       |
+| `model+N` | Model and N levels downstream | `stg_orders+1`   |
 
 ```bash
 --select my_model              # Single model
@@ -62,6 +62,7 @@ Three CLIs exist. **Ask the user which one if unsure.**
 ```
 
 **Resource type filter:**
+
 ```bash
 --resource-type model
 --resource-type test --resource-type unit_test
@@ -70,6 +71,7 @@ Three CLIs exist. **Ask the user which one if unsure.**
 Valid types: `model`, `test`, `unit_test`, `snapshot`, `seed`, `source`, `exposure`, `metric`, `semantic_model`, `saved_query`, `analysis`
 
 > **Fusion:** `--resource-type` is **not supported with `dbt test`** ([dbt-fusion#1628](https://github.com/dbt-labs/dbt-fusion/issues/1628)). To run unit tests in Fusion:
+>
 > - `dbt build --select model_name` — builds the model first, then runs all tests including unit tests
 > - `dbt build --select unit_test_name` — targets a specific unit test by name
 > - `dbt list --resource-type unit_test` — lists unit test names for use in selectors
@@ -121,6 +123,7 @@ cat target/run_results.json | jq '.results[] | select(.status != "success")'
 ```
 
 **Key fields:**
+
 - `status`: success, error, fail, skipped, warn
 - `execution_time`: seconds spent executing
 - `compiled_code`: rendered SQL
@@ -135,6 +138,7 @@ dbt build --select my_model --defer --state prod-artifacts
 ```
 
 **Flags:**
+
 - `--defer` - enable deferral to state manifest
 - `--state <path>` - path to manifest from previous run (e.g., production artifacts)
 - `--favor-state` - prefer node definitions from state even if they exist locally
@@ -154,12 +158,12 @@ dbt run --static-analysis=unsafe
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
-| Using `test` after model change | Use `build` - test doesn't refresh the model |
-| Running without `--select` | Always specify what to run |
-| Using `--quiet` without warn-error | Add `--warn-error-options '{"error": ["NoNodesForSelectionCriteria"]}'` |
-| Running `dbt` expecting Fusion when we are in a venv | Use `dbtf` or `~/.local/bin/dbt` |
-| Schema errors after changing files in Fusion | Run `dbt clean` to clear the stale schema cache, then re-run |
-| Adding LIMIT to SQL in `dbt_show` | Use `limit` parameter instead |
-| Vars with special characters | Pass as simple string, no `\` or `\n` |
+| Mistake                                              | Fix                                                                     |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| Using `test` after model change                      | Use `build` - test doesn't refresh the model                            |
+| Running without `--select`                           | Always specify what to run                                              |
+| Using `--quiet` without warn-error                   | Add `--warn-error-options '{"error": ["NoNodesForSelectionCriteria"]}'` |
+| Running `dbt` expecting Fusion when we are in a venv | Use `dbtf` or `~/.local/bin/dbt`                                        |
+| Schema errors after changing files in Fusion         | Run `dbt clean` to clear the stale schema cache, then re-run            |
+| Adding LIMIT to SQL in `dbt_show`                    | Use `limit` parameter instead                                           |
+| Vars with special characters                         | Pass as simple string, no `\` or `\n`                                   |

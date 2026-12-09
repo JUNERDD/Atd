@@ -6,14 +6,15 @@ Render needs explicit `buildCommand` and `startCommand`. Determine the runtime f
 
 ### Node.js
 
-| Buildpack | `heroku/nodejs` or `heroku-community/nodejs` |
-|-----------|----------------------------------------------|
-| Render runtime | `node` |
-| Default build command | `npm install && npm run build` |
-| Fallback build (no build script) | `npm install` |
-| Detection | Check `package.json` for `build` script. If missing, use fallback. |
+| Buildpack                        | `heroku/nodejs` or `heroku-community/nodejs`                       |
+| -------------------------------- | ------------------------------------------------------------------ |
+| Render runtime                   | `node`                                                             |
+| Default build command            | `npm install && npm run build`                                     |
+| Fallback build (no build script) | `npm install`                                                      |
+| Detection                        | Check `package.json` for `build` script. If missing, use fallback. |
 
 **Common variations:**
+
 - Yarn: `yarn install && yarn build` (detect via `yarn.lock` presence)
 - pnpm: `pnpm install && pnpm run build` (detect via `pnpm-lock.yaml`)
 - TypeScript without build script: `npm install && npx tsc`
@@ -22,14 +23,15 @@ Render needs explicit `buildCommand` and `startCommand`. Determine the runtime f
 
 ### Python
 
-| Buildpack | `heroku/python` |
-|-----------|-----------------|
-| Render runtime | `python` |
-| Default build command | `pip install -r requirements.txt` |
-| Django build | `pip install -r requirements.txt && python manage.py collectstatic --noinput` |
-| Detection | Check for `requirements.txt`, `Pipfile`, or `pyproject.toml` |
+| Buildpack             | `heroku/python`                                                               |
+| --------------------- | ----------------------------------------------------------------------------- |
+| Render runtime        | `python`                                                                      |
+| Default build command | `pip install -r requirements.txt`                                             |
+| Django build          | `pip install -r requirements.txt && python manage.py collectstatic --noinput` |
+| Detection             | Check for `requirements.txt`, `Pipfile`, or `pyproject.toml`                  |
 
 **Common variations:**
+
 - Pipenv: `pip install pipenv && pipenv install`
 - Poetry: `pip install poetry && poetry install`
 - Django: look for `collectstatic` in Procfile or `django` in requirements
@@ -37,57 +39,59 @@ Render needs explicit `buildCommand` and `startCommand`. Determine the runtime f
 
 ### Ruby
 
-| Buildpack | `heroku/ruby` |
-|-----------|---------------|
-| Render runtime | `ruby` |
-| Default build command | `bundle install` |
-| Rails build | `bundle install && bundle exec rake assets:precompile` |
-| Detection | Check for `Gemfile`. If `rails` gem present, use Rails build. |
+| Buildpack             | `heroku/ruby`                                                 |
+| --------------------- | ------------------------------------------------------------- |
+| Render runtime        | `ruby`                                                        |
+| Default build command | `bundle install`                                              |
+| Rails build           | `bundle install && bundle exec rake assets:precompile`        |
+| Detection             | Check for `Gemfile`. If `rails` gem present, use Rails build. |
 
 ### Go
 
-| Buildpack | `heroku/go` |
-|-----------|-------------|
-| Render runtime | `go` |
+| Buildpack             | `heroku/go`         |
+| --------------------- | ------------------- |
+| Render runtime        | `go`                |
 | Default build command | `go build -o app .` |
-| Detection | Check for `go.mod` |
+| Detection             | Check for `go.mod`  |
 
 ### Rust
 
-| Buildpack | `emk/rust` or custom |
-|-----------|----------------------|
-| Render runtime | `rust` |
-| Default build command | `cargo build --release` |
-| Start command | `./target/release/<binary-name>` |
+| Buildpack             | `emk/rust` or custom             |
+| --------------------- | -------------------------------- |
+| Render runtime        | `rust`                           |
+| Default build command | `cargo build --release`          |
+| Start command         | `./target/release/<binary-name>` |
 
 ### Java / Scala / PHP / Multi-buildpack
 
-| Buildpack | Any not listed above |
-|-----------|----------------------|
-| Render runtime | `docker` |
-| Action | Tell user they need a Dockerfile. Offer to generate one. |
+| Buildpack      | Any not listed above                                     |
+| -------------- | -------------------------------------------------------- |
+| Render runtime | `docker`                                                 |
+| Action         | Tell user they need a Dockerfile. Offer to generate one. |
 
 ## Procfile Parsing
 
 Heroku Procfiles define process types. Extract these to map to Render services.
 
 ### Format
+
 ```
 <process-type>: <command>
 ```
 
 ### Mapping Rules
 
-| Procfile entry | Render service type | Render MCP tool | `startCommand` |
-|---------------|--------------------|-----------------|-----------------| 
-| `web: <cmd>` | Web Service | `create_web_service` | `<cmd>` |
-| `worker: <cmd>` | Background Worker | Blueprint `type: worker` | `<cmd>` (MCP cannot create workers) |
-| `clock: <cmd>` | Cron Job | `create_cron_job` | `<cmd>` (ask user for schedule) |
-| `release: <cmd>` | Pre-deploy command | N/A | Add as build command suffix |
+| Procfile entry   | Render service type | Render MCP tool          | `startCommand`                      |
+| ---------------- | ------------------- | ------------------------ | ----------------------------------- |
+| `web: <cmd>`     | Web Service         | `create_web_service`     | `<cmd>`                             |
+| `worker: <cmd>`  | Background Worker   | Blueprint `type: worker` | `<cmd>` (MCP cannot create workers) |
+| `clock: <cmd>`   | Cron Job            | `create_cron_job`        | `<cmd>` (ask user for schedule)     |
+| `release: <cmd>` | Pre-deploy command  | N/A                      | Add as build command suffix         |
 
 ### Common Procfile Patterns
 
 **Node.js:**
+
 ```
 web: npm start
 web: node server.js
@@ -96,6 +100,7 @@ worker: node worker.js
 ```
 
 **Python:**
+
 ```
 web: gunicorn app:app
 web: gunicorn myproject.wsgi --log-file -
@@ -106,6 +111,7 @@ release: python manage.py migrate
 ```
 
 **Ruby:**
+
 ```
 web: bundle exec puma -C config/puma.rb
 worker: bundle exec sidekiq
@@ -116,14 +122,15 @@ release: bundle exec rake db:migrate
 
 Do not assume or fabricate specific runtime versions for Render. Instead, carry over the version the Heroku app already uses:
 
-| Heroku file | What it contains | Render equivalent |
-|---|---|---|
-| `runtime.txt` | `python-3.11.6` | Set `PYTHON_VERSION=3.11.6` env var |
-| `runtime.txt` | `ruby-3.2.2` | Render auto-detects from `ruby-3.2.2` in `Gemfile` |
-| `.node-version` or `engines` in `package.json` | `18.17.0` | Set `NODE_VERSION=18.17.0` env var |
-| `.go-version` or `go.mod` | `1.21` | Native Render Go uses the latest stable Go 1.x; use Docker if this version must be pinned |
+| Heroku file                                    | What it contains | Render equivalent                                                                         |
+| ---------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------- |
+| `runtime.txt`                                  | `python-3.11.6`  | Set `PYTHON_VERSION=3.11.6` env var                                                       |
+| `runtime.txt`                                  | `ruby-3.2.2`     | Render auto-detects from `ruby-3.2.2` in `Gemfile`                                        |
+| `.node-version` or `engines` in `package.json` | `18.17.0`        | Set `NODE_VERSION=18.17.0` env var                                                        |
+| `.go-version` or `go.mod`                      | `1.21`           | Native Render Go uses the latest stable Go 1.x; use Docker if this version must be pinned |
 
 **Rules:**
+
 - If the Heroku app pins a version via `runtime.txt` or similar, include the equivalent env var in the Blueprint
 - Go is an exception: native Render Go does not honor a pinned runtime version from `go.mod` or `.go-version`
 - If no version is pinned, do not specify one — Render uses its own defaults
@@ -140,6 +147,7 @@ Heroku sets `$PORT` dynamically. Render also sets `PORT` (default 10000). Most P
 ### Release Phase
 
 Heroku's `release:` process type runs before each deploy. Render has no direct equivalent. Options:
+
 1. Append to build command: `pip install -r requirements.txt && python manage.py migrate`
 2. Use Render's pre-deploy command feature (if available for the service type)
 3. Flag for the user to handle manually
@@ -149,17 +157,19 @@ Heroku's `release:` process type runs before each deploy. Render has no direct e
 If the Heroku app is a static site (React, Vue, Gatsby, etc.), use `create_static_site` instead of `create_web_service`.
 
 **Indicators:**
+
 - Buildpack is `heroku-community/static` or `heroku/heroku-buildpack-static`
 - Procfile is missing or only has `web: bin/boot` (static buildpack default)
 - `package.json` has framework deps: `react-scripts`, `vue`, `gatsby`, `vite`, `@angular/cli`
 - `static.json` file present in repo root
 
 **Static site config:**
-| Framework | Build command | Publish path |
-|-----------|--------------|--------------|
-| Create React App | `npm install && npm run build` | `build` |
-| Vite (React/Vue) | `npm install && npm run build` | `dist` |
-| Gatsby | `npm install && gatsby build` | `public` |
-| Next.js (static export) | `npm install && next build` | `out` |
-| Angular | `npm install && ng build` | `dist/<project-name>` |
-| Hugo | `hugo` | `public` |
+
+| Framework               | Build command                  | Publish path          |
+| ----------------------- | ------------------------------ | --------------------- |
+| Create React App        | `npm install && npm run build` | `build`               |
+| Vite (React/Vue)        | `npm install && npm run build` | `dist`                |
+| Gatsby                  | `npm install && gatsby build`  | `public`              |
+| Next.js (static export) | `npm install && next build`    | `out`                 |
+| Angular                 | `npm install && ng build`      | `dist/<project-name>` |
+| Hugo                    | `hugo`                         | `public`              |

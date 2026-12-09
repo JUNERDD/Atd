@@ -1,6 +1,6 @@
 ---
 name: obsidian-markdown
-description: "Create and edit Obsidian Flavored Markdown with wikilinks, block embeds, callouts, YAML properties, web extraction, and note templates."
+description: 'Create and edit Obsidian Flavored Markdown with wikilinks, block embeds, callouts, YAML properties, web extraction, and note templates.'
 ---
 
 # Obsidian Flavored Markdown Skill
@@ -21,12 +21,13 @@ Create and edit valid Obsidian Flavored Markdown. Obsidian extends CommonMark an
 ## Internal Links (Wikilinks)
 
 ```markdown
-[[Note Name]]                          Link to note
-[[Note Name|Display Text]]             Custom display text
-[[Note Name#Heading]]                  Link to heading
-[[Note Name#^block-id]]                Link to block
-[[#Heading in same note]]              Same-note heading link
+[[Note Name]] Link to note
+[[Note Name|Display Text]] Custom display text
+[[Note Name#Heading]] Link to heading
+[[Note Name#^block-id]] Link to block
+[[#Heading in same note]] Same-note heading link
 ```
+
 Inside Markdown tables, escape wikilink alias pipes as `[[Note\|Alias]]` so the alias separator is not parsed as a table cell delimiter. When a table follows a paragraph, leave a blank line above it, or it renders as plain text.
 
 Links resolve by file name, not by the `aliases` property. A bare `[[Alias]]` stays unresolved; write `[[Note|Alias]]` to show an alias.
@@ -99,8 +100,8 @@ See [PROPERTIES.md](references/PROPERTIES.md) for all property types, tag syntax
 ## Tags
 
 ```markdown
-#tag                    Inline tag
-#nested/tag             Nested tag with hierarchy
+#tag Inline tag
+#nested/tag Nested tag with hierarchy
 ```
 
 Tags can contain letters, numbers, underscores, hyphens, and forward slashes, but must include at least one non-numerical character (`#1984` is invalid, `#1984book` is valid). A space ends a tag, so `#my tag` is the tag `#my`. Tags can also be defined in frontmatter under the `tags` property.
@@ -118,8 +119,8 @@ This entire block is hidden in reading view.
 ## Obsidian-Specific Formatting
 
 ```markdown
-==Highlighted text==                   Highlight syntax
-==🔴Highlighted text==                 Colored highlight (Obsidian 1.14.1 and later)
+==Highlighted text== Highlight syntax
+==🔴Highlighted text== Colored highlight (Obsidian 1.14.1 and later)
 ```
 
 A colored highlight starts with 🔴, 🟠, 🟡, 🟢, 🔵 or 🟣 (or the matching square) right after `==`. Other emoji stay as text.
@@ -130,6 +131,7 @@ A colored highlight starts with 🔴, 🟠, 🟡, 🟢, 🔵 or 🟣 (or the mat
 Inline: $e^{i\pi} + 1 = 0$
 
 Block:
+
 $$
 \frac{a}{b} = c
 $$
@@ -160,7 +162,7 @@ Inline footnote.^[This is inline.]
 
 ## Complete Example
 
-````markdown
+```markdown
 ---
 title: Project Alpha
 date: 2024-01-15
@@ -191,7 +193,7 @@ The algorithm uses $O(n \log n)$ sorting. See [[Algorithm Notes#Sorting]] for de
 ![[Architecture Diagram.png|600]]
 
 Reviewed in [[Meeting Notes 2024-01-10#Decisions]].
-````
+```
 
 ## References
 

@@ -18,14 +18,14 @@ parameter is unavailable.
 
 Check before writing code. The two APIs do not mix.
 
-| You see | Project is on | Do |
-|---|---|---|
-| `import runpod`, `runpod.App(...)`, `@app.queue`, `rp flash ...` | **Runpod SDK 2.0** | This file + `reference/` |
+| You see                                                                                    | Project is on           | Do                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `import runpod`, `runpod.App(...)`, `@app.queue`, `rp flash ...`                           | **Runpod SDK 2.0**      | This file + `reference/`                                                                                                                                                         |
 | `from runpod_flash import Endpoint`, `@Endpoint(...)`, `flash dev`, `runpod-flash` in deps | **Legacy runpod-flash** | [reference/runpod-flash-legacy.md](reference/runpod-flash-legacy.md) to maintain it, [reference/migrate-from-runpod-flash.md](reference/migrate-from-runpod-flash.md) to move it |
-| A new project | Runpod SDK 2.0 | Start below |
+| A new project                                                                              | Runpod SDK 2.0          | Start below                                                                                                                                                                      |
 
 Write new code on the SDK. For an existing `runpod-flash` project, propose migrating and
-check its *Known differences* first; don't migrate silently.
+check its _Known differences_ first; don't migrate silently.
 
 **If the SDK path fails on an SDK bug, `runpod-flash` is the fallback**: a traceback inside
 `runpod/apps/`, a worker that crashes before your function runs, or the same code working on
@@ -41,13 +41,13 @@ live in [`references/runpod-flash/examples/`](references/runpod-flash/examples/)
 
 **Load on demand:**
 
-| Need | Read |
-|------|------|
-| Install, `rp login`, `rp flash init`, every `rp` command | [reference/setup-and-cli.md](reference/setup-and-cli.md) |
-| Decorator parameters, call styles, `Queue`/`Api`/`Endpoint` clients, volumes, `Model`, `Secret`, GPU & CPU names | [reference/api.md](reference/api.md) |
-| Worked patterns: choosing a model, warm model loading, CPU→GPU pipeline, fan-out, tasks, raw HTTP | [reference/patterns.md](reference/patterns.md) |
-| Moving a `runpod-flash` project to the SDK | [reference/migrate-from-runpod-flash.md](reference/migrate-from-runpod-flash.md) |
-| Maintaining a `runpod-flash` project as it is | [reference/runpod-flash-legacy.md](reference/runpod-flash-legacy.md) |
+| Need                                                                                                             | Read                                                                             |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Install, `rp login`, `rp flash init`, every `rp` command                                                         | [reference/setup-and-cli.md](reference/setup-and-cli.md)                         |
+| Decorator parameters, call styles, `Queue`/`Api`/`Endpoint` clients, volumes, `Model`, `Secret`, GPU & CPU names | [reference/api.md](reference/api.md)                                             |
+| Worked patterns: choosing a model, warm model loading, CPU→GPU pipeline, fan-out, tasks, raw HTTP                | [reference/patterns.md](reference/patterns.md)                                   |
+| Moving a `runpod-flash` project to the SDK                                                                       | [reference/migrate-from-runpod-flash.md](reference/migrate-from-runpod-flash.md) |
+| Maintaining a `runpod-flash` project as it is                                                                    | [reference/runpod-flash-legacy.md](reference/runpod-flash-legacy.md)             |
 
 Quick start: `uv add "runpod>=2.0.0"` (or `pip install "runpod>=2.0.0"`) → `rp login` (or `export RUNPOD_API_KEY=...`)
 → `rp flash init my-app` → `cd my-app && rp flash dev main.py`.
@@ -69,11 +69,11 @@ def main():
     print(infer.remote([1.0, 2.0, 3.0]))       # runs on a Runpod worker
 ```
 
-| Decorator | Creates | Use for |
-|---|---|---|
-| `@app.queue(...)` on a function | Autoscaling queue-based endpoint | Request/response inference, batch jobs |
-| `@app.api(...)` on a class | Load-balanced endpoint serving routes (`@runpod.get`/`@runpod.post`, setup in `@runpod.init`) | HTTP services, multi-route APIs, load-once model state |
-| `@app.task(...)` on a function | One ephemeral **Pod per call**, terminated when it returns | Training, fine-tuning, long jobs |
+| Decorator                       | Creates                                                                                       | Use for                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `@app.queue(...)` on a function | Autoscaling queue-based endpoint                                                              | Request/response inference, batch jobs                 |
+| `@app.api(...)` on a class      | Load-balanced endpoint serving routes (`@runpod.get`/`@runpod.post`, setup in `@runpod.init`) | HTTP services, multi-route APIs, load-once model state |
+| `@app.task(...)` on a function  | One ephemeral **Pod per call**, terminated when it returns                                    | Training, fine-tuning, long jobs                       |
 
 Call styles on a queue or task handle: `fn.remote(...)` (blocks), `await fn.remote.aio(...)`,
 `fn.spawn(...)` (returns a `Job`, or a `TaskJob` for a task), `fn.stream(...)` (queue generator
@@ -106,6 +106,7 @@ only the module's source, so keep the app in **one file** when you use `rp flash
 ## Autonomous dev loop
 
 A dev session is long-running. Three rules:
+
 - **Run it in the background with stdin closed** (`< /dev/null`). With no stdin it re-runs
   the entrypoint on every file save, so you never need to press Enter.
 - **Capture its output** to a log file and read it. Worker `print`s, tracebacks, `✗ remote execution failed: ...` and the per-run

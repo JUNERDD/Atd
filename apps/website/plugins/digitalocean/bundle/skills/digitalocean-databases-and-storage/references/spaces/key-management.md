@@ -7,6 +7,7 @@ Complete guide for managing DigitalOcean Spaces access keys using doctl.
 Spaces keys are used to authenticate S3-compatible API requests. Unlike bucket operations (which use aws CLI), key management is done through the DigitalOcean API via doctl.
 
 **Key characteristics:**
+
 - Keys are **account-wide** (not region-specific)
 - Region is determined by the endpoint URL, not the key
 - Secret is shown **only once** at creation time
@@ -56,12 +57,15 @@ doctl spaces keys create "myapp-spaces-key" --output json
 ```
 
 **Output:**
+
 ```json
-[{
-  "access_key": "DO00...",
-  "secret_key": "...",
-  "name": "myapp-spaces-key"
-}]
+[
+  {
+    "access_key": "DO00...",
+    "secret_key": "...",
+    "name": "myapp-spaces-key"
+  }
+]
 ```
 
 > **CRITICAL**: The secret key is shown only once. Save it immediately!
@@ -98,6 +102,7 @@ doctl spaces keys delete <key-id> --force
 ```
 
 Examples:
+
 - `webapp-spaces-key`
 - `api-prod-spaces-key`
 - `myapp-spaces-key-20240115`
@@ -211,6 +216,7 @@ gh secret set SPACES_SECRET_KEY --body "$SECRET_KEY"
 ```
 
 Reference in App Spec:
+
 ```yaml
 envs:
   - key: SPACES_ACCESS_KEY
@@ -240,6 +246,7 @@ aws_secret_access_key = ...
 ```
 
 Usage:
+
 ```bash
 aws --profile spaces-myapp --endpoint-url https://nyc3.digitaloceanspaces.com s3 ls
 ```
@@ -272,6 +279,7 @@ aws --profile spaces-myapp --endpoint-url https://nyc3.digitaloceanspaces.com s3
 ### "Key not found" when deleting
 
 Keys are deleted by ID, not name:
+
 ```bash
 # Get the ID first
 doctl spaces keys list --format ID,Name
@@ -283,6 +291,7 @@ doctl spaces keys delete abc123
 ### "Permission denied" creating keys
 
 Your DO API token needs Spaces key management permission:
+
 1. Go to API → Tokens
 2. Regenerate token with full access, or
 3. Create new token with Spaces scope
@@ -290,6 +299,7 @@ Your DO API token needs Spaces key management permission:
 ### Lost secret key
 
 Secrets are shown only once. If lost:
+
 1. Create a new key
 2. Update application
 3. Delete the old key

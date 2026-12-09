@@ -10,27 +10,27 @@ ALWAYS include tenant_id in WHERE clauses; tenant_id is always first parameter.
 
 ```javascript
 async function getOrders(pool, tenantId, status) {
-  const result = await pool.query(
-    'SELECT * FROM orders WHERE tenant_id = $1 AND status = $2',
-    [tenantId, status]
-  );
+  const result = await pool.query('SELECT * FROM orders WHERE tenant_id = $1 AND status = $2', [
+    tenantId,
+    status,
+  ]);
   return result.rows;
 }
 
 async function deleteOrder(pool, tenantId, orderId) {
   const check = await pool.query(
     'SELECT order_id FROM orders WHERE tenant_id = $1 AND order_id = $2',
-    [tenantId, orderId]
+    [tenantId, orderId],
   );
 
   if (check.rows.length === 0) {
     throw new Error('Order not found or access denied');
   }
 
-  await pool.query(
-    'DELETE FROM orders WHERE tenant_id = $1 AND order_id = $2',
-    [tenantId, orderId]
-  );
+  await pool.query('DELETE FROM orders WHERE tenant_id = $1 AND order_id = $2', [
+    tenantId,
+    orderId,
+  ]);
 }
 ```
 
@@ -112,15 +112,15 @@ Arrays and `INET` are [runtime-only](https://docs.aws.amazon.com/aurora-dsql/lat
 
 ```javascript
 const categories = ['backend', 'api', 'database'];
-await pool.query(
-  'INSERT INTO projects (project_id, categories) VALUES ($1, $2::jsonb)',
-  [projectId, JSON.stringify(categories)],
-);
+await pool.query('INSERT INTO projects (project_id, categories) VALUES ($1, $2::jsonb)', [
+  projectId,
+  JSON.stringify(categories),
+]);
 
-await pool.query(
-  'INSERT INTO user_settings (user_id, preferences) VALUES ($1, $2::jsonb)',
-  [userId, JSON.stringify({ theme: 'dark', notifications: true })],
-);
+await pool.query('INSERT INTO user_settings (user_id, preferences) VALUES ($1, $2::jsonb)', [
+  userId,
+  JSON.stringify({ theme: 'dark', notifications: true }),
+]);
 ```
 
 ```sql
@@ -152,9 +152,9 @@ SELECT id, payload->>'event' AS event FROM audit_log WHERE payload->>'user_id' =
 
 ```javascript
 const tagsCsv = ['backend', 'api', 'database'].join(',');
-await pool.query(
-  'INSERT INTO projects (project_id, tags_csv) VALUES ($1, $2)',
-  [projectId, tagsCsv],
-);
+await pool.query('INSERT INTO projects (project_id, tags_csv) VALUES ($1, $2)', [
+  projectId,
+  tagsCsv,
+]);
 // Application parses tags_csv.split(',') on read; the database never inspects it.
 ```

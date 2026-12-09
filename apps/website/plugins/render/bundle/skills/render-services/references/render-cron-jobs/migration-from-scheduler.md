@@ -8,11 +8,11 @@ Convert Heroku Scheduler tasks to Render cron jobs.
 
 Heroku Scheduler has limited frequency options. Render supports full cron syntax.
 
-| Heroku Scheduler | Render Cron Expression |
-|-----------------|----------------------|
-| Every 10 minutes | `*/10 * * * *` |
-| Every hour | `0 * * * *` |
-| Every day at midnight UTC | `0 0 * * *` |
+| Heroku Scheduler          | Render Cron Expression |
+| ------------------------- | ---------------------- |
+| Every 10 minutes          | `*/10 * * * *`         |
+| Every hour                | `0 * * * *`            |
+| Every day at midnight UTC | `0 0 * * *`            |
 
 Render supports arbitrary schedules that Heroku Scheduler cannot express (e.g., weekdays only, twice daily, every 15 minutes).
 
@@ -22,11 +22,11 @@ Render supports arbitrary schedules that Heroku Scheduler cannot express (e.g., 
 
 Commands are generally the same, with `buildCommand` handling dependency installation:
 
-| Heroku | Render |
-|--------|--------|
-| `rake db:cleanup` | startCommand: `bundle exec rake db:cleanup` |
-| `python scripts/sync.py` | startCommand: `python scripts/sync.py` |
-| `node scripts/report.js` | startCommand: `node scripts/report.js` |
+| Heroku                   | Render                                      |
+| ------------------------ | ------------------------------------------- |
+| `rake db:cleanup`        | startCommand: `bundle exec rake db:cleanup` |
+| `python scripts/sync.py` | startCommand: `python scripts/sync.py`      |
+| `node scripts/report.js` | startCommand: `node scripts/report.js`      |
 
 Set `buildCommand` to install dependencies (e.g., `bundle install`, `pip install -r requirements.txt`, `npm ci`).
 
@@ -34,15 +34,15 @@ Set `buildCommand` to install dependencies (e.g., `bundle install`, `pip install
 
 ## Key Differences
 
-| Aspect | Heroku Scheduler | Render Cron Job |
-|--------|-----------------|-----------------|
-| Schedule options | 3 presets (10min, hourly, daily) | Full cron expression (any schedule) |
-| Max run time | No explicit limit (but dyno restarts) | 12 hours hard limit |
-| Concurrent runs | May overlap | Single-run guarantee (at most one active) |
-| Execution guarantee | Best-effort (may skip) | Reliable (runs at scheduled time) |
-| Dedicated service | No (runs on a one-off dyno) | Yes (own build/deploy cycle) |
-| Cost model | Usage-based | Incurs an additional cost; confirm at [Render pricing](https://render.com/pricing) |
-| Persistent disk | N/A | Not available |
+| Aspect              | Heroku Scheduler                      | Render Cron Job                                                                    |
+| ------------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
+| Schedule options    | 3 presets (10min, hourly, daily)      | Full cron expression (any schedule)                                                |
+| Max run time        | No explicit limit (but dyno restarts) | 12 hours hard limit                                                                |
+| Concurrent runs     | May overlap                           | Single-run guarantee (at most one active)                                          |
+| Execution guarantee | Best-effort (may skip)                | Reliable (runs at scheduled time)                                                  |
+| Dedicated service   | No (runs on a one-off dyno)           | Yes (own build/deploy cycle)                                                       |
+| Cost model          | Usage-based                           | Incurs an additional cost; confirm at [Render pricing](https://render.com/pricing) |
+| Persistent disk     | N/A                                   | Not available                                                                      |
 
 ---
 
@@ -56,7 +56,7 @@ services:
     name: daily-cleanup
     runtime: ruby
     plan: starter
-    schedule: "0 0 * * *"
+    schedule: '0 0 * * *'
     buildCommand: bundle install
     startCommand: bundle exec rake db:cleanup
     envVars:

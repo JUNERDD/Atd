@@ -18,18 +18,18 @@ SDK 1.5.0 does not expose flow entry points, and CLI versions before 2.37.0 do n
 
 Check Python and TypeScript independently. SDK 1.7.0+ uses Python `@app.flow` and exports TypeScript `flow` from `@renderinc/sdk/workflows`. Confirm these exports before generating code; do not infer the TypeScript import from the Python decorator or product terminology.
 
-| Capability | Behavior |
-| --- | --- |
-| TypeScript `flow()` / Python `@app.flow` | Durable entry point (SDK 1.7.0+) |
-| `ctx.step` | Sequential inline execution of plain or anonymous functions, with recorded results and per-step retries (SDK 1.7.0+) |
-| Catchable `StepError` fallback | Supported in TypeScript SDK 1.7.0+ (`stepName`/`originalMessage` in 1.10.0+) and Python SDK 1.8.0+ (`from render.workflows import StepError`) |
-| Recovery and replay | Resume after infrastructure failure using recorded history |
-| Local CLI durable flows & crash replay | Supported in `render workflows dev` with CLI 2.37.0+ (`render workflows flows list --local`) for inline steps; deployed recovery still requires backend verification |
-| Deployed CLI flow & step inspection | Supported in CLI 2.35.0+ (`render workflows flows ...`); inline step attempts inspection in CLI 2.38.0+ (`... steps attempts list/show`) |
-| Flow → task invocation (`ctx.invoke`) | Handoff to a registered task on separate compute with flow suspension; replay reuses the recorded child run and result. See [invocation and suspension](#flow-to-task-invocation-and-suspension). |
-| Durable sleep (`ctx.sleep`) | Suspend-and-resume timer capped at 30 days per sleep; releases compute while suspended and replays on wake. See [durable sleep](#durable-sleep). |
-| Signal waits | Verify an explicit signal API and backend support before use |
-| Parallel durable steps | Unsupported by the sequential implementation described here; verify separately if targeting a different implementation |
+| Capability                               | Behavior                                                                                                                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript `flow()` / Python `@app.flow` | Durable entry point (SDK 1.7.0+)                                                                                                                                                                  |
+| `ctx.step`                               | Sequential inline execution of plain or anonymous functions, with recorded results and per-step retries (SDK 1.7.0+)                                                                              |
+| Catchable `StepError` fallback           | Supported in TypeScript SDK 1.7.0+ (`stepName`/`originalMessage` in 1.10.0+) and Python SDK 1.8.0+ (`from render.workflows import StepError`)                                                     |
+| Recovery and replay                      | Resume after infrastructure failure using recorded history                                                                                                                                        |
+| Local CLI durable flows & crash replay   | Supported in `render workflows dev` with CLI 2.37.0+ (`render workflows flows list --local`) for inline steps; deployed recovery still requires backend verification                              |
+| Deployed CLI flow & step inspection      | Supported in CLI 2.35.0+ (`render workflows flows ...`); inline step attempts inspection in CLI 2.38.0+ (`... steps attempts list/show`)                                                          |
+| Flow → task invocation (`ctx.invoke`)    | Handoff to a registered task on separate compute with flow suspension; replay reuses the recorded child run and result. See [invocation and suspension](#flow-to-task-invocation-and-suspension). |
+| Durable sleep (`ctx.sleep`)              | Suspend-and-resume timer capped at 30 days per sleep; releases compute while suspended and replays on wake. See [durable sleep](#durable-sleep).                                                  |
+| Signal waits                             | Verify an explicit signal API and backend support before use                                                                                                                                      |
+| Parallel durable steps                   | Unsupported by the sequential implementation described here; verify separately if targeting a different implementation                                                                            |
 
 Verify signatures against the installed SDK and the current SDK reference before adapting these examples to an existing project. External signal waits and parallel durable calls (`Promise.all` / `asyncio.gather` over `ctx.step` or `ctx.invoke`) are not supported; ordinary-task `ctx.run` concurrency does not establish parallel durable calls.
 
@@ -113,25 +113,25 @@ Pass the stable step name first, then the function and its positional arguments;
 SDK 1.7.0 exports `flow`; SDK 1.5.0 exports neither this durable entry point nor `workflow`. TypeScript steps return promises. Pass the stable step name first, then the function and its arguments in an array, put step options last, and await each step:
 
 ```typescript
-import { flow } from "@renderinc/sdk/workflows";
+import { flow } from '@renderinc/sdk/workflows';
 
 function normalize(text: string): string {
-  return text.trim().split(/\s+/).filter(Boolean).join(" ");
+  return text.trim().split(/\s+/).filter(Boolean).join(' ');
 }
 
 function countWords(text: string): number {
-  return text ? text.split(" ").length : 0;
+  return text ? text.split(' ').length : 0;
 }
 
 function summarize(text: string, count: number) {
   return { text, word_count: count };
 }
 
-flow({ name: "summarizeText" }, async (ctx, text: string) => {
+flow({ name: 'summarizeText' }, async (ctx, text: string) => {
   const retry = { maxRetries: 3, waitDurationMs: 1000, backoffScaling: 2.0 };
-  const normalized = await ctx.step("normalize", normalize, [text], { retry });
-  const count = await ctx.step("countWords", countWords, [normalized], { retry });
-  return await ctx.step("summarize", summarize, [normalized, count], { retry });
+  const normalized = await ctx.step('normalize', normalize, [text], { retry });
+  const count = await ctx.step('countWords', countWords, [normalized], { retry });
+  return await ctx.step('summarize', summarize, [normalized, count], { retry });
 });
 ```
 
@@ -139,17 +139,17 @@ For an anonymous step, use `await ctx.step("stableName", () => value, { retry })
 
 ## API Reference
 
-| Concept | Python | TypeScript |
-|---|---|---|
-| Imports | `from render import FlowContext, Retry, Workflows` | `import { flow } from "@renderinc/sdk/workflows"` |
-| Register | `@app.flow` or `@app.flow(name=..., timeout_seconds=..., plan=...)` | `flow({ name, timeoutSeconds?, plan? }, fn)` |
-| Flow function | Sync only | Sync or async |
-| Run a step | `ctx.step(name, fn, *args, retry=None)` | `await ctx.step(name, fn, [args], { retry })` |
-| Step name | Required first argument | Required first argument |
-| Step function | Sync only | Sync or async |
+| Concept             | Python                                                                                         | TypeScript                                                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Imports             | `from render import FlowContext, Retry, Workflows`                                             | `import { flow } from "@renderinc/sdk/workflows"`                                               |
+| Register            | `@app.flow` or `@app.flow(name=..., timeout_seconds=..., plan=...)`                            | `flow({ name, timeoutSeconds?, plan? }, fn)`                                                    |
+| Flow function       | Sync only                                                                                      | Sync or async                                                                                   |
+| Run a step          | `ctx.step(name, fn, *args, retry=None)`                                                        | `await ctx.step(name, fn, [args], { retry })`                                                   |
+| Step name           | Required first argument                                                                        | Required first argument                                                                         |
+| Step function       | Sync only                                                                                      | Sync or async                                                                                   |
 | Catch a failed step | `except StepError:` (`from render.workflows import StepError`, SDK 1.8.0+; fatal in SDK 1.7.0) | `catch (error)` with `error instanceof StepError` (`stepName`/`originalMessage` in SDK 1.10.0+) |
-| Run ID | `ctx.metadata.flow_run_id` | `ctx.metadata.flowRunId` |
-| Start the server | `app.start()` | Automatic in the workflow environment |
+| Run ID              | `ctx.metadata.flow_run_id`                                                                     | `ctx.metadata.flowRunId`                                                                        |
+| Start the server    | `app.start()`                                                                                  | Automatic in the workflow environment                                                           |
 
 Python `ctx.step` reserves its keyword arguments for `retry`. Pass the step function's arguments positionally, or bind keyword arguments with `functools.partial`.
 
@@ -230,33 +230,29 @@ print(details.status, details.results)
 TypeScript (SDK 1.7.0+):
 
 ```typescript
-import { Render } from "@renderinc/sdk";
+import { Render } from '@renderinc/sdk';
 
 const render = new Render();
 
 // Start without waiting:
-const started = await render.workflows.startFlow(
-  "my-workflow/summarizeText",
-  ["hello world"],
-  { idempotencyKey: "summarize-document-123" },
-);
+const started = await render.workflows.startFlow('my-workflow/summarizeText', ['hello world'], {
+  idempotencyKey: 'summarize-document-123',
+});
 
 // Or start and wait for completion:
-const details = await render.workflows.runFlow(
-  "my-workflow/summarizeText",
-  ["hello world"],
-  { idempotencyKey: "summarize-document-123" },
-);
+const details = await render.workflows.runFlow('my-workflow/summarizeText', ['hello world'], {
+  idempotencyKey: 'summarize-document-123',
+});
 console.log(details.status, details.results);
 ```
 
-| Operation | Python `Render` / `RenderAsync` | TypeScript `Render` |
-|---|---|---|
-| Start without waiting | `start_flow()` (SDK 1.6.0+) | `startFlow()` (SDK 1.7.0+) |
-| Start and wait | `run_flow()` (SDK 1.7.0+) | `runFlow()` (SDK 1.7.0+) |
-| Get details | `get_flow_run()` | `getFlowRun()` |
-| List runs | `list_flow_runs()` | `listFlowRuns()` |
-| Cancel a run | `cancel_flow_run()` | `cancelFlowRun()` |
+| Operation             | Python `Render` / `RenderAsync` | TypeScript `Render`        |
+| --------------------- | ------------------------------- | -------------------------- |
+| Start without waiting | `start_flow()` (SDK 1.6.0+)     | `startFlow()` (SDK 1.7.0+) |
+| Start and wait        | `run_flow()` (SDK 1.7.0+)       | `runFlow()` (SDK 1.7.0+)   |
+| Get details           | `get_flow_run()`                | `getFlowRun()`             |
+| List runs             | `list_flow_runs()`              | `listFlowRuns()`           |
+| Cancel a run          | `cancel_flow_run()`             | `cancelFlowRun()`          |
 
 A flow run finishes as `succeeded`, `failed`, or `canceled` (`FlowRunStatus` also accepts `suspended` and `sleeping` in SDK 1.9.0+). Use a JSON array for positional input. Python flows also accept a JSON object for named input. Note: Python `run_flow()` raises `FlowRunError` when the run fails or is canceled, whereas TypeScript `runFlow()` resolves with the terminal `FlowRunDetails` (check `details.status`).
 

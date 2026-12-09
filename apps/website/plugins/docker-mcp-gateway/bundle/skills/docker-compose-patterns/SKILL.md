@@ -1,8 +1,7 @@
 ---
 name: docker-compose-patterns
-description: "Author, debug, and validate multi-service Docker Compose stacks with health checks, volumes, and network isolation."
+description: 'Author, debug, and validate multi-service Docker Compose stacks with health checks, volumes, and network isolation.'
 ---
-
 
 # Docker Compose Patterns
 
@@ -61,17 +60,17 @@ services:
   api:
     build:
       context: .
-      target: runtime          # distroless / hardened image
+      target: runtime # distroless / hardened image
     ports:
-      - "8080:8080"
+      - '8080:8080'
     # No healthcheck here — the image has no tools to run one
 
   api-health:
     image: curlimages/curl:8.22.0
-    network_mode: "service:api"   # shares api's localhost
-    entrypoint: ["sleep", "infinity"]  # keep sidecar alive for healthcheck
+    network_mode: 'service:api' # shares api's localhost
+    entrypoint: ['sleep', 'infinity'] # keep sidecar alive for healthcheck
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      test: ['CMD', 'curl', '-f', 'http://localhost:8080/health']
       interval: 30s
       timeout: 5s
       retries: 3
@@ -83,16 +82,17 @@ services:
 ```
 
 Key points:
+
 - The sidecar must stay alive with `entrypoint: ["sleep", "infinity"]` so Compose can execute the healthcheck inside it.
 - `network_mode: "service:api"` makes `localhost` inside the sidecar resolve to the api container's loopback — no extra networking needed.
 - Keep the sidecar lightweight with a resource limit (32MB is sufficient for curl).
 - Services that depend on `api` being ready should reference the **sidecar**, not the api directly:
 
 ```yaml
-  worker:
-    depends_on:
-      api-health:
-        condition: service_healthy
+worker:
+  depends_on:
+    api-health:
+      condition: service_healthy
 ```
 
 ### Volumes

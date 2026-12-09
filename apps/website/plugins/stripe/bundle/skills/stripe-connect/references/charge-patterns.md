@@ -6,17 +6,17 @@ Connect offers three ways to create charges involving connected accounts. The ch
 
 ### Comparison Table
 
-| Feature | Direct Charges | Destination Charges | Separate Charges & Transfers |
-| --- | --- | --- | --- |
-| **Merchant of record** | Connected account | Platform | Platform |
-| **Payment created on** | Connected account | Platform account | Platform account |
-| **Statement descriptor** | Connected account’s | Platform’s (can set connected account’s) | Platform’s |
-| **Platform fee** | `application_fee_amount` | `application_fee_amount` or calculate using `transfer_data.amount` | Manual calculation |
-| **Refund source** | Connected account’s balance | Platform’s balance | Platform’s balance |
-| **Multi-seller split** | No (one seller per charge) | No (one destination per charge) | Yes (multiple transfers) |
-| **Account requirements** | Most v2 configs — see BLOCKED combinations in the controller compatibility note below; the only charge type with supported `losses_collector: 'stripe'` configurations for the full Dashboard and Express | Requires `losses_collector: 'application'` | Requires `losses_collector: 'application'` |
-| **Complexity** | Low | Low | High |
-| **Best for** | SaaS, seller-owned transactions | Marketplaces, on-demand | Multi-seller carts, complex splits |
+| Feature                  | Direct Charges                                                                                                                                                                                            | Destination Charges                                                | Separate Charges & Transfers               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------ |
+| **Merchant of record**   | Connected account                                                                                                                                                                                         | Platform                                                           | Platform                                   |
+| **Payment created on**   | Connected account                                                                                                                                                                                         | Platform account                                                   | Platform account                           |
+| **Statement descriptor** | Connected account’s                                                                                                                                                                                       | Platform’s (can set connected account’s)                           | Platform’s                                 |
+| **Platform fee**         | `application_fee_amount`                                                                                                                                                                                  | `application_fee_amount` or calculate using `transfer_data.amount` | Manual calculation                         |
+| **Refund source**        | Connected account’s balance                                                                                                                                                                               | Platform’s balance                                                 | Platform’s balance                         |
+| **Multi-seller split**   | No (one seller per charge)                                                                                                                                                                                | No (one destination per charge)                                    | Yes (multiple transfers)                   |
+| **Account requirements** | Most v2 configs — see BLOCKED combinations in the controller compatibility note below; the only charge type with supported `losses_collector: 'stripe'` configurations for the full Dashboard and Express | Requires `losses_collector: 'application'`                         | Requires `losses_collector: 'application'` |
+| **Complexity**           | Low                                                                                                                                                                                                       | Low                                                                | High                                       |
+| **Best for**             | SaaS, seller-owned transactions                                                                                                                                                                           | Marketplaces, on-demand                                            | Multi-seller carts, complex splits         |
 
 ### Direct Charges
 
@@ -30,16 +30,19 @@ The charge is created directly on the connected account. The connected account i
 
 ```javascript
 // Backend: Create PaymentIntent on connected account
-const paymentIntent = await stripe.paymentIntents.create({
-  amount: 10000, // $100.00
-  currency: 'usd',
-  application_fee_amount: 1500, // $15.00 platform fee
-  metadata: {
-    orderId: 'order_123',
+const paymentIntent = await stripe.paymentIntents.create(
+  {
+    amount: 10000, // $100.00
+    currency: 'usd',
+    application_fee_amount: 1500, // $15.00 platform fee
+    metadata: {
+      orderId: 'order_123',
+    },
   },
-}, {
-  stripeAccount: 'acct_connected_account_id', // Key: stripeAccount header
-});
+  {
+    stripeAccount: 'acct_connected_account_id', // Key: stripeAccount header
+  },
+);
 
 // Return client_secret to frontend
 res.json({ clientSecret: paymentIntent.client_secret });
@@ -183,9 +186,9 @@ curl https://api.stripe.com/v1/refunds \
 #### Destination Charges with on_behalf_of
 
 > **Not covered by this guide.** `on_behalf_of` is an advanced variant that changes the merchant of record to the connected account while the charge lives on the platform. It has narrow use cases and significant complexity.
-> 
+>
 > If your integration requires `on_behalf_of`, consult the [Stripe Connect documentation](https://docs.stripe.com/connect/charges.md) or [contact Stripe sales](https://stripe.com/contact/sales).
-> 
+>
 > **Do NOT use `on_behalf_of` for marketplace use cases** — the platform should be the merchant of record. Use regular destination charges instead.
 
 ### Separate Charges and Transfers

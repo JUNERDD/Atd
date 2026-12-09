@@ -1,6 +1,6 @@
 ---
 name: azure-platform
-description: "End-to-end Azure application delivery: prepare, validate, and deploy compute, storage, messaging, and Resource Graph inspection."
+description: 'End-to-end Azure application delivery: prepare, validate, and deploy compute, storage, messaging, and Resource Graph inspection.'
 ---
 
 # Azure Platform & Application Delivery
@@ -18,6 +18,7 @@ Use this skill for core Microsoft Azure architecture, resource discovery, infras
 ## Triggers
 
 Activate this skill when user wants to:
+
 - Create a new application
 - Add services or components to an existing app
 - Make updates or changes to existing application
@@ -53,7 +54,7 @@ Activate this skill when user wants to:
 >
 > The `.azure/deployment-plan.md` file is the **source of truth** for this workflow and for azure-validate and azure-deploy skills. Without it, those skills will fail.
 >
-> ⚠️ **CRITICAL: `.azure/deployment-plan.md` must be WRITTEN TO DISK inside the workspace root** (e.g., `<workspace-root>/.azure/deployment-plan.md`), not in the session-state folder. Use a file-write tool to create this file. This is the deployment plan artifact read by azure-validate and azure-deploy. **You MUST create this file — do not proceed without it.** 
+> ⚠️ **CRITICAL: `.azure/deployment-plan.md` must be WRITTEN TO DISK inside the workspace root** (e.g., `<workspace-root>/.azure/deployment-plan.md`), not in the session-state folder. Use a file-write tool to create this file. This is the deployment plan artifact read by azure-validate and azure-deploy. **You MUST create this file — do not proceed without it.**
 > ⚠️ **CRITICAL: You must create the file with the name `.azure/deployment-plan.md` as is**. You must not use other names such as `.azure/plan.md`.
 >
 > ⛔ **Critical:** Skipping the plan file creation will cause azure-validate and azure-deploy to fail. This requirement has no exceptions.
@@ -66,11 +67,12 @@ Activate this skill when user wants to:
 
 ### Check 1: Prompt keywords
 
-| Prompt keywords | Invoke FIRST |
-|----------------|-------------|
-| Supported Python, Node.js, .NET, Java, or PHP code-only deploy to App Service on Linux (not .NET Framework, standalone WASM, or WordPress) | **azure-appservice-deploy** |
-| Lambda, AWS Lambda, migrate AWS, migrate GCP, Lambda to Functions, migrate from AWS, migrate from GCP | **azure-cloud-migrate** |
-| Azure Functions, function app, serverless function, timer trigger, HTTP trigger, func new | Stay in **azure-prepare** — prefer Azure Functions templates in Step 4; for plan choice/cold starts see [hosting-plans.md](references/services/fu
+| Prompt keywords                                                                                                                            | Invoke FIRST                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supported Python, Node.js, .NET, Java, or PHP code-only deploy to App Service on Linux (not .NET Framework, standalone WASM, or WordPress) | **azure-appservice-deploy**                                                                                                                                                      |
+| Lambda, AWS Lambda, migrate AWS, migrate GCP, Lambda to Functions, migrate from AWS, migrate from GCP                                      | **azure-cloud-migrate**                                                                                                                                                          |
+| Azure Functions, function app, serverless function, timer trigger, HTTP trigger, func new                                                  | Stay in **azure-prepare** — prefer Azure Functions templates in Step 4; see [`references/azure-prepare.md`](references/azure-prepare.md) for plan choice and cold-start guidance |
+
 ## Bundled References
 
 Read the matching reference file on demand for detailed upstream guidance:
@@ -90,4 +92,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from microsoft/azure-skills (MIT License).*
+_Adapted from microsoft/azure-skills (MIT License)._

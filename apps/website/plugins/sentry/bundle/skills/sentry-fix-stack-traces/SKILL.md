@@ -1,6 +1,6 @@
 ---
 name: sentry-fix-stack-traces
-description: "Make Sentry stack traces readable by uploading JS/TS source maps and native debug symbols (dSYM, ProGuard/R8, NDK, Dart, .NET PDBs)."
+description: 'Make Sentry stack traces readable by uploading JS/TS source maps and native debug symbols (dSYM, ProGuard/R8, NDK, Dart, .NET PDBs).'
 ---
 
 # Fix Unreadable Stack Traces
@@ -53,6 +53,7 @@ The platform’s Sentry docs are where the build-tool configuration lives — bu
 options, the Gradle `sentry {}` block, the wizard invocation — so fetch them for the
 config side. The platform’s Sentry docs are where all the configuration options live,
 this includes SDK setup and build-tool configuration.
+
 ## Step 3 — Apply the artifact procedure
 
 Route from [`references/debug-artifacts/index.md`](references/debug-artifacts/index.md)
@@ -79,7 +80,7 @@ recognize. Each platform file names both.
 3. Confirm the new event’s frames show your file, line, and function, with
    source-context lines.
 
-Do not judge the fix by re-reading the *old* event; it stays minified, correctly.
+Do not judge the fix by re-reading the _old_ event; it stays minified, correctly.
 If the new event is still unreadable, artifacts now exist and the problem is matching —
 go to `matching.md`.
 
@@ -94,4 +95,4 @@ go to `matching.md`.
 
 ---
 
-*Adapted from getsentry/sentry-for-ai (MIT License).*
+_Adapted from getsentry/sentry-for-ai (MIT License)._

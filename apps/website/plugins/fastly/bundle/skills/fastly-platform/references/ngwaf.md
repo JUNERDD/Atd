@@ -60,6 +60,7 @@ Enable request body requires `workspace_id` (required) and optionally `traffic_r
 Each workspace has a mode, attack signal thresholds, and a default blocking response code. Workspaces are also known as sites.
 
 **Valid workspace modes** (exactly three values):
+
 - `block` — actively blocks malicious requests
 - `log` — inspects and logs but does not block (observe-only)
 - `off` — disables WAF processing in the workspace

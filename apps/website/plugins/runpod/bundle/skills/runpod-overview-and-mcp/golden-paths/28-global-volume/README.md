@@ -1,9 +1,25 @@
 ---
 lanes: [runpod-mcp, rest, ssh, hf]
 mcp: partial
-concepts: [global-volume, network-volume, data-center, pod, cpu-pod, pod-volume-disk, container-disk, gpu-type, gpu-availability, pod-ssh-access, serverless-endpoint, endpoint-autoscaling, worker, credit-balance]
+concepts:
+  [
+    global-volume,
+    network-volume,
+    data-center,
+    pod,
+    cpu-pod,
+    pod-volume-disk,
+    container-disk,
+    gpu-type,
+    gpu-availability,
+    pod-ssh-access,
+    serverless-endpoint,
+    endpoint-autoscaling,
+    worker,
+    credit-balance,
+  ]
 status: spec-checked
-verified: "2026-11-13"
+verified: '2026-11-13'
 evals: [runpod/evals/global-volume-shared-files]
 ---
 

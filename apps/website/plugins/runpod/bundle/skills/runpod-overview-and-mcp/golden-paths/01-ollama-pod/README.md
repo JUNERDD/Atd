@@ -3,7 +3,7 @@ lanes: [runpodctl, ssh]
 mcp: partial
 concepts: [pod, network-volume, pod-ssh-access, template, exposed-port, gpu-type]
 status: live-verified
-verified: "2026-07-07"
+verified: '2026-07-07'
 evals: [runpod-usage/evals/pod-service-loop, runpodctl/evals/pod-from-template-with-volume]
 ---
 
@@ -49,12 +49,12 @@ exec in one lane (see the router).
 
 ## Prerequisites
 
-| Need | How |
-| --- | --- |
-| **Auth** (non-interactive) | `export RUNPOD_API_KEY=your_key` — runpodctl reads it. `runpodctl doctor` is the interactive human first-run (also sets up SSH keys). |
-| **runpodctl** installed | See the Install section of [`../../../runpodctl/SKILL.md`](../../../runpodctl/SKILL.md). |
-| **An SSH key** registered | `runpodctl doctor` or `runpodctl ssh add-key`; needed so the agent can exec on the pod. |
-| **A GPU + a co-located DC** | `runpodctl datacenter list` shows per-DC GPU availability — pick a DC that has your GPU *and* will hold the volume. |
+| Need                        | How                                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Auth** (non-interactive)  | `export RUNPOD_API_KEY=your_key` — runpodctl reads it. `runpodctl doctor` is the interactive human first-run (also sets up SSH keys). |
+| **runpodctl** installed     | See the Install section of [`../../../runpodctl/SKILL.md`](../../../runpodctl/SKILL.md).                                              |
+| **An SSH key** registered   | `runpodctl doctor` or `runpodctl ssh add-key`; needed so the agent can exec on the pod.                                               |
+| **A GPU + a co-located DC** | `runpodctl datacenter list` shows per-DC GPU availability — pick a DC that has your GPU _and_ will hold the volume.                   |
 
 Resolve auth **before any API call**. If a step needs a human (OAuth, quota
 increase, payment) — stop and say exactly what is blocked; don't fake progress.
@@ -71,7 +71,7 @@ export RUNPOD_API_KEY=your_key     # non-interactive; runpodctl reads this
 # (humans can run `runpodctl doctor` for interactive setup + SSH keys)
 ```
 
-*Resolves auth once for the whole flow.*
+_Resolves auth once for the whole flow._
 
 ### 1. Create a network volume for the models (default: persistent)
 
@@ -81,12 +81,12 @@ runpodctl network-volume create --name ollama-models --size 30 --data-center-id 
 #   → note the volume id (it lives in <dc>; the pod MUST go in the same <dc>)
 ```
 
-*Model weights are large and slow to pull. Put them on a network volume so they
+_Model weights are large and slow to pull. Put them on a network volume so they
 persist across stop/restart and aren't re-downloaded (see
 [`../../../runpod-usage/reference/storage.md`](../../../runpod-usage/reference/storage.md),
 "keep it on a persistent volume"; Ollama writes its model store, so this path uses a
 network volume). The volume is **DC-locked** — the pod has
-to be created in the same data center or scheduling fails.*
+to be created in the same data center or scheduling fails._
 
 ### 2. Create the pod — ports + env + volume set AT creation
 
@@ -103,10 +103,10 @@ runpodctl pod create \
   --volume-mount-path /workspace
 ```
 
-*Everything the service needs is baked in now. **Ports and env cannot be added to
+_Everything the service needs is baked in now. **Ports and env cannot be added to
 a running pod without a reset**, so `11434/http` (Ollama's API port) and `22/tcp`
 (SSH, the agent's control channel) are declared up front. `OLLAMA_MODELS` points
-pulls at the volume mount. Live run used an **RTX 4090**.*
+pulls at the volume mount. Live run used an **RTX 4090**._
 
 ### 3. Wait for the pod, then get the SSH connection
 
@@ -115,8 +115,8 @@ runpodctl pod get <pod-id>                 # poll until it is running
 runpodctl ssh info <pod-id>                # prints the ssh command + key (does NOT connect)
 ```
 
-*`ssh info` returns connection details, not an interactive session — the agent
-execs commands remotely via `ssh user@host 'command'`.*
+_`ssh info` returns connection details, not an interactive session — the agent
+execs commands remotely via `ssh user@host 'command'`._
 
 ### 4. Install and start Ollama over SSH, then pull a model
 
@@ -129,24 +129,24 @@ ssh <pod-ssh> 'set -e; DEBIAN_FRONTEND=noninteractive apt-get update && \
   sleep 3 && ollama pull llama3.2:1b'      # tiny model for a fast readiness check
 ```
 
-*What each part does:*
+_What each part does:_
 
-- *`apt-get install -y lshw zstd curl` — Ollama's installer and GPU detection
+- _`apt-get install -y lshw zstd curl` — Ollama's installer and GPU detection
   need these; `-y` + `DEBIAN_FRONTEND=noninteractive` keep apt from prompting (an
   agent can't answer a TTY prompt). System deps go through **apt**; any Python
   tooling would use **uv** — see
-  [`../../../runpod-usage/reference/on-pod-setup.md`](../../../runpod-usage/reference/on-pod-setup.md).*
-- *`curl -fsSL https://ollama.com/install.sh | sh` — the vendor's supported
-  install path.*
-- *`env OLLAMA_HOST=0.0.0.0 OLLAMA_MODELS=/workspace/ollama ollama serve …` — the
+  [`../../../runpod-usage/reference/on-pod-setup.md`](../../../runpod-usage/reference/on-pod-setup.md)._
+- _`curl -fsSL https://ollama.com/install.sh | sh` — the vendor's supported
+  install path._
+- _`env OLLAMA_HOST=0.0.0.0 OLLAMA_MODELS=/workspace/ollama ollama serve …` — the
   headline fix. The `--env` values from step 2 land in the pod's **PID 1**, **not
   in the SSH login shell**, so `OLLAMA_HOST` is *empty* here and Ollama would bind
   to `127.0.0.1` → the proxy 502s. **Pass the env explicitly on the serve
-  command.** Log to the volume so you can diagnose later.*
-- *`ollama pull llama3.2:1b` — a deliberately tiny model so readiness verifies
+  command.** Log to the volume so you can diagnose later._
+- _`ollama pull llama3.2:1b` — a deliberately tiny model so readiness verifies
   fast (a bigger model like `llama3` works the same way, just slower to pull).
   Because `OLLAMA_MODELS=/workspace/ollama`, the weights land on the network
-  volume and survive restarts.*
+  volume and survive restarts._
 
 > **Detach note (guidance):** the verified run backgrounded `ollama serve` in a
 > subshell (`( … & )`) inside a single SSH command that then continued to `pull`.
@@ -162,9 +162,9 @@ ssh <pod-ssh> 'set -e; DEBIAN_FRONTEND=noninteractive apt-get update && \
 echo "Ollama: https://<pod-id>-11434.proxy.runpod.net  (POST /api/generate)"
 ```
 
-*Proxy URL shape is `https://<pod-id>-<internal-port>.proxy.runpod.net` — HTTPS
+_Proxy URL shape is `https://<pod-id>-<internal-port>.proxy.runpod.net` — HTTPS
 only, port `11434` (see
-[`../../../runpod-usage/reference/networking.md`](../../../runpod-usage/reference/networking.md)).*
+[`../../../runpod-usage/reference/networking.md`](../../../runpod-usage/reference/networking.md))._
 
 ## Verify it works
 
@@ -177,9 +177,9 @@ proves the proxy + `0.0.0.0` bind + exposed port all line up.
 for i in $(seq 1 120); do curl -sf https://<pod-id>-11434.proxy.runpod.net/api/tags && break; sleep 5; done  # bounded ~10min
 ```
 
-*Expect the proxy to return `502` for roughly the first 30–60s while the server
+_Expect the proxy to return `502` for roughly the first 30–60s while the server
 finishes coming up — that's normal warm-up, keep polling (with a timeout). When it
-returns `200`, the JSON lists the pulled model (`llama3.2:1b`).*
+returns `200`, the JSON lists the pulled model (`llama3.2:1b`)._
 
 **2. Hello-world generation** (`POST /api/generate`):
 
@@ -188,25 +188,25 @@ curl -s https://<pod-id>-11434.proxy.runpod.net/api/generate \
   -d '{"model":"llama3.2:1b","prompt":"Say hello in one sentence.","stream":false}'
 ```
 
-*Live result: `/api/generate` returned a JSON completion containing generated
+_Live result: `/api/generate` returned a JSON completion containing generated
 text — the server is serving end to end. Prefer `stream` or short prompts to
 verify: the proxy runs through Cloudflare with a **100s cap**, so a single very
-long generation can time out with a `524`.*
+long generation can time out with a `524`._
 
 Only report success once a real request returns the right result.
 
 ## Gotchas we hit (live)
 
-| Symptom | Cause | Fix |
-| --- | --- | --- |
-| **Proxy 502s even though the server "started"** (the headline) | `--env` values land in **PID 1, not the SSH shell**, so `OLLAMA_HOST` is empty over SSH and Ollama binds to `127.0.0.1` | **Pass env explicitly** on the launch: `env OLLAMA_HOST=0.0.0.0 … ollama serve`. Verified — this is the one step the naive version gets wrong. |
-| Can't expose port 11434 after the pod is up | **Ports are set at creation**; adding an HTTP port needs a reset | Declare `11434/http` in `--ports` up front. |
-| Proxy 502 with no obvious error | Ollama defaults to `127.0.0.1` | **Bind `0.0.0.0`** via `OLLAMA_HOST=0.0.0.0`. |
-| Long single generation dies at ~100s (`524`) | Proxy is **HTTPS + Cloudflare, 100s cap** | Fine for normal API use; for long work stream or keep prompts short. |
-| Models vanish after stop | Default model dir is container disk (wiped on stop) | Set `OLLAMA_MODELS=/workspace/ollama` onto the **network volume**. |
-| Pod won't schedule after attaching the volume | Network volume is **DC-locked** | Create the pod in the **same DC** as the volume (`datacenter list` to co-locate). |
-| Pod still billing after the work finished | Nothing stops or deletes a pod when the work finishes, and a stopped pod still bills for disk + volume | `runpodctl pod remove <pod-id>` when done for good; for an unattended deadline, schedule a stop from inside the pod ([pod-workflows](../../../runpod-usage/reference/pod-workflows.md#2-provision)). |
-| Endpoint is wide open | The proxy URL is **public and Ollama has no built-in auth** | Warn the user; don't expose sensitive models unprotected. Add your own auth if needed. |
+| Symptom                                                        | Cause                                                                                                                   | Fix                                                                                                                                                                                                  |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Proxy 502s even though the server "started"** (the headline) | `--env` values land in **PID 1, not the SSH shell**, so `OLLAMA_HOST` is empty over SSH and Ollama binds to `127.0.0.1` | **Pass env explicitly** on the launch: `env OLLAMA_HOST=0.0.0.0 … ollama serve`. Verified — this is the one step the naive version gets wrong.                                                       |
+| Can't expose port 11434 after the pod is up                    | **Ports are set at creation**; adding an HTTP port needs a reset                                                        | Declare `11434/http` in `--ports` up front.                                                                                                                                                          |
+| Proxy 502 with no obvious error                                | Ollama defaults to `127.0.0.1`                                                                                          | **Bind `0.0.0.0`** via `OLLAMA_HOST=0.0.0.0`.                                                                                                                                                        |
+| Long single generation dies at ~100s (`524`)                   | Proxy is **HTTPS + Cloudflare, 100s cap**                                                                               | Fine for normal API use; for long work stream or keep prompts short.                                                                                                                                 |
+| Models vanish after stop                                       | Default model dir is container disk (wiped on stop)                                                                     | Set `OLLAMA_MODELS=/workspace/ollama` onto the **network volume**.                                                                                                                                   |
+| Pod won't schedule after attaching the volume                  | Network volume is **DC-locked**                                                                                         | Create the pod in the **same DC** as the volume (`datacenter list` to co-locate).                                                                                                                    |
+| Pod still billing after the work finished                      | Nothing stops or deletes a pod when the work finishes, and a stopped pod still bills for disk + volume                  | `runpodctl pod remove <pod-id>` when done for good; for an unattended deadline, schedule a stop from inside the pod ([pod-workflows](../../../runpod-usage/reference/pod-workflows.md#2-provision)). |
+| Endpoint is wide open                                          | The proxy URL is **public and Ollama has no built-in auth**                                                             | Warn the user; don't expose sensitive models unprotected. Add your own auth if needed.                                                                                                               |
 
 ## Cost & cleanup
 
@@ -227,17 +227,17 @@ Capability was mostly present (runpodctl has every flag); the **skill guidance**
 to run this agentically was what was thin. Everything below is now closed by
 generic, reusable capabilities — not Ollama-specific recipes.
 
-| Requirement | Covered today |
-| --- | --- |
-| Auth | router + runpodctl `doctor` / `RUNPOD_API_KEY` |
-| Pod: pytorch template + GPU | `pod create --template-id --gpu-id` |
-| Expose port + env at creation | `--ports` / `--env`; documented in `pod-workflows.md` + runpodctl |
-| SSH enabled | `--ssh` defaults on; `ssh info` |
-| Agent runs commands on the pod | `pod-workflows.md` — non-interactive `ssh <host> '…'` exec loop |
-| Install hygiene / **uv** | `on-pod-setup.md` (apt for system, uv for Python, pin, background + log) |
-| Poll readiness + escalate | `pod-workflows.md` steps 6 + 8 |
-| Storage: default persistent volume | `storage.md` "keep it on a persistent volume" |
-| Return access URL | `networking.md` proxy format |
+| Requirement                        | Covered today                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| Auth                               | router + runpodctl `doctor` / `RUNPOD_API_KEY`                           |
+| Pod: pytorch template + GPU        | `pod create --template-id --gpu-id`                                      |
+| Expose port + env at creation      | `--ports` / `--env`; documented in `pod-workflows.md` + runpodctl        |
+| SSH enabled                        | `--ssh` defaults on; `ssh info`                                          |
+| Agent runs commands on the pod     | `pod-workflows.md` — non-interactive `ssh <host> '…'` exec loop          |
+| Install hygiene / **uv**           | `on-pod-setup.md` (apt for system, uv for Python, pin, background + log) |
+| Poll readiness + escalate          | `pod-workflows.md` steps 6 + 8                                           |
+| Storage: default persistent volume | `storage.md` "keep it on a persistent volume"                            |
+| Return access URL                  | `networking.md` proxy format                                             |
 
 **Skill changes folded back (done):**
 

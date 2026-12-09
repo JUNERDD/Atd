@@ -8,7 +8,7 @@ grammar lives here once.
 
 > The web UI auto-completes these as you type.
 > You need the raw syntax for the API, saved queries, alerts, and dashboards.
-> The MCP accepts it *or* natural language, but rewrites both — see
+> The MCP accepts it _or_ natural language, but rewrites both — see
 > [Through the MCP](#through-the-mcp).
 
 ## Grammar
@@ -100,7 +100,7 @@ count_if(transaction.duration,greater,1000):>5
 > which silently reverses “older than”.
 > Use `firstSeen:` / `lastSeen:` directly there.
 
-* * *
+---
 
 ## Searchable properties by dataset
 
@@ -235,7 +235,7 @@ Session/identity: `id`, `replay_type`, `url`, `screen`, `trace`, `error_ids`,
 `release`, `release.version`, `release.build`, `release.package`, `release.stage`
 (`adopted` / `low` / `replaced`). Pick the newest with `release:latest`.
 
-* * *
+---
 
 ## Where this language is used
 

@@ -63,7 +63,7 @@ frontend:
         - npm ci
         - npm run build
   artifacts:
-    baseDirectory: dist   # per framework
+    baseDirectory: dist # per framework
     files:
       - '**/*'
   cache:

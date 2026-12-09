@@ -7,22 +7,22 @@
 Install it with `npm install @aws-amplifygen3/auth-js`; `@aws-amplifygen3/backend-client-js` brings it too ([Install](backend-sdk-client.md#install)).
 
 ```ts
-import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
+import { createServerAdmin } from '@aws-amplifygen3/auth-js/server';
 
-const admin = createServerAdmin({ baseUrl: `${backendUrl}/auth` })   // no key
-await admin.createUser({ email, password, name })
-await admin.listUsers({ limit: 50, offset: 0 })          // data: { users, total }
-await admin.listUsers({ search: { field: 'email', value: email } })   // case-insensitive "contains"; match u.email exactly
-await admin.getUser({ id })
-await admin.updateUser({ userId, data: { name } })        // fields go under `data`
-await admin.deleteUser({ userId })                        // error.code USER_HAS_DEPENDENT_ROWS (409): rows still reference the user
-await admin.setUserPassword({ userId, newPassword })      // operator reset; existing sessions stay signed in
-await admin.listUserSessions({ userId })                  // data: { sessions } (each has a `token`)
-await admin.listSessions({ limit: 50 })                   // every user's sessions: { sessions, total }
-await admin.revokeSession({ token })                      // sign out one session
-await admin.revokeUserSessions({ userId })                // sign a user out everywhere
-await admin.banUser({ userId, reason })                   // refuse every sign-in (403 BANNED_USER) and sign them out; no expiry
-await admin.unbanUser({ userId })
+const admin = createServerAdmin({ baseUrl: `${backendUrl}/auth` }); // no key
+await admin.createUser({ email, password, name });
+await admin.listUsers({ limit: 50, offset: 0 }); // data: { users, total }
+await admin.listUsers({ search: { field: 'email', value: email } }); // case-insensitive "contains"; match u.email exactly
+await admin.getUser({ id });
+await admin.updateUser({ userId, data: { name } }); // fields go under `data`
+await admin.deleteUser({ userId }); // error.code USER_HAS_DEPENDENT_ROWS (409): rows still reference the user
+await admin.setUserPassword({ userId, newPassword }); // operator reset; existing sessions stay signed in
+await admin.listUserSessions({ userId }); // data: { sessions } (each has a `token`)
+await admin.listSessions({ limit: 50 }); // every user's sessions: { sessions, total }
+await admin.revokeSession({ token }); // sign out one session
+await admin.revokeUserSessions({ userId }); // sign a user out everywhere
+await admin.banUser({ userId, reason }); // refuse every sign-in (403 BANNED_USER) and sign them out; no expiry
+await admin.unbanUser({ userId });
 ```
 
 - The browser client's `auth.admin.*` methods (`createUser`, `listUsers`, `setRole`, `banUser`, `removeUser`, `impersonateUser`) are stubs that throw `AuthPluginNotEnabledError`, and Supabase-style names such as `updateUserById` are not there at all: admin calls go through `createServerAdmin`.
@@ -33,20 +33,22 @@ await admin.unbanUser({ userId })
 
 ## Keys and credentials on `createClient`
 
-| What you pass | Local stack | Deployed |
-|---|---|---|
-| Publishable key | `anon` until sign-in, then the user's JWT | Same |
+| What you pass                                                                                                                                                             | Local stack                                                                                                                | Deployed                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Publishable key                                                                                                                                                           | `anon` until sign-in, then the user's JWT                                                                                  | Same                                                                                                                       |
 | `{ awsCredentialsProvider }` with no key (`createClient(url, { awsCredentialsProvider })`), or a publishable key + `awsCredentialsProvider` (the key is sent and ignored) | `service_role`: the SDK signs with placeholder credentials and never calls your provider, so no AWS credentials are needed | `service_role`: the signature from the owning account grants it, bypassing RLS. Cannot be combined with `webTokenProvider` |
-| `webTokenProvider` | The JWT you supply | Same |
+| `webTokenProvider`                                                                                                                                                        | The JWT you supply                                                                                                         | Same                                                                                                                       |
 
 Server code that must read across users (an admin dashboard, a job) uses a `service_role` client:
 
 ```ts
-import { createClient } from '@aws-amplifygen3/backend-client-js'
-import { fromNodeProviderChain } from '@aws-sdk/credential-providers'   // npm install @aws-sdk/credential-providers
+import { createClient } from '@aws-amplifygen3/backend-client-js';
+import { fromNodeProviderChain } from '@aws-sdk/credential-providers'; // npm install @aws-sdk/credential-providers
 
-const admin = createClient(process.env.AMPLIFY_BACKEND_URL!, { awsCredentialsProvider: fromNodeProviderChain() })   // no key
-const { count } = await admin.from('notes').select('*', { count: 'exact', head: true })   // every row: RLS is bypassed
+const admin = createClient(process.env.AMPLIFY_BACKEND_URL!, {
+  awsCredentialsProvider: fromNodeProviderChain(),
+}); // no key
+const { count } = await admin.from('notes').select('*', { count: 'exact', head: true }); // every row: RLS is bypassed
 ```
 
 A keyless client's `backend.auth` calls carry no key, so the backend refuses them: use `createServerAdmin` for user admin.

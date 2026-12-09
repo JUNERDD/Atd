@@ -5,11 +5,13 @@
 Answer data questions using the best available method: semantic layer first, then SQL modification, then model discovery, then manifest analysis. Always exhaust options before saying "cannot answer."
 
 **Use for:** Business questions from users that need data answers
+
 - "What were total sales last month?"
 - "How many active customers do we have?"
 - "Show me revenue by region"
 
 **Not for:**
+
 - Validating model logic during development
 - Testing dbt models or semantic layer definitions
 - Building or modifying dbt models
@@ -65,12 +67,12 @@ flowchart TD
 
 ## Quick Reference
 
-| Priority | Condition | Approach | Tools |
-|----------|-----------|----------|-------|
-| 1 | Semantic layer active | Query metrics directly | `list_metrics`, `get_dimensions`, `query_metrics` |
-| 2 | SL active but minor modifications needed (missing dimension, custom filter, case when, different aggregation) | Modify compiled SQL | `get_metrics_compiled_sql`, then `execute_sql` |
-| 3 | No SL, discovery tools active | Explore models, write SQL | `get_mart_models`, `get_model_details`, then `show`/`execute_sql` |
-| 4 | No MCP, in dbt project | Analyze artifacts, write SQL | Read `target/manifest.json`, `target/catalog.json` |
+| Priority | Condition                                                                                                     | Approach                     | Tools                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------- |
+| 1        | Semantic layer active                                                                                         | Query metrics directly       | `list_metrics`, `get_dimensions`, `query_metrics`                 |
+| 2        | SL active but minor modifications needed (missing dimension, custom filter, case when, different aggregation) | Modify compiled SQL          | `get_metrics_compiled_sql`, then `execute_sql`                    |
+| 3        | No SL, discovery tools active                                                                                 | Explore models, write SQL    | `get_mart_models`, `get_model_details`, then `show`/`execute_sql` |
+| 4        | No MCP, in dbt project                                                                                        | Analyze artifacts, write SQL | Read `target/manifest.json`, `target/catalog.json`                |
 
 ## Approach 1: Semantic Layer Query
 
@@ -152,26 +154,27 @@ jq '.nodes["model.project_name.model_name"].columns' target/catalog.json
 
 **When in a dbt project**, suggest semantic layer changes after answering (or when cannot answer):
 
-| Gap | Suggestion |
-|-----|------------|
-| Metric doesn't exist | "Add a metric definition to your semantic model" |
-| Dimension missing | "Add `dimension_name` to the dimensions list in the semantic model" |
-| No semantic layer | "Consider adding a semantic layer for this data" |
+| Gap                  | Suggestion                                                          |
+| -------------------- | ------------------------------------------------------------------- |
+| Metric doesn't exist | "Add a metric definition to your semantic model"                    |
+| Dimension missing    | "Add `dimension_name` to the dimensions list in the semantic model" |
+| No semantic layer    | "Consider adding a semantic layer for this data"                    |
 
 **Stay at semantic layer level.** Do NOT suggest:
+
 - Database schema changes
 - ETL pipeline modifications
 - "Ask your data engineering team to..."
 
 ## Rationalizations to Resist
 
-| You're Thinking... | Reality |
-|--------------------|---------|
-| "Semantic layer doesn't support this exact query" | Get compiled SQL and modify it (Approach 2) |
-| "No MCP tools, can't help" | Check for manifest/catalog locally |
-| "User needs this quickly, skip the systematic check" | Systematic approach IS the fastest path |
-| "Just write SQL, it's faster" | Semantic layer exists for a reason - use it first |
-| "The dimension doesn't exist in the data" | Maybe it exists but not in semantic layer config |
+| You're Thinking...                                   | Reality                                           |
+| ---------------------------------------------------- | ------------------------------------------------- |
+| "Semantic layer doesn't support this exact query"    | Get compiled SQL and modify it (Approach 2)       |
+| "No MCP tools, can't help"                           | Check for manifest/catalog locally                |
+| "User needs this quickly, skip the systematic check" | Systematic approach IS the fastest path           |
+| "Just write SQL, it's faster"                        | Semantic layer exists for a reason - use it first |
+| "The dimension doesn't exist in the data"            | Maybe it exists but not in semantic layer config  |
 
 ## Red Flags - STOP
 
@@ -184,10 +187,10 @@ jq '.nodes["model.project_name.model_name"].columns' target/catalog.json
 
 ## Common Mistakes
 
-| Mistake | Fix |
-|---------|-----|
-| Giving up when SL can't answer directly | Get compiled SQL and modify it |
-| Querying staging models | Use `get_mart_models` first |
-| Reading full manifest.json | Use jq to filter |
-| Suggesting ETL changes | Keep suggestions at semantic layer |
-| Not checking tool availability | List available tools before choosing approach |
+| Mistake                                 | Fix                                           |
+| --------------------------------------- | --------------------------------------------- |
+| Giving up when SL can't answer directly | Get compiled SQL and modify it                |
+| Querying staging models                 | Use `get_mart_models` first                   |
+| Reading full manifest.json              | Use jq to filter                              |
+| Suggesting ETL changes                  | Keep suggestions at semantic layer            |
+| Not checking tool availability          | List available tools before choosing approach |

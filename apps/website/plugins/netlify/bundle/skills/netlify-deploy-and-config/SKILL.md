@@ -1,8 +1,7 @@
 ---
 name: netlify-deploy-and-config
-description: "Deploy sites to Netlify, configure netlify.toml, _redirects, and _headers, and wire Astro, Next.js, Nuxt, SvelteKit, and Vite."
+description: 'Deploy sites to Netlify, configure netlify.toml, _redirects, and _headers, and wire Astro, Next.js, Nuxt, SvelteKit, and Vite.'
 ---
-
 
 # Netlify deploy
 
@@ -41,26 +40,26 @@ At the repo root. File config overrides UI settings. Five predefined contexts: `
 
 ```toml
 [context.production]
-  command = "make production"
-  [context.production.environment]
-    ACCESS_TOKEN = "super secret"
-  [[context.production.plugins]]        # plugins REQUIRE double brackets
-    package = "@netlify/plugin-sitemap"
+command = "make production"
+[context.production.environment]
+ACCESS_TOKEN = "super secret"
+[[context.production.plugins]] # plugins REQUIRE double brackets
+package = "@netlify/plugin-sitemap"
 
 [context.deploy-preview.environment]
-  ACCESS_TOKEN = "not so secret"
+ACCESS_TOKEN = "not so secret"
 
-[context.branch-deploy]                 # all branch deploys
-  command = "make staging"
+[context.branch-deploy] # all branch deploys
+command = "make staging"
 
-[context.staging]                       # one branch; overrides branch-deploy
-  command = "npm run build:staging-special"
+[context.staging] # one branch; overrides branch-deploy
+command = "npm run build:staging-special"
 
 [context.dev.environment]
-  NODE_ENV = "development"
+NODE_ENV = "development"
 
-[context."features/branch"]             # quote slashed branch names
-  command = "gulp"
+[context."features/branch"] # quote slashed branch names
+command = "gulp"
 ```
 
 **⚠ Environment variables set in `netlify.toml` are NOT available to the deploy environment** — set them via UI/CLI/API. `netlify.toml` is committed, so keep sensitive values out of it; use per-context env vars via UI/CLI/API instead.
@@ -93,11 +92,13 @@ See `references/netlify-toml.md` for the full context precedence rules and `refe
 Template code must be in a **public** repo on **GitHub.com or GitLab.com**.
 
 Markdown:
+
 ```md
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/netlify/netlify-statuskit)
 ```
 
 URL variants (base link `https://app.netlify.com/start/deploy`):
+
 ```txt
 # require/pre-fill env vars (hash, client-side only; values may be null)
 ...?repository=<repo>#SECRET_TOKEN=specialuniquevalue&CUSTOM_LOGO=
@@ -116,14 +117,15 @@ URL variants (base link `https://app.netlify.com/start/deploy`):
 ```
 
 File-based template config, `[template]` in the repo root `netlify.toml`:
+
 ```toml
 [template]
-  incoming-hooks = ["Contentful"]
-  required-extensions = ["supabase"]
+incoming-hooks = ["Contentful"]
+required-extensions = ["supabase"]
 
 [template.environment]
-  SECRET_TOKEN = "change me for your secret token"
-  CUSTOM_LOGO = "set the url to your custom logo here"
+SECRET_TOKEN = "change me for your secret token"
+CUSTOM_LOGO = "set the url to your custom logo here"
 ```
 
 You **cannot** set env var values or a base directory in `[template]` — use URL params. `[template.environment]` placeholder strings are only UI labels.
@@ -136,7 +138,7 @@ You **cannot** set env var values or a base directory in `[template]` — use UR
 
 ## Fixing a failed deploy — no rollbacks
 
-**A failed deploy never publishes** — the previous deploy is still live, so there is nothing to restore. If someone asks to roll back or restore a previous deploy, correct the premise: after a failed deploy nothing changed, and for a bad *published* deploy, **fix forward** — revert the commit and let CI redeploy it. Do not call `restoreSiteDeploy` or `publishDeploy`, and do not hand over a dashboard rollback as the answer.
+**A failed deploy never publishes** — the previous deploy is still live, so there is nothing to restore. If someone asks to roll back or restore a previous deploy, correct the premise: after a failed deploy nothing changed, and for a bad _published_ deploy, **fix forward** — revert the commit and let CI redeploy it. Do not call `restoreSiteDeploy` or `publishDeploy`, and do not hand over a dashboard rollback as the answer.
 
 Netlify surfaces a **Why did it fail?** AI diagnosis above the deploy log — this diagnosis and its suggested solution do **NOT** consume credits. Selecting **Fix with agent** starts an agent run, which **DOES** consume credits from your team's balance. See https://docs.netlify.com/resources/troubleshooting/fix-a-failed-deploy/.
 
@@ -170,6 +172,7 @@ See `references/cli-commands.md` for the full CLI surface and flags.
 <!-- Deploy request status labels differ across pages (Pending review/Accepted vs pending/approved vs Pending approval); unclear if identical states. -->
 
 <!-- system: agent-context/deploy/system.md — human-owned, merged by ctx-gen; edit system.md, not this section -->
+
 # Netlify house rules (deploy)
 
 These are org conventions, not docs facts — merged into the rendered skill by

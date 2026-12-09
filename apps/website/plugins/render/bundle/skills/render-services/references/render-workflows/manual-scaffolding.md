@@ -8,10 +8,10 @@ Use this reference to add the Render Workflows SDK directly to an existing codeb
 
 Use the language requested by the user. Otherwise infer it from the project:
 
-| Indicators | Language |
-|---|---|
-| `pyproject.toml`, `requirements.txt`, `Pipfile`, or Python source | Python |
-| `package.json`, `tsconfig.json`, or TypeScript source | TypeScript |
+| Indicators                                                        | Language   |
+| ----------------------------------------------------------------- | ---------- |
+| `pyproject.toml`, `requirements.txt`, `Pipfile`, or Python source | Python     |
+| `package.json`, `tsconfig.json`, or TypeScript source             | TypeScript |
 
 If both ecosystems are present, prefer the language already used by the component that will trigger or own the workflow. Ask only when the choice materially changes the integration.
 
@@ -98,14 +98,11 @@ workflows/
 `src/main.ts`:
 
 ```typescript
-import { task, type TaskContext } from "@renderinc/sdk/workflows";
+import { task, type TaskContext } from '@renderinc/sdk/workflows';
 
-task(
-  { name: "ping" },
-  function ping(_ctx: TaskContext): string {
-    return "pong";
-  },
-);
+task({ name: 'ping' }, function ping(_ctx: TaskContext): string {
+  return 'pong';
+});
 ```
 
 For this standalone example, use Node.js 20 or later and this `tsconfig.json`:
@@ -172,12 +169,12 @@ RENDER_USE_LOCAL_DEV=true .venv/bin/python client.py
 Add `src/client.ts`:
 
 ```typescript
-import assert from "node:assert/strict";
-import { Render } from "@renderinc/sdk";
+import assert from 'node:assert/strict';
+import { Render } from '@renderinc/sdk';
 
 const render = new Render();
-const result = await render.workflows.runTask("ping", []);
-assert.deepEqual(result.results, ["pong"]);
+const result = await render.workflows.runTask('ping', []);
+assert.deepEqual(result.results, ['pong']);
 console.log(result.results[0]);
 ```
 

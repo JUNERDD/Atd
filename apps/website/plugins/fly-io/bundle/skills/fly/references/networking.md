@@ -39,13 +39,13 @@ fly certs remove example.com -a <app>           # TLS for that hostname stops; c
 
 DNS the user must create, from the `certs add` output:
 
-| Record | Points to | When |
-|---|---|---|
-| `A` | the app's IPv4 | apex domains, or any direct connection |
-| `AAAA` | the app's IPv6 | apex domains; also one of the ownership proofs |
-| `CNAME` | `<app>.fly.dev` | subdomains such as `www`; apex only with CNAME flattening |
-| `CNAME _acme-challenge.<host>` | `<host>.<id>.flydns.net` (from the output) | wildcards, or issuing before traffic moves |
-| `TXT _fly-ownership.<host>` | value from the output | behind a CDN, or custom certificate import |
+| Record                         | Points to                                  | When                                                      |
+| ------------------------------ | ------------------------------------------ | --------------------------------------------------------- |
+| `A`                            | the app's IPv4                             | apex domains, or any direct connection                    |
+| `AAAA`                         | the app's IPv6                             | apex domains; also one of the ownership proofs            |
+| `CNAME`                        | `<app>.fly.dev`                            | subdomains such as `www`; apex only with CNAME flattening |
+| `CNAME _acme-challenge.<host>` | `<host>.<id>.flydns.net` (from the output) | wildcards, or issuing before traffic moves                |
+| `TXT _fly-ownership.<host>`    | value from the output                      | behind a CDN, or custom certificate import                |
 
 Issuance needs at least one of: an AAAA record, the `_acme-challenge` CNAME,
 or the `_fly-ownership` TXT. Validation is TLS-ALPN by default, HTTP-01 when
@@ -71,14 +71,14 @@ Verify with `fly certs check <host>` (status `Ready`/`Issued`) and
 Every Machine has an IPv6 address on the org's private network and a DNS name
 in `.internal`:
 
-| Name | Resolves to |
-|---|---|
-| `<app>.internal` | all Machines of the app |
-| `<region>.<app>.internal` | Machines in one region |
-| `<machine-id>.vm.<app>.internal` | one Machine |
-| `top1.nearest.of.<app>.internal` | the nearest Machine |
-| `<process-group>.process.<app>.internal` | one process group |
-| `_apps.internal` TXT | app names in the org |
+| Name                                     | Resolves to             |
+| ---------------------------------------- | ----------------------- |
+| `<app>.internal`                         | all Machines of the app |
+| `<region>.<app>.internal`                | Machines in one region  |
+| `<machine-id>.vm.<app>.internal`         | one Machine             |
+| `top1.nearest.of.<app>.internal`         | the nearest Machine     |
+| `<process-group>.process.<app>.internal` | one process group       |
+| `_apps.internal` TXT                     | app names in the org    |
 
 Traffic between apps in the same org stays private without any service
 configuration. Apps on a custom network (`fly apps create --network`) are

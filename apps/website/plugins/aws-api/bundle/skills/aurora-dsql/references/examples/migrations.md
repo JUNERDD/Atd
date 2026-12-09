@@ -28,7 +28,7 @@ const migrations = [
          birth_date DATE NOT NULL,
          owner_id UUID
        )`,
-    ]
+    ],
   },
   {
     id: '002_create_indexes',
@@ -36,7 +36,7 @@ const migrations = [
     statements: [
       'CREATE INDEX ASYNC idx_owner_city ON owner(city)',
       'CREATE INDEX ASYNC idx_pet_owner ON pet(owner_id)',
-    ]
+    ],
   },
   {
     id: '003_add_columns',
@@ -44,8 +44,8 @@ const migrations = [
     statements: [
       'ALTER TABLE pet ADD COLUMN IF NOT EXISTS status VARCHAR(20)',
       "UPDATE pet SET status = 'active' WHERE status IS NULL",
-    ]
-  }
+    ],
+  },
 ];
 
 async function runMigrations(pool, migrations) {

@@ -59,9 +59,9 @@ If Amplify Gen 3 has no authorization for the repository, the command stops befo
 
 They share a flag name:
 
-| Setting | Scope | Accepts | Purpose |
-|---|---|---|---|
-| `app edit --git-branch` | Production and preview | A single branch name | The app's production branch: production tracks it, preview every other branch |
-| `env edit --git-branch` | One environment | Repeatable branch names or match patterns | Which branches *this environment* deploys from automatically |
+| Setting                 | Scope                  | Accepts                                   | Purpose                                                                       |
+| ----------------------- | ---------------------- | ----------------------------------------- | ----------------------------------------------------------------------------- |
+| `app edit --git-branch` | Production and preview | A single branch name                      | The app's production branch: production tracks it, preview every other branch |
+| `env edit --git-branch` | One environment        | Repeatable branch names or match patterns | Which branches _this environment_ deploys from automatically                  |
 
 The production branch is what the `production` environment tracks (above), so `env edit --git-branch --env production` changes it too, but leaves preview still excluding the old branch. To move the production branch, use `app edit --git-branch`, which sets both. `env edit --git-branch` on any other environment leaves the production branch alone. Connecting a repository is a prerequisite for the per-environment setting. Connecting deploys nothing by itself: each environment keeps serving its current deployment, a CLI upload included, until a push to a branch it tracks or a `deploy`.

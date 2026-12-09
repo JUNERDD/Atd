@@ -391,13 +391,13 @@ sandbox.delete()
 
 ## Key Pattern Summary
 
-| Pattern | Sandbox Type | Mode | Lifecycle |
-|---------|-------------|------|-----------|
-| Code Interpreter | Hot Pool | WORKER | acquire → exec → delete (per request) |
-| Streaming Interpreter | Hot Pool | SERVICE | acquire → exec_stream → delete (per request) |
-| Multi-step workflow | Cold Sandbox | WORKER | create once → multiple execs → delete |
-| Integration tests | Cold Sandbox | WORKER | create → test → delete (per test) |
-| Batch processing | Hot Pool | WORKER | acquire → process → delete (per item) |
-| Data analysis | Cold Sandbox | WORKER | create → long session → delete |
+| Pattern               | Sandbox Type | Mode    | Lifecycle                                    |
+| --------------------- | ------------ | ------- | -------------------------------------------- |
+| Code Interpreter      | Hot Pool     | WORKER  | acquire → exec → delete (per request)        |
+| Streaming Interpreter | Hot Pool     | SERVICE | acquire → exec_stream → delete (per request) |
+| Multi-step workflow   | Cold Sandbox | WORKER  | create once → multiple execs → delete        |
+| Integration tests     | Cold Sandbox | WORKER  | create → test → delete (per test)            |
+| Batch processing      | Hot Pool     | WORKER  | acquire → process → delete (per item)        |
+| Data analysis         | Cold Sandbox | WORKER  | create → long session → delete               |
 
 **Remember:** Sandboxes are single-use. Always call `delete()` when done.

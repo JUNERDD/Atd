@@ -61,15 +61,15 @@ rediss://default:<password>@<host>:25061
 
 ## Constraints and Defaults
 
-| Constraint | Details |
-|------------|---------|
-| Engine in app spec | `REDIS` (Valkey is Redis-compatible drop-in) |
-| Protocol | `rediss://` (with SSL) — NOT `redis://` |
-| Port | **25061** (not the standard 6379) |
-| Default user | `default` (not configurable) |
-| Database number | Always db 0 (no multi-db support) |
-| Default eviction | `noeviction` — Valkey stops accepting writes when full |
-| Trusted sources | Supported |
+| Constraint         | Details                                                |
+| ------------------ | ------------------------------------------------------ |
+| Engine in app spec | `REDIS` (Valkey is Redis-compatible drop-in)           |
+| Protocol           | `rediss://` (with SSL) — NOT `redis://`                |
+| Port               | **25061** (not the standard 6379)                      |
+| Default user       | `default` (not configurable)                           |
+| Database number    | Always db 0 (no multi-db support)                      |
+| Default eviction   | `noeviction` — Valkey stops accepting writes when full |
+| Trusted sources    | Supported                                              |
 
 ---
 
@@ -79,12 +79,12 @@ Default is `noeviction` which can cause Valkey to stop responding when memory is
 
 **Change via Console**: Databases → my-valkey → Settings → Eviction Policy
 
-| Policy | Behavior | Use Case |
-|--------|----------|----------|
-| `noeviction` | Error when full (default) | When app manages key deletion |
-| `allkeys-lru` | Evict least recently used | **Recommended for caching** |
-| `allkeys-lfu` | Evict least frequently used | Hot/cold data patterns |
-| `volatile-ttl` | Evict keys with shortest TTL | When you set explicit TTLs |
+| Policy         | Behavior                     | Use Case                      |
+| -------------- | ---------------------------- | ----------------------------- |
+| `noeviction`   | Error when full (default)    | When app manages key deletion |
+| `allkeys-lru`  | Evict least recently used    | **Recommended for caching**   |
+| `allkeys-lfu`  | Evict least frequently used  | Hot/cold data patterns        |
+| `volatile-ttl` | Evict keys with shortest TTL | When you set explicit TTLs    |
 
 > **Tip**: Use `INFO` command to monitor cache hits/misses and tune eviction policy.
 

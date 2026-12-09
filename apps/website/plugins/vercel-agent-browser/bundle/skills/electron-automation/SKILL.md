@@ -1,6 +1,6 @@
 ---
 name: electron-automation
-description: "Connect agent-browser over CDP to inspect, test, and automate desktop Electron apps and isolated sandbox browser sessions."
+description: 'Connect agent-browser over CDP to inspect, test, and automate desktop Electron apps and isolated sandbox browser sessions.'
 ---
 
 # Electron App Automation

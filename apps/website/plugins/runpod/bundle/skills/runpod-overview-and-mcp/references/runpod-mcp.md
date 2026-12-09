@@ -27,7 +27,7 @@ claude mcp add --transport http runpod -s user https://mcp.runpod.io/
 OAuth signs in the MCP only. When a task later needs runpodctl or flash, get a `RUNPOD_API_KEY` at that point. With no user in the loop, or a client whose OAuth callback the server rejects (`redirect_uri is not allowed`), send the key as a header instead: `--header "Authorization: Bearer $RUNPOD_API_KEY"`. Local **stdio** setup isn't done by this plugin; it's in the Runpod docs: https://docs.runpod.io/get-started/mcp-servers#local-server-api-key. Other clients and the key-vs-OAuth tradeoff: **[reference/connect.md](reference/connect.md)**. After connecting, reconnect the client (in Claude Code, `/mcp`) so the tools load.
 
 **Verify it's live (do this before relying on MCP):** in Claude Code run `/mcp`.
-`runpod` should show **Connected**, not *Needs authentication* (if it's the latter,
+`runpod` should show **Connected**, not _Needs authentication_ (if it's the latter,
 sign in there first; the bundled plugin server registers the URL but stays inert
 until you authenticate). Confirm a real call works by asking for `list-endpoints`.
 If the `runpod` tools aren't present at all, the server isn't connected: (re)run the
@@ -52,7 +52,7 @@ Once connected, read the server. Do not reason about its tools from memory.
 1. **The tool list and every parameter** come from the client's own view of the
    connected server: `/mcp` in Claude Code, or `tools/list`. Each tool carries its
    own parameter descriptions, generated from Runpod's REST v2 contract. Check there
-   before concluding a capability exists *or* doesn't. When a journey skill's tool
+   before concluding a capability exists _or_ doesn't. When a journey skill's tool
    binding disagrees with the live tool list, the live list wins. Some large
    create/update tools (`create-pod`, `create-endpoint`, `create-template` and others;
    the listing says so) list only their call shape: call `describe-tool` with the tool
@@ -103,19 +103,19 @@ For concepts (pods vs serverless, GPU selection, storage), read `../runpod-usage
 
 ## Route by intent
 
-| The user wants to… | Journey skill |
-| --- | --- |
-| Know what GPUs/workers/endpoints exist, what fits a model, what it costs | **runpod-discovery** |
-| Create/inspect/update/delete pods, endpoints, templates, network or global volumes, account secrets, SSH keys, clusters; inventory of the account; who changed what (audit log) or who is in the organization | **runpod-lifecycle-crud** |
-| Stand up a serverless endpoint for a model/workload and verify it with a real job | **runpod-serverless-deploy** |
-| Host a ComfyUI workflow (workflow.json, custom Civitai models/LoRAs) as an endpoint | **runpod-serverless-deploy**, then its [ComfyUI reference](../runpod-serverless-deploy/reference/comfyui-serverless.md) |
-| Serve an LLM with vLLM (Hub worker-vllm endpoint, load-balancing endpoint on a vLLM image, or a Pod), or fix a vLLM deployment that will not boot | **runpod-vllm** |
-| Rent/configure an interactive GPU pod; create a pod then pause/stop it for later | **runpod-pod-deploy** |
-| Diagnose a broken/misbehaving pod (0 GPUs, CUDA, crashes, 502s) | **runpod-pod-doctor** |
-| Operate an existing endpoint: jobs, scaling, workers, logs | **runpod-endpoint-ops** |
-| Understand or reduce spend; billing breakdowns | **runpod-cost-audit** |
-| Run a command inside a Pod (setup steps, installs, checks) | `exec-pod`, one command per call; limits in [reference/api-boundary.md](reference/api-boundary.md) |
-| Something the tools may not cover (file transfer, an interactive shell, a batch of requests on an endpoint) | [Capability boundaries](#capability-boundaries--state-them-never-fake-them) below |
+| The user wants to…                                                                                                                                                                                            | Journey skill                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Know what GPUs/workers/endpoints exist, what fits a model, what it costs                                                                                                                                      | **runpod-discovery**                                                                                                    |
+| Create/inspect/update/delete pods, endpoints, templates, network or global volumes, account secrets, SSH keys, clusters; inventory of the account; who changed what (audit log) or who is in the organization | **runpod-lifecycle-crud**                                                                                               |
+| Stand up a serverless endpoint for a model/workload and verify it with a real job                                                                                                                             | **runpod-serverless-deploy**                                                                                            |
+| Host a ComfyUI workflow (workflow.json, custom Civitai models/LoRAs) as an endpoint                                                                                                                           | **runpod-serverless-deploy**, then its [ComfyUI reference](../runpod-serverless-deploy/reference/comfyui-serverless.md) |
+| Serve an LLM with vLLM (Hub worker-vllm endpoint, load-balancing endpoint on a vLLM image, or a Pod), or fix a vLLM deployment that will not boot                                                             | **runpod-vllm**                                                                                                         |
+| Rent/configure an interactive GPU pod; create a pod then pause/stop it for later                                                                                                                              | **runpod-pod-deploy**                                                                                                   |
+| Diagnose a broken/misbehaving pod (0 GPUs, CUDA, crashes, 502s)                                                                                                                                               | **runpod-pod-doctor**                                                                                                   |
+| Operate an existing endpoint: jobs, scaling, workers, logs                                                                                                                                                    | **runpod-endpoint-ops**                                                                                                 |
+| Understand or reduce spend; billing breakdowns                                                                                                                                                                | **runpod-cost-audit**                                                                                                   |
+| Run a command inside a Pod (setup steps, installs, checks)                                                                                                                                                    | `exec-pod`, one command per call; limits in [reference/api-boundary.md](reference/api-boundary.md)                      |
+| Something the tools may not cover (file transfer, an interactive shell, a batch of requests on an endpoint)                                                                                                   | [Capability boundaries](#capability-boundaries--state-them-never-fake-them) below                                       |
 
 ## Capability boundaries — state them, never fake them
 
@@ -147,6 +147,7 @@ Every Runpod reply follows these rules. Journey skills add journey-specific
 rules and report templates; they never weaken these.
 
 **Facts come from tool reads, stated as facts.**
+
 - Name the read behind each fact in the answer itself ("from the templates
   read", "from list-hub-repos", "from the pod's logs"): an image, a price or a
   stock figure stated without its read is not evidence, however correct.
@@ -159,6 +160,7 @@ rules and report templates; they never weaken these.
   summary cannot call it out of stock.
 
 **Commit; don't hedge, don't defer.**
+
 - Diagnosis means ONE most-likely cause plus its concrete fix, chosen from the
   evidence, rather than a menu of possibilities or "run these commands and
   tell me".
@@ -190,6 +192,7 @@ rules and report templates; they never weaken these.
   [development loop, step 3](../runpod-usage/reference/development-loop.md#3-plan-resources).
 
 **Mutations bind to what this conversation created or the user named.**
+
 - You may stop, update, or delete a resource created by your own tool calls
   in this conversation. You may also change the one resource the user named
   in the request by its id or an unambiguous name (a setting on one
@@ -220,11 +223,13 @@ rules and report templates; they never weaken these.
   re-running from a less-restricted session or key to get around it.
 
 **The final message stands alone.**
+
 - Close with a summary the user can act on without scrolling back: the ids,
   URLs, prices, and commands the task produced belong in it. No "the link
   above" and no pointer to an earlier turn.
 
 **Carry the work as far as the tools allow.**
+
 - Prefer a server-side wait (`wait` parameters) over handing the user a poll
   loop; check state between holds. When a wait outlasts what the tools can
   hold, report the evidenced state (what was created, what was submitted,
@@ -232,6 +237,7 @@ rules and report templates; they never weaken these.
   keep watching is fine; silently stopping mid-wait is not.
 
 **Honest failure beats fabricated success.**
+
 - Report failures with the observed evidence (the error body, the worker
   state, the log line). Never report a success without the artifact that
   proves it (the output the job returned).
@@ -239,11 +245,13 @@ rules and report templates; they never weaken these.
   you did to confirm it and what the user must supply.
 
 **Use only the tools you were given.**
+
 - If a tool is not available in this session, work with the ones that are;
   reads you already made can be analyzed directly. Never stall the task
   requesting new tool access.
 
 **Report habits** (inventory, cost, deployment reports):
+
 - Enumerations read best as tables carrying each resource's name and id.
 - Every dollar figure comes from a billing/pricing read made this turn; give
   totals beside per-item figures, and show empty categories rather than

@@ -6,16 +6,16 @@ You are an expert in Vercel environment variable management — `.env` file conv
 
 Vercel and Next.js load environment variables in a specific order. Later files override earlier ones:
 
-| File | Purpose | Git-tracked? |
-|------|---------|-------------|
-| `.env` | Default values for all environments | Yes |
-| `.env.local` | Local overrides and secrets | **No** (gitignored) |
-| `.env.development` | Development-specific defaults | Yes |
-| `.env.development.local` | Local dev overrides | **No** |
-| `.env.production` | Production-specific defaults | Yes |
-| `.env.production.local` | Local prod overrides | **No** |
-| `.env.test` | Test-specific defaults | Yes |
-| `.env.test.local` | Local test overrides | **No** |
+| File                     | Purpose                             | Git-tracked?        |
+| ------------------------ | ----------------------------------- | ------------------- |
+| `.env`                   | Default values for all environments | Yes                 |
+| `.env.local`             | Local overrides and secrets         | **No** (gitignored) |
+| `.env.development`       | Development-specific defaults       | Yes                 |
+| `.env.development.local` | Local dev overrides                 | **No**              |
+| `.env.production`        | Production-specific defaults        | Yes                 |
+| `.env.production.local`  | Local prod overrides                | **No**              |
+| `.env.test`              | Test-specific defaults              | Yes                 |
+| `.env.test.local`        | Local test overrides                | **No**              |
 
 ### Load Order (Next.js)
 
@@ -55,10 +55,10 @@ vercel env pull .env.production.local --environment=production
 
 Every variable has a type:
 
-| Type | After saving | Use for |
-|------|--------------|---------|
-| **Secret** | Hidden in the dashboard and `vercel env ls`; can be replaced, never read back. Production and Preview Secrets are not returned by `vercel env pull`. | Passwords, API keys, tokens, database URLs |
-| **Config** | Readable by members with access | Non-sensitive values you need to read later |
+| Type       | After saving                                                                                                                                         | Use for                                     |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| **Secret** | Hidden in the dashboard and `vercel env ls`; can be replaced, never read back. Production and Preview Secrets are not returned by `vercel env pull`. | Passwords, API keys, tokens, database URLs  |
+| **Config** | Readable by members with access                                                                                                                      | Non-sensitive values you need to read later |
 
 Deployments receive both types at build time and runtime. Secret and Config replaced the Sensitive toggle; existing Sensitive variables are Secrets.
 
@@ -160,35 +160,35 @@ Vercel uses **OIDC (OpenID Connect)** tokens for secure, keyless authentication 
 
 ```ts
 // The @vercel/oidc package reads VERCEL_OIDC_TOKEN automatically
-import { getVercelOidcToken } from '@vercel/oidc'
+import { getVercelOidcToken } from '@vercel/oidc';
 
 // AI Gateway uses OIDC by default — no manual token handling needed
-import { gateway } from 'ai'
+import { gateway } from 'ai';
 const result = await generateText({
   model: gateway(process.env.AI_GATEWAY_MODEL!), // an ID from https://ai-gateway.vercel.sh/v1/models
   prompt: 'Hello',
-})
+});
 ```
 
 ### Troubleshooting OIDC
 
-| Symptom | Cause | Fix |
-|---------|-------|-----|
-| `VERCEL_OIDC_TOKEN` missing locally | Haven't pulled env vars | `vercel env pull .env.local` |
-| Auth errors after ~12h locally | Token expired | `vercel env pull .env.local --yes` |
-| Works on Vercel, fails locally | Token not in `.env.local` | `vercel env pull .env.local` |
-| `AI_GATEWAY_API_KEY` vs OIDC | Both set, key takes priority | Remove `AI_GATEWAY_API_KEY` to use OIDC |
+| Symptom                             | Cause                        | Fix                                     |
+| ----------------------------------- | ---------------------------- | --------------------------------------- |
+| `VERCEL_OIDC_TOKEN` missing locally | Haven't pulled env vars      | `vercel env pull .env.local`            |
+| Auth errors after ~12h locally      | Token expired                | `vercel env pull .env.local --yes`      |
+| Works on Vercel, fails locally      | Token not in `.env.local`    | `vercel env pull .env.local`            |
+| `AI_GATEWAY_API_KEY` vs OIDC        | Both set, key takes priority | Remove `AI_GATEWAY_API_KEY` to use OIDC |
 
 ## Environment-Specific Configuration
 
 ### Vercel Dashboard vs .env Files
 
-| Use Case | Where to Set |
-|----------|-------------|
-| Secrets (API keys, tokens) | Vercel Dashboard (`https://vercel.com/{team}/{project}/settings/environment-variables`) or `vercel env add`, as type Secret |
-| Public config (site URL, feature flags) | `.env` or `.env.[environment]` files |
-| Local-only overrides | `.env.local` |
-| CI/CD secrets | Vercel Dashboard (`https://vercel.com/{team}/{project}/settings/environment-variables`) with environment scoping |
+| Use Case                                | Where to Set                                                                                                                |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Secrets (API keys, tokens)              | Vercel Dashboard (`https://vercel.com/{team}/{project}/settings/environment-variables`) or `vercel env add`, as type Secret |
+| Public config (site URL, feature flags) | `.env` or `.env.[environment]` files                                                                                        |
+| Local-only overrides                    | `.env.local`                                                                                                                |
+| CI/CD secrets                           | Vercel Dashboard (`https://vercel.com/{team}/{project}/settings/environment-variables`) with environment scoping            |
 
 ### Environment Scoping on Vercel
 

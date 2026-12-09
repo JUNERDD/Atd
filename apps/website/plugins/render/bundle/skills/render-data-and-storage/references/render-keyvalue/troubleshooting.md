@@ -5,6 +5,7 @@
 **Cause:** Connecting from an IP not in the instance's access control list via the external URL.
 
 **Fix:**
+
 1. In Dashboard, go to your Key Value instance > Networking
 2. Add your IP address (CIDR notation, e.g. `203.0.113.5/32`)
 3. Retry the connection
@@ -18,6 +19,7 @@ Read [private-networking.md](private-networking.md) for the complete private-con
 **Cause:** The resources do not share the required private-network scope, project-environment isolation blocks the connection, or the Key Value instance is not yet available.
 
 **Fix:**
+
 - Verify both resources are in the **same workspace and region** and are not separated by environment isolation
 - Check the instance status in Dashboard — it should show "Available"
 - Ensure you're using the **internal** URL (starts with `redis://`), not the external URL
@@ -39,6 +41,7 @@ Get the authenticated URL from Dashboard > Connect menu.
 **Cause:** Instance memory is full and `maxmemoryPolicy` is `noeviction`.
 
 **Fix options:**
+
 - **Upgrade** to a larger compute plan (Dashboard > Key Value Instance > Update)
 - **Add TTLs** to keys that don't need to persist forever
 - **Switch policy** to `allkeys-lru` if data loss is acceptable (cache use case)

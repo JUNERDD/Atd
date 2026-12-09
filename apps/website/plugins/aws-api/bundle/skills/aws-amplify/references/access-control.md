@@ -59,8 +59,8 @@ aws amplifygen3 ac get --env production
 
 Access control operates at two levels:
 
-1. **App-level identity provider** — Configured once via `access-control edit --type <team|oidc>` (no `--env`). Defines *how* users authenticate. Applies to all environments.
-2. **Per-environment gating** — Enabled/disabled per environment via `access-control enable` / `disable`. Defines *what* is protected, with a scope and rule.
+1. **App-level identity provider** — Configured once via `access-control edit --type <team|oidc>` (no `--env`). Defines _how_ users authenticate. Applies to all environments.
+2. **Per-environment gating** — Enabled/disabled per environment via `access-control enable` / `disable`. Defines _what_ is protected, with a scope and rule.
 
 There is no app-wide switch. Each environment is independently enabled or disabled.
 
@@ -95,18 +95,18 @@ aws amplifygen3 access-control enable --env preview --env staging --watch --time
 
 ### Defaults on enable
 
-| Option | Default |
-|--------|---------|
+| Option    | Default                           |
+| --------- | --------------------------------- |
 | `--scope` | `all` (every deployment is gated) |
-| `--rule` | `any-authenticated-user` |
+| `--rule`  | `any-authenticated-user`          |
 
 ## Scope
 
 Scope determines which deployments in the environment require authentication:
 
-| Scope | What is gated | When to use |
-|-------|---------------|-------------|
-| `all` | Every deployment, including the active leader | Private internal apps, preview environments |
+| Scope        | What is gated                                                    | When to use                                                                          |
+| ------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `all`        | Every deployment, including the active leader                    | Private internal apps, preview environments                                          |
 | `non-active` | Only non-active deployment URLs; the active deployment is public | Production — serve traffic publicly while preventing indexing of old deployment URLs |
 
 Change it with `access-control edit --scope <all|non-active> --env <env>` (see "Incident lockdown on production"). An edit that lets more people in (`--scope non-active`, a wider `--rule` or `--rule-conditions`, or another provider) takes effect with no prompt: get the user's yes first, saying who can then reach which deployments.
@@ -119,10 +119,10 @@ There is no password, path exemption or bypass token. On a gated deployment ever
 
 Rules determine which authenticated users can view gated deployments:
 
-| Rule | Description |
-|------|-------------|
-| `any-authenticated-user` | Anyone who signs in successfully can access the site. Default. |
-| `user-claims` | Only users whose token claims match at least one condition can access. Requires `--rule-conditions`. |
+| Rule                     | Description                                                                                          |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `any-authenticated-user` | Anyone who signs in successfully can access the site. Default.                                       |
+| `user-claims`            | Only users whose token claims match at least one condition can access. Requires `--rule-conditions`. |
 
 `user-claims` needs an `oidc` provider: with the `team` provider, `enable` and `edit` refuse it with `USER_CLAIMS rules are not supported with IDC identity providers. Only ANY_AUTHENTICATED_USER is supported.` (exit 251). With `oidc`, a condition on a standard OIDC claim that the provider's discovery document does not list in `claims_supported` is refused too (`The identity provider does not issue these claims ...`, exit 251).
 
@@ -142,12 +142,12 @@ aws amplifygen3 access-control edit \
   --env preview
 ```
 
-| Operator | Matches when the claim |
-|----------|------------------------|
-| `equals` | is exactly the value (case-sensitive) |
-| `contains` | contains the value anywhere |
-| `begins-with` | starts with the value |
-| `ends-with` | ends with the value |
+| Operator      | Matches when the claim                |
+| ------------- | ------------------------------------- |
+| `equals`      | is exactly the value (case-sensitive) |
+| `contains`    | contains the value anywhere           |
+| `begins-with` | starts with the value                 |
+| `ends-with`   | ends with the value                   |
 
 Each condition is `key`, `operator`, and `value`, all required. A rule takes 1 to 25 conditions, and a user who matches any one of them is allowed. Conditions are OR-combined, not AND, so adding a condition widens access. Values are literal text: `*` is not a wildcard.
 
@@ -245,11 +245,11 @@ It lists each environment that has access control, with its status. One turned o
 
 `enable` and env-scoped `edit` print what they change (scope, rule and conditions, each with its effect), then one line per environment:
 
-| Line | Meaning |
-|------|---------|
-| `✓ <env>` | Done for that environment, even when another one failed: `enable` reached `ENABLED`, or `edit`'s new values are on the record. `enable` prints it only after a read shows `ENABLED`; a timeout or a capped `--watch` prints `…` instead. For `edit` after a capped `--watch` (exit `10`) it only means accepted |
-| `✗ <env>: <reason>` | Failed for that environment |
-| `… <env>: <message>` | Accepted and still in progress (`still provisioning after 3s`, a `--timeout` that ran out, or `still enabling` after `enable`'s capped `--watch`) |
+| Line                 | Meaning                                                                                                                                                                                                                                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `✓ <env>`            | Done for that environment, even when another one failed: `enable` reached `ENABLED`, or `edit`'s new values are on the record. `enable` prints it only after a read shows `ENABLED`; a timeout or a capped `--watch` prints `…` instead. For `edit` after a capped `--watch` (exit `10`) it only means accepted |
+| `✗ <env>: <reason>`  | Failed for that environment                                                                                                                                                                                                                                                                                     |
+| `… <env>: <message>` | Accepted and still in progress (`still provisioning after 3s`, a `--timeout` that ran out, or `still enabling` after `enable`'s capped `--watch`)                                                                                                                                                               |
 
 Each environment is applied on its own: a failure on one does not stop the others. Re-run only the failed ones; `enable` fails on an environment that already has access control on.
 
@@ -293,12 +293,12 @@ Grants and row level security decide what such a request can read or write ([bac
 
 Access control and the backend's sign-in are separate, and one app can use both.
 
-| | Access control | Backend sign-in (`/auth`) |
-|---|---|---|
-| Who signs in | Whoever the app's identity provider admits (`team` or `oidc`) | The app's own users, through email and password, or Cognito or another social provider |
-| Sign-up and user records | None; the identity provider holds the users | Sign-up at `/auth/sign-up/email`; users live in `auth."user"` |
-| What it protects | The website's pages and assets | Rows, through grants and RLS policies on `auth.uid()` |
-| Configured with | `access-control edit` and `enable` | `amplify.jsonc` `backend.auth`, which `deploy` sends and `local run` reads ([backend-auth-config.md](backend-auth-config.md)) |
+|                          | Access control                                                | Backend sign-in (`/auth`)                                                                                                     |
+| ------------------------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Who signs in             | Whoever the app's identity provider admits (`team` or `oidc`) | The app's own users, through email and password, or Cognito or another social provider                                        |
+| Sign-up and user records | None; the identity provider holds the users                   | Sign-up at `/auth/sign-up/email`; users live in `auth."user"`                                                                 |
+| What it protects         | The website's pages and assets                                | Rows, through grants and RLS policies on `auth.uid()`                                                                         |
+| Configured with          | `access-control edit` and `enable`                            | `amplify.jsonc` `backend.auth`, which `deploy` sends and `local run` reads ([backend-auth-config.md](backend-auth-config.md)) |
 
 Signing in at the gate does not sign the user in to the backend, and access control never passes the gate's identity to the backend. `auth.uid()` comes from the user JWT on the request: one from the backend's own `/auth`. So an RLS policy cannot key on the person who passed the gate. Use access control to keep a site private to the people the identity provider already holds, and the backend's sign-in for the app's own user accounts. When an app uses both, its users sign in to each.
 

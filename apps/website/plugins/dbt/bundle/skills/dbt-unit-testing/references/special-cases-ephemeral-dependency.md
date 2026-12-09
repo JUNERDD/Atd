@@ -13,5 +13,5 @@ unit_tests:
           select 1 as id, 'emily' as name
     expect:
       rows:
-        - {id: 1, first_name: emily}
+        - { id: 1, first_name: emily }
 ```

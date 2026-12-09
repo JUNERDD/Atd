@@ -1,7 +1,7 @@
 # Alert sources
 
 GitHub reports security problems through four independent systems. They use different
-identifiers, different severity vocabularies, and different meanings for *closed*.
+identifiers, different severity vocabularies, and different meanings for _closed_.
 Keep them apart when reporting.
 
 ## Code scanning
@@ -59,7 +59,7 @@ Keep them apart when reporting.
 - **What it is** — the description of a vulnerability, not an alert about your code.
   Affected version ranges, patched versions and real-world context live here.
 - **Identity** — GHSA id, usually with a CVE id.
-- **Use it to** — explain *why* a Dependabot alert matters, and to check whether a
+- **Use it to** — explain _why_ a Dependabot alert matters, and to check whether a
   proposed upgrade actually clears the affected range.
 
 ## Reporting across sources

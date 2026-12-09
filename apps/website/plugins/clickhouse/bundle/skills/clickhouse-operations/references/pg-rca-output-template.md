@@ -33,6 +33,7 @@ field names from your session's role map, not the role labels.>
 ```
 
 Key derived values (if applicable to the heuristic):
+
 - `blks_touched_per_row` = <number>
 - `call_count` over the window = <number>
 - derived cache hit ratio = <number>

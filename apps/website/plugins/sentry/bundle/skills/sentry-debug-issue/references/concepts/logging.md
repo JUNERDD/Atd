@@ -3,7 +3,7 @@
 Structured, trace-connected logs: each log carries a level, a message, and key/value
 **attributes**, and Sentry automatically attaches the trace ID so it correlates with the
 spans, errors, and other logs in the same request.
-Logs record the context and decisions that explain *what happened* during execution —
+Logs record the context and decisions that explain _what happened_ during execution —
 the context a stack trace alone can’t give.
 
 ## When to reach for a log
@@ -14,7 +14,7 @@ the context a stack trace alone can’t give.
   A log is for noteworthy-but-handled events: a runtime decision (a feature flag served
   a different path), an audit or business event (created / updated / deleted /
   permission changed), a summary of a multi-step operation, or context around a
-  *recoverable* failure (a retry before the final attempt, a non-critical upstream that
+  _recoverable_ failure (a retry before the final attempt, a non-critical upstream that
   failed).
 - **Not for every function call** — high-frequency line-spam is noise and billed volume.
   A log should answer a concrete production question and still be useful if emitted
@@ -74,8 +74,8 @@ Review each log you add or change, and drop any that can’t answer yes to all o
 - **Safe** — no PII, secrets, raw payloads, or unstable exception-message text?
 - **Actionable** — would seeing it change how someone investigates or responds?
 
-For each log you keep, be able to say: *“This log is valuable because it helps answer
-<specific question>.”* Drop logs that merely confirm a routine UI interaction, duplicate
+For each log you keep, be able to say: _“This log is valuable because it helps answer
+<specific question>.”_ Drop logs that merely confirm a routine UI interaction, duplicate
 a generic API failure, or record an expected validation failure without adding context.
 
 ## Related

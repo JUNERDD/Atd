@@ -10,16 +10,16 @@ The raw catalog reads are `runpod-mcp` tool calls; this skill is the discovery j
 
 Every capability here is a read. If a tool named here is missing from the session's tool list, say so and use the nearest read instead of inventing a result.
 
-| Capability | Tool |
-|---|---|
-| GPU catalog + price + live stock | `list-gpu-types` / `get-gpu-type` (`include:["AVAILABILITY"]` with `product`) |
+| Capability                                                                                                                  | Tool                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| GPU catalog + price + live stock                                                                                            | `list-gpu-types` / `get-gpu-type` (`include:["AVAILABILITY"]` with `product`)                             |
 | Per-data-center GPU availability for the product the user will create (stock differs between pods, clusters and serverless) | the same read (`dataCenters[]`); `list-data-centers` / `get-data-center` (`include:["GPU_AVAILABILITY"]`) |
-| CUDA versions with capacity, per GPU type (a CUDA floor is a capacity question, not only a compatibility one) | the same read (`cudaVersions`); `get-capacity` for the matrix view |
-| Data centers and regions: where the stock and the network-volume tiers live | `list-data-centers`, `get-data-center` |
-| CPU catalog, for CPU-pod and CPU-serverless sizing | `list-cpu-types`, `get-cpu-type` (`include:["AVAILABILITY"]` with `product`) |
-| Hub worker marketplace: is there a prebuilt worker for this task? | `list-hub-repos` (`searchTerm`, `category`, `includeConfig`) |
-| Public template catalog: an official, verified, or community template for this image/workload | `list-public-templates` (`source`: `official` / `verified` / `community`) |
-| Pay-per-use Public Endpoints: managed model APIs that need no deployment | `list-public-endpoints` (`modality`, `owner`) |
+| CUDA versions with capacity, per GPU type (a CUDA floor is a capacity question, not only a compatibility one)               | the same read (`cudaVersions`); `get-capacity` for the matrix view                                        |
+| Data centers and regions: where the stock and the network-volume tiers live                                                 | `list-data-centers`, `get-data-center`                                                                    |
+| CPU catalog, for CPU-pod and CPU-serverless sizing                                                                          | `list-cpu-types`, `get-cpu-type` (`include:["AVAILABILITY"]` with `product`)                              |
+| Hub worker marketplace: is there a prebuilt worker for this task?                                                           | `list-hub-repos` (`searchTerm`, `category`, `includeConfig`)                                              |
+| Public template catalog: an official, verified, or community template for this image/workload                               | `list-public-templates` (`source`: `official` / `verified` / `community`)                                 |
+| Pay-per-use Public Endpoints: managed model APIs that need no deployment                                                    | `list-public-endpoints` (`modality`, `owner`)                                                             |
 
 ## Journeys
 

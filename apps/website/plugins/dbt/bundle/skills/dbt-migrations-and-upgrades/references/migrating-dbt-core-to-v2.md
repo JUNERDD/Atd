@@ -9,12 +9,14 @@ Help users understand which v2 migration errors they can fix themselves vs which
 This skill is a strict procedure, not general guidance.
 
 The assistant must follow this order:
+
 1. Step 0: Ask whether to run `dbt debug`
 2. Step 1: Run or confirm `dbt-autofix`, then review its changes
 3. Step 2: Classify remaining issues
 4. Only after Steps 0–2 may the assistant propose or apply manual fixes
 
 Hard rules:
+
 - Do not inspect project files before Step 0 is completed or explicitly skipped
 - Do not classify issues before Step 1 is complete
 - Do not edit files before presenting the autofix review and classification summary
@@ -33,7 +35,7 @@ The base command defaults to `dbt compile`, or a different command if the user s
 
 **Normalize the static-analysis mode on whichever command you land on**: if it does not already contain a `--static-analysis` flag, append `--static-analysis strict`. If it already specifies one explicitly (e.g. `--static-analysis off` or `unsafe`), leave it as-is — do not append a second, conflicting flag. This applies whether the command came from the user or from `repro_command.txt`; a file containing bare `dbt compile` still gets `strict` appended.
 
-Plain `dbt compile` still performs full parsing, graph building, and config compilation, and surfaces real failures from those checks. But without strict mode, static analysis findings about column/schema existence are only reported as warnings, not build-blocking failures. A project can report zero *errors* under plain `dbt compile` while strict mode fails it on real column-existence problems. Always run with strict mode at least once before telling the user the project is v2-compatible.
+Plain `dbt compile` still performs full parsing, graph building, and config compilation, and surfaces real failures from those checks. But without strict mode, static analysis findings about column/schema existence are only reported as warnings, not build-blocking failures. A project can report zero _errors_ under plain `dbt compile` while strict mode fails it on real column-existence problems. Always run with strict mode at least once before telling the user the project is v2-compatible.
 
 ## Step 0: Validate Credentials with dbt debug
 
@@ -42,25 +44,31 @@ Plain `dbt compile` still performs full parsing, graph building, and config comp
 Ask: "Would you like to start by running `dbt debug` to verify your credentials and connection work on v2? This catches environment issues early before we dig into migration errors."
 
 ### If the user agrees:
+
 Run:
+
 ```bash
 dbt debug
 ```
 
 **What to check in the output:**
+
 - **Connection test**: Does it say "Connection test: OK"? If not, credentials need fixing first — this is NOT a migration issue
 - **profiles.yml found**: Is it loading the correct profile/target?
 - **Dependencies**: Are packages installed?
 
 ### If `dbt debug` fails:
+
 - **Connection/auth errors**: Help the user fix their `profiles.yml` and credentials before proceeding. Migration triage can't begin until the connection works.
 - **Profile not found**: Help locate or configure the correct profile for v2
 - **Other errors**: Note them and proceed — some `dbt debug` checks may not be relevant to the migration
 
 ### If `dbt debug` succeeds:
+
 Confirm the environment is healthy and proceed to Step 1.
 
 ### If the user skips this step:
+
 That's fine — proceed to Step 1. But if connection errors appear later during classification, circle back and suggest running `dbt debug`.
 
 ## Step 1: Run dbt-autofix (REQUIRED FIRST STEP)
@@ -68,14 +76,17 @@ That's fine — proceed to Step 1. But if connection errors appear later during 
 **Before classifying any errors**, ensure the user has run dbt-autofix on their project.
 
 ### Check if autofix has been run:
+
 1. Ask user: "Have you run dbt-autofix on this project yet?"
 2. Check git history for recent autofix-related commits
 3. Check for autofix log files
 
 ### If NOT run yet:
+
 If the project is in git, record a baseline first: run `git stash create` and note the SHA (use `HEAD` if it prints nothing), and note the output of `git status --porcelain`.
 
 Prompt the user to run [dbt-autofix](https://github.com/dbt-labs/dbt-autofix) (a first-party tool maintained by dbt Labs that automatically fixes common deprecation patterns):
+
 ```bash
 uvx --from git+https://github.com/dbt-labs/dbt-autofix.git dbt-autofix deprecations
 ```
@@ -83,6 +94,7 @@ uvx --from git+https://github.com/dbt-labs/dbt-autofix.git dbt-autofix deprecati
 **Important**: Wait for autofix to complete before proceeding with classification.
 
 ### Understand autofix changes (CRITICAL):
+
 Before analyzing any migration errors, you MUST understand what autofix changed:
 
 1. **Review the git diff** (if project is in git):
@@ -104,12 +116,14 @@ Before analyzing any migration errors, you MUST understand what autofix changed:
    - **Placement, not just correctness**: autofix can insert a technically-valid change in a structurally wrong place (e.g., a new flag landing in the middle of an unrelated comment block, separated from its sibling flags by blank lines/comments — still parses correctly, but breaks readability and makes existing doc comments inaccurate). This won't show up as a compile error. Check placement and any comments/counts that reference the changed block (e.g., "pins all N flags"), not just whether the new value is correct.
 
 **Why this matters**: Some migration errors may be CAUSED by autofix bugs or incorrect transformations. Understanding what autofix changed helps you:
+
 - Identify if a current error was introduced by autofix
 - Revert autofix changes if they caused new issues
 - Avoid suggesting fixes that conflict with autofix changes
 - Know which patterns autofix already attempted (don't duplicate)
 
 ### If autofix caused issues:
+
 - Document which autofix change caused the problem
 - Consider reverting that specific change
 - Report the autofix bug pattern for future reference
@@ -121,12 +135,14 @@ Before analyzing any migration errors, you MUST understand what autofix changed:
 Use the 4-category framework to triage errors. For the full pattern catalog see the [Error Patterns Reference](references/error-patterns-reference.md). For detailed category definitions see [Classification Categories](references/classification-categories.md).
 
 ### Category A: Auto-Fixable (Safe)
+
 **Can fix automatically with HIGH confidence**
 
 - Quote nesting in config (dbt1000) — use single quotes outside: `warn_if='{{ "text" }}'`
 - Static analysis errors in `analyses/` files (dbt0209, dbt0404, or other codes < 1000) — analyses are optional query files, not production models. The correct fix is to add `{{ config(static_analysis='off') }}` at the top of the analysis SQL file. Do **not** rewrite the SQL or remove content — just disable static analysis for that file.
 
 ### Category B: Guided Fixes (Need Approval)
+
 **Can fix with user approval — show diffs first**
 
 - Config API deprecated (dbt1501) — `config.require('meta').key` to `config.meta_require('key')`
@@ -145,15 +161,18 @@ Use the 4-category framework to triage errors. For the full pattern catalog see 
 - Empty SELECT (dbt0404) — add `SELECT 1` or column list
 
 ### Category C: Needs Your Input
+
 **Requires user decision — multiple valid approaches**
 
 - Permission errors with hardcoded FQNs — ask if model, source, or external table
 - Failing `analyses/` queries — ask if analysis is actively used
 
 ### Category D: Blocked (Requires v2 Updates)
+
 **Requires v2 updates — not directly fixable in user code.**
 
 When an error is Category D:
+
 1. Identify it as blocked
 2. Explain why (v2 engine gap, known bug, etc.)
 3. Link the GitHub issue if one exists
@@ -161,6 +180,7 @@ When an error is Category D:
 5. Let the user decide whether to apply a workaround or wait for the v2 fix
 
 Category D signals:
+
 - v2 engine gaps — MiniJinja differences, parser gaps, missing implementations, wrong materialization dispatch
 - Known GitHub issues — **always search proactively**: use `WebFetch` with URL `https://api.github.com/search/issues?q=repo:dbt-labs/dbt-fusion+<error_code>+<keywords>&type=issues` to find existing issues. Don't tell the user to search manually — do it yourself.
 - Engine crashes — `panic!`, `internal error`, `RUST_BACKTRACE`
@@ -180,6 +200,7 @@ When classifying errors, check in this order:
 ## Presenting Findings to Users
 
 **Include autofix context** at the start of your analysis:
+
 ```
 Autofix Review:
   - Files changed by autofix: X files
@@ -233,6 +254,7 @@ Recommendation: [What should happen next]
 **Same-node latent duplicates**: static analysis reports only the FIRST error per node, even when a file has multiple instances of the exact same bug (e.g. two reserved-word columns quoted with the wrong case in the same SELECT). After fixing a reported error, re-scan the rest of that same file for the identical pattern before considering the node done — don't wait for a recompile to surface it one at a time.
 
 **Track progress**:
+
 ```
 Progress Update:
 

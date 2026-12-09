@@ -1,7 +1,7 @@
 ---
 title: Preserve the Required Text Search Semantics
 impact: HIGH
-impactDescription: "Choose token, substring, phrase, or value predicates without changing results"
+impactDescription: 'Choose token, substring, phrase, or value predicates without changing results'
 tags: [query, index, text, search, correctness]
 ---
 

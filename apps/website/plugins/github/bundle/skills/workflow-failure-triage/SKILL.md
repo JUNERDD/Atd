@@ -1,8 +1,7 @@
 ---
 name: workflow-failure-triage
-description: "Diagnose failing GitHub Actions workflow runs from job logs and prepare tagged releases with verified changelogs."
+description: 'Diagnose failing GitHub Actions workflow runs from job logs and prepare tagged releases with verified changelogs.'
 ---
-
 
 # Triaging a failing workflow run
 

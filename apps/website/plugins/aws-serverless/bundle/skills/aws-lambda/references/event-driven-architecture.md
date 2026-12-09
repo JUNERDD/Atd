@@ -118,7 +118,7 @@ ProcessOrderFunction:
 ProcessOrderDLQ:
   Type: AWS::SQS::Queue
   Properties:
-    MessageRetentionPeriod: 1209600  # 14 days
+    MessageRetentionPeriod: 1209600 # 14 days
 ```
 
 ### Publishing Events from Lambda
@@ -167,22 +167,26 @@ const client = new EventBridgeClient({});
 const eventBusArn = process.env.EVENT_BUS_ARN!;
 
 async function publishOrderPlaced(order: Record<string, unknown>): Promise<void> {
-  await client.send(new PutEventsCommand({
-    Entries: [{
-      EventBusName: eventBusArn,
-      Source: 'com.mycompany.orders',
-      DetailType: 'OrderPlaced',
-      Detail: JSON.stringify({
-        metadata: {
-          id: randomUUID(),
-          version: '1',
-          timestamp: new Date().toISOString(),
-          service: 'order-service',
+  await client.send(
+    new PutEventsCommand({
+      Entries: [
+        {
+          EventBusName: eventBusArn,
+          Source: 'com.mycompany.orders',
+          DetailType: 'OrderPlaced',
+          Detail: JSON.stringify({
+            metadata: {
+              id: randomUUID(),
+              version: '1',
+              timestamp: new Date().toISOString(),
+              service: 'order-service',
+            },
+            data: order,
+          }),
         },
-        data: order,
-      }),
-    }],
-  }));
+      ],
+    }),
+  );
 }
 ```
 
@@ -299,8 +303,8 @@ Events:
       Pattern:
         source: [com.mycompany.orders]
       RetryPolicy:
-        MaximumRetryAttempts: 3         # 0–185; default 185
-        MaximumEventAgeInSeconds: 3600  # 60–86400; default 86400 (24h)
+        MaximumRetryAttempts: 3 # 0–185; default 185
+        MaximumEventAgeInSeconds: 3600 # 60–86400; default 86400 (24h)
       DeadLetterConfig:
         Type: SQS
         QueueLogicalId: MyDLQ

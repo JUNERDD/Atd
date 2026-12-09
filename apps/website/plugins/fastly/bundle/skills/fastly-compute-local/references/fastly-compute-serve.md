@@ -55,15 +55,15 @@ viceroy serve [OPTIONS] <WASM_FILE>
 
 ### Advanced Options
 
-| Option                                               | Description                                              |
-| ---------------------------------------------------- | -------------------------------------------------------- |
-| `--experimental_modules wasi-nn`                     | Enable experimental WASI-NN module                       |
-| `--enable-local-websocket-passthrough=<BOOL>`        | Enable or disable local WebSocket passthrough            |
-| `--unknown-import-behavior <MODE>`                   | Handle unknown imports: `link-error` (default) or `trap` |
-| `--local-pushpin-proxy-port <PORT>`                  | Enable Pushpin real-time messaging support               |
-| `--wasm-exceptions`                                  | Enable the Wasm Exception Handling proposal              |
-| `--wasm-gc`                                          | Enable the Wasm GC proposal                              |
-| `--wasm-cm-gc`                                       | Enable component-model GC integration                    |
+| Option                                        | Description                                              |
+| --------------------------------------------- | -------------------------------------------------------- |
+| `--experimental_modules wasi-nn`              | Enable experimental WASI-NN module                       |
+| `--enable-local-websocket-passthrough=<BOOL>` | Enable or disable local WebSocket passthrough            |
+| `--unknown-import-behavior <MODE>`            | Handle unknown imports: `link-error` (default) or `trap` |
+| `--local-pushpin-proxy-port <PORT>`           | Enable Pushpin real-time messaging support               |
+| `--wasm-exceptions`                           | Enable the Wasm Exception Handling proposal              |
+| `--wasm-gc`                                   | Enable the Wasm GC proposal                              |
+| `--wasm-cm-gc`                                | Enable component-model GC integration                    |
 
 The three Wasm feature flags are off by default — production Fastly Compute does not enable them yet. Turn them on only when experimenting with toolchains (e.g. recent Kotlin/Java/Scala targets) that emit GC or exception-handling instructions.
 
@@ -92,19 +92,25 @@ Press `Ctrl+C` to gracefully stop the server.
 ## Troubleshooting
 
 ### Backend not responding
+
 The server checks backend health on startup. If you see warnings like:
+
 ```
 WARN backend 'origin' on 'http://localhost:8000' is not up right now
 ```
+
 Ensure your backend server is running before starting Viceroy.
 
 ### No configuration warning
+
 ```
 WARN no configuration provided, invoke with `-C <TOML_FILE>` to provide a configuration
 ```
+
 This means Viceroy is running without backends, dictionaries, or other services. Create a `fastly.toml` file to configure these.
 
 ### Slow execution
+
 If tests run slowly, the WASM may be compiled in debug mode.
 Check that `[scripts].build` in `fastly.toml` invokes the language toolchain's release or optimized build, then run `fastly compute build`.
 The Fastly CLI itself has no `compute build --release` flag.

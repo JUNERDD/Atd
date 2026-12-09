@@ -1,6 +1,6 @@
 ---
 name: stripe-implementation-planner
-description: "Architect end-to-end Stripe payment, billing, and Stripe Projects integrations before writing code."
+description: 'Architect end-to-end Stripe payment, billing, and Stripe Projects integrations before writing code.'
 ---
 
 # Stripe Implementation Planner
@@ -83,4 +83,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from stripe/ai (MIT License).*
+_Adapted from stripe/ai (MIT License)._

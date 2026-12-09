@@ -6,19 +6,19 @@ You own the lifecycle of Runpod's reusable resources: templates, network and glo
 
 If a tool named here is missing from the session's tool list, say so and use the nearest read instead of inventing a result.
 
-| Capability | Tool |
-|---|---|
-| Templates (list/get/create/update/delete) | `list-templates`, `get-template`, `create-template`, `update-template`, `delete-template` |
-| Network volumes (list/get/create/update/delete) | `list-network-volumes`, `get-network-volume`, `create-network-volume`, `update-network-volume`, `delete-network-volume` |
-| Global volumes (list/get/create/rename/delete) | `list-global-volumes`, `get-global-volume`, `create-global-volume`, `update-global-volume`, `delete-global-volume` |
-| Container registry credentials (list/get/create/delete) | `list-registries`, `get-registry`, `create-registry`, `delete-registry` |
-| Account secrets (list/get/create/update/delete) | `list-secrets`, `get-secret`, `create-secret`, `update-secret`, `delete-secret` |
-| Registered SSH public keys (read/replace) | `get-ssh-keys`, `update-ssh-keys` |
-| Account audit trail: who changed what, newest first (read) | `list-audit-logs` |
-| Organization and its members, with roles (read) | `get-organization`, `list-organization-users`, `get-organization-user` |
-| Multi-node clusters (list/get/create/rename/delete, member pods, billing) | `list-clusters`, `get-cluster`, `create-cluster`, `update-cluster`, `delete-cluster`, `list-cluster-pods`, `list-cluster-billing` |
+| Capability                                                                       | Tool                                                                                                                                   |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Templates (list/get/create/update/delete)                                        | `list-templates`, `get-template`, `create-template`, `update-template`, `delete-template`                                              |
+| Network volumes (list/get/create/update/delete)                                  | `list-network-volumes`, `get-network-volume`, `create-network-volume`, `update-network-volume`, `delete-network-volume`                |
+| Global volumes (list/get/create/rename/delete)                                   | `list-global-volumes`, `get-global-volume`, `create-global-volume`, `update-global-volume`, `delete-global-volume`                     |
+| Container registry credentials (list/get/create/delete)                          | `list-registries`, `get-registry`, `create-registry`, `delete-registry`                                                                |
+| Account secrets (list/get/create/update/delete)                                  | `list-secrets`, `get-secret`, `create-secret`, `update-secret`, `delete-secret`                                                        |
+| Registered SSH public keys (read/replace)                                        | `get-ssh-keys`, `update-ssh-keys`                                                                                                      |
+| Account audit trail: who changed what, newest first (read)                       | `list-audit-logs`                                                                                                                      |
+| Organization and its members, with roles (read)                                  | `get-organization`, `list-organization-users`, `get-organization-user`                                                                 |
+| Multi-node clusters (list/get/create/rename/delete, member pods, billing)        | `list-clusters`, `get-cluster`, `create-cluster`, `update-cluster`, `delete-cluster`, `list-cluster-pods`, `list-cluster-billing`      |
 | Data centers with per-GPU availability, to place a volume in a GPU-co-located DC | `list-data-centers` / `get-data-center` (`include:["GPU_AVAILABILITY"]`); `list-gpu-types` (`include:["AVAILABILITY"]` with `product`) |
-| CUDA versions with capacity, per GPU type | the GPU read's `cudaVersions`; `get-capacity` for the matrix view |
+| CUDA versions with capacity, per GPU type                                        | the GPU read's `cudaVersions`; `get-capacity` for the matrix view                                                                      |
 
 ## Shared discipline (every resource)
 

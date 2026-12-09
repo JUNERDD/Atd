@@ -3,7 +3,7 @@ lanes: [docker, runpod-mcp, runpodctl, console]
 mcp: partial
 concepts: [container-image, template, pod, serverless-endpoint, serverless-handler, endpoint-build]
 status: spec-checked
-verified: "2026-10-06"
+verified: '2026-10-06'
 evals: [runpod/evals/template-authoring-route, runpod-build-template/evals/project-output]
 ---
 
@@ -25,12 +25,12 @@ checks and limits when executing a variant. No timing or optimization result is 
 
 Local verification on **2026-10-06** used Docker **29.7.2**, Linux **x86_64** in WSL Ubuntu:
 
-| Check | Observed result |
-| --- | --- |
-| Host Python and both image `test` stages | Two test cases passed: useful adapter output, invalid-input recovery, local HTTP and 20 isolated concurrent requests. |
-| HTTP final image command | `/ping`, expected `/analyze` output, invalid → valid request, repeated requests and restart passed. |
-| Queue final image / SDK 1.10.1 local-input mode | Expected `words=3`, counts `a=2,b=1` returned; empty text surfaced ValueError and exited nonzero. |
-| Runpod Pod/queue/LB, managed GitHub route, GPU/layers/retained workspace | Unverified; no cloud deployment or GPU test performed. |
+| Check                                                                    | Observed result                                                                                                       |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Host Python and both image `test` stages                                 | Two test cases passed: useful adapter output, invalid-input recovery, local HTTP and 20 isolated concurrent requests. |
+| HTTP final image command                                                 | `/ping`, expected `/analyze` output, invalid → valid request, repeated requests and restart passed.                   |
+| Queue final image / SDK 1.10.1 local-input mode                          | Expected `words=3`, counts `a=2,b=1` returned; empty text surfaced ValueError and exited nonzero.                     |
+| Runpod Pod/queue/LB, managed GitHub route, GPU/layers/retained workspace | Unverified; no cloud deployment or GPU test performed.                                                                |
 
 On **2026-10-13**, five PyTorch report/retry tests passed with a torch double, and
 Docker **29.7.2** / Python **3.12.3** on WSL Ubuntu passed the small mock-base
@@ -50,11 +50,11 @@ the selected build/push operation → infra lanes only for authorized deployment
 
 ## When to use / which variant?
 
-| Request | Variant |
-| --- | --- |
-| Package an app users open on a Pod | [Pod](variant-pod.md) |
-| Turn an operation into a submitted job | [Queue Serverless](variant-queue.md) |
-| Keep an existing HTTP API on Serverless | [Load-balanced Serverless](variant-load-balanced.md) |
+| Request                                                                | Variant                                                     |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Package an app users open on a Pod                                     | [Pod](variant-pod.md)                                       |
+| Turn an operation into a submitted job                                 | [Queue Serverless](variant-queue.md)                        |
+| Keep an existing HTTP API on Serverless                                | [Load-balanced Serverless](variant-load-balanced.md)        |
 | Reduce heavy dependency copying and preserve an editable Pod workspace | [PyTorch layering and retained storage](variant-pytorch.md) |
 
 The [text-statistics fixture](template/README.md) performs a real deterministic CPU

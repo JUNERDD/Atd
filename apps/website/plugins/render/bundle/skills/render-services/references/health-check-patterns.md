@@ -11,7 +11,7 @@ Read [deployments.md](deployments.md) first for current Render health-check beha
 ### What to verify (in order of usefulness)
 
 1. **Application has finished starting** — routes registered, server accepting connections.
-2. **Optional: critical dependencies** — e.g. can open a **database** connection or run a trivial query *if* you accept that DB blips mark the whole service unhealthy (often desirable for strict readiness).
+2. **Optional: critical dependencies** — e.g. can open a **database** connection or run a trivial query _if_ you accept that DB blips mark the whole service unhealthy (often desirable for strict readiness).
 3. Avoid equating “process alive” with “ready for traffic” if initialization is slow (migrations, cache warm-up, etc.).
 
 Do **not** use health checks that always return 200 before the server is actually listening on **`PORT`**.
@@ -23,8 +23,8 @@ These are minimal illustrations; adapt paths and ports to your app.
 ### Express.js (Node)
 
 ```js
-app.get("/health", (_req, res) => {
-  res.status(200).send("ok");
+app.get('/health', (_req, res) => {
+  res.status(200).send('ok');
 });
 ```
 
@@ -62,11 +62,11 @@ async fn health() -> impl Responder {
 
 ## Common issues
 
-| Symptom | Likely cause |
-|--------|----------------|
-| Deploy never goes live | Health path returns **4xx/5xx**, wrong path, or server not up yet |
-| Connection refused | App bound to **127.0.0.1** only, or wrong **port** vs **`PORT`** |
-| Intermittent failures | Timeouts too aggressive vs cold start; DB check flapping |
-| Wrong service | Health path hits a different process or static file only in old deploy |
+| Symptom                | Likely cause                                                           |
+| ---------------------- | ---------------------------------------------------------------------- |
+| Deploy never goes live | Health path returns **4xx/5xx**, wrong path, or server not up yet      |
+| Connection refused     | App bound to **127.0.0.1** only, or wrong **port** vs **`PORT`**       |
+| Intermittent failures  | Timeouts too aggressive vs cold start; DB check flapping               |
+| Wrong service          | Health path hits a different process or static file only in old deploy |
 
 Always confirm **`healthCheckPath`** matches a **GET** route on the service that listens on **`0.0.0.0:$PORT`**.

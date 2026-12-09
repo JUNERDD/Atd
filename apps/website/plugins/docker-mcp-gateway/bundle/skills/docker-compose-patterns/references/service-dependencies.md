@@ -4,10 +4,10 @@
 
 The `depends_on` key supports three conditions:
 
-| Condition | Meaning |
-|---|---|
-| `condition: service_started` | Waits only for the container to start (default if no condition specified). |
-| `condition: service_healthy` | Waits for the container's health check to pass. |
+| Condition                                   | Meaning                                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `condition: service_started`                | Waits only for the container to start (default if no condition specified).                 |
+| `condition: service_healthy`                | Waits for the container's health check to pass.                                            |
 | `condition: service_completed_successfully` | Waits for the container to run and exit with code 0. Useful for init/migration containers. |
 
 Always use `condition: service_healthy` for infrastructure services (databases, caches, message brokers). The `service_started` condition is insufficient because a container can be running before the process inside is accepting connections.
@@ -18,7 +18,7 @@ Always use `condition: service_healthy` for infrastructure services (databases, 
 
 ```yaml
 healthcheck:
-  test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+  test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-postgres}']
   interval: 5s
   timeout: 3s
   retries: 3
@@ -29,7 +29,7 @@ healthcheck:
 
 ```yaml
 healthcheck:
-  test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+  test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost']
   interval: 5s
   timeout: 3s
   retries: 3
@@ -42,7 +42,7 @@ MySQL can take longer to initialize on first run. Use a `start_period` of 20s or
 
 ```yaml
 healthcheck:
-  test: ["CMD", "redis-cli", "ping"]
+  test: ['CMD', 'redis-cli', 'ping']
   interval: 5s
   timeout: 3s
   retries: 3
@@ -53,7 +53,7 @@ healthcheck:
 
 ```yaml
 healthcheck:
-  test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+  test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
   interval: 5s
   timeout: 3s
   retries: 3
@@ -64,7 +64,7 @@ healthcheck:
 
 ```yaml
 healthcheck:
-  test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+  test: ['CMD', 'rabbitmq-diagnostics', 'check_running']
   interval: 10s
   timeout: 5s
   retries: 3
@@ -77,7 +77,7 @@ RabbitMQ has a longer startup time. Set `start_period` to at least 30s.
 
 ```yaml
 healthcheck:
-  test: ["CMD-SHELL", "curl -fs http://localhost:9200/_cluster/health || exit 1"]
+  test: ['CMD-SHELL', 'curl -fs http://localhost:9200/_cluster/health || exit 1']
   interval: 10s
   timeout: 5s
   retries: 5
@@ -92,7 +92,7 @@ Use `service_completed_successfully` for one-shot tasks like database migrations
 services:
   migrate:
     image: myapp:1.2.0
-    command: ["./manage.py", "migrate"]
+    command: ['./manage.py', 'migrate']
     depends_on:
       db:
         condition: service_healthy

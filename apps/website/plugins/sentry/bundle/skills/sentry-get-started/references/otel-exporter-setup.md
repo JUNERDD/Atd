@@ -29,6 +29,7 @@ Search for existing OpenTelemetry Collector configs by looking for YAML files co
 `collector-config.*`, or `otelcol.*`.
 
 **If an existing config is found**: Ask the user which approach they want:
+
 - **Modify existing config**: Add Sentry Exporter to the existing file (recommended to
   avoid duplicates)
 - **Create separate config**: Keep existing config unchanged and create a new one for
@@ -52,15 +53,16 @@ The Sentry Exporter requires **otelcol-contrib v0.145.0 or later**.
 3. **Record the collector path** (e.g., `otelcol-contrib` if on PATH, or
    `./otelcol-contrib` if local) for use in later steps
 
-| Existing Version | Action |
-| --- | --- |
-| ≥ 0.145.0 | Skip to Step 3 — existing collector is compatible |
-| < 0.145.0 | Proceed with installation below |
-| Not installed | Proceed with installation below |
+| Existing Version | Action                                            |
+| ---------------- | ------------------------------------------------- |
+| ≥ 0.145.0        | Skip to Step 3 — existing collector is compatible |
+| < 0.145.0        | Proceed with installation below                   |
+| Not installed    | Proceed with installation below                   |
 
 ### Installation
 
 Ask the user how they want to run the collector:
+
 - **Binary**: Download from GitHub releases.
   No Docker required.
 - **Docker**: Run as a container.
@@ -69,6 +71,7 @@ Ask the user how they want to run the collector:
 ### Binary Installation
 
 Fetch the latest release version from GitHub:
+
 ```bash
 curl -s https://api.github.com/repos/open-telemetry/opentelemetry-collector-releases/releases/latest | grep '"tag_name"' | cut -d'"' -f4
 ```
@@ -86,6 +89,7 @@ Detect the user’s platform and download the binary:
    - Linux + x86_64 → `linux_amd64`
    - Linux + aarch64 → `linux_arm64`
 3. Download and extract:
+
 ```bash
 curl -LO https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v<numeric_version>/otelcol-contrib_<numeric_version>_<os>_<arch>.tar.gz
 tar -xzf otelcol-contrib_<numeric_version>_<os>_<arch>.tar.gz
@@ -103,6 +107,7 @@ Perform these steps for the user—do not just show them the commands.
    - **No, keep it**: Leave the tarball in place
 
 **Wait for the user’s response.** Only delete if they explicitly choose to:
+
 ```bash
 rm otelcol-contrib_<numeric_version>_<os>_<arch>.tar.gz
 ```
@@ -112,6 +117,7 @@ rm otelcol-contrib_<numeric_version>_<os>_<arch>.tar.gz
 1. Verify Docker is installed by running `docker --version`
 2. Fetch the latest release tag from GitHub (same as above)
 3. Pull the image using the numeric version (without `v` prefix):
+
 ```bash
 docker pull otel/opentelemetry-collector-contrib:<numeric_version>
 ```
@@ -125,6 +131,7 @@ The `docker run` command comes later in Step 6 after the config is created.
 
 Ask the user whether to enable automatic Sentry project creation.
 Do not recommend either option:
+
 - **Yes**: Projects created from service.name.
   Requires at least one team in your Sentry org.
   All new projects are assigned to the first team found.
@@ -186,11 +193,13 @@ credentials.
 the user fills them in later.
 
 DO NOT say:
+
 - “Let me add the environment variables”
 - “I’ll add the credentials to your .env”
 - “Adding the Sentry auth token”
 
 SAY INSTEAD:
+
 - “I’ll add placeholder environment variables for you to fill in”
 - “Adding placeholder values—you’ll replace these with your actual credentials”
 - “I’ll set up the env var keys with placeholder values”
@@ -199,6 +208,7 @@ Search for existing `.env` files in the project using glob `**/.env`. **Always a
 user which file to use**—do not infer from context or guess based on open files.
 
 Present the discovered options:
+
 - **[path to discovered .env file]**: Add to existing file (list each discovered path)
 - **Create new at root**: Create .env in project root
 
@@ -232,6 +242,7 @@ Ensure the chosen `.env` file is in `.gitignore`.
 
 After explaining how to get the values, ask the user to confirm when they’ve updated the
 `.env` file:
+
 - **Yes, credentials are set**: Proceed to validate and run the collector
 - **Not yet**: I’ll wait while you update the .env file
 
@@ -274,12 +285,14 @@ docker run --rm \
 Use the `.env` file path chosen in Step 5.
 
 **If validation fails:**
+
 1. Review the error message carefully
 2. Fix the issues in the config file
 3. Run validation again
 4. Repeat until validation passes
 
 **Once validation passes**, ask the user if they’re ready to run the collector:
+
 - **Yes, run it now**: Proceed to Step 6 and start the collector
 - **Not yet**: Wait. The user may want to review the config or prepare their environment
   first.
@@ -296,6 +309,7 @@ it themselves.
 Provide the appropriate command based on the installation method chosen in Step 2.
 
 **Use the actual paths chosen earlier:**
+
 - **Config file**: From Step 1 (existing config or new `collector-config.yaml`)
 - **Env file**: From Step 5 (the `.env` file the user selected)
 - **Collector path**: From Step 2 (either `otelcol-contrib` if on PATH, or
@@ -316,6 +330,7 @@ If `<config_file>` or `<env_file>` are relative paths, prefix them with `$(pwd)/
 they’re already absolute paths, use them directly.
 
 **If re-running**: Stop and remove any existing container first:
+
 ```bash
 docker stop otel-collector 2>/dev/null; docker rm otel-collector 2>/dev/null
 ```
@@ -344,6 +359,7 @@ Step 7 for verification.
 3. Send test telemetry from an instrumented service and verify it appears in Sentry
 
 **Success criteria:**
+
 - Collector starts without errors
 - Traces and/or logs appear in Sentry within 60 seconds of sending
 
@@ -374,12 +390,14 @@ Sentry Node.js SDK?**
 Docs: https://docs.sentry.io/platforms/python/integrations/otlp/
 
 1. Install the extra:
+
 ```bash
 pip install "sentry-sdk[opentelemetry-otlp]"
 ```
 
 2. Add the `OTLPIntegration` to the existing `sentry_sdk.init()` call, setting
    `collector_url` to the collector’s OTLP traces endpoint:
+
 ```python
 from sentry_sdk.integrations.otlp import OTLPIntegration
 
@@ -399,6 +417,7 @@ The default is `http://localhost:4318/v1/traces` if running locally.
 Docs: https://docs.sentry.io/platforms/ruby/integrations/otlp/
 
 1. Add gems to the Gemfile:
+
 ```ruby
 gem "sentry-opentelemetry"
 gem "opentelemetry-sdk"
@@ -409,6 +428,7 @@ gem "opentelemetry-instrumentation-all"
 2. Run `bundle install`
 
 3. Configure OpenTelemetry instrumentation:
+
 ```ruby
 OpenTelemetry::SDK.configure do |c|
   c.use_all
@@ -417,6 +437,7 @@ end
 
 4. Enable OTLP in the existing `Sentry.init` block, setting `collector_url` to the
    collector’s OTLP traces endpoint:
+
 ```ruby
 Sentry.init do |config|
   config.dsn = "___PUBLIC_DSN___"
@@ -433,11 +454,13 @@ The default is `http://localhost:4318/v1/traces` if running locally.
 Docs: https://docs.sentry.io/platforms/javascript/guides/node/
 
 1. Install the lightweight Sentry SDK and OpenTelemetry dependencies:
+
 ```bash
 npm install @sentry/node-core @opentelemetry/api @opentelemetry/sdk-trace-node @opentelemetry/sdk-trace-base
 ```
 
 2. Create an instrument file (`instrument.mjs`) that sets up OTel and Sentry together:
+
 ```javascript
 import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';
 import * as Sentry from '@sentry/node-core/light';
@@ -457,6 +480,7 @@ Sentry.init({
 ```
 
 3. Start your app with the `--import` flag:
+
 ```bash
 node --import ./instrument.mjs app.mjs
 ```
@@ -469,11 +493,11 @@ The default is `http://localhost:4318/v1/traces` if running locally.
 
 ## Troubleshooting
 
-| Error | Cause | Fix |
-| --- | --- | --- |
-| “failed to create project” | Missing Project:Write permission | Update Internal Integration permissions in Sentry |
-| “no team found” | No teams in org | Create a team in Sentry before enabling auto-create |
-| “invalid auth token” | Wrong token type or expired | Use Internal Integration token, not user auth token |
-| “connection refused” on 4317/4318 | Collector not running or port conflict | Check collector logs and ensure ports are available |
-| Validation fails with env var errors | .env file not loaded or placeholders not replaced | Ensure real credentials are in .env and the file is sourced |
-| “container name already in use” | Previous container exists | Run `docker stop otel-collector && docker rm otel-collector` |
+| Error                                | Cause                                             | Fix                                                          |
+| ------------------------------------ | ------------------------------------------------- | ------------------------------------------------------------ |
+| “failed to create project”           | Missing Project:Write permission                  | Update Internal Integration permissions in Sentry            |
+| “no team found”                      | No teams in org                                   | Create a team in Sentry before enabling auto-create          |
+| “invalid auth token”                 | Wrong token type or expired                       | Use Internal Integration token, not user auth token          |
+| “connection refused” on 4317/4318    | Collector not running or port conflict            | Check collector logs and ensure ports are available          |
+| Validation fails with env var errors | .env file not loaded or placeholders not replaced | Ensure real credentials are in .env and the file is sourced  |
+| “container name already in use”      | Previous container exists                         | Run `docker stop otel-collector && docker rm otel-collector` |

@@ -1,6 +1,6 @@
 # JavaScript / Node.js Coding Standards
 
-*The Good Parts style: clarity, composition, and avoiding common pitfalls*
+_The Good Parts style: clarity, composition, and avoiding common pitfalls_
 
 ---
 
@@ -16,17 +16,20 @@
 ## Code Style
 
 ### Formatting
+
 - Use `prettier` — single quotes, trailing commas (es5), enforced via `npm run format`
 - Use `eslint` — run `npm run lint` before every commit
 - Never commit with lint errors
 
 ### Naming
+
 - `camelCase` for variables, functions, methods
 - `PascalCase` for classes and constructors
 - `SCREAMING_SNAKE_CASE` for module-level constants
 - Prefix private/internal helpers with `_` as a convention signal
 
 ### Language features
+
 - Always `const` first; use `let` only when reassignment is needed; never `var`
 - Use `===` and `!==` — never `==` or `!=`
 - Arrow functions for callbacks and short expressions; named functions for top-level definitions
@@ -62,16 +65,19 @@ test('index handler calls res.json', () => {
 ## Code Quality
 
 ### Functions
+
 - One responsibility per function
 - Keep route handlers thin — business logic in separate modules, not inline
 - No silent `catch (() => {})` — always handle or rethrow errors with context
 
 ### Error handling
+
 - Use `try/catch` with async/await — never let unhandled rejections escape
 - Log errors with context before surfacing to the user
 - Never expose internal error details in HTTP responses
 
 ### Security
+
 - Use `helmet` middleware — sets secure HTTP headers
 - Never hardcode secrets — read from `process.env` only
 - Validate and sanitize all external input at the boundary
@@ -79,6 +85,7 @@ test('index handler calls res.json', () => {
 - Run `npm audit` before deploy — fix high/critical before shipping
 
 ### Dependencies
+
 - Separate `devDependencies` from `dependencies` — build tools (Vite, TypeScript, Jest) are dev-only
 - **Exception**: any tool needed at Heroku build time (e.g. `vite build` in `heroku-postbuild`) must be in `dependencies`, not `devDependencies` — Heroku prunes devDependencies before running build scripts
 - Keep `package-lock.json` committed

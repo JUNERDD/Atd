@@ -16,12 +16,12 @@ Steps and what they need:
 2. Resolves the local backend image's `current` release (or the version `--image-version` / `AWS_AMPLIFY_LOCAL_IMAGE_VERSION` pins), verifies its AWS Signer signature, and pulls it **by digest**, with Mailpit, from ECR Public with no login. The released image always runs verified (`signature_invalid`, `image_revoked`: don't run it). Without AWS credentials allowed `signer:GetRevocationStatus` (none at all, for example), the current release still runs once its signature verifies, with no warning (`--debug` logs why; the output's `data.image.revocation_checked` is `false`); a pinned version does not run (`revocation_unchecked`). When the registry can't be read it runs the digest last verified, for up to 7 days; `--rebuild` removes the container and runs only the digest the registry verifies now, never the last verified one, and leaves the cached image for later offline runs. A failed pull: `pull_failed` in [error kinds](backend-troubleshooting-stack.md#error-kinds-from-the-local-commands).
 3. Starts Mailpit, then the backend container, with host ports bound to **127.0.0.1 only**:
 
-   | Service | Host port | Notes |
-   |---|---|---|
-   | Gateway (Data API, auth) | 3001, or next free port | `--port` |
-   | Postgres | 5432, or next free port | `--db-port` |
-   | Local console | 54323, or next free port | `--gui-port` |
-   | Mailpit SMTP / web UI | 1025 (next free at each start) / 8025, or next free port | `--mail-port` (web UI); URL: `mail.ui` in `local run` and `local status` (`local run` also prints `mailpit_ui` when it starts the stack) |
+   | Service                  | Host port                                                | Notes                                                                                                                                    |
+   | ------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+   | Gateway (Data API, auth) | 3001, or next free port                                  | `--port`                                                                                                                                 |
+   | Postgres                 | 5432, or next free port                                  | `--db-port`                                                                                                                              |
+   | Local console            | 54323, or next free port                                 | `--gui-port`                                                                                                                             |
+   | Mailpit SMTP / web UI    | 1025 (next free at each start) / 8025, or next free port | `--mail-port` (web UI); URL: `mail.ui` in `local run` and `local status` (`local run` also prints `mailpit_ui` when it starts the stack) |
 
    A port another program holds is the user's: pick another port with these flags; never stop or kill that program without asking.
 

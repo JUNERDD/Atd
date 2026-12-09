@@ -52,10 +52,10 @@ Configure `FluxInstance.spec.sync` to apply the cluster directory from the fleet
 spec:
   sync:
     kind: GitRepository
-    url: "https://github.com/org/fleet.git"
-    ref: "refs/heads/main"
-    path: "clusters/production"
-    pullSecret: "git-credentials"
+    url: 'https://github.com/org/fleet.git'
+    ref: 'refs/heads/main'
+    path: 'clusters/production'
+    pullSecret: 'git-credentials'
 ```
 
 ### Root Kustomization
@@ -99,15 +99,15 @@ spec:
       name: fleet
   artifacts:
     - name: infrastructure
-      revision: "@repo"
+      revision: '@repo'
       copy:
-        - from: "@repo/infrastructure/**"
-          to: "@artifact/"
+        - from: '@repo/infrastructure/**'
+          to: '@artifact/'
     - name: apps
-      revision: "@repo"
+      revision: '@repo'
       copy:
-        - from: "@repo/apps/**"
-          to: "@artifact/"
+        - from: '@repo/apps/**'
+          to: '@artifact/'
 ```
 
 Each ExternalArtifact can be referenced by a separate Kustomization, enabling
@@ -150,8 +150,8 @@ kubernetes/
     └── <app>/{base,envs/<app_env>}/     # plain manifests + app.env → ConfigMap
 ```
 
-**Two kinds of environment.** The *cluster env* (`dev`, `prod`; one per cluster, from
-`flux-vars`) selects `infra/**/envs/<env>` overlays. The *app env* (`test`, `staging`, `prod`)
+**Two kinds of environment.** The _cluster env_ (`dev`, `prod`; one per cluster, from
+`flux-vars`) selects `infra/**/envs/<env>` overlays. The _app env_ (`test`, `staging`, `prod`)
 is a namespace `apps-<app_env>` hosting one instance of every app, selecting
 `apps/<app>/envs/<app_env>` overlays; a cluster hosts any number of them (`dev` hosts `test` +
 `staging`, `prod` hosts `prod`), one small reconciler file each, carrying that app env's image
@@ -176,6 +176,7 @@ pointing to component repos.
 ### Directory Structure
 
 **Fleet repo:**
+
 ```
 fleet/
 ├── clusters/
@@ -192,6 +193,7 @@ fleet/
 ```
 
 **Infrastructure repo:**
+
 ```
 infra/
 ├── controllers/
@@ -205,6 +207,7 @@ infra/
 ```
 
 **Applications repo:**
+
 ```
 apps/
 ├── frontend/
@@ -298,6 +301,7 @@ Clusters:
 ### Directory Structure
 
 **Fleet repo:**
+
 ```
 fleet/
 ├── clusters/
@@ -319,6 +323,7 @@ fleet/
 ```
 
 **Infrastructure repo:**
+
 ```
 infra/
 ├── components/
@@ -340,6 +345,7 @@ infra/
 ```
 
 **Applications repo:**
+
 ```
 apps/
 ├── components/
@@ -359,6 +365,7 @@ apps/
 ### Key Characteristics
 
 **OCI artifact flow:**
+
 - CI builds and pushes OCI artifacts per component (e.g., `oci://ghcr.io/org/apps/frontend:v1.0.0`)
 - Artifacts are signed with Cosign in CI
 - FluxInstance pulls the fleet artifact and applies cluster configuration
@@ -366,11 +373,13 @@ apps/
 - Each tenant pulls its own component artifacts from the registry
 
 **Tag promotion:**
+
 - `latest` — pushed from main branch, used by staging
 - `latest-stable` — pushed from release tags, used by production
 - Cosign verification subjects differ per environment (main branch vs release tags)
 
 **Dependency chain:**
+
 1. FluxInstance bootstraps the cluster
 2. Root Kustomization applies `tenants/` directory
 3. `policies` ResourceSet creates security policies
@@ -378,6 +387,7 @@ apps/
 5. `apps` ResourceSet (depends on infra) creates applications
 
 **Runtime configuration:**
+
 - Each cluster has a `flux-runtime-info` ConfigMap with environment variables
 - Variables are substituted in ResourceSet inputs (`${VAR}`) and Kustomization postBuild
 - ConfigMap is copied to tenant namespaces via `fluxcd.controlplane.io/copyFrom`
@@ -404,5 +414,6 @@ manifest — including the `reconcile.fluxcd.io/watch: Enabled` label and the
 `kustomize.toolkit.fluxcd.io/ssa: "Merge"` annotation — is in `references/flux-operator.md`.
 
 Variables are consumed by:
+
 - `postBuild.substituteFrom` in Kustomizations → `${ENVIRONMENT}`, `${CLUSTER_DOMAIN}`
 - Input values in ResourceSets → `"${ARTIFACT_TAG}"` (resolved during Kustomization apply)

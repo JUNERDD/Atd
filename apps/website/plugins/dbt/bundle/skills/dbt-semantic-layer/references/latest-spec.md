@@ -54,6 +54,7 @@ Entity types: `primary`, `foreign`, `unique`, `natural` (SCD Type II only).
 ### Step 3: Define Dimensions
 
 Scan columns for dimension candidates:
+
 - Time columns -> `dimension: type: time` with `granularity` at the column level
 - Categorical columns (strings, booleans) -> `dimension: type: categorical`
 
@@ -143,7 +144,7 @@ models:
 Use the `derived_semantics` block for dimensions or entities that are not a direct 1:1 mapping to a physical column. The `expr` field is required.
 
 ```yaml
-models: 
+models:
   - name: orders
     [...]
     derived_semantics:
@@ -164,7 +165,7 @@ models:
 Simple metrics support these additional properties:
 
 ```yaml
-models: 
+models:
   - name: orders
     [...]
     metrics:
@@ -182,7 +183,7 @@ models:
 For percentile aggregation:
 
 ```yaml
-models: 
+models:
   - name: orders
     [...]
     metrics:
@@ -204,7 +205,7 @@ Simple metrics defined within a model serve as building blocks. Advanced metrics
 Combine multiple metrics using an expression.
 
 ```yaml
-models: 
+models:
   - name: orders
     [...]
     metrics:
@@ -223,7 +224,7 @@ models:
 With offset window (period-over-period):
 
 ```yaml
-models: 
+models:
   - name: orders
     [...]
     metrics:
@@ -242,7 +243,7 @@ models:
 With filter on input metric:
 
 ```yaml
-models: 
+models:
   - name: orders
     [...]
     metrics:
@@ -268,21 +269,21 @@ Aggregate a metric over a running window or grain-to-date period. Requires a [ti
 ```yaml
 metrics:
   - name: cumulative_order_total
-    label: "Cumulative order total (All-Time)"
-    description: "The cumulative value of all orders"
+    label: 'Cumulative order total (All-Time)'
+    description: 'The cumulative value of all orders'
     type: cumulative
     input_metric: order_total
 
   - name: cumulative_order_total_l1m
-    label: "Cumulative order total (L1M)"
-    description: "Trailing 1-month cumulative order total"
+    label: 'Cumulative order total (L1M)'
+    description: 'Trailing 1-month cumulative order total'
     type: cumulative
     window: 1 month
     input_metric: order_total
 
   - name: cumulative_order_total_mtd
-    label: "Cumulative order total (MTD)"
-    description: "The month-to-date value of all orders"
+    label: 'Cumulative order total (MTD)'
+    description: 'The month-to-date value of all orders'
     type: cumulative
     grain_to_date: month
     input_metric: order_total
@@ -293,11 +294,11 @@ With `period_agg` for re-aggregation at non-default granularity:
 ```yaml
 metrics:
   - name: cumulative_revenue
-    description: "The cumulative revenue for all orders."
-    label: "Cumulative revenue (all-time)"
+    description: 'The cumulative revenue for all orders.'
+    label: 'Cumulative revenue (all-time)'
     type: cumulative
     input_metric: revenue
-    period_agg: first   # first | last | average. Defaults to first.
+    period_agg: first # first | last | average. Defaults to first.
 ```
 
 `window` and `grain_to_date` cannot be used together.
@@ -309,7 +310,7 @@ Create a ratio between two metrics. Numerator and denominator can be strings (me
 ```yaml
 metrics:
   - name: food_order_pct
-    description: "The food order count as a ratio of the total order count"
+    description: 'The food order count as a ratio of the total order count'
     label: Food order ratio
     type: ratio
     numerator: food_orders
@@ -339,11 +340,11 @@ Measure how often one event leads to another for a specific entity within a time
 ```yaml
 metrics:
   - name: visit_to_buy_conversion_rate_7d
-    description: "Conversion rate from visiting to transaction in 7 days"
+    description: 'Conversion rate from visiting to transaction in 7 days'
     type: conversion
     label: Visit to buy conversion rate (7-day window)
     entity: user
-    calculation: conversion_rate   # conversion_rate (default) or conversions
+    calculation: conversion_rate # conversion_rate (default) or conversions
     base_metric:
       name: visits
       filter: "{{ Dimension('visits__referrer_id') }} = 'facebook'"
@@ -356,7 +357,7 @@ With constant properties (ensure same dimension value across base and conversion
 ```yaml
 metrics:
   - name: view_item_detail_to_purchase_with_same_item
-    description: "Conversion rate for users who viewed and purchased the same item"
+    description: 'Conversion rate for users who viewed and purchased the same item'
     type: conversion
     label: View item detail > Purchase
     entity: user
@@ -384,7 +385,7 @@ metrics:
       tags:
         - example_tag
       meta:
-        owner: "@someone"
+        owner: '@someone'
 ```
 
 ### SCD Type II Dimensions
@@ -404,7 +405,7 @@ models:
         dimension:
           type: time
           name: tier_start
-          label: "Start date of tier"
+          label: 'Start date of tier'
           validity_params:
             is_start: true
       - name: end_date
@@ -412,7 +413,7 @@ models:
         dimension:
           type: time
           name: tier_end
-          label: "End date of tier"
+          label: 'End date of tier'
           validity_params:
             is_end: true
       - name: tier
@@ -439,12 +440,12 @@ SCD Type II semantic models cannot contain simple metrics.
 
 ## Common Pitfalls
 
-| Pitfall | Fix |
-|---------|-----|
-| Missing `agg_time_dimension` | Every semantic model needs a default time dimension |
-| `granularity` inside `dimension:` block | Must be at column level, not nested under `dimension:` |
-| Defining a column as both an entity and a dimension | A column can only be one or the other |
-| Simple metrics in top-level `metrics:` | Top-level is only for cross-model advanced metrics |
-| Using `window` and `grain_to_date` together | Cumulative metrics can only have one |
-| Missing `input_metrics` on derived metrics | Must list metrics used in `expr` |
-| Using `type_params` or `measures` | Those are legacy spec syntax; this spec uses direct keys |
+| Pitfall                                             | Fix                                                      |
+| --------------------------------------------------- | -------------------------------------------------------- |
+| Missing `agg_time_dimension`                        | Every semantic model needs a default time dimension      |
+| `granularity` inside `dimension:` block             | Must be at column level, not nested under `dimension:`   |
+| Defining a column as both an entity and a dimension | A column can only be one or the other                    |
+| Simple metrics in top-level `metrics:`              | Top-level is only for cross-model advanced metrics       |
+| Using `window` and `grain_to_date` together         | Cumulative metrics can only have one                     |
+| Missing `input_metrics` on derived metrics          | Must list metrics used in `expr`                         |
+| Using `type_params` or `measures`                   | Those are legacy spec syntax; this spec uses direct keys |

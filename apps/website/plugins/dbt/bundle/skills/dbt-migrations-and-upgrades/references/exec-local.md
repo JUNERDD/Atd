@@ -2,7 +2,7 @@
 
 Mechanics for running `upgrading-dbt` where a **shell is available**. The
 rules, the phase order, and when to do each of these live in SKILL.md; this file
-only says *how*. If you are in dbt platform Studio, you want
+only says _how_. If you are in dbt platform Studio, you want
 `exec-platform.md` instead — nothing here can run there.
 
 ## Environment assumptions
@@ -38,10 +38,10 @@ here to discover by trial.
 
 Migration state lives in **two separate files** here:
 
-| File | Holds | Written by |
-|---|---|---|
-| `target/dbt_migration_status.json` | Phase state — `{version, updated_at, steps: [...]}` | `status-init` / `status-set` |
-| `target/dbt_migration_results.json` | Issue state — a map of `issue_id` → record | `init-results` / `set-status` |
+| File                                | Holds                                               | Written by                    |
+| ----------------------------------- | --------------------------------------------------- | ----------------------------- |
+| `target/dbt_migration_status.json`  | Phase state — `{version, updated_at, steps: [...]}` | `status-init` / `status-set`  |
+| `target/dbt_migration_results.json` | Issue state — a map of `issue_id` → record          | `init-results` / `set-status` |
 
 `scripts/tools.py` is the **only** writer of both, and of `migration_report.md`.
 Never hand-write any of them, and never hand-edit a behavior flag — call the
@@ -56,29 +56,35 @@ migration started in one environment to resume in the other.
 ## Operations
 
 ### `status-init`
+
 ```bash
 uv run --with pyyaml python "$SKILL_DIR/scripts/tools.py" status-init --project-dir "$PROJECT"
 ```
 
 ### `status-set`
+
 ```bash
 uv run --with pyyaml python "$SKILL_DIR/scripts/tools.py" status-set --project-dir "$PROJECT" \
   --step <phase-id> --status <status> \
   --note "12 of 41 issues checked"
 ```
+
 `--step` is one of `preflight`, `collect`, `read-project`, `detect`, `autofix`,
 `agentic-fixes`, `human-fixes`, `parse`, `re-detect`, `report`. `--status` is
 `pending` / `in_progress` / `waiting_input` / `complete` / `failed`. Fails with
 exit 2 if `status-init` has not run yet.
 
 ### `preflight`
+
 ```bash
 uv run --with pyyaml python "$SKILL_DIR/scripts/tools.py" preflight --project-dir "$PROJECT"
 ```
+
 Prints JSON and **exits non-zero when unsafe**. Read `ok`; if false, relay
 `reason`.
 
 ### `load-bundle`
+
 The bundle is precompiled and shipped, so prefer simply reading it:
 
 ```
@@ -92,24 +98,29 @@ bundles yet — build it from the local `kb/` corpus:
 ```bash
 uv run --with pyyaml python "$SKILL_DIR/scripts/tools.py" collect --from-version "$FROM" --adapter "$ADAPTER"
 ```
+
 That writes the same path and prints it. Then read it. Do not regenerate a bundle
 that already exists.
 
 ### `init-results`
+
 ```bash
 uv run --with pyyaml python "$SKILL_DIR/scripts/tools.py" init-results \
   --from-version "$FROM" --adapter "$ADAPTER" --project-dir "$PROJECT"
 ```
+
 Idempotent: preserves the status of any issue already recorded, which is what
 makes a run resumable.
 
 ### `set-status`
+
 ```bash
 uv run --with pyyaml python "$SKILL_DIR/scripts/tools.py" set-status --project-dir "$PROJECT" \
   --issue-id <id> --status <status> \
   --files models/marts/customers.sql,models/staging/stg_orders.sql \
   --note "renamed + rewrote ref"
 ```
+
 `--files` is comma-separated and repo-relative. `--note` and `--files` are
 optional. Exits 2 on an unknown status, an issue id not in the results artifact,
 or an attempt to move a resolved issue (`fixed` / `applied` /
@@ -117,17 +128,21 @@ or an attempt to move a resolved issue (`fixed` / `applied` /
 SKILL.md for why that transition is always a mistake.
 
 ### `list-issues`
+
 ```bash
 uv run --with pyyaml python "$SKILL_DIR/scripts/tools.py" list-issues --project-dir "$PROJECT" \
   --status detected --automation-type agentic,deterministic --ids-only
 ```
+
 `--status` and `--automation-type` both accept comma-separated values.
 
 ### `autofix`
+
 ```bash
 uv run --with pyyaml python "$SKILL_DIR/scripts/tools.py" autofix --project-dir "$PROJECT" \
   --from-version "$FROM"
 ```
+
 Runs **`dbt-migrate-1x --from "$FROM" --to 1.8`** and returns the
 `changed_files` it touched, as JSON.
 
@@ -144,17 +159,21 @@ never rewritten.
 see `exec-platform.md`'s `autofix` operation for what to do there instead.
 
 ### `set-flag`
+
 ```bash
 uv run --with pyyaml python "$SKILL_DIR/scripts/tools.py" set-flag --project-dir "$PROJECT" --issue-id <id>
 ```
+
 Pins the flag named in that issue's `behavior_flag.name` to `false` under
 `flags:` in `dbt_project.yml`. Never hand-edit the file to do this.
 
 ### `parse`
+
 ```bash
 uv run --with pyyaml python "$SKILL_DIR/scripts/tools.py" parse --project-dir "$PROJECT" \
   --adapter "$ADAPTER" --warn-error
 ```
+
 Builds a throwaway dbt-core 1.12 virtualenv and a dummy profile as needed, runs
 `dbt parse` against it, and returns `{ok, output}`. The 1.12 venv is what makes
 this gate mean anything — never substitute the project's own dbt.
@@ -190,15 +209,19 @@ Schema and status vocabulary are in SKILL.md
 leave `pending` before Step 9.
 
 ### `revert`
+
 ```bash
 git -C "$PROJECT" restore <files>
 ```
+
 Undoes uncommitted changes to those files only.
 
 ### `report`
+
 ```bash
 uv run --with pyyaml python "$SKILL_DIR/scripts/tools.py" report --project-dir "$PROJECT"
 ```
+
 Renders `target/dbt_migration_results.json` → `migration_report.md`, grouped by
 outcome.
 
@@ -214,6 +237,7 @@ because the gate result is read from that phase. Starting a new run with
 `status-init` clears it.
 
 ### `ask`
+
 Put the question to the user in chat and wait. Always `status-set` the current
 phase to `waiting_input` **before** asking, with a note saying what you asked.
 
@@ -227,7 +251,7 @@ throwaway 1.12 venv with a **synthesized profile holding fake credentials** —
 which is exactly what makes it safe to run against an unfamiliar project, and
 exactly what makes it useless for anything that connects. `dbt build` against it
 does not fail informatively; it fails at connection, before reaching a single
-model. The project's *own* dbt and profile could connect, but that is the version
+model. The project's _own_ dbt and profile could connect, but that is the version
 being migrated away from, so a green build there proves nothing about 1.12.
 
 So `dbt parse` is the end of verification here. Say that plainly in the report

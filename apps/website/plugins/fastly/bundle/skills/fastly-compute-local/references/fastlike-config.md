@@ -21,6 +21,7 @@ All values must be strings.
 Two formats supported:
 
 Simple strings:
+
 ```json
 {
   "user:123": "active",
@@ -29,6 +30,7 @@ Simple strings:
 ```
 
 Objects with body and metadata:
+
 ```json
 {
   "user:123": {
@@ -74,10 +76,10 @@ Access Control Lists with prefix/action entries:
 ```json
 {
   "entries": [
-    {"prefix": "192.168.1.0/24", "action": "ALLOW"},
-    {"prefix": "10.0.0.0/8", "action": "ALLOW"},
-    {"prefix": "0.0.0.0/1", "action": "BLOCK"},
-    {"prefix": "128.0.0.0/1", "action": "BLOCK"}
+    { "prefix": "192.168.1.0/24", "action": "ALLOW" },
+    { "prefix": "10.0.0.0/8", "action": "ALLOW" },
+    { "prefix": "0.0.0.0/1", "action": "BLOCK" },
+    { "prefix": "128.0.0.0/1", "action": "BLOCK" }
   ]
 }
 ```

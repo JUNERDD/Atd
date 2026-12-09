@@ -35,14 +35,14 @@ aws amplifygen3 logs get -e production --since 30m --filter "ERROR"
 aws amplifygen3 logs get -e production --since 30m --filter '{ $.level = "ERROR" }'
 ```
 
-| Field | Meaning |
-|---|---|
-| `timestamp` | When it was printed (ISO 8601, UTC) |
-| `level` | `ERROR` for `console.error` (an uncaught exception too), `WARN` for `console.warn`, `INFO` for `console.log` and `console.info` |
-| `message` | The printed text; for an exception, its message and stack. Detail such as an address and port is often only here |
-| `errorType`, `errorMessage`, `stackTrace` | An exception's class, its first message line and its stack, minified as built |
-| `requestId` | An id for that run of the server code; the Request ID on a timeout page is this id |
-| plain text | A direct write to stdout or stderr, such as the server's own start-up and shutdown lines (`[nextjs] Starting server ...`); what the app prints at start-up is JSON |
+| Field                                     | Meaning                                                                                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `timestamp`                               | When it was printed (ISO 8601, UTC)                                                                                                                                |
+| `level`                                   | `ERROR` for `console.error` (an uncaught exception too), `WARN` for `console.warn`, `INFO` for `console.log` and `console.info`                                    |
+| `message`                                 | The printed text; for an exception, its message and stack. Detail such as an address and port is often only here                                                   |
+| `errorType`, `errorMessage`, `stackTrace` | An exception's class, its first message line and its stack, minified as built                                                                                      |
+| `requestId`                               | An id for that run of the server code; the Request ID on a timeout page is this id                                                                                 |
+| plain text                                | A direct write to stdout or stderr, such as the server's own start-up and shutdown lines (`[nextjs] Starting server ...`); what the app prints at start-up is JSON |
 
 For an error the code catches and renders as its own message (unless the code logs it), a request cut off at a time limit (middleware at about 10 seconds, a function at 60 seconds) or a request the firewall blocked, read the access log.
 

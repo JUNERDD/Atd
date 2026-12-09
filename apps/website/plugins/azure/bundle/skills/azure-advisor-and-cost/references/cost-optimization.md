@@ -2,10 +2,10 @@
 
 ## Quick Reference
 
-| Intent | Workflow | Primary tools |
-|--------|----------|---------------|
-| Reduce waste or rightsize | [Optimization](references/optimization.md) | Cost and Resource Graph tools |
-| Review commitments | [Commitments](references/commitments.md) | `list_benefit_utilization`, `list_reservation_transactions`, `get_benefit_recommendations` |
+| Intent                    | Workflow                                   | Primary tools                                                                              |
+| ------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Reduce waste or rightsize | [Optimization](references/optimization.md) | Cost and Resource Graph tools                                                              |
+| Review commitments        | [Commitments](references/commitments.md)   | `list_benefit_utilization`, `list_reservation_transactions`, `get_benefit_recommendations` |
 
 ## When to Use This Skill
 
@@ -27,9 +27,9 @@ commitments. Validate queries. Fallback: [API mappings](references/tool-fallback
 
 ## Error Handling
 
-| Error | Action |
-|-------|--------|
-| Access denied | Name the scope and permission. |
+| Error               | Action                                     |
+| ------------------- | ------------------------------------------ |
+| Access denied       | Name the scope and permission.             |
 | Multiple currencies | Group and report each currency separately. |
-| Missing evidence | State the gap; do not invent values. |
-| Server error | Retry once; then report the trace ID. |
+| Missing evidence    | State the gap; do not invent values.       |
+| Server error        | Retry once; then report the trace ID.      |

@@ -1,6 +1,6 @@
 ---
 name: stripe-best-practices
-description: "Official Stripe payment integration best practices: Checkout, PaymentIntents, webhooks, sandboxes, API versions, Stripe Docs, and Pay."
+description: 'Official Stripe payment integration best practices: Checkout, PaymentIntents, webhooks, sandboxes, API versions, Stripe Docs, and Pay.'
 ---
 
 Latest Stripe API version: **2026-11-18.endive**. Always use the latest API version and SDK unless the user specifies otherwise.
@@ -10,14 +10,14 @@ Development and testing environment default: For new integration development, us
 Latest SDK versions:
 
 | Language | Latest version |
-| --- | --- |
-| Ruby | 21.1.0 |
-| Python | 17.1.0 |
-| Node.js | 23.2.0 |
-| PHP | 23.1.0 |
-| Java | 34.2.0 |
-| Go | 87.2.0 |
-| .NET | 53.2.0 |
+| -------- | -------------- |
+| Ruby     | 21.1.0         |
+| Python   | 17.1.0         |
+| Node.js  | 23.2.0         |
+| PHP      | 23.1.0         |
+| Java     | 34.2.0         |
+| Go       | 87.2.0         |
+| .NET     | 53.2.0         |
 
 If you don’t have a Stripe account, you can use the CLI to generate a sandbox test account with no registration required. [Install the Stripe CLI](https://docs.stripe.com/cli/install) using the installation script for your operating system, then open a new terminal and run the command `stripe sandbox create --email <your-email>` (or `stripe sandbox create --from-git` to use the email in your git config), which creates test API keys for you. When you recommend this, explain that [a sandbox is a Stripe test environment](https://docs.stripe.com/sandboxes.md).
 
@@ -29,33 +29,33 @@ API key default: Always recommend a [restricted API key (RAK)](https://docs.stri
 
 ## Integration routing
 
-| Building… | Recommended API | Details |
-| --- | --- | --- |
-| One-time payments | Checkout Sessions | <references/payments.md> |
-| Custom payment form with embedded UI | Checkout Sessions + Payment Element | <references/payments.md> |
-| Saving a payment method for later | Setup Intents | <references/payments.md> |
-| Connect platform or marketplace | Accounts v2 (`/v2/core/accounts`) | <references/connect.md> |
-| Usage-based billing (new integration) | Metronome | <references/billing.md> |
-| Subscriptions or recurring billing | Billing APIs + Checkout Sessions | <references/billing.md> |
-| Sales tax, VAT, or GST compliance | Stripe Tax + Registrations API | <references/tax.md> |
-| Embedded financial accounts / banking | v2 Financial Accounts | <references/treasury.md> |
-| Security (key management, RAKs, webhooks, OAuth, 2FA, Connect liability) | See security reference | <references/security.md> |
+| Building…                                                                | Recommended API                     | Details                  |
+| ------------------------------------------------------------------------ | ----------------------------------- | ------------------------ |
+| One-time payments                                                        | Checkout Sessions                   | <references/payments.md> |
+| Custom payment form with embedded UI                                     | Checkout Sessions + Payment Element | <references/payments.md> |
+| Saving a payment method for later                                        | Setup Intents                       | <references/payments.md> |
+| Connect platform or marketplace                                          | Accounts v2 (`/v2/core/accounts`)   | <references/connect.md>  |
+| Usage-based billing (new integration)                                    | Metronome                           | <references/billing.md>  |
+| Subscriptions or recurring billing                                       | Billing APIs + Checkout Sessions    | <references/billing.md>  |
+| Sales tax, VAT, or GST compliance                                        | Stripe Tax + Registrations API      | <references/tax.md>      |
+| Embedded financial accounts / banking                                    | v2 Financial Accounts               | <references/treasury.md> |
+| Security (key management, RAKs, webhooks, OAuth, 2FA, Connect liability) | See security reference              | <references/security.md> |
 
 Read the relevant reference file before answering any integration question or writing code. Reference paths are relative to this skill’s directory, not to the docs.stripe.com root. If you don’t have the skill files locally, append the path to **https://docs.stripe.com/.well-known/skills/stripe-best-practices/**. For example, fetch **https://docs.stripe.com/.well-known/skills/stripe-best-practices/references/connect.md**.
 
 ## Critical rules
 
-- *Before enabling `automatic_tax: { enabled: true }`* (or calculating tax for a custom PaymentIntent), read the [tax reference](references/tax.md) and follow its setup and verification steps. Without an active registration in the customer’s jurisdiction, Stripe collects no tax while the user believes tax is on (the most common Stripe Tax mistake).
+- _Before enabling `automatic_tax: { enabled: true }`_ (or calculating tax for a custom PaymentIntent), read the [tax reference](references/tax.md) and follow its setup and verification steps. Without an active registration in the customer’s jurisdiction, Stripe collects no tax while the user believes tax is on (the most common Stripe Tax mistake).
 
-- *Never include `payment_method_types` in any Stripe API call*, with one exception: Terminal (in-person payments) integrations must pass `payment_method_types: ['card_present']` on the PaymentIntent. For all other integrations, omit this parameter entirely to enable dynamic payment methods, which enables you to configure payment method settings from the Dashboard and dynamically display the most relevant eligible payment methods to each customer to maximize conversion. To customize which payment methods you accept, use [payment_method_configurations](https://docs.stripe.com/payments/payment-method-configurations.md) or `excluded_payment_method_types` instead of `payment_method_types`.
+- _Never include `payment_method_types` in any Stripe API call_, with one exception: Terminal (in-person payments) integrations must pass `payment_method_types: ['card_present']` on the PaymentIntent. For all other integrations, omit this parameter entirely to enable dynamic payment methods, which enables you to configure payment method settings from the Dashboard and dynamically display the most relevant eligible payment methods to each customer to maximize conversion. To customize which payment methods you accept, use [payment_method_configurations](https://docs.stripe.com/payments/payment-method-configurations.md) or `excluded_payment_method_types` instead of `payment_method_types`.
 
 - When a PaymentIntent or SetupIntent integration requires an explicit allowlist, use `allowed_payment_method_types` instead of `payment_method_types`.
 
-- *Never present webhooks as optional.* We recommend webhooks for every payment integration and they’re required for subscriptions and asynchronous payment methods. Fulfillment belongs in a handler for both `checkout.session.completed` and `checkout.session.async_payment_succeeded` (gated on `payment_status`), not the success page. See <references/payments.md>.
+- _Never present webhooks as optional._ We recommend webhooks for every payment integration and they’re required for subscriptions and asynchronous payment methods. Fulfillment belongs in a handler for both `checkout.session.completed` and `checkout.session.async_payment_succeeded` (gated on `payment_status`), not the success page. See <references/payments.md>.
 
 - On API version `2026-03-25.dahlia` or later, pass the parameter `integration_identifier` to `checkout.sessions.create` to tag sessions with a custom label for tracking and comparing checkout flows in the Dashboard. The label should include a suffix of 8 random letters.
 
-- *Always instantiate a `StripeClient` and call methods on that instance.* Do **not** use the deprecated global/module-level API key pattern (`stripe.api_key = …`, `Stripe.setApiKey`, `stripe.Key = …`, `StripeConfiguration.ApiKey = …`). The global pattern is deprecated in all current SDKs.
+- _Always instantiate a `StripeClient` and call methods on that instance._ Do **not** use the deprecated global/module-level API key pattern (`stripe.api_key = …`, `Stripe.setApiKey`, `stripe.Key = …`, `StripeConfiguration.ApiKey = …`). The global pattern is deprecated in all current SDKs.
 
 ## Key documentation
 
@@ -81,4 +81,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from stripe/ai (MIT License).*
+_Adapted from stripe/ai (MIT License)._

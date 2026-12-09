@@ -50,12 +50,14 @@ fastly compute init -a "developer@example.com"
 **Supported languages**: rust, javascript, go, cpp, python, other
 
 **Key flags**:
+
 - `-p, --directory` - Destination directory for the new project
 - `-f, --from` - Starter kit identifier, Git repository URL, local path, archive URL, or service ID
 - `-l, --language` - Language for the project
 - `-a, --author` - Author string for the project
 
 The `--from` flag accepts:
+
 - Starter kit identifiers in the form `starter-kit/<language>/<name>`
 - Git repository URLs
 - Local directory paths
@@ -102,6 +104,7 @@ fastly compute build --timeout 300
 ```
 
 **Key flags**:
+
 - `-C, --dir` - Project directory to build from
 - `--include-source` - Include source code in the package
 - `--metadata-disable` - Disable metadata collection
@@ -142,6 +145,7 @@ fastly compute deploy --status-check-code 200 --status-check-path /health
 ```
 
 **Key flags**:
+
 - `-C, --dir` - Project directory
 - `--no-default-domain` - Do not assign a default domain to the service
 
@@ -162,6 +166,7 @@ fastly compute publish --timeout 300
 ```
 
 **Key flags**:
+
 - `--no-default-domain` - Do not assign a default domain to the service
 - `--timeout` - Build timeout in seconds
 
@@ -209,6 +214,7 @@ fastly compute serve --viceroy-args "--log-stdout"
 ```
 
 **Key flags**:
+
 - `--file=FILE` - Run a specific Wasm file (skips build)
 - `--skip-build` - Skip the build step
 - `--watch-dir` - Directory to watch for changes (can be relative or absolute)
@@ -264,6 +270,7 @@ fastly compute update --version=VERSION --package pkg/myapp.tar.gz
 ```
 
 **Key flags**:
+
 - `--version=VERSION` - Service version to update (required)
 - `--service-id` - Service ID
 - `--service-name` - Service name
@@ -293,6 +300,7 @@ fastly compute metadata --enable-script
 ```
 
 **Key flags**:
+
 - `--disable` / `--enable` - Disable or enable all metadata collection
 - `--disable-build` / `--enable-build` - Control build metadata
 - `--disable-machine` / `--enable-machine` - Control machine metadata
@@ -328,6 +336,7 @@ fastly compute acl delete --acl-id=ACL-ID --json
 ```
 
 **Subcommands**:
+
 - `create` - Create a new Compute ACL (`--name=NAME`, `--json`)
 - `list-acls` - List all Compute ACLs (`--json`)
 - `describe` - Describe a Compute ACL (`--acl-id=ACL-ID`, `--json`)
@@ -366,23 +375,24 @@ build = "cargo build --release --target wasm32-wasip1"
 post_init = "npm install"
 
 [setup]
-  [setup.backends]
-    [setup.backends.origin]
-    address = "origin.example.com"
-    port = 443
+[setup.backends]
+[setup.backends.origin]
+address = "origin.example.com"
+port = 443
 
-  [setup.config_stores]
-    [setup.config_stores.settings]
-    description = "Application settings"
+[setup.config_stores]
+[setup.config_stores.settings]
+description = "Application settings"
 
-  [setup.kv_stores]
-    [setup.kv_stores.cache]
-    description = "Edge cache"
+[setup.kv_stores]
+[setup.kv_stores.cache]
+description = "Edge cache"
 ```
 
 ## Common Workflows
 
 ### New Rust Project
+
 ```bash
 fastly compute init --language rust
 fastly compute build
@@ -391,6 +401,7 @@ fastly compute publish
 ```
 
 ### New JavaScript Project
+
 ```bash
 fastly compute init --language javascript
 npm install
@@ -400,6 +411,7 @@ fastly compute publish
 ```
 
 ### Deploy to Staging vs Production
+
 ```bash
 # Create environment-specific manifests
 # fastly.toml (production)
@@ -413,6 +425,7 @@ fastly compute deploy
 ```
 
 ### Initialize from a Starter-Based Service
+
 ```bash
 fastly compute init --from EXISTING_SERVICE_ID
 ```

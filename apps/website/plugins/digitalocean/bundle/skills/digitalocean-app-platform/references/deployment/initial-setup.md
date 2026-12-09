@@ -157,7 +157,7 @@ Ensure `.do/app.yaml` exists in the repo. Use **designer skill** or **migration 
 
 ```yaml
 # .do/app.yaml
-name: myapp  # Will be overridden by workflow variable
+name: myapp # Will be overridden by workflow variable
 region: nyc
 
 services:
@@ -165,7 +165,7 @@ services:
     github:
       repo: owner/myapp
       branch: main
-      deploy_on_push: false  # IMPORTANT: Let GitHub Actions control deploys
+      deploy_on_push: false # IMPORTANT: Let GitHub Actions control deploys
     run_command: npm start
     http_port: 8080
     instance_size_slug: apps-s-1vcpu-0.5gb
@@ -262,12 +262,12 @@ gh api \
 
 ## Troubleshooting Setup
 
-| Issue | Symptom | Fix |
-|-------|---------|-----|
-| App spec not found | `Error: spec file not found` | Ensure `.do/app.yaml` exists |
-| Invalid token | `401 Unauthorized` | Check `DIGITALOCEAN_ACCESS_TOKEN` secret |
-| Project not found | `project_id is invalid` | Verify `DO_PROJECT_ID` variable |
-| Env vars not set | Values show `${...}` literally | Check bindable variable names match |
+| Issue              | Symptom                        | Fix                                      |
+| ------------------ | ------------------------------ | ---------------------------------------- |
+| App spec not found | `Error: spec file not found`   | Ensure `.do/app.yaml` exists             |
+| Invalid token      | `401 Unauthorized`             | Check `DIGITALOCEAN_ACCESS_TOKEN` secret |
+| Project not found  | `project_id is invalid`        | Verify `DO_PROJECT_ID` variable          |
+| Env vars not set   | Values show `${...}` literally | Check bindable variable names match      |
 
 ### Debug Steps
 

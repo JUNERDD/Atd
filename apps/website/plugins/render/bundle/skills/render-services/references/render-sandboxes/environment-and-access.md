@@ -27,8 +27,8 @@ policy = NetworkPolicy(type="allow-list", rules=[
 
 ```typescript
 const policy = {
-  type: "allow-list" as const,
-  rules: [{ domain: "pypi.org" }, { domain: "files.pythonhosted.org" }],
+  type: 'allow-list' as const,
+  rules: [{ domain: 'pypi.org' }, { domain: 'files.pythonhosted.org' }],
 };
 // await sandboxes.create({ networkPolicy: policy, timeoutSeconds: 600 });
 ```
@@ -63,10 +63,10 @@ Read [Render pricing](https://render.com/pricing) for current Sandbox rates and 
 
 SDKs 1.5.0 and CLI 2.32.0 support builds from OCI images. State the required architecture in the integration: `linux/amd64`. Create the build in the intended group, record its ID, and poll with a deadline and request timeouts until `succeeded`; report `failure_reason` (Python) / `failureReason` (TypeScript) on `failed`. Build creation returns before conversion finishes. Then create a sandbox in that same group using the build ID or name. A name selects the newest succeeded build; use an ID to pin one build. Do not combine a build source with a snapshot source.
 
-| Step | Python async | TypeScript |
-| --- | --- | --- |
-| Start build | `await sandboxes.builds.create(sandbox_group_id=group_id, name="agent", source_image="python:3.13")` | `await sandboxes.builds.create({ sandboxGroupId, name: "agent", sourceImage: "python:3.13" })` |
-| Check build | `await sandboxes.builds.from_id(sandbox_group_id=group_id, build_id=build.id)` | `await sandboxes.builds.get({ sandboxGroupId, buildId: build.id })` |
+| Step                 | Python async                                                                                                           | TypeScript                                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Start build          | `await sandboxes.builds.create(sandbox_group_id=group_id, name="agent", source_image="python:3.13")`                   | `await sandboxes.builds.create({ sandboxGroupId, name: "agent", sourceImage: "python:3.13" })`                            |
+| Check build          | `await sandboxes.builds.from_id(sandbox_group_id=group_id, build_id=build.id)`                                         | `await sandboxes.builds.get({ sandboxGroupId, buildId: build.id })`                                                       |
 | Create after success | `await sandboxes.create(sandbox_group_id=group_id, build_id=build.id, timeout_seconds=600, network_policy="deny-all")` | `await sandboxes.create({ sandboxGroupId, buildId: build.id, timeoutSeconds: 600, networkPolicy: { type: "deny-all" } })` |
 
 There is no built-in build wait helper in SDK 1.5.0. For Python, this caller deadline bounds both status requests and sleeps:

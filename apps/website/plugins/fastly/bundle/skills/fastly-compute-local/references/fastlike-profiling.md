@@ -50,23 +50,23 @@ The `/r/{id}.json` payload is the source of truth — other encoders are derived
   "req_id": 42,
   "module_id": "abc123...",
   "method": "GET",
-  "url": "/path",                       // userinfo + query already redacted
+  "url": "/path", // userinfo + query already redacted
   "status": 200,
-  "wall_start": "2026-05-23T...",        // RFC3339 with nanos
-  "wall_nanos": 12500000,                // total wall time
-  "guest_active_nanos": 8000000,         // wasm execution time
-  "hostcall_nanos": 3500000,             // time spent in host functions
-  "header_flush_nanos": 1200000,         // optional: TTFB to downstream client
-  "native_cpu_nanos": 4200000,           // optional: only when native samples merged
-  "hijacked_nanos": null,                // optional: present for websocket / streaming hijacks
-  "spans":         [ {"relative_nanos": 0, "function": "req_send"} ],
-  "backend_calls": [ /* see below */ ],
-  "native_samples": [],                  // populated only after MergeNativeSamples
-  "dropped": 0,                          // span overflow count
-  "dropped_backend_calls": 0,            // backend overflow count
-  "outcome": "normal",                   // normal|trap|panic|loop-fail|ctx-canceled
+  "wall_start": "2026-05-23T...", // RFC3339 with nanos
+  "wall_nanos": 12500000, // total wall time
+  "guest_active_nanos": 8000000, // wasm execution time
+  "hostcall_nanos": 3500000, // time spent in host functions
+  "header_flush_nanos": 1200000, // optional: TTFB to downstream client
+  "native_cpu_nanos": 4200000, // optional: only when native samples merged
+  "hijacked_nanos": null, // optional: present for websocket / streaming hijacks
+  "spans": [{ "relative_nanos": 0, "function": "req_send" }],
+  "backend_calls": [/* see below */],
+  "native_samples": [], // populated only after MergeNativeSamples
+  "dropped": 0, // span overflow count
+  "dropped_backend_calls": 0, // backend overflow count
+  "outcome": "normal", // normal|trap|panic|loop-fail|ctx-canceled
   "notes": [],
-  "deep": { /* present iff -profile=deep, see below */ }
+  "deep": {/* present iff -profile=deep, see below */},
 }
 ```
 
@@ -95,11 +95,11 @@ Spans are hostcall start markers, recorded at their offset from `wall_start`:
   "status": 200,
   "req_header_bytes": 412,
   "resp_header_bytes": 287,
-  "outcome": "ok"            // ok|network-error|synthetic-failure|cancelled|incomplete|orphaned
+  "outcome": "ok", // ok|network-error|synthetic-failure|cancelled|incomplete|orphaned
 }
 ```
 
-Phase fields (`dns_nanos`, `connect_nanos`, `tls_nanos`, `ttfb_nanos`) are only populated for backends registered with `WithBackendTraced` (see *Embedder API*). For plain `WithBackend` they are null and only `total_nanos` is set.
+Phase fields (`dns_nanos`, `connect_nanos`, `tls_nanos`, `ttfb_nanos`) are only populated for backends registered with `WithBackendTraced` (see _Embedder API_). For plain `WithBackend` they are null and only `total_nanos` is set.
 
 ### Deep metrics
 
@@ -152,8 +152,12 @@ When `-profile native` or `-profile combined` is set on Linux, fastlike configur
 Fastlike writes `wasm-symbols-{pid}.json` to `-profile-dir` at startup so external samplers can map wasm exports back to names:
 
 ```jsonc
-{ "pid": 12345, "module_id": "abc123...", "mode": "combined",
-  "exports": [ {"name": "_start", "kind": "func"} ] }
+{
+  "pid": 12345,
+  "module_id": "abc123...",
+  "mode": "combined",
+  "exports": [{ "name": "_start", "kind": "func" }],
+}
 ```
 
 To join `perf script` output back into in-process traces, record with `perf record -k CLOCK_REALTIME`. Without `-k`, perf uses `CLOCK_MONOTONIC`, which has a different epoch and every sample drops at the time-window gate. The merge is via `fastlike.MergeNativeSamples(store, events, pid, moduleID)` and filters on PID + time window + module ID.

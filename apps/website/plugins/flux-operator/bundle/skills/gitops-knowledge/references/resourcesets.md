@@ -25,7 +25,7 @@ metadata:
   name: apps
   namespace: flux-system
   annotations:
-    fluxcd.controlplane.io/reconcileEvery: "5m"
+    fluxcd.controlplane.io/reconcileEvery: '5m'
 spec:
   dependsOn:
     - apiVersion: fluxcd.controlplane.io/v1
@@ -33,26 +33,26 @@ spec:
       name: infra
       ready: true
   inputs:
-    - tenant: "frontend"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
-    - tenant: "backend"
-      tag: "${ARTIFACT_TAG}"
-      environment: "${ENVIRONMENT}"
+    - tenant: 'frontend'
+      tag: '${ARTIFACT_TAG}'
+      environment: '${ENVIRONMENT}'
+    - tenant: 'backend'
+      tag: '${ARTIFACT_TAG}'
+      environment: '${ENVIRONMENT}'
   resources:
     - apiVersion: v1
       kind: Namespace
       metadata:
         name: << inputs.tenant >>
         labels:
-          toolkit.fluxcd.io/role: "tenant"
+          toolkit.fluxcd.io/role: 'tenant'
     - apiVersion: v1
       kind: ConfigMap
       metadata:
         name: flux-runtime-info
         namespace: << inputs.tenant >>
         annotations:
-          fluxcd.controlplane.io/copyFrom: "flux-system/flux-runtime-info"
+          fluxcd.controlplane.io/copyFrom: 'flux-system/flux-runtime-info'
         labels:
           reconcile.fluxcd.io/watch: Enabled
     - apiVersion: v1
@@ -61,7 +61,7 @@ spec:
         name: registry-auth
         namespace: << inputs.tenant >>
         annotations:
-          fluxcd.controlplane.io/copyFrom: "flux-system/registry-auth"
+          fluxcd.controlplane.io/copyFrom: 'flux-system/registry-auth'
       type: kubernetes.io/dockerconfigjson
     - apiVersion: v1
       kind: ServiceAccount
@@ -91,7 +91,7 @@ spec:
       spec:
         interval: 5m
         serviceAccountName: flux
-        url: "oci://ghcr.io/my-org/apps/<< inputs.tenant >>"
+        url: 'oci://ghcr.io/my-org/apps/<< inputs.tenant >>'
         ref:
           tag: << inputs.tag >>
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -109,7 +109,7 @@ spec:
         sourceRef:
           kind: OCIRepository
           name: apps
-        path: "./<< inputs.environment >>"
+        path: './<< inputs.environment >>'
         prune: true
         postBuild:
           substituteFrom:
@@ -119,36 +119,36 @@ spec:
 
 ## Key Spec Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `inputs` | array | List of input value maps — each entry generates one set of resources |
-| `inputsFrom` | array | References to ResourceSetInputProvider resources |
-| `inputStrategy.name` | string | `Flatten` (default) or `Permute` (Cartesian product) |
-| `resources` | array | Templated Kubernetes resource definitions |
-| `resourcesTemplate` | string | Go-template string rendered as multi-document YAML (alternative to `resources`) |
-| `steps` | array | Ordered, named reconciliation steps — each applied and health-checked before the next (mutually exclusive with `resources`/`resourcesTemplate`) |
-| `wait` | bool | Health-check all applied resources (default `false`). With `steps`, gates the health check of the **final** step |
-| `commonMetadata` | object | Labels/annotations applied to all generated resources |
-| `dependsOn` | array | Prerequisites with optional readiness checks |
-| `serviceAccountName` | string | Impersonate this SA (in the ResourceSet namespace) when applying — scopes what the templates may create |
+| Field                | Type   | Description                                                                                                                                     |
+| -------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inputs`             | array  | List of input value maps — each entry generates one set of resources                                                                            |
+| `inputsFrom`         | array  | References to ResourceSetInputProvider resources                                                                                                |
+| `inputStrategy.name` | string | `Flatten` (default) or `Permute` (Cartesian product)                                                                                            |
+| `resources`          | array  | Templated Kubernetes resource definitions                                                                                                       |
+| `resourcesTemplate`  | string | Go-template string rendered as multi-document YAML (alternative to `resources`)                                                                 |
+| `steps`              | array  | Ordered, named reconciliation steps — each applied and health-checked before the next (mutually exclusive with `resources`/`resourcesTemplate`) |
+| `wait`               | bool   | Health-check all applied resources (default `false`). With `steps`, gates the health check of the **final** step                                |
+| `commonMetadata`     | object | Labels/annotations applied to all generated resources                                                                                           |
+| `dependsOn`          | array  | Prerequisites with optional readiness checks                                                                                                    |
+| `serviceAccountName` | string | Impersonate this SA (in the ResourceSet namespace) when applying — scopes what the templates may create                                         |
 
 ## Template Syntax
 
 **Delimiters:** `<< >>` — NOT `{{ }}`
 
-| Expression | Description |
-|-----------|-------------|
-| `<< inputs.name >>` | Simple field substitution |
-| `<< inputs.name \| quote >>` | Quote the value (wraps in double quotes) |
-| `<< inputs.replicas \| int >>` | Convert to integer (for numeric YAML fields) |
-| `<< inputs.config \| toYaml \| nindent 4 >>` | Render as YAML with indentation |
-| `<< inputs.config \| toJson >>` | Render as JSON string |
-| `<< inputs.name \| slugify >>` | Convert to DNS-safe slug |
-| `<< inputs.labels \| get "app" >>` | Get value from nested map |
-| `<< inputs.tag \| default "latest" >>` | Default value if empty |
-| `<< inputs.name \| upper >>` | Convert to uppercase |
-| `<< inputs.name \| lower >>` | Convert to lowercase |
-| `<< inputs.name \| trimSuffix "-app" >>` | Remove suffix |
+| Expression                                            | Description                                                                                       |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `<< inputs.name >>`                                   | Simple field substitution                                                                         |
+| `<< inputs.name \| quote >>`                          | Quote the value (wraps in double quotes)                                                          |
+| `<< inputs.replicas \| int >>`                        | Convert to integer (for numeric YAML fields)                                                      |
+| `<< inputs.config \| toYaml \| nindent 4 >>`          | Render as YAML with indentation                                                                   |
+| `<< inputs.config \| toJson >>`                       | Render as JSON string                                                                             |
+| `<< inputs.name \| slugify >>`                        | Convert to DNS-safe slug                                                                          |
+| `<< inputs.labels \| get "app" >>`                    | Get value from nested map                                                                         |
+| `<< inputs.tag \| default "latest" >>`                | Default value if empty                                                                            |
+| `<< inputs.name \| upper >>`                          | Convert to uppercase                                                                              |
+| `<< inputs.name \| lower >>`                          | Convert to lowercase                                                                              |
+| `<< inputs.name \| trimSuffix "-app" >>`              | Remove suffix                                                                                     |
 | `<< inputs.config \| toYaml \| sha256sum \| quote >>` | Hash a value — inject into a pod-template annotation to roll workloads on data-only input changes |
 
 Template functions come from slim-sprig (a subset of Go's sprig template functions).
@@ -184,8 +184,8 @@ Each input entry produces one set of resources.
 ```yaml
 spec:
   inputs:
-    - tenant: "frontend"
-    - tenant: "backend"
+    - tenant: 'frontend'
+    - tenant: 'backend'
   # Produces 2 sets of resources (one per tenant)
 ```
 
@@ -208,9 +208,9 @@ spec:
     name: Permute
   inputsFrom:
     - kind: ResourceSetInputProvider
-      name: chart-version      # limit: 1 → exports one tag
+      name: chart-version # limit: 1 → exports one tag
     - kind: ResourceSetInputProvider
-      name: image-tag          # limit: 1 → exports one tag+digest
+      name: image-tag # limit: 1 → exports one tag+digest
   # 1 × 1 = 1 permutation. Inside templates:
   #   << inputs.chart_version.tag >>
   #   << inputs.image_tag.tag >>@<< inputs.image_tag.digest >>
@@ -232,20 +232,20 @@ spec:
     - region: eu-west
   inputsFrom:
     - kind: ResourceSetInputProvider
-      name: image-tag          # limit: 1
+      name: image-tag # limit: 1
   # 2 × 1 = 2 permutations: one HelmRelease per region, both pinned to the current image.
 ```
 
 **Field access.** Each source's input set is placed under a key derived from the
-*normalized name of the object* providing it — **NOT** under its source fields
+_normalized name of the object_ providing it — **NOT** under its source fields
 directly. Normalization: uppercase → lowercase; spaces/punctuation (including `-`) →
 underscores; non-alphanumeric removed.
 
-| Object providing inputs | Template key |
-|---|---|
-| `ResourceSetInputProvider` named `image-tag` | `inputs.image_tag` |
-| `ResourceSetInputProvider` named `chart-version` | `inputs.chart_version` |
-| Inline `.spec.inputs` on a `ResourceSet` named `my-apps` | `inputs.my_apps` |
+| Object providing inputs                                  | Template key           |
+| -------------------------------------------------------- | ---------------------- |
+| `ResourceSetInputProvider` named `image-tag`             | `inputs.image_tag`     |
+| `ResourceSetInputProvider` named `chart-version`         | `inputs.chart_version` |
+| Inline `.spec.inputs` on a `ResourceSet` named `my-apps` | `inputs.my_apps`       |
 
 Two always-flat accessors exist alongside the namespaced keys:
 
@@ -287,7 +287,7 @@ spec:
       name: infra-configs
       namespace: monitoring
       ready: true
-      readyExpr: "status.observedGeneration >= 0"
+      readyExpr: 'status.observedGeneration >= 0'
 ```
 
 Always set `namespace` on `dependsOn` entries so cross-namespace dependencies (e.g. an app
@@ -295,6 +295,7 @@ ResourceSet in `apps-test` waiting on `flux-system/infra-controllers`) resolve u
 
 **CEL expressions** in `readyExpr` evaluate against the dependency resource's status.
 Common patterns:
+
 - `status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'True')` — standard Ready check
 - `status.observedGeneration >= 0` — resource has been reconciled at least once
 
@@ -330,12 +331,12 @@ metadata:
   name: podinfo-image
   namespace: apps
   annotations:
-    fluxcd.controlplane.io/reconcileEvery: "10m"
+    fluxcd.controlplane.io/reconcileEvery: '10m'
 spec:
   type: OCIArtifactTag
   url: oci://ghcr.io/stefanprodan/podinfo
   filter:
-    semver: "*"
+    semver: '*'
     limit: 1
 ---
 apiVersion: fluxcd.controlplane.io/v1
@@ -344,12 +345,12 @@ metadata:
   name: podinfo
   namespace: apps
   annotations:
-    fluxcd.controlplane.io/reconcileEvery: "10m"
+    fluxcd.controlplane.io/reconcileEvery: '10m'
 spec:
   inputsFrom:
     - kind: ResourceSetInputProvider
       name: podinfo-image
-  wait: true                      # required so the final step is health-checked too
+  wait: true # required so the final step is health-checked too
   steps:
     - name: pre-deploy
       timeout: 5m
@@ -360,8 +361,8 @@ spec:
             name: db-migration
             namespace: apps
             annotations:
-              fluxcd.controlplane.io/force: enabled              # recreate when the spec changes
-              fluxcd.controlplane.io/recreateOnFailure: enabled  # retry a permanently failed Job
+              fluxcd.controlplane.io/force: enabled # recreate when the spec changes
+              fluxcd.controlplane.io/recreateOnFailure: enabled # retry a permanently failed Job
           spec:
             template:
               spec:
@@ -369,9 +370,9 @@ spec:
                 containers:
                   - name: migration
                     image: ghcr.io/stefanprodan/podinfo:<< inputs.tag >>
-                    command: ["sh", "-c", "echo running db migration"]
+                    command: ['sh', '-c', 'echo running db migration']
     - name: deploy
-      timeout: 10m                # longer than the Kustomization's own timeout
+      timeout: 10m # longer than the Kustomization's own timeout
       resources:
         - apiVersion: kustomize.toolkit.fluxcd.io/v1
           kind: Kustomization
@@ -390,7 +391,7 @@ spec:
             timeout: 9m
             images:
               - name: ghcr.io/stefanprodan/podinfo
-                newTag: << inputs.tag | quote >>   # spec change → generation bump → real rollout wait
+                newTag: << inputs.tag | quote >> # spec change → generation bump → real rollout wait
     - name: post-deploy
       timeout: 5m
       resources:
@@ -409,7 +410,7 @@ spec:
                 containers:
                   - name: cache
                     image: ghcr.io/stefanprodan/podinfo:<< inputs.tag >>
-                    command: ["sh", "-c", "echo refreshing cache"]
+                    command: ['sh', '-c', 'echo refreshing cache']
 ```
 
 On reconciliation the operator applies `pre-deploy` and waits up to 5m for the Job to complete,
@@ -420,13 +421,13 @@ so they run for the new version, and because the tag lands in the Kustomization 
 
 **Mapping from the upstream Kustomization pattern:**
 
-| Three-Kustomization chain | ResourceSet steps |
-|---|---|
-| `dependsOn` between Kustomizations | step order |
-| `wait: true` on each Kustomization | implied wait between steps; the final step is gated by `spec.wait` |
-| `force: true` on the Job Kustomizations | `fluxcd.controlplane.io/force: enabled` on each Job |
-| `timeout` per Kustomization | per-step `timeout` |
-| `prune: true` | inventory-based garbage collection of the ResourceSet |
+| Three-Kustomization chain               | ResourceSet steps                                                  |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `dependsOn` between Kustomizations      | step order                                                         |
+| `wait: true` on each Kustomization      | implied wait between steps; the final step is gated by `spec.wait` |
+| `force: true` on the Job Kustomizations | `fluxcd.controlplane.io/force: enabled` on each Job                |
+| `timeout` per Kustomization             | per-step `timeout`                                                 |
+| `prune: true`                           | inventory-based garbage collection of the ResourceSet              |
 
 ### Step Semantics
 
@@ -532,7 +533,7 @@ Copy ConfigMaps and Secrets from another namespace:
 ```yaml
 metadata:
   annotations:
-    fluxcd.controlplane.io/copyFrom: "source-namespace/resource-name"
+    fluxcd.controlplane.io/copyFrom: 'source-namespace/resource-name'
 ```
 
 The ResourceSet controller copies the data from the source resource and keeps it in sync.
@@ -566,14 +567,14 @@ and on multi-tenant clusters make sure the ResourceSet's service account can rea
 Set on the ResourceSet object; `force`, `recreateOnFailure` and `prune` also work on individual
 generated resources:
 
-| Annotation | Default | Description |
-|---|---|---|
-| `fluxcd.controlplane.io/reconcile` | `enabled` | `disabled` pauses reconciliation |
-| `fluxcd.controlplane.io/reconcileEvery` | `1h` | Drift detection/correction interval |
-| `fluxcd.controlplane.io/reconcileTimeout` | `5m` | Timeout including health checks; the default per-step timeout |
-| `fluxcd.controlplane.io/force` | — | `enabled`: replace resources with immutable field changes (Jobs, some Service/PVC fields) instead of failing the apply |
-| `fluxcd.controlplane.io/recreateOnFailure` | — | `enabled` on a Job: delete it when `Failed=True` and recreate it on the next reconciliation |
-| `fluxcd.controlplane.io/prune` | `enabled` | `disabled` excludes a resource from garbage collection (set via `commonMetadata` to protect everything) |
+| Annotation                                 | Default   | Description                                                                                                            |
+| ------------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `fluxcd.controlplane.io/reconcile`         | `enabled` | `disabled` pauses reconciliation                                                                                       |
+| `fluxcd.controlplane.io/reconcileEvery`    | `1h`      | Drift detection/correction interval                                                                                    |
+| `fluxcd.controlplane.io/reconcileTimeout`  | `5m`      | Timeout including health checks; the default per-step timeout                                                          |
+| `fluxcd.controlplane.io/force`             | —         | `enabled`: replace resources with immutable field changes (Jobs, some Service/PVC fields) instead of failing the apply |
+| `fluxcd.controlplane.io/recreateOnFailure` | —         | `enabled` on a Job: delete it when `Failed=True` and recreate it on the next reconciliation                            |
+| `fluxcd.controlplane.io/prune`             | `enabled` | `disabled` excludes a resource from garbage collection (set via `commonMetadata` to protect everything)                |
 
 ### resourcesTemplate
 
@@ -619,13 +620,13 @@ Resources are deduplicated by their GVK + namespace + name.
 
 Every input entry automatically includes:
 
-| Field | Description |
-|-------|-------------|
-| `inputs.id` | Unique identifier for the input set amongst all sets generated for the ResourceSet. Value depends on provider type: Adler-32 checksum of the branch/tag name for Git branches, Git tags and OCI tags (checksum of the provider UID for Static, of `<namespace>/<name>` for ExternalArtifact), the PR/MR number for pull/merge requests |
-| `inputs.provider.apiVersion` | API version of the object providing the inputs |
-| `inputs.provider.kind` | Kind of the object providing the inputs (`ResourceSet` for inline, `ResourceSetInputProvider` for external) |
-| `inputs.provider.name` | Name of the providing object |
-| `inputs.provider.namespace` | Namespace of the providing object |
+| Field                        | Description                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inputs.id`                  | Unique identifier for the input set amongst all sets generated for the ResourceSet. Value depends on provider type: Adler-32 checksum of the branch/tag name for Git branches, Git tags and OCI tags (checksum of the provider UID for Static, of `<namespace>/<name>` for ExternalArtifact), the PR/MR number for pull/merge requests |
+| `inputs.provider.apiVersion` | API version of the object providing the inputs                                                                                                                                                                                                                                                                                         |
+| `inputs.provider.kind`       | Kind of the object providing the inputs (`ResourceSet` for inline, `ResourceSetInputProvider` for external)                                                                                                                                                                                                                            |
+| `inputs.provider.name`       | Name of the providing object                                                                                                                                                                                                                                                                                                           |
+| `inputs.provider.namespace`  | Namespace of the providing object                                                                                                                                                                                                                                                                                                      |
 
 ## ResourceSetInputProvider
 
@@ -640,7 +641,7 @@ metadata:
   name: github-prs
   namespace: flux-system
   annotations:
-    fluxcd.controlplane.io/reconcileEvery: "5m"
+    fluxcd.controlplane.io/reconcileEvery: '5m'
 spec:
   type: GitHubPullRequest
   url: https://github.com/my-org/my-app
@@ -656,31 +657,31 @@ spec:
 
 ### Provider Types and Exported Fields
 
-| Type | Exported Fields | Description |
-|------|----------------|-------------|
-| `GitHubPullRequest` | `id`, `sha`, `branch`, `author`, `title` | Open pull requests with matching labels |
-| `GitHubBranch` | `id`, `branch`, `sha` | Repository branches |
-| `GitHubTag` | `id`, `tag`, `sha` | Repository tags |
-| `GitLabMergeRequest` | `id`, `sha`, `branch`, `author`, `title` | Open merge requests |
-| `GitLabBranch` | `id`, `branch`, `sha` | Repository branches |
-| `GitLabTag` | `id`, `tag`, `sha` | Repository tags |
-| `GitLabEnvironment` | `id`, `sha`, `branch`, `author`, `title`, `slug` | Deployed GitLab environments |
-| `AzureDevOpsPullRequest` | `id`, `sha`, `branch`, `author`, `title` | Open pull requests |
-| `AzureDevOpsBranch` | `id`, `branch`, `sha` | Repository branches |
-| `AzureDevOpsTag` | `id`, `tag`, `sha` | Repository tags |
-| `GiteaPullRequest` | `id`, `sha`, `branch`, `author`, `title` | Open pull requests |
-| `GiteaBranch` | `id`, `branch`, `sha` | Repository branches |
-| `GiteaTag` | `id`, `tag`, `sha` | Repository tags |
-| `AWSCodeCommitPullRequest` | `id`, `sha`, `branch`, `author`, `title` | Open pull requests (workload identity) |
-| `AWSCodeCommitBranch` | `id`, `branch`, `sha` | Repository branches (workload identity) |
-| `AWSCodeCommitTag` | `id`, `tag`, `sha` | Repository tags (workload identity) |
-| `OCIArtifactTag` | `id`, `tag`, `digest` | OCI artifact tags (generic registries) |
-| `ACRArtifactTag` | `id`, `tag`, `digest` | Azure Container Registry tags (workload identity) |
-| `ECRArtifactTag` | `id`, `tag`, `digest` | AWS ECR tags (workload identity) |
-| `GARArtifactTag` | `id`, `tag`, `digest` | Google Artifact Registry tags (workload identity) |
-| `ExternalArtifact` | `id`, `name`, `namespace`, `revision` + **every label** on the artifact | In-cluster `ExternalArtifact` objects (e.g. generated by `ArtifactGenerator`) matched by `spec.selectors`; no `url` |
-| `ExternalService` | (from HTTP response) | Custom HTTP service endpoint |
-| `Static` | (from `defaultValues`) | Single input from inline values |
+| Type                       | Exported Fields                                                         | Description                                                                                                         |
+| -------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `GitHubPullRequest`        | `id`, `sha`, `branch`, `author`, `title`                                | Open pull requests with matching labels                                                                             |
+| `GitHubBranch`             | `id`, `branch`, `sha`                                                   | Repository branches                                                                                                 |
+| `GitHubTag`                | `id`, `tag`, `sha`                                                      | Repository tags                                                                                                     |
+| `GitLabMergeRequest`       | `id`, `sha`, `branch`, `author`, `title`                                | Open merge requests                                                                                                 |
+| `GitLabBranch`             | `id`, `branch`, `sha`                                                   | Repository branches                                                                                                 |
+| `GitLabTag`                | `id`, `tag`, `sha`                                                      | Repository tags                                                                                                     |
+| `GitLabEnvironment`        | `id`, `sha`, `branch`, `author`, `title`, `slug`                        | Deployed GitLab environments                                                                                        |
+| `AzureDevOpsPullRequest`   | `id`, `sha`, `branch`, `author`, `title`                                | Open pull requests                                                                                                  |
+| `AzureDevOpsBranch`        | `id`, `branch`, `sha`                                                   | Repository branches                                                                                                 |
+| `AzureDevOpsTag`           | `id`, `tag`, `sha`                                                      | Repository tags                                                                                                     |
+| `GiteaPullRequest`         | `id`, `sha`, `branch`, `author`, `title`                                | Open pull requests                                                                                                  |
+| `GiteaBranch`              | `id`, `branch`, `sha`                                                   | Repository branches                                                                                                 |
+| `GiteaTag`                 | `id`, `tag`, `sha`                                                      | Repository tags                                                                                                     |
+| `AWSCodeCommitPullRequest` | `id`, `sha`, `branch`, `author`, `title`                                | Open pull requests (workload identity)                                                                              |
+| `AWSCodeCommitBranch`      | `id`, `branch`, `sha`                                                   | Repository branches (workload identity)                                                                             |
+| `AWSCodeCommitTag`         | `id`, `tag`, `sha`                                                      | Repository tags (workload identity)                                                                                 |
+| `OCIArtifactTag`           | `id`, `tag`, `digest`                                                   | OCI artifact tags (generic registries)                                                                              |
+| `ACRArtifactTag`           | `id`, `tag`, `digest`                                                   | Azure Container Registry tags (workload identity)                                                                   |
+| `ECRArtifactTag`           | `id`, `tag`, `digest`                                                   | AWS ECR tags (workload identity)                                                                                    |
+| `GARArtifactTag`           | `id`, `tag`, `digest`                                                   | Google Artifact Registry tags (workload identity)                                                                   |
+| `ExternalArtifact`         | `id`, `name`, `namespace`, `revision` + **every label** on the artifact | In-cluster `ExternalArtifact` objects (e.g. generated by `ArtifactGenerator`) matched by `spec.selectors`; no `url` |
+| `ExternalService`          | (from HTTP response)                                                    | Custom HTTP service endpoint                                                                                        |
+| `Static`                   | (from `defaultValues`)                                                  | Single input from inline values                                                                                     |
 
 The `ExternalArtifact` type turns the cluster itself into the input source: an `ArtifactGenerator`
 with `pathPattern` labels each generated artifact with its path captures (`app: auth`, `env: dev`),
@@ -697,7 +698,7 @@ metadata:
 spec:
   type: ExternalArtifact
   selectors:
-    - matchLabels:          # artifacts in the provider's own namespace
+    - matchLabels: # artifacts in the provider's own namespace
         team: platform
         env: dev
 ```
@@ -707,36 +708,36 @@ Exported inputs for the example above:
 ```yaml
 status:
   exportedInputs:
-    - id: "592053506"        # Adler-32 of "<namespace>/<name>"
+    - id: '592053506' # Adler-32 of "<namespace>/<name>"
       name: auth-dev
       namespace: apps
       revision: latest@sha256:6e7d...
-      app: auth              # labels exported at the root of the input
+      app: auth # labels exported at the root of the input
       env: dev
       team: platform
 ```
 
 ### Key Spec Fields
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `type` | string | Provider type (required, see table above) |
-| `url` | string | Repository or registry URL (required for external types; must NOT be set for `Static` or `ExternalArtifact`) |
-| `selectors` | array | `ExternalArtifact` only (required for it, forbidden otherwise). Each entry: `matchLabels`/`matchExpressions`, or `name` (mutually exclusive with the label selectors), plus optional `namespace` — empty = the provider's namespace, `"*"` = all namespaces (needs cluster-wide `list` on ExternalArtifacts), else that namespace. Entries are OR-ed |
-| `secretRef.name` | string | Secret with credentials (`username`/`password` for Git, dockerconfigjson for OCI) |
-| `serviceAccountName` | string | SA for workload identity (AzureDevOps*, AWSCodeCommit*, *ArtifactTag types) and for impersonation when listing `ExternalArtifact` objects on multi-tenant clusters |
-| `filter.limit` | int | Max number of inputs to return (default: 100) — raise it for monorepos with more matching directories |
-| `filter.labels` | array | Label filter for change requests |
-| `filter.includeBranch` | string | Regex to include branches |
-| `filter.excludeBranch` | string | Regex to exclude branches |
-| `filter.includeTag` | string | Regex to include tags |
-| `filter.excludeTag` | string | Regex to exclude tags |
-| `filter.semver` | string | Semver range to filter and sort tags |
-| `skip.labels` | array | Labels to skip input updates (prefix `!` to skip if absent) |
-| `defaultValues` | map | Default key-value pairs merged with exported values — e.g. `app: frontend` so an otherwise identical ResourceSet body can template on `<< inputs.app >>` |
-| `schedule` | array | Cron schedules with `cron`, `timeZone`, `window` fields |
-| `insecure` | bool | Allow HTTP (ExternalService, OCIArtifactTag only) |
-| `certSecretRef.name` | string | Secret with TLS CA cert (`ca.crt`) |
+| Field                  | Type   | Description                                                                                                                                                                                                                                                                                                                                          |
+| ---------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                 | string | Provider type (required, see table above)                                                                                                                                                                                                                                                                                                            |
+| `url`                  | string | Repository or registry URL (required for external types; must NOT be set for `Static` or `ExternalArtifact`)                                                                                                                                                                                                                                         |
+| `selectors`            | array  | `ExternalArtifact` only (required for it, forbidden otherwise). Each entry: `matchLabels`/`matchExpressions`, or `name` (mutually exclusive with the label selectors), plus optional `namespace` — empty = the provider's namespace, `"*"` = all namespaces (needs cluster-wide `list` on ExternalArtifacts), else that namespace. Entries are OR-ed |
+| `secretRef.name`       | string | Secret with credentials (`username`/`password` for Git, dockerconfigjson for OCI)                                                                                                                                                                                                                                                                    |
+| `serviceAccountName`   | string | SA for workload identity (AzureDevOps*, AWSCodeCommit*, *ArtifactTag types) and for impersonation when listing `ExternalArtifact` objects on multi-tenant clusters                                                                                                                                                                                   |
+| `filter.limit`         | int    | Max number of inputs to return (default: 100) — raise it for monorepos with more matching directories                                                                                                                                                                                                                                                |
+| `filter.labels`        | array  | Label filter for change requests                                                                                                                                                                                                                                                                                                                     |
+| `filter.includeBranch` | string | Regex to include branches                                                                                                                                                                                                                                                                                                                            |
+| `filter.excludeBranch` | string | Regex to exclude branches                                                                                                                                                                                                                                                                                                                            |
+| `filter.includeTag`    | string | Regex to include tags                                                                                                                                                                                                                                                                                                                                |
+| `filter.excludeTag`    | string | Regex to exclude tags                                                                                                                                                                                                                                                                                                                                |
+| `filter.semver`        | string | Semver range to filter and sort tags                                                                                                                                                                                                                                                                                                                 |
+| `skip.labels`          | array  | Labels to skip input updates (prefix `!` to skip if absent)                                                                                                                                                                                                                                                                                          |
+| `defaultValues`        | map    | Default key-value pairs merged with exported values — e.g. `app: frontend` so an otherwise identical ResourceSet body can template on `<< inputs.app >>`                                                                                                                                                                                             |
+| `schedule`             | array  | Cron schedules with `cron`, `timeZone`, `window` fields                                                                                                                                                                                                                                                                                              |
+| `insecure`             | bool   | Allow HTTP (ExternalService, OCIArtifactTag only)                                                                                                                                                                                                                                                                                                    |
+| `certSecretRef.name`   | string | Secret with TLS CA cert (`ca.crt`)                                                                                                                                                                                                                                                                                                                   |
 
 When `filter.semver` is fed through Flux post-build substitution (`semver: "${app_semver}"`),
 the value must not start with a YAML indicator (`>`, `|`, `*`, `&`, `%`, `@`, `[`, `{`):
@@ -744,6 +745,7 @@ kustomize drops the quotes and the substituted manifest becomes invalid YAML. Us
 `6.14.x`, `~6.14.0`, `^6.14.0` (same major, not `>=`) or `x || >=0.0.0-0` for prereleases.
 
 Reconciliation is configured via annotations, not spec fields:
+
 - `fluxcd.controlplane.io/reconcileEvery: "5m"` — poll interval (default: `10m`)
 - `fluxcd.controlplane.io/reconcile: "enabled"` — enable/disable reconciliation
 - `fluxcd.controlplane.io/reconcileTimeout: "2m"` — timeout for external calls
@@ -753,10 +755,10 @@ Reconciliation is configured via annotations, not spec fields:
 ```yaml
 spec:
   inputsFrom:
-    - name: github-prs                    # by name
+    - name: github-prs # by name
     - selector:
         matchLabels:
-          app: preview                     # by label selector
+          app: preview # by label selector
 ```
 
 ## Use Cases
@@ -764,6 +766,7 @@ spec:
 ### Multi-Component Orchestration (Gitless Pattern)
 
 The Gitless reference architecture uses a chain of ResourceSets:
+
 1. **policies** — Creates ValidatingAdmissionPolicies (no inputs needed)
 2. **infra** — Creates per-component namespaces + OCIRepository + Kustomization for infrastructure (cert-manager, monitoring)
 3. **apps** — Creates per-tenant namespaces + OCIRepository + Kustomization for applications (frontend, backend)
@@ -777,7 +780,7 @@ apiVersion: fluxcd.controlplane.io/v1
 kind: ResourceSetInputProvider
 metadata:
   name: app-previews
-  namespace: preview               # the dedicated preview namespace, not flux-system
+  namespace: preview # the dedicated preview namespace, not flux-system
 spec:
   type: GitHubPullRequest
   url: https://github.com/org/app
@@ -792,32 +795,32 @@ metadata:
   name: app-previews
   namespace: preview
 spec:
-  serviceAccountName: flux     # scoped: admin within the preview namespace only
+  serviceAccountName: flux # scoped: admin within the preview namespace only
   inputsFrom:
     - name: app-previews
   resources:
     - apiVersion: source.toolkit.fluxcd.io/v1
       kind: GitRepository
       metadata:
-        name: "app-<< inputs.id >>"
+        name: 'app-<< inputs.id >>'
         namespace: preview
       spec:
         interval: 2m
         url: https://github.com/org/app.git
         ref:
-          commit: << inputs.sha >>   # pin to the PR head commit
+          commit: << inputs.sha >> # pin to the PR head commit
         provider: github
         secretRef:
           name: github-app-auth
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       metadata:
-        name: "app-<< inputs.id >>"
+        name: 'app-<< inputs.id >>'
         namespace: preview
       spec:
         serviceAccountName: flux
         targetNamespace: preview
-        nameSuffix: "-pr<< inputs.id >>"   # isolate this PR's workloads in the shared namespace
+        nameSuffix: '-pr<< inputs.id >>' # isolate this PR's workloads in the shared namespace
         interval: 10m
         prune: true
         wait: true
@@ -825,11 +828,11 @@ spec:
         retryInterval: 2m
         sourceRef:
           kind: GitRepository
-          name: "app-<< inputs.id >>"
+          name: 'app-<< inputs.id >>'
         path: ./deploy/preview
         images:
           - name: ghcr.io/org/app
-            newTag: preview-<< inputs.sha >>   # the image CI built for this PR commit
+            newTag: preview-<< inputs.sha >> # the image CI built for this PR commit
 ```
 
 Provision the `preview` namespace once with the `flux` ServiceAccount and a RoleBinding

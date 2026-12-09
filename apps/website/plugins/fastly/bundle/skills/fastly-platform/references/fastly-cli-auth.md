@@ -215,6 +215,7 @@ fastly service list
 ```
 
 **Priority order**:
+
 1. `--token` flag (raw API token or stored token name)
 2. `FASTLY_API_TOKEN` environment variable
 3. `fastly.toml` profile
@@ -292,14 +293,14 @@ fastly auth delete old-token
 
 The `fastly profile` commands are all deprecated. They still work but show warnings. Use the new `auth` commands instead:
 
-| Deprecated command | Replacement                 |
-| ------------------ | --------------------------- |
-| `profile create`   | `auth login` or `auth add`  |
-| `profile delete`   | `auth delete`               |
-| `profile list`     | `auth list`                 |
-| `profile switch`   | `auth use`                  |
+| Deprecated command | Replacement                |
+| ------------------ | -------------------------- |
+| `profile create`   | `auth login` or `auth add` |
+| `profile delete`   | `auth delete`              |
+| `profile list`     | `auth list`                |
+| `profile switch`   | `auth use`                 |
 | `profile token`    | `auth token`               |
-| `profile update`   | `auth login` or `auth add`  |
+| `profile update`   | `auth login` or `auth add` |
 
 ## Configuration
 

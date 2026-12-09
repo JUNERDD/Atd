@@ -1,6 +1,6 @@
 ---
 name: design-polish-and-harden
-description: "Polish shipped interfaces, distill cluttered layouts to essentials, harden UI against real-world edge cases, and optimize rendering performance."
+description: 'Polish shipped interfaces, distill cluttered layouts to essentials, harden UI against real-world edge cases, and optimize rendering performance.'
 ---
 
 # Design Polish, Distill & Harden

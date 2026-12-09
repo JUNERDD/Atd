@@ -1,14 +1,13 @@
 ---
 name: digitalocean-ai-sandboxes-and-migration
-description: "Configure DigitalOcean Gradient AI inference, isolated container sandboxes, and migrate apps from Heroku, AWS, Render, or Fly.io."
+description: 'Configure DigitalOcean Gradient AI inference, isolated container sandboxes, and migrate apps from Heroku, AWS, Render, or Fly.io.'
 ---
-
 
 # AI Services Skill
 
 Configure DigitalOcean Gradient AI Platform for App Platform applications.
 
-> **Tip**: This is one specialized skill in the App Platform library. For complex multi-step projects, consider using the **planner** skill to generate a staged approach. For an overview of all available skills, see the [root SKILL.md](../../SKILL.md).
+> **Tip**: This is one specialized skill in the App Platform library. For complex multi-step projects, consider using the **planner** skill to generate a staged approach. For an overview of all available skills, see the [digitalocean-core-and-safety SKILL.md](../digitalocean-core-and-safety/SKILL.md).
 
 ---
 
@@ -23,12 +22,12 @@ What do you need?
     Knowledge bases, RAG, guardrails, multi-agent routing
 ```
 
-| Need | Solution | Reference |
-|------|----------|-----------|
-| Call LLM models directly | Serverless Inference | [serverless-inference.md](reference/serverless-inference.md) |
-| Build agents with knowledge bases | ADK | [agent-development-kit.md](reference/agent-development-kit.md) |
-| Content filtering / guardrails | ADK | [agent-development-kit.md](reference/agent-development-kit.md) |
-| Multi-agent workflows | ADK | [agent-development-kit.md](reference/agent-development-kit.md) |
+| Need                              | Solution             | Reference                                                      |
+| --------------------------------- | -------------------- | -------------------------------------------------------------- |
+| Call LLM models directly          | Serverless Inference | [serverless-inference.md](reference/serverless-inference.md)   |
+| Build agents with knowledge bases | ADK                  | [agent-development-kit.md](reference/agent-development-kit.md) |
+| Content filtering / guardrails    | ADK                  | [agent-development-kit.md](reference/agent-development-kit.md) |
+| Multi-agent workflows             | ADK                  | [agent-development-kit.md](reference/agent-development-kit.md) |
 
 ---
 
@@ -45,7 +44,7 @@ envs:
   - key: MODEL_ACCESS_KEY
     scope: RUN_TIME
     type: SECRET
-    value: ${MODEL_ACCESS_KEY}   # From GitHub Secrets
+    value: ${MODEL_ACCESS_KEY} # From GitHub Secrets
 ```
 
 **Key creation**: Control Panel → Serverless Inference → Model Access Keys
@@ -120,11 +119,11 @@ def entry(payload, context):
 
 ## Available Models
 
-| Model | Use Case |
-|-------|----------|
+| Model                   | Use Case                      |
+| ----------------------- | ----------------------------- |
 | `llama3.3-70b-instruct` | General purpose, high quality |
-| `llama3-8b` | Faster, lower cost |
-| `mistral-7b` | Efficient, multilingual |
+| `llama3-8b`             | Faster, lower cost            |
+| `mistral-7b`            | Efficient, multilingual       |
 
 ```bash
 # List all available models
@@ -144,12 +143,12 @@ Check [Gradient AI Models](https://docs.digitalocean.com/products/gradient-ai-pl
 
 ## Quick Troubleshooting
 
-| Error | Cause | Fix |
-|-------|-------|-----|
-| `401 Unauthorized` | Invalid model access key | Verify key in GitHub Secrets |
-| `Model not found` | Invalid model ID | Run `doctl genai list-models` |
-| `Rate limit exceeded` | Too many requests | Implement exponential backoff |
-| ADK deploy fails | Missing token scopes | Ensure `genai` CRUD + `project` read scopes |
+| Error                 | Cause                    | Fix                                         |
+| --------------------- | ------------------------ | ------------------------------------------- |
+| `401 Unauthorized`    | Invalid model access key | Verify key in GitHub Secrets                |
+| `Model not found`     | Invalid model ID         | Run `doctl genai list-models`               |
+| `Rate limit exceeded` | Too many requests        | Implement exponential backoff               |
+| ADK deploy fails      | Missing token scopes     | Ensure `genai` CRUD + `project` read scopes |
 
 ---
 

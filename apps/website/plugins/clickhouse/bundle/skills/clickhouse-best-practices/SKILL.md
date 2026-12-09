@@ -1,6 +1,6 @@
 ---
 name: clickhouse-best-practices
-description: "ClickHouse schema design, MergeTree ordering keys, query optimization, ingestion, and MCP query safety with full rule library."
+description: 'ClickHouse schema design, MergeTree ordering keys, query optimization, ingestion, and MCP query safety with full rule library.'
 ---
 
 # ClickHouse Best Practices
@@ -42,6 +42,7 @@ Before querying ClickHouse, agents must establish a connection and follow the di
 ### Subagent architecture notes
 
 If your system dispatches ClickHouse tasks to specialized subagents:
+
 - **Schema discovery + query execution**: any model — the steps are procedural
 - **EXPLAIN analysis + query optimization**: benefits from mid-tier reasoning
 - **Schema design review against relevant rules**: benefits from mid-tier reasoning
@@ -65,6 +66,7 @@ If your system dispatches ClickHouse tasks to specialized subagents:
 9. `references/schema-partition-lifecycle.md` - Partitioning purpose
 
 **Check for:**
+
 - [ ] PRIMARY KEY / ORDER BY column order (low-to-high cardinality)
 - [ ] Data types match actual data ranges
 - [ ] LowCardinality applied to appropriate string columns
@@ -82,6 +84,7 @@ If your system dispatches ClickHouse tasks to specialized subagents:
 5. `references/schema-pk-filter-on-orderby.md` - Filter alignment with ORDER BY
 
 **Check for:**
+
 - [ ] Filters use ORDER BY prefix columns
 - [ ] JOINs filter tables before joining (not after)
 - [ ] Correct JOIN algorithm for table sizes
@@ -117,6 +120,7 @@ Do not promise native BM25/fuzzy ranking, universal language segmentation, same-
 5. `references/insert-optimize-avoid-final.md` - OPTIMIZE TABLE risks
 
 **Check for:**
+
 - [ ] Batch size 10K-100K rows per INSERT
 - [ ] No ALTER TABLE UPDATE for frequent changes
 - [ ] ReplacingMergeTree or CollapsingMergeTree for update patterns
@@ -153,22 +157,22 @@ Structure your response as follows:
 
 ## Rule Categories by Priority
 
-| Priority | Category | Impact | Prefix | Rule Count |
-|----------|----------|--------|--------|------------|
-| 1 | Primary Key Selection | CRITICAL | `schema-pk-` | 4 |
-| 2 | Data Type Selection | CRITICAL | `schema-types-` | 5 |
-| 3 | JOIN Optimization | CRITICAL | `query-join-` | 5 |
-| 4 | Insert Batching | CRITICAL | `insert-batch-` | 1 |
-| 5 | Mutation Avoidance | CRITICAL | `insert-mutation-` | 2 |
-| 6 | Partitioning Strategy | HIGH | `schema-partition-` | 4 |
-| 7 | Secondary and Text Indices | HIGH | `query-index-` | 6 |
-| 8 | Materialized Views | HIGH | `query-mv-` | 2 |
-| 9 | Async Inserts | HIGH | `insert-async-` | 2 |
-| 10 | OPTIMIZE Avoidance | HIGH | `insert-optimize-` | 1 |
-| 11 | JSON Usage | MEDIUM | `schema-json-` | 1 |
-| 12 | Agent Schema Discovery | CRITICAL | `agent-discovery-` | 1 |
-| 13 | Agent Query Safety | CRITICAL | `agent-query-` | 1 |
-| 14 | Agent Connectivity + Formats | HIGH | `agent-connect-` | 1 |
+| Priority | Category                     | Impact   | Prefix              | Rule Count |
+| -------- | ---------------------------- | -------- | ------------------- | ---------- |
+| 1        | Primary Key Selection        | CRITICAL | `schema-pk-`        | 4          |
+| 2        | Data Type Selection          | CRITICAL | `schema-types-`     | 5          |
+| 3        | JOIN Optimization            | CRITICAL | `query-join-`       | 5          |
+| 4        | Insert Batching              | CRITICAL | `insert-batch-`     | 1          |
+| 5        | Mutation Avoidance           | CRITICAL | `insert-mutation-`  | 2          |
+| 6        | Partitioning Strategy        | HIGH     | `schema-partition-` | 4          |
+| 7        | Secondary and Text Indices   | HIGH     | `query-index-`      | 6          |
+| 8        | Materialized Views           | HIGH     | `query-mv-`         | 2          |
+| 9        | Async Inserts                | HIGH     | `insert-async-`     | 2          |
+| 10       | OPTIMIZE Avoidance           | HIGH     | `insert-optimize-`  | 1          |
+| 11       | JSON Usage                   | MEDIUM   | `schema-json-`      | 1          |
+| 12       | Agent Schema Discovery       | CRITICAL | `agent-discovery-`  | 1          |
+| 13       | Agent Query Safety           | CRITICAL | `agent-query-`      | 1          |
+| 14       | Agent Connectivity + Formats | HIGH     | `agent-connect-`    | 1          |
 
 ---
 
@@ -298,7 +302,7 @@ Use `AGENTS.md` when you need to check multiple rules quickly without reading in
 
 Read the matching reference file on demand for detailed upstream guidance:
 
-- [`references/-sections.md`](references/-sections.md) —  sections
+- [`references/-sections.md`](references/-sections.md) — sections
 - [`references/agent-connect-mcp.md`](references/agent-connect-mcp.md) — agent connect mcp
 - [`references/agent-discovery-schema.md`](references/agent-discovery-schema.md) — agent discovery schema
 - [`references/agent-query-safety.md`](references/agent-query-safety.md) — agent query safety
@@ -340,4 +344,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from ClickHouse/agent-skills (Apache-2.0 License).*
+_Adapted from ClickHouse/agent-skills (Apache-2.0 License)._

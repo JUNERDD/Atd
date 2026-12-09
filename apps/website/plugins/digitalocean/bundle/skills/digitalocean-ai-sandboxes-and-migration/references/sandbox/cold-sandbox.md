@@ -52,15 +52,16 @@ sandbox = Sandbox.create(
 )
 ```
 
-| Parameter | Required | Default | Options |
-|-----------|----------|---------|---------|
-| `image` | Yes | — | `"python"`, `"node"` |
-| `name` | No | auto-generated | any string |
-| `region` | No | `"atl1"` | `atl1`, `nyc`, `sfo`, `ams`, `sgp`, etc. |
-| `instance_size` | No | `apps-s-1vcpu-1gb` | see instance-sizes.yaml |
-| `mode` | No | `SandboxMode.WORKER` | `WORKER` or `SERVICE` |
+| Parameter       | Required | Default              | Options                                  |
+| --------------- | -------- | -------------------- | ---------------------------------------- |
+| `image`         | Yes      | —                    | `"python"`, `"node"`                     |
+| `name`          | No       | auto-generated       | any string                               |
+| `region`        | No       | `"atl1"`             | `atl1`, `nyc`, `sfo`, `ams`, `sgp`, etc. |
+| `instance_size` | No       | `apps-s-1vcpu-1gb`   | see instance-sizes.yaml                  |
+| `mode`          | No       | `SandboxMode.WORKER` | `WORKER` or `SERVICE`                    |
 
 **Mode selection:**
+
 - `WORKER` — Default. Uses doctl console. Simple command execution.
 - `SERVICE` — HTTP API with SSE streaming, port exposure. See [service-mode.md](service-mode.md).
 
@@ -235,6 +236,7 @@ print(data["count"])  # 42
 Snapshot sandbox state and delete to save costs. Wake later to restore.
 
 **Cost comparison:**
+
 - Running sandbox: ~$5/month
 - Hibernated (Spaces storage): ~$0.02/month
 

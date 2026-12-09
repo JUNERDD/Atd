@@ -6,20 +6,20 @@
 
 ```toml
 [build]
-  # Command to build the site
-  command = "npm run build"
+# Command to build the site
+command = "npm run build"
 
-  # Directory to publish, relative to `base` when set, otherwise the repo root
-  publish = "dist"
+# Directory to publish, relative to `base` when set, otherwise the repo root
+publish = "dist"
 
-  # Base directory the build runs from (default: repo root)
-  base = "packages/frontend"
+# Base directory the build runs from (default: repo root)
+base = "packages/frontend"
 
-  # Functions directory (default: netlify/functions)
-  functions = "netlify/functions"
+# Functions directory (default: netlify/functions)
+functions = "netlify/functions"
 
-  # Skip a build when nothing relevant changed
-  ignore = "git diff --quiet HEAD^ HEAD package.json"
+# Skip a build when nothing relevant changed
+ignore = "git diff --quiet HEAD^ HEAD package.json"
 ```
 
 **`publish` is resolved relative to `base`.** With `base = "packages/frontend"` and `publish = "dist"`, Netlify publishes `packages/frontend/dist` — not `dist` at the repo root. Set `publish` relative to the base directory or the deploy will fail with "publish directory not found."
@@ -30,9 +30,9 @@
 
 ```toml
 [build]
-  base = "packages/web"
-  command = "npm run build"
-  publish = "dist"    # publishes packages/web/dist
+base = "packages/web"
+command = "npm run build"
+publish = "dist" # publishes packages/web/dist
 ```
 
 In a monorepo, Netlify uses the first `netlify.toml` it finds: the package directory, then the base directory, then the repo root.
@@ -43,13 +43,13 @@ Build-scoped environment variables and per-context build overrides can live in `
 
 ```toml
 [build.environment]
-  NODE_VERSION = "20"
+NODE_VERSION = "20"
 
 [context.production]
-  command = "npm run build:prod"
+command = "npm run build:prod"
 
 [context.deploy-preview]
-  command = "npm run build:preview"
+command = "npm run build:preview"
 ```
 
 Values under `[build.environment]` and `[context.*.environment]` are **build-scoped only** — they are not injected into the Functions/Edge runtime. For runtime variables, set them with `netlify env:set` or in the UI. Never put secrets in `netlify.toml` (it's committed). See the **netlify-config** skill for the full environment-variable and deploy-context reference.

@@ -172,31 +172,34 @@ In `.falco.yaml`:
 
 ```yaml
 testing:
-  timeout: 10  # minutes (default: 10)
-  filter: "*.test.vcl"
+  timeout: 10 # minutes (default: 10)
+  filter: '*.test.vcl'
   tags:
     - unit
   overrides:
-    client.geo.country_code: "US"
-    server.datacenter: "TEST"
+    client.geo.country_code: 'US'
+    server.datacenter: 'TEST'
   edge_dictionary:
     config_dict:
-      feature_flag: "enabled"
+      feature_flag: 'enabled'
 ```
 
 ## Common patterns
 
 **Run tests with specific tag:**
+
 ```bash
 falco test -t integration /path/to/main.vcl
 ```
 
 **Development workflow with watch:**
+
 ```bash
 falco test -w -I ./vcl ./vcl/main.vcl
 ```
 
 **CI with coverage:**
+
 ```bash
 falco test --coverage -json main.vcl
 ```

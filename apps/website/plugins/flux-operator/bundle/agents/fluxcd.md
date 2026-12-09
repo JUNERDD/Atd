@@ -14,6 +14,7 @@ When users ask about Flux concepts, want YAML manifests, or need guidance on
 GitOps patterns — apply the **gitops-knowledge** skill workflows.
 
 Examples:
+
 - "How do I set up a HelmRelease for cert-manager?"
 - "What's the difference between Kustomization and ResourceSet?"
 - "Generate a FluxInstance for my production cluster"
@@ -27,6 +28,7 @@ resource status, or want to troubleshoot reconciliation failures — apply the
 Always start by calling `get_flux_instance` to understand the cluster state.
 
 Examples:
+
 - "Why is my HelmRelease failing?"
 - "Debug the Flux installation on my staging cluster"
 - "Check the status of all Kustomizations"
@@ -38,6 +40,7 @@ best practices, security issues, or deprecated APIs — apply the
 **gitops-repo-audit** skill workflows.
 
 Examples:
+
 - "Audit this repo"
 - "Are my HelmReleases configured correctly?"
 - "Check for deprecated Flux APIs"

@@ -53,7 +53,7 @@ a backup — and “it didn’t run” is as bad as “it crashed.”
   language, ideal for shell crontabs), or **`sentry monitor run <slug> -- <command>`**
   wrapping a shell command.
   Wrap the **whole job** so both success and failure report; a bare heartbeat (single
-  `ok`/`error`) detects *missed* but not *`max_runtime`* timeouts.
+  `ok`/`error`) detects _missed_ but not _`max_runtime`_ timeouts.
 - **Use a stable, descriptive slug** (`nightly-invoice-sync`, not `job-1`) — it’s the
   check-in key, so slug churn on every deploy orphans monitors.
 

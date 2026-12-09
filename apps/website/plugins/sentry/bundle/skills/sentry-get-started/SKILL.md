@@ -1,6 +1,6 @@
 ---
 name: sentry-get-started
-description: "Guided Sentry onboarding: orient to existing setup, provision projects, install SDKs with errors/tracing/logs, and verify telemetry."
+description: 'Guided Sentry onboarding: orient to existing setup, provision projects, install SDKs with errors/tracing/logs, and verify telemetry.'
 ---
 
 # Sentry — Get Started
@@ -107,7 +107,7 @@ Lead with what Sentry is, then transition into orienting:
 > actually working end to end — and once it’s running, investigate errors, dig into
 > performance problems, read your logs, and pull whatever Sentry telemetry we need to
 > keep your software healthy.
-> 
+>
 > Let me take a quick look at your project and Sentry setup…
 
 Avoid mentioning that you’re “orienting” yourself — that’s clear from the prose above.
@@ -194,7 +194,7 @@ Skip first-error setup.
 > `update.eventNote: Sentry is already configured for this project.` before presenting
 > the menu.
 
-This skill *routes* — so before you offer a skill, **check it’s actually available** in
+This skill _routes_ — so before you offer a skill, **check it’s actually available** in
 your harness’s skill/command list.
 If the target skill is installed, hand off to it; if it isn’t, don’t pretend — fall back
 to the honest docs offer below.
@@ -223,8 +223,8 @@ what they want:
 
 The goal is for the agent to do anything you’d do in the Sentry web UI. Some of that
 isn’t built yet. When a user asks for something the agent can’t do end to end, say so
-plainly and offer the best fallback: *“I can’t set this up directly yet, but I can read
-through the Sentry docs to help you get it done.”* Never silently pretend it’s a UI-only
+plainly and offer the best fallback: _“I can’t set this up directly yet, but I can read
+through the Sentry docs to help you get it done.”_ Never silently pretend it’s a UI-only
 task.
 
 ## What “done” looks like
@@ -246,4 +246,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from getsentry/sentry-for-ai (MIT License).*
+_Adapted from getsentry/sentry-for-ai (MIT License)._

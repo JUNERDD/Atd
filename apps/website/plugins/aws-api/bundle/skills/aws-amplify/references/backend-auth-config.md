@@ -10,33 +10,36 @@ Sign-in settings are `amplify.jsonc` `backend.auth`, which `local run` reads and
   "name": "my-app",
   "backend": {
     "auth": {
-      "appName": "Acme Notes",           // shown to end users; 3-64 printable ASCII, no ":" (backend-auth-signup-email.md)
+      "appName": "Acme Notes", // shown to end users; 3-64 printable ASCII, no ":" (backend-auth-signup-email.md)
       "emailAndPassword": {
         "enabled": true,
-        "minPasswordLength": 12,         // 6-20, default 8
-        "maxPasswordLength": 128         // 8-128, default 128
+        "minPasswordLength": 12, // 6-20, default 8
+        "maxPasswordLength": 128, // 8-128, default 128
       },
-      "trustedOrigins": [  // CORS + redirect allow-list; max 100; each needs a scheme
-        "https://app.example.com"
+      "trustedOrigins": [
+        // CORS + redirect allow-list; max 100; each needs a scheme
+        "https://app.example.com",
         // "https://*.example.com" is allowed, "https://*.vercel.app" is not (below); add a wildcard only when every subdomain should be trusted
         // (a redirect sign-in hands a browser client its session only on an exact entry, not a wildcard)
         // never "*": it is refused
       ],
       "socialProviders": {
-        "cognito": {  // all five keys required
+        "cognito": {
+          // all five keys required
           "clientId": "abc123",
           "clientSecret": "${env:COGNITO_CLIENT_SECRET}",
           "domain": "auth.example.com",
           "region": "us-east-1",
-          "userPoolId": "us-east-1_AbCdEf"
+          "userPoolId": "us-east-1_AbCdEf",
         },
-        "google": {  // apple, discord, facebook, github, linkedin, microsoft, slack, spotify, twitter: the same two keys (apple also takes an optional appBundleIdentifier, microsoft tenantId)
+        "google": {
+          // apple, discord, facebook, github, linkedin, microsoft, slack, spotify, twitter: the same two keys (apple also takes an optional appBundleIdentifier, microsoft tenantId)
           "clientId": "123-abc.apps.googleusercontent.com",
-          "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
-        }
-      }
-    }
-  }
+          "clientSecret": "${env:GOOGLE_CLIENT_SECRET}",
+        },
+      },
+    },
+  },
 }
 ```
 

@@ -6,11 +6,11 @@ Use `SandboxManager` to maintain pre-warmed sandboxes for instant acquisition (~
 
 **Critical understanding:** Once you acquire a sandbox, YOU own it.
 
-| State | Owned By | On `shutdown()` |
-|-------|----------|-----------------|
-| **Ready** (in pool) | Pool | Destroyed |
-| **Creating** (in-flight) | Pool | Destroyed |
-| **Acquired** (in use) | **You** | NOT touched |
+| State                    | Owned By | On `shutdown()` |
+| ------------------------ | -------- | --------------- |
+| **Ready** (in pool)      | Pool     | Destroyed       |
+| **Creating** (in-flight) | Pool     | Destroyed       |
+| **Acquired** (in use)    | **You**  | NOT touched     |
 
 ```
 Pool maintains N pre-warmed sandboxes
@@ -94,17 +94,17 @@ config = PoolConfig(
 )
 ```
 
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| `target_ready` | 0 | Minimum warm sandboxes (always maintained) |
-| `max_ready` | 10 | Maximum sandboxes to keep in pool |
-| `idle_timeout` | 60 | Seconds of no acquires before scaling down to `target_ready` |
-| `scale_down_delay` | 60 | Seconds between destructions during scale-down |
-| `cooldown_after_acquire` | 120 | Pause scale-down after an acquire |
-| `max_warm_age` | 1800 | Max seconds a sandbox can warm before cycling |
-| `health_check_interval` | 60 | Seconds between health checks (0 to disable) |
-| `on_empty` | `"create"` | `"create"` (cold fallback) or `"fail"` (raise error) |
-| `create_retries` | 3 | Retry attempts for failed creation |
+| Parameter                | Default    | Description                                                  |
+| ------------------------ | ---------- | ------------------------------------------------------------ |
+| `target_ready`           | 0          | Minimum warm sandboxes (always maintained)                   |
+| `max_ready`              | 10         | Maximum sandboxes to keep in pool                            |
+| `idle_timeout`           | 60         | Seconds of no acquires before scaling down to `target_ready` |
+| `scale_down_delay`       | 60         | Seconds between destructions during scale-down               |
+| `cooldown_after_acquire` | 120        | Pause scale-down after an acquire                            |
+| `max_warm_age`           | 1800       | Max seconds a sandbox can warm before cycling                |
+| `health_check_interval`  | 60         | Seconds between health checks (0 to disable)                 |
+| `on_empty`               | `"create"` | `"create"` (cold fallback) or `"fail"` (raise error)         |
+| `create_retries`         | 3          | Retry attempts for failed creation                           |
 
 ### SandboxManager Parameters
 
@@ -128,14 +128,15 @@ manager = SandboxManager(
 
 ## Pool Sizing Guidance
 
-| Use Case | Recommended Config | Rationale |
-|----------|-------------------|-----------|
-| Single AI agent | `target_ready=2` | One active + buffer |
+| Use Case                  | Recommended Config         | Rationale           |
+| ------------------------- | -------------------------- | ------------------- |
+| Single AI agent           | `target_ready=2`           | One active + buffer |
 | Multiple concurrent users | `target_ready=users * 1.5` | Account for overlap |
-| Burst workloads | `target_ready=peak * 2` | Handle spikes |
-| Development/testing | `target_ready=1` | Minimize cost |
+| Burst workloads           | `target_ready=peak * 2`    | Handle spikes       |
+| Development/testing       | `target_ready=1`           | Minimize cost       |
 
 **Cost calculation:**
+
 ```
 Pool cost = target_ready × instance_cost × hours_running
 Example: 3 sandboxes × $0.02/hr × 8 hrs = $0.48/day
@@ -261,6 +262,7 @@ Pool auto-replenishes back to target_ready
 ```
 
 **Scaling behavior:**
+
 - Pool **never drops below `target_ready`** — this is the baseline
 - Burst traffic can grow pool up to `max_ready`
 - After `idle_timeout` seconds of no acquires, excess sandboxes (above `target_ready`) are scaled down
@@ -305,16 +307,16 @@ for image, pool_metrics in metrics.items():
 
 ### Available Metrics
 
-| Metric | Description |
-|--------|-------------|
-| `ready` | Sandboxes waiting in pool |
-| `creating` | Sandboxes being created |
-| `in_use` | Sandboxes currently acquired |
-| `total_acquires` | Total acquisitions |
-| `acquires_from_pool` | Instant acquisitions from pool |
-| `acquires_cold_start` | Acquisitions requiring cold start |
-| `pool_hit_rate` | Ratio of instant to total |
-| `avg_acquire_latency_ms` | Average acquisition time |
+| Metric                   | Description                       |
+| ------------------------ | --------------------------------- |
+| `ready`                  | Sandboxes waiting in pool         |
+| `creating`               | Sandboxes being created           |
+| `in_use`                 | Sandboxes currently acquired      |
+| `total_acquires`         | Total acquisitions                |
+| `acquires_from_pool`     | Instant acquisitions from pool    |
+| `acquires_cold_start`    | Acquisitions requiring cold start |
+| `pool_hit_rate`          | Ratio of instant to total         |
+| `avg_acquire_latency_ms` | Average acquisition time          |
 
 ---
 

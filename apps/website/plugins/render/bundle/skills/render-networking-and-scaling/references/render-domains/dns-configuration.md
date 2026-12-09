@@ -4,9 +4,9 @@
 
 ### Subdomain (e.g. `app.example.com`, `api.example.com`)
 
-| Provider | Record type | Name | Value |
-|----------|-------------|------|-------|
-| Any | CNAME | `app` | `<service>.onrender.com` |
+| Provider | Record type | Name  | Value                    |
+| -------- | ----------- | ----- | ------------------------ |
+| Any      | CNAME       | `app` | `<service>.onrender.com` |
 
 Subdomains always use CNAME records.
 
@@ -14,11 +14,11 @@ Subdomains always use CNAME records.
 
 Apex domains technically cannot have CNAME records per DNS standards. Options:
 
-| Provider | Record type | Name | Value | Notes |
-|----------|-------------|------|-------|-------|
-| **Cloudflare** | CNAME (flattened) | `@` | `<service>.onrender.com` | Cloudflare auto-flattens at the zone apex |
-| **Namecheap** | ALIAS | `@` | `<service>.onrender.com` | Namecheap supports ALIAS records |
-| **Other** | A | `@` | Render-provided IP | Check Dashboard for the IP address |
+| Provider       | Record type       | Name | Value                    | Notes                                     |
+| -------------- | ----------------- | ---- | ------------------------ | ----------------------------------------- |
+| **Cloudflare** | CNAME (flattened) | `@`  | `<service>.onrender.com` | Cloudflare auto-flattens at the zone apex |
+| **Namecheap**  | ALIAS             | `@`  | `<service>.onrender.com` | Namecheap supports ALIAS records          |
+| **Other**      | A                 | `@`  | Render-provided IP       | Check Dashboard for the IP address        |
 
 **Preferred approach:** Use a DNS provider that supports CNAME flattening or ALIAS records (Cloudflare, Namecheap, DNSimple, NS1). This avoids hardcoding an IP that could change.
 
@@ -45,6 +45,7 @@ www.example.com → CNAME                  → <service>.onrender.com
 3. After verification succeeds, you can enable the orange cloud (proxy) if desired
 
 **Cloudflare proxy (orange cloud) considerations:**
+
 - Adds Cloudflare's CDN and WAF in front of Render
 - May cache responses (configure cache rules)
 - SSL mode should be **Full (strict)** since Render provides valid TLS
@@ -64,11 +65,11 @@ www.example.com → CNAME                  → <service>.onrender.com
 
 ## TTL Recommendations
 
-| Scenario | Recommended TTL |
-|----------|-----------------|
-| Initial setup / migration | 300 (5 minutes) — enables fast iteration |
-| After verified and stable | 3600 (1 hour) or higher |
-| During DNS provider migration | 60-300 — minimize stale cache risk |
+| Scenario                      | Recommended TTL                          |
+| ----------------------------- | ---------------------------------------- |
+| Initial setup / migration     | 300 (5 minutes) — enables fast iteration |
+| After verified and stable     | 3600 (1 hour) or higher                  |
+| During DNS provider migration | 60-300 — minimize stale cache risk       |
 
 ## IPv6 (AAAA Records)
 
@@ -76,10 +77,10 @@ www.example.com → CNAME                  → <service>.onrender.com
 
 ## Troubleshooting
 
-| Symptom | Cause | Fix |
-|---------|-------|-----|
-| Verification fails | DNS not propagated | Wait 2-5 min, flush caches, retry |
-| 502 after verification | Routing rules updating | Wait 2-5 min |
-| Certificate not issued | CAA records blocking | Add `letsencrypt.org` and `pki.goog` CAA entries |
-| ERR_SSL_VERSION_OR_CIPHER_MISMATCH | AAAA record present | Remove all AAAA records |
-| Redirect loop | Cloudflare SSL mode not "Full (strict)" | Set SSL to Full (strict) in Cloudflare |
+| Symptom                            | Cause                                   | Fix                                              |
+| ---------------------------------- | --------------------------------------- | ------------------------------------------------ |
+| Verification fails                 | DNS not propagated                      | Wait 2-5 min, flush caches, retry                |
+| 502 after verification             | Routing rules updating                  | Wait 2-5 min                                     |
+| Certificate not issued             | CAA records blocking                    | Add `letsencrypt.org` and `pki.goog` CAA entries |
+| ERR_SSL_VERSION_OR_CIPHER_MISMATCH | AAAA record present                     | Remove all AAAA records                          |
+| Redirect loop                      | Cloudflare SSL mode not "Full (strict)" | Set SSL to Full (strict) in Cloudflare           |

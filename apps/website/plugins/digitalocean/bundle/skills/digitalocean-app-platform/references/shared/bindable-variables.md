@@ -10,15 +10,15 @@ Bindable variables are placeholder values in your app spec that App Platform aut
 
 When you attach a database (dev or managed) to your app, App Platform exposes these variables:
 
-| Variable | Description | Example Value |
-|----------|-------------|---------------|
+| Variable             | Description            | Example Value                                              |
+| -------------------- | ---------------------- | ---------------------------------------------------------- |
 | `${db.DATABASE_URL}` | Full connection string | `postgresql://user:pass@host:25060/dbname?sslmode=require` |
-| `${db.HOSTNAME}` | Database host | `cluster-do-user-123.db.ondigitalocean.com` |
-| `${db.PORT}` | Database port | `25060` |
-| `${db.USERNAME}` | Database user | `myappuser` |
-| `${db.PASSWORD}` | Database password | (auto-generated) |
-| `${db.DATABASE}` | Database name | `myappdb` |
-| `${db.CA_CERT}` | CA certificate for TLS | (certificate content) |
+| `${db.HOSTNAME}`     | Database host          | `cluster-do-user-123.db.ondigitalocean.com`                |
+| `${db.PORT}`         | Database port          | `25060`                                                    |
+| `${db.USERNAME}`     | Database user          | `myappuser`                                                |
+| `${db.PASSWORD}`     | Database password      | (auto-generated)                                           |
+| `${db.DATABASE}`     | Database name          | `myappdb`                                                  |
+| `${db.CA_CERT}`      | CA certificate for TLS | (certificate content)                                      |
 
 Where `db` is the **component name** from your app spec's `databases` section.
 
@@ -26,7 +26,7 @@ Where `db` is the **component name** from your app spec's `databases` section.
 
 ```yaml
 databases:
-  - name: db                    # This name is used in bindable vars
+  - name: db # This name is used in bindable vars
     engine: PG
     production: true
     cluster_name: my-cluster
@@ -38,7 +38,7 @@ services:
     envs:
       - key: DATABASE_URL
         scope: RUN_TIME
-        value: ${db.DATABASE_URL}    # Uses "db" from database name
+        value: ${db.DATABASE_URL} # Uses "db" from database name
       - key: DB_HOST
         scope: RUN_TIME
         value: ${db.HOSTNAME}
@@ -70,13 +70,13 @@ services:
 
 For Valkey (Redis replacement) databases:
 
-| Variable | Description | Example Value |
-|----------|-------------|---------------|
-| `${cache.DATABASE_URL}` | Valkey connection string | `rediss://user:pass@host:25061?ssl=true` |
-| `${cache.HOSTNAME}` | Cache host | `cache-do-user-123.db.ondigitalocean.com` |
-| `${cache.PORT}` | Cache port | `25061` |
-| `${cache.USERNAME}` | Cache user | `default` |
-| `${cache.PASSWORD}` | Cache password | (auto-populated) |
+| Variable                | Description              | Example Value                             |
+| ----------------------- | ------------------------ | ----------------------------------------- |
+| `${cache.DATABASE_URL}` | Valkey connection string | `rediss://user:pass@host:25061?ssl=true`  |
+| `${cache.HOSTNAME}`     | Cache host               | `cache-do-user-123.db.ondigitalocean.com` |
+| `${cache.PORT}`         | Cache port               | `25061`                                   |
+| `${cache.USERNAME}`     | Cache user               | `default`                                 |
+| `${cache.PASSWORD}`     | Cache password           | (auto-populated)                          |
 
 ### Valkey Example
 
@@ -84,7 +84,7 @@ For Valkey (Redis replacement) databases:
 databases:
   - name: cache
     engine: VALKEY
-    production: false           # Dev Valkey database
+    production: false # Dev Valkey database
 
 services:
   - name: api
@@ -110,6 +110,7 @@ envs:
 ```
 
 Where `pool-name` is the name of the connection pool created via:
+
 ```bash
 doctl databases pool create $CLUSTER_ID pool-name \
   --db myappdb \
@@ -126,11 +127,11 @@ Reference other components in your app using the format `${component-name.VARIAB
 
 Available across all components:
 
-| Variable | Description | Example Value |
-|----------|-------------|---------------|
-| `${APP_DOMAIN}` | App's primary domain | `myapp-xyz.ondigitalocean.app` |
-| `${APP_URL}` | App's URL with protocol | `https://myapp-xyz.ondigitalocean.app` |
-| `${APP_ID}` | App's unique identifier | `a1b2c3d4-5678-90ab-cdef` |
+| Variable        | Description             | Example Value                          |
+| --------------- | ----------------------- | -------------------------------------- |
+| `${APP_DOMAIN}` | App's primary domain    | `myapp-xyz.ondigitalocean.app`         |
+| `${APP_URL}`    | App's URL with protocol | `https://myapp-xyz.ondigitalocean.app` |
+| `${APP_ID}`     | App's unique identifier | `a1b2c3d4-5678-90ab-cdef`              |
 
 ### Self-Reference Prefix
 
@@ -142,56 +143,56 @@ services:
     envs:
       - key: MY_PUBLIC_URL
         scope: RUN_TIME
-        value: ${_self.PUBLIC_URL}    # Resolves to this component's URL
+        value: ${_self.PUBLIC_URL} # Resolves to this component's URL
       - key: COMMIT
         scope: RUN_TIME
-        value: ${_self.COMMIT_HASH}   # Git commit for this build
+        value: ${_self.COMMIT_HASH} # Git commit for this build
 ```
 
 ### Variables by Component Type
 
 **Services:**
 
-| Variable | Description | Availability |
-|----------|-------------|--------------|
-| `${_self.PRIVATE_DOMAIN}` | Internal domain for VPC communication | Runtime |
-| `${_self.PRIVATE_URL}` | Internal URL with port | Runtime |
-| `${_self.PRIVATE_PORT}` | Internal HTTP port | Runtime |
-| `${_self.PUBLIC_URL}` | Public URL with route | Build & Runtime |
-| `${_self.PUBLIC_ROUTE_PATH}` | Public routable path | Build & Runtime |
-| `${_self.COMMIT_HASH}` | Git commit hash | Build & Runtime |
+| Variable                     | Description                           | Availability    |
+| ---------------------------- | ------------------------------------- | --------------- |
+| `${_self.PRIVATE_DOMAIN}`    | Internal domain for VPC communication | Runtime         |
+| `${_self.PRIVATE_URL}`       | Internal URL with port                | Runtime         |
+| `${_self.PRIVATE_PORT}`      | Internal HTTP port                    | Runtime         |
+| `${_self.PUBLIC_URL}`        | Public URL with route                 | Build & Runtime |
+| `${_self.PUBLIC_ROUTE_PATH}` | Public routable path                  | Build & Runtime |
+| `${_self.COMMIT_HASH}`       | Git commit hash                       | Build & Runtime |
 
 **Static Sites:**
 
-| Variable | Description | Availability |
-|----------|-------------|--------------|
-| `${_self.PUBLIC_URL}` | Public URL with route | Build & Runtime |
-| `${_self.PUBLIC_ROUTE_PATH}` | Public routable path | Build & Runtime |
-| `${_self.COMMIT_HASH}` | Git commit hash | Build & Runtime |
+| Variable                     | Description           | Availability    |
+| ---------------------------- | --------------------- | --------------- |
+| `${_self.PUBLIC_URL}`        | Public URL with route | Build & Runtime |
+| `${_self.PUBLIC_ROUTE_PATH}` | Public routable path  | Build & Runtime |
+| `${_self.COMMIT_HASH}`       | Git commit hash       | Build & Runtime |
 
 **Workers:**
 
-| Variable | Description | Availability |
-|----------|-------------|--------------|
+| Variable               | Description     | Availability    |
+| ---------------------- | --------------- | --------------- |
 | `${_self.COMMIT_HASH}` | Git commit hash | Build & Runtime |
 
 **Functions:**
 
-| Variable | Description | Availability |
-|----------|-------------|--------------|
-| `${_self.PUBLIC_URL}` | Public URL with route | Build & Runtime |
-| `${_self.PUBLIC_ROUTE_PATH}` | Public routable path | Build & Runtime |
-| `${_self.COMMIT_HASH}` | Git commit hash | Build & Runtime |
-| `${_self.FUNCTIONS_LOG_DESTINATION_JSON}` | JSON of log forwarding config | Runtime |
+| Variable                                  | Description                   | Availability    |
+| ----------------------------------------- | ----------------------------- | --------------- |
+| `${_self.PUBLIC_URL}`                     | Public URL with route         | Build & Runtime |
+| `${_self.PUBLIC_ROUTE_PATH}`              | Public routable path          | Build & Runtime |
+| `${_self.COMMIT_HASH}`                    | Git commit hash               | Build & Runtime |
+| `${_self.FUNCTIONS_LOG_DESTINATION_JSON}` | JSON of log forwarding config | Runtime         |
 
 ### Cross-Component Reference
 
 Reference other components by name:
 
-| Variable | Description | Example Value |
-|----------|-------------|---------------|
-| `${component.PRIVATE_URL}` | Internal URL (VPC) | `http://api.myapp.internal:8080` |
-| `${component.PUBLIC_URL}` | Public URL | `https://api-xyz.ondigitalocean.app` |
+| Variable                   | Description        | Example Value                        |
+| -------------------------- | ------------------ | ------------------------------------ |
+| `${component.PRIVATE_URL}` | Internal URL (VPC) | `http://api.myapp.internal:8080`     |
+| `${component.PUBLIC_URL}`  | Public URL         | `https://api-xyz.ondigitalocean.app` |
 
 ### Component Reference Example
 
@@ -213,27 +214,29 @@ workers:
     envs:
       - key: API_INTERNAL_URL
         scope: RUN_TIME
-        value: ${api.PRIVATE_URL}    # Use internal URL for VPC communication
+        value: ${api.PRIVATE_URL} # Use internal URL for VPC communication
 ```
 
 ## Supported Database Engines
 
-| Engine | Slug | Dev DB Available | Bindable Variables |
-|--------|------|------------------|-------------------|
-| PostgreSQL | `PG` | Yes | All standard vars |
-| MySQL | `MYSQL` | No | All standard vars |
-| Valkey | `VALKEY` | Yes | All standard vars |
-| MongoDB | `MONGODB` | No | All standard vars |
-| Kafka | `KAFKA` | No | Special vars (brokers, etc.) |
-| OpenSearch | `OPENSEARCH` | No | All standard vars |
+| Engine     | Slug         | Dev DB Available | Bindable Variables           |
+| ---------- | ------------ | ---------------- | ---------------------------- |
+| PostgreSQL | `PG`         | Yes              | All standard vars            |
+| MySQL      | `MYSQL`      | No               | All standard vars            |
+| Valkey     | `VALKEY`     | Yes              | All standard vars            |
+| MongoDB    | `MONGODB`    | No               | All standard vars            |
+| Kafka      | `KAFKA`      | No               | Special vars (brokers, etc.) |
+| OpenSearch | `OPENSEARCH` | No               | All standard vars            |
 
 ## Requirements for Bindable Variables to Work
 
 ### For Dev Databases
+
 - Set `production: false` (or omit)
 - App Platform creates and manages the database automatically
 
 ### For Managed Databases
+
 1. **Cluster must exist** before deployment
 2. **User must be created via DO interface** (Console, API, or `doctl`)
 3. Set `production: true` in app spec
@@ -243,10 +246,12 @@ workers:
 ### What Does NOT Work
 
 ❌ **Users created via raw SQL**
+
 ```sql
 -- This user's password is NOT accessible to App Platform
 CREATE USER myuser WITH PASSWORD 'mypassword';
 ```
+
 App Platform can only retrieve credentials for users created through DigitalOcean's interface.
 
 ❌ **External databases**
@@ -356,6 +361,7 @@ services:
 **Cause**: Firewall rules not allowing App Platform.
 
 **Fix**:
+
 ```bash
 doctl databases firewalls append $CLUSTER_ID --rule app:$APP_ID
 ```

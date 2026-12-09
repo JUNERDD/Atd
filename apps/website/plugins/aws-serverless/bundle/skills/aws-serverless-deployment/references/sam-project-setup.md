@@ -108,7 +108,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       DeploymentPreference:
-        Type: Canary10Percent5Minutes  # 10% for 5 min, then 100%
+        Type: Canary10Percent5Minutes # 10% for 5 min, then 100%
         Alarms:
           - !Ref MyFunctionErrorAlarm
 ```

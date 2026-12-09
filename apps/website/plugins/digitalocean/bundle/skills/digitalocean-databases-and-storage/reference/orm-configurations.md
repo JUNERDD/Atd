@@ -5,6 +5,7 @@ Configuration templates for popular ORMs with schema support.
 ## Prisma (Node.js/TypeScript)
 
 **`prisma/schema.prisma`**:
+
 ```prisma
 datasource db {
   provider = "postgresql"
@@ -27,11 +28,13 @@ model User {
 ```
 
 **`.env`**:
+
 ```bash
 DATABASE_URL="postgresql://{app_name}_user:PASSWORD@HOST:25060/defaultdb?sslmode=require&schema={app_name}"
 ```
 
 **Initialize**:
+
 ```bash
 npx prisma generate
 npx prisma db push  # or npx prisma migrate dev
@@ -40,6 +43,7 @@ npx prisma db push  # or npx prisma migrate dev
 ## SQLAlchemy (Python)
 
 **`database.py`**:
+
 ```python
 from sqlalchemy import create_engine, MetaData
 from sqlalchemy.orm import declarative_base, sessionmaker
@@ -71,6 +75,7 @@ def get_db():
 ```
 
 **`models.py`**:
+
 ```python
 from sqlalchemy import Column, Integer, String
 from database import Base
@@ -84,6 +89,7 @@ class User(Base):
 ```
 
 **Install**:
+
 ```bash
 uv pip install sqlalchemy psycopg2-binary
 ```
@@ -91,38 +97,41 @@ uv pip install sqlalchemy psycopg2-binary
 ## Drizzle (Node.js/TypeScript)
 
 **`drizzle.config.ts`**:
+
 ```typescript
-import type { Config } from "drizzle-kit";
+import type { Config } from 'drizzle-kit';
 
 export default {
-  schema: "./src/db/schema.ts",
-  out: "./drizzle",
-  driver: "pg",
+  schema: './src/db/schema.ts',
+  out: './drizzle',
+  driver: 'pg',
   dbCredentials: {
     connectionString: process.env.DATABASE_URL!,
   },
-  schemaFilter: ["{app_name}"],
+  schemaFilter: ['{app_name}'],
 } satisfies Config;
 ```
 
 **`src/db/schema.ts`**:
+
 ```typescript
-import { pgTable, pgSchema, serial, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, pgSchema, serial, text, varchar } from 'drizzle-orm/pg-core';
 
-export const appSchema = pgSchema("{app_name}");
+export const appSchema = pgSchema('{app_name}');
 
-export const users = appSchema.table("users", {
-  id: serial("id").primaryKey(),
-  email: varchar("email", { length: 255 }).notNull().unique(),
-  name: text("name"),
+export const users = appSchema.table('users', {
+  id: serial('id').primaryKey(),
+  email: varchar('email', { length: 255 }).notNull().unique(),
+  name: text('name'),
 });
 ```
 
 **`src/db/index.ts`**:
+
 ```typescript
-import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
-import * as schema from "./schema";
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
+import * as schema from './schema';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -135,25 +144,27 @@ export const db = drizzle(pool, { schema });
 ## TypeORM (Node.js/TypeScript)
 
 **`data-source.ts`**:
+
 ```typescript
-import { DataSource } from "typeorm";
+import { DataSource } from 'typeorm';
 
 export const AppDataSource = new DataSource({
-  type: "postgres",
+  type: 'postgres',
   url: process.env.DATABASE_URL,
-  schema: "{app_name}",
+  schema: '{app_name}',
   ssl: { rejectUnauthorized: false },
-  entities: ["src/entities/*.ts"],
-  migrations: ["src/migrations/*.ts"],
+  entities: ['src/entities/*.ts'],
+  migrations: ['src/migrations/*.ts'],
   synchronize: false,
 });
 ```
 
 **`src/entities/User.ts`**:
-```typescript
-import { Entity, PrimaryGeneratedColumn, Column } from "typeorm";
 
-@Entity({ schema: "{app_name}" })
+```typescript
+import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+
+@Entity({ schema: '{app_name}' })
 export class User {
   @PrimaryGeneratedColumn()
   id: number;
@@ -168,8 +179,8 @@ export class User {
 
 ## Path A vs Path B
 
-| ORM Config | Path A (Bindable Vars) | Path B (Schema Isolation) |
-|------------|------------------------|---------------------------|
-| Schema | Usually `public` | Named schema (`{app_name}`) |
-| Connection | `${db.DATABASE_URL}` | Manual env var |
-| Search path | Default | Set via connection args |
+| ORM Config  | Path A (Bindable Vars) | Path B (Schema Isolation)   |
+| ----------- | ---------------------- | --------------------------- |
+| Schema      | Usually `public`       | Named schema (`{app_name}`) |
+| Connection  | `${db.DATABASE_URL}`   | Manual env var              |
+| Search path | Default                | Set via connection args     |

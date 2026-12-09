@@ -8,7 +8,7 @@ Complete docker-compose service configurations for all supported backing service
 services:
   app:
     image: mcr.microsoft.com/devcontainers/base:noble
-    profiles: [ "app" ]
+    profiles: ['app']
     volumes:
       - ..:/workspaces/app:cached
       - ${GIT_COMMON_DIR}:${GIT_COMMON_DIR}:cached
@@ -37,10 +37,10 @@ networks:
 ```yaml
 postgres:
   image: postgres:18
-  profiles: [ "postgres" ]
+  profiles: ['postgres']
   restart: unless-stopped
   ports:
-    - "127.0.0.1:0:5432"
+    - '127.0.0.1:0:5432'
   environment:
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: password
@@ -50,7 +50,7 @@ postgres:
   networks:
     - devcontainer-network
   healthcheck:
-    test: ["CMD-SHELL", "pg_isready -U postgres"]
+    test: ['CMD-SHELL', 'pg_isready -U postgres']
     interval: 10s
     timeout: 5s
     retries: 5
@@ -65,10 +65,10 @@ postgres:
 ```yaml
 mysql:
   image: mysql:8
-  profiles: [ "mysql" ]
+  profiles: ['mysql']
   restart: unless-stopped
   ports:
-    - "127.0.0.1:0:3306"
+    - '127.0.0.1:0:3306'
   environment:
     MYSQL_ROOT_PASSWORD: password
     MYSQL_DATABASE: app
@@ -79,7 +79,7 @@ mysql:
   networks:
     - devcontainer-network
   healthcheck:
-    test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-ppassword"]
+    test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-u', 'root', '-ppassword']
     interval: 10s
     timeout: 5s
     retries: 5
@@ -94,10 +94,10 @@ mysql:
 ```yaml
 mongo:
   image: mongo:8
-  profiles: [ "mongo" ]
+  profiles: ['mongo']
   restart: unless-stopped
   ports:
-    - "127.0.0.1:0:27017"
+    - '127.0.0.1:0:27017'
   environment:
     MONGO_INITDB_ROOT_USERNAME: mongodb
     MONGO_INITDB_ROOT_PASSWORD: mongodb
@@ -107,7 +107,7 @@ mongo:
   networks:
     - devcontainer-network
   healthcheck:
-    test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+    test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
     interval: 10s
     timeout: 5s
     retries: 5
@@ -122,16 +122,16 @@ mongo:
 ```yaml
 valkey:
   image: valkey/valkey:8
-  profiles: [ "valkey" ]
+  profiles: ['valkey']
   restart: unless-stopped
   ports:
-    - "127.0.0.1:0:6379"
+    - '127.0.0.1:0:6379'
   volumes:
     - valkey-data:/data
   networks:
     - devcontainer-network
   healthcheck:
-    test: ["CMD", "valkey-cli", "ping"]
+    test: ['CMD', 'valkey-cli', 'ping']
     interval: 10s
     timeout: 5s
     retries: 5
@@ -146,10 +146,10 @@ valkey:
 ```yaml
 kafka:
   image: confluentinc/cp-kafka:7.7.0
-  profiles: [ "kafka" ]
+  profiles: ['kafka']
   restart: unless-stopped
   ports:
-    - "127.0.0.1:0:9092"
+    - '127.0.0.1:0:9092'
   environment:
     KAFKA_NODE_ID: 1
     CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
@@ -169,7 +169,7 @@ kafka:
   networks:
     - devcontainer-network
   healthcheck:
-    test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 || exit 1"]
+    test: ['CMD-SHELL', 'kafka-broker-api-versions --bootstrap-server localhost:9092 || exit 1']
     interval: 30s
     timeout: 10s
     retries: 5
@@ -188,18 +188,18 @@ kafka:
 # Profile name "minio" kept for backward compatibility
 minio:
   image: rustfs/rustfs:latest
-  profiles: [ "minio" ]
+  profiles: ['minio']
   restart: unless-stopped
   ports:
-    - "127.0.0.1:0:9000"  # API (S3-compatible)
-    - "127.0.0.1:0:9001"  # Console
+    - '127.0.0.1:0:9000' # API (S3-compatible)
+    - '127.0.0.1:0:9001' # Console
   volumes:
     - minio-data:/data
     - minio-logs:/logs
   networks:
     - devcontainer-network
   healthcheck:
-    test: ["CMD", "curl", "-sf", "http://localhost:9000/health"]
+    test: ['CMD', 'curl', '-sf', 'http://localhost:9000/health']
     interval: 30s
     timeout: 20s
     retries: 3
@@ -215,22 +215,22 @@ minio:
 ```yaml
 opensearch:
   image: opensearchproject/opensearch:3.0.0
-  profiles: [ "opensearch" ]
+  profiles: ['opensearch']
   restart: unless-stopped
   ports:
-    - "127.0.0.1:0:9200"
-    - "127.0.0.1:0:9300"
+    - '127.0.0.1:0:9200'
+    - '127.0.0.1:0:9300'
   environment:
     - discovery.type=single-node
-    - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
-    - "DISABLE_INSTALL_DEMO_CONFIG=true"
-    - "DISABLE_SECURITY_PLUGIN=true"
+    - 'OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m'
+    - 'DISABLE_INSTALL_DEMO_CONFIG=true'
+    - 'DISABLE_SECURITY_PLUGIN=true'
   volumes:
     - opensearch-data:/usr/share/opensearch/data
   networks:
     - devcontainer-network
   healthcheck:
-    test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+    test: ['CMD-SHELL', 'curl -f http://localhost:9200/_cluster/health || exit 1']
     interval: 30s
     timeout: 10s
     retries: 5
@@ -238,13 +238,13 @@ opensearch:
 
 opensearch-dashboards:
   image: opensearchproject/opensearch-dashboards:3.0.0
-  profiles: [ "opensearch" ]
+  profiles: ['opensearch']
   restart: unless-stopped
   ports:
-    - "127.0.0.1:0:5601"
+    - '127.0.0.1:0:5601'
   environment:
-    - "OPENSEARCH_HOSTS=http://opensearch:9200"
-    - "DISABLE_SECURITY_DASHBOARDS_PLUGIN=true"
+    - 'OPENSEARCH_HOSTS=http://opensearch:9200'
+    - 'DISABLE_SECURITY_DASHBOARDS_PLUGIN=true'
   depends_on:
     opensearch:
       condition: service_healthy
@@ -255,37 +255,38 @@ opensearch-dashboards:
 **Endpoint:** `http://opensearch:9200`
 
 **Note:** OpenSearch needs 30-60s to start. Increase JVM heap if out of memory:
+
 ```yaml
 environment:
-  - "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g"
+  - 'OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g'
 ```
 
 ---
 
 ## Connection String Summary
 
-| Service | Connection String |
-|---------|-------------------|
-| PostgreSQL | `postgresql://postgres:password@postgres:5432/app` |
-| MySQL | `mysql://mysql:mysql@mysql:3306/app` |
-| MongoDB | `mongodb://mongodb:mongodb@mongo:27017/app?authSource=admin` |
-| Valkey | `redis://valkey:6379` |
-| Kafka | `kafka:9092` |
-| RustFS | `http://minio:9000` |
-| OpenSearch | `http://opensearch:9200` |
+| Service    | Connection String                                            |
+| ---------- | ------------------------------------------------------------ |
+| PostgreSQL | `postgresql://postgres:password@postgres:5432/app`           |
+| MySQL      | `mysql://mysql:mysql@mysql:3306/app`                         |
+| MongoDB    | `mongodb://mongodb:mongodb@mongo:27017/app?authSource=admin` |
+| Valkey     | `redis://valkey:6379`                                        |
+| Kafka      | `kafka:9092`                                                 |
+| RustFS     | `http://minio:9000`                                          |
+| OpenSearch | `http://opensearch:9200`                                     |
 
 ---
 
 ## App Platform to Local Mapping
 
-| App Platform | Local Container | Profile |
-|--------------|-----------------|---------|
-| `databases[].engine: PG` | `postgres:18` | `postgres` |
-| `databases[].engine: MYSQL` | `mysql:8` | `mysql` |
-| `databases[].engine: MONGODB` | `mongo:8` | `mongo` |
-| `databases[].engine: REDIS` | `valkey/valkey:8` | `valkey` |
-| Spaces attachment | `rustfs/rustfs:latest` | `minio` |
-| (future) Kafka managed | `confluentinc/cp-kafka:7.7.0` | `kafka` |
+| App Platform                  | Local Container               | Profile    |
+| ----------------------------- | ----------------------------- | ---------- |
+| `databases[].engine: PG`      | `postgres:18`                 | `postgres` |
+| `databases[].engine: MYSQL`   | `mysql:8`                     | `mysql`    |
+| `databases[].engine: MONGODB` | `mongo:8`                     | `mongo`    |
+| `databases[].engine: REDIS`   | `valkey/valkey:8`             | `valkey`   |
+| Spaces attachment             | `rustfs/rustfs:latest`        | `minio`    |
+| (future) Kafka managed        | `confluentinc/cp-kafka:7.7.0` | `kafka`    |
 
 ---
 
@@ -311,12 +312,12 @@ volumes:
 
 ## Health Check Timing
 
-| Service | Ready Time | Notes |
-|---------|------------|-------|
-| PostgreSQL | <10s | Fast startup |
-| MySQL | <10s | Fast startup |
-| MongoDB | <10s | Fast startup |
-| Valkey | <10s | Fast startup |
-| RustFS | <10s | Fast startup |
-| Kafka | 60s+ | KRaft initialization |
-| OpenSearch | 30-60s | JVM warmup |
+| Service    | Ready Time | Notes                |
+| ---------- | ---------- | -------------------- |
+| PostgreSQL | <10s       | Fast startup         |
+| MySQL      | <10s       | Fast startup         |
+| MongoDB    | <10s       | Fast startup         |
+| Valkey     | <10s       | Fast startup         |
+| RustFS     | <10s       | Fast startup         |
+| Kafka      | 60s+       | KRaft initialization |
+| OpenSearch | 30-60s     | JVM warmup           |

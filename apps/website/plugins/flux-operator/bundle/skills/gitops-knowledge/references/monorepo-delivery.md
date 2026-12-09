@@ -89,7 +89,7 @@ spec:
   interval: 5m
   url: https://github.com/org/platform-monorepo
   ref:
-    branch: main          # prod: ref.semver: ">=1.0.0" to roll out only on tags
+    branch: main # prod: ref.semver: ">=1.0.0" to roll out only on tags
 ---
 apiVersion: source.extensions.fluxcd.io/v1beta1
 kind: ArtifactGenerator
@@ -103,15 +103,15 @@ spec:
       name: platform-monorepo
   commonMetadata:
     labels:
-      team: platform                       # extra label the provider can select on
-  pathPattern: "@monorepo/apps/{app}/envs/{env}"
+      team: platform # extra label the provider can select on
+  pathPattern: '@monorepo/apps/{app}/envs/{env}'
   artifacts:
-    - name: "{app}-{env}"                  # auth-dev, auth-prod, payments-dev, payments-prod
+    - name: '{app}-{env}' # auth-dev, auth-prod, payments-dev, payments-prod
       copy:
-        - from: "@monorepo/apps/{app}/base/**"
-          to: "@artifact/base/"
-        - from: "@monorepo/apps/{app}/envs/{env}/**"
-          to: "@artifact/envs/{env}/"
+        - from: '@monorepo/apps/{app}/base/**'
+          to: '@artifact/base/'
+        - from: '@monorepo/apps/{app}/envs/{env}/**'
+          to: '@artifact/envs/{env}/'
 ---
 apiVersion: fluxcd.controlplane.io/v1
 kind: ResourceSetInputProvider
@@ -119,11 +119,11 @@ metadata:
   name: platform-apps
   namespace: apps
 spec:
-  type: ExternalArtifact                   # no url for this type
+  type: ExternalArtifact # no url for this type
   selectors:
-    - matchLabels:                         # artifacts in the provider's own namespace
+    - matchLabels: # artifacts in the provider's own namespace
         team: platform
-        env: dev                           # prod cluster: env: prod
+        env: dev # prod cluster: env: prod
 ---
 apiVersion: fluxcd.controlplane.io/v1
 kind: ResourceSet
@@ -138,7 +138,7 @@ spec:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       metadata:
-        name: << inputs.app >>             # stable across environments
+        name: << inputs.app >> # stable across environments
         namespace: << inputs.provider.namespace >>
       spec:
         interval: 30m
@@ -174,11 +174,11 @@ Exported inputs for the example above:
 ```yaml
 status:
   exportedInputs:
-    - id: "592053506"        # Adler-32 of "<namespace>/<name>"
+    - id: '592053506' # Adler-32 of "<namespace>/<name>"
       name: auth-dev
       namespace: apps
       revision: latest@sha256:6e7d...
-      app: auth              # labels exported at the root of the input
+      app: auth # labels exported at the root of the input
       env: dev
       team: platform
 ```
@@ -215,12 +215,12 @@ kubernetes/                              # pushed as ONE OCI artifact: oci://<re
 
 ### Two Kinds of Environment
 
-| | Cluster env `${env}` | App env `${app_env}` |
-|---|---|---|
-| Values | `dev`, `prod` | `test`, `staging`, `prod` |
-| Scope | One per cluster, from `flux-vars` | A namespace `apps-<app_env>` hosting one instance of every app |
-| Selects | `infra/**/envs/<env>` overlays | `apps/<app>/envs/<app_env>` overlays |
-| Defined by | `clusters/<cluster>/flux-vars.yaml` | `clusters/<cluster>/apps-<app_env>-reconcilers.yaml` |
+|            | Cluster env `${env}`                | App env `${app_env}`                                           |
+| ---------- | ----------------------------------- | -------------------------------------------------------------- |
+| Values     | `dev`, `prod`                       | `test`, `staging`, `prod`                                      |
+| Scope      | One per cluster, from `flux-vars`   | A namespace `apps-<app_env>` hosting one instance of every app |
+| Selects    | `infra/**/envs/<env>` overlays      | `apps/<app>/envs/<app_env>` overlays                           |
+| Defined by | `clusters/<cluster>/flux-vars.yaml` | `clusters/<cluster>/apps-<app_env>-reconcilers.yaml`           |
 
 A cluster hosts any number of app envs: `dev` hosts `test` + `staging`, `prod` hosts `prod`.
 Hosting another app env on a cluster is one small file.
@@ -231,11 +231,11 @@ Each layer file holds one `ArtifactGenerator` + `ResourceSetInputProvider` + `Re
 triple in `flux-system`. The generators all read the same root `OCIRepository`; a `role` label
 from `commonMetadata` keeps each provider scoped to its own layer's artifacts:
 
-| Layer | `pathPattern` | Artifact | Generated Kustomization | Ordering |
-|-------|---------------|----------|-------------------------|----------|
-| core | `infra/core/envs/{env}` | `core-{env}` | `infra-core` | — (RSET `wait: true`) |
-| controllers | `infra/components/{app}/controllers/envs/{env}` | `{app}-{env}` | `<app>` | RSET `dependsOn` RSET `infra-core` |
-| configs | `infra/components/{app}/configs/envs/{env}` | `{app}-{env}-configs` | `<app>-configs` | Kustomization `dependsOn: <app>` (CRDs before CRs) |
+| Layer       | `pathPattern`                                   | Artifact              | Generated Kustomization | Ordering                                           |
+| ----------- | ----------------------------------------------- | --------------------- | ----------------------- | -------------------------------------------------- |
+| core        | `infra/core/envs/{env}`                         | `core-{env}`          | `infra-core`            | — (RSET `wait: true`)                              |
+| controllers | `infra/components/{app}/controllers/envs/{env}` | `{app}-{env}`         | `<app>`                 | RSET `dependsOn` RSET `infra-core`                 |
+| configs     | `infra/components/{app}/configs/envs/{env}`     | `{app}-{env}-configs` | `<app>-configs`         | Kustomization `dependsOn: <app>` (CRDs before CRs) |
 
 The controllers layer, in full:
 
@@ -249,18 +249,18 @@ spec:
   sources:
     - alias: monorepo
       kind: OCIRepository
-      name: flux-system                    # the FluxInstance sync source
+      name: flux-system # the FluxInstance sync source
   commonMetadata:
     labels:
       role: infra-controllers
-  pathPattern: "@monorepo/infra/components/{app}/controllers/envs/{env}"
+  pathPattern: '@monorepo/infra/components/{app}/controllers/envs/{env}'
   artifacts:
-    - name: "{app}-{env}"
+    - name: '{app}-{env}'
       copy:
-        - from: "@monorepo/infra/components/{app}/controllers/base/**"
-          to: "@artifact/base/"
-        - from: "@monorepo/infra/components/{app}/controllers/envs/{env}/**"
-          to: "@artifact/envs/{env}/"
+        - from: '@monorepo/infra/components/{app}/controllers/base/**'
+          to: '@artifact/base/'
+        - from: '@monorepo/infra/components/{app}/controllers/envs/{env}/**'
+          to: '@artifact/envs/{env}/'
 ---
 apiVersion: fluxcd.controlplane.io/v1
 kind: ResourceSetInputProvider
@@ -272,7 +272,7 @@ spec:
   selectors:
     - matchLabels:
         role: infra-controllers
-        env: ${env}                        # from flux-vars via the infra-reconcilers Kustomization
+        env: ${env} # from flux-vars via the infra-reconcilers Kustomization
 ---
 apiVersion: fluxcd.controlplane.io/v1
 kind: ResourceSet
@@ -280,14 +280,14 @@ metadata:
   name: infra-controllers
   namespace: flux-system
   annotations:
-    fluxcd.controlplane.io/reconcileTimeout: "10m"
+    fluxcd.controlplane.io/reconcileTimeout: '10m'
 spec:
   wait: true
   dependsOn:
     - apiVersion: fluxcd.controlplane.io/v1
       kind: ResourceSet
       name: infra-core
-      namespace: flux-system               # always set namespace on RSET dependsOn
+      namespace: flux-system # always set namespace on RSET dependsOn
       ready: true
   inputsFrom:
     - kind: ResourceSetInputProvider
@@ -311,7 +311,7 @@ spec:
         postBuild:
           substituteFrom:
             - kind: ConfigMap
-              name: flux-vars              # components may use ${cluster_registry}, ${env}, ...
+              name: flux-vars # components may use ${cluster_registry}, ${env}, ...
 ```
 
 The configs layer is identical except the artifact is `{app}-{env}-configs`, the Kustomization
@@ -325,7 +325,7 @@ never create their own namespace — namespaces and network policies for all com
 Apps combine the two ResourceSet input types: the app manifests come from the generated
 `ExternalArtifact`, the image version from an `OCIArtifactTag` provider scanning the registry
 (gitless image automation, see `references/gitless-image-automation.md`). Because the artifact
-name is deterministic (`<app>-<app_env>`), the app ResourceSet does not need to *discover* it —
+name is deterministic (`<app>-<app_env>`), the app ResourceSet does not need to _discover_ it —
 its input provider is the image scanner, and the artifact is referenced by name.
 
 `apps/reconcilers/` is cluster- and app-env-agnostic. The cluster applies it once per hosted
@@ -343,16 +343,16 @@ spec:
   retryInterval: 5m
   timeout: 5m
   prune: true
-  wait: false                              # ordering is enforced at ResourceSet level
+  wait: false # ordering is enforced at ResourceSet level
   sourceRef:
     kind: OCIRepository
     name: flux-system
   path: ./apps/reconcilers
   postBuild:
     substitute:
-      app_env: "test"
-      app_semver: "x || >=0.0.0-0"         # test: any version incl. release candidates
-    substituteFrom:                        # staging/prod: "x" (stable only)
+      app_env: 'test'
+      app_semver: 'x || >=0.0.0-0' # test: any version incl. release candidates
+    substituteFrom: # staging/prod: "x" (stable only)
       - kind: ConfigMap
         name: flux-vars
 ```
@@ -375,13 +375,13 @@ metadata:
   name: apps-${app_env}
   namespace: flux-system
   annotations:
-    fluxcd.controlplane.io/reconcileTimeout: "10m"
+    fluxcd.controlplane.io/reconcileTimeout: '10m'
 spec:
   wait: true
   dependsOn:
     - apiVersion: fluxcd.controlplane.io/v1
       kind: ResourceSet
-      name: infra-controllers                # apps only after infra (e.g. metrics-server for HPAs)
+      name: infra-controllers # apps only after infra (e.g. metrics-server for HPAs)
       namespace: flux-system
       ready: true
   resources:
@@ -391,7 +391,7 @@ spec:
         name: flux-vars
         namespace: apps-${app_env}
         annotations:
-          fluxcd.controlplane.io/copyFrom: "flux-system/flux-vars"
+          fluxcd.controlplane.io/copyFrom: 'flux-system/flux-vars'
         labels:
           reconcile.fluxcd.io/watch: Enabled
     - apiVersion: networking.k8s.io/v1
@@ -416,15 +416,15 @@ metadata:
   name: frontend
   namespace: apps-${app_env}
   annotations:
-    fluxcd.controlplane.io/reconcileEvery: "5m"
+    fluxcd.controlplane.io/reconcileEvery: '5m'
 spec:
   type: OCIArtifactTag
   url: oci://${app_registry}/frontend
   insecure: ${app_registry_insecure}
   defaultValues:
-    app: frontend                          # lets the template use << inputs.app >>
+    app: frontend # lets the template use << inputs.app >>
   filter:
-    semver: "${app_semver}"                # must not start with a YAML indicator, see rules
+    semver: '${app_semver}' # must not start with a YAML indicator, see rules
     limit: 1
 ---
 apiVersion: fluxcd.controlplane.io/v1
@@ -433,7 +433,7 @@ metadata:
   name: frontend
   namespace: apps-${app_env}
   annotations:
-    fluxcd.controlplane.io/reconcileTimeout: "10m"
+    fluxcd.controlplane.io/reconcileTimeout: '10m'
 spec:
   wait: true
   dependsOn:
@@ -460,11 +460,11 @@ spec:
         targetNamespace: apps-${app_env}
         sourceRef:
           kind: ExternalArtifact
-          name: << inputs.app >>-${app_env}  # produced by the apps ArtifactGenerator
+          name: << inputs.app >>-${app_env} # produced by the apps ArtifactGenerator
           namespace: flux-system
         path: ./envs/${app_env}
         images:
-          - name: << inputs.app >>           # base manifests use the bare app name: image: frontend
+          - name: << inputs.app >> # base manifests use the bare app name: image: frontend
             newName: ${app_registry}/<< inputs.app >>
             newTag: << inputs.tag | quote >>
             digest: << inputs.digest | quote >>
@@ -473,7 +473,7 @@ spec:
             app_env: ${app_env}
           substituteFrom:
             - kind: ConfigMap
-              name: flux-vars                # the copy in apps-${app_env}
+              name: flux-vars # the copy in apps-${app_env}
 ```
 
 When a new tag is published the provider exports it, the ResourceSet re-renders, the
@@ -582,22 +582,22 @@ metadata:
   name: tenants
   namespace: flux-system
 spec:
-  serviceAccountName: tenant-artifacts      # authorizes the work via SubjectAccessReview
-  managedNamespaces:                        # opt-in namespace provisioning
+  serviceAccountName: tenant-artifacts # authorizes the work via SubjectAccessReview
+  managedNamespaces: # opt-in namespace provisioning
     allowedNames:
-      - "ns.startsWith('tenant-')"          # CEL over `ns`; default/kube-*/flux-system always rejected
-    prune: true                             # deletes the WHOLE namespace when the dir is removed
+      - "ns.startsWith('tenant-')" # CEL over `ns`; default/kube-*/flux-system always rejected
+    prune: true # deletes the WHOLE namespace when the dir is removed
   sources:
     - alias: repo
       kind: GitRepository
       name: my-monorepo
-  pathPattern: "@repo/tenants/{tenant}"
+  pathPattern: '@repo/tenants/{tenant}'
   artifacts:
-    - name: "{tenant}"
-      namespace: "{tenant}"                 # captures are lowercased; must be a valid namespace
+    - name: '{tenant}'
+      namespace: '{tenant}' # captures are lowercased; must be a valid namespace
       copy:
-        - from: "@repo/tenants/{tenant}/**"
-          to: "@artifact/"
+        - from: '@repo/tenants/{tenant}/**'
+          to: '@artifact/'
 ```
 
 - `artifacts[].namespace` targets another namespace. The controller checks with

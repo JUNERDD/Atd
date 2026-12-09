@@ -28,7 +28,7 @@ services:
   db:
     image: postgres:17
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
       interval: 5s
       timeout: 3s
       retries: 3
@@ -153,7 +153,7 @@ Base `compose.yaml` with production-appropriate defaults. Development-only setti
 services:
   web:
     ports:
-      - "9229:9229"
+      - '9229:9229'
     environment:
       LOG_LEVEL: debug
     develop:

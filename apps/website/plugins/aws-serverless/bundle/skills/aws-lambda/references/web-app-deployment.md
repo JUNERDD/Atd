@@ -32,10 +32,10 @@ MyFunction:
   Type: AWS::Serverless::Function
   Properties:
     FunctionUrlConfig:
-      AuthType: AWS_IAM   # or NONE for public endpoints
+      AuthType: AWS_IAM # or NONE for public endpoints
       Cors:
         AllowOrigins:
-          - "https://myapp.example.com"
+          - 'https://myapp.example.com'
 ```
 
 Use `AuthType: NONE` only for public webhook receivers or assets where you handle auth in the function. For internal services, use `AWS_IAM` and sign requests with SigV4.
@@ -192,7 +192,7 @@ MyApi:
             - email
           IdentitySource: $request.header.Authorization
           JwtConfiguration:
-            issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${MyCognitoUserPool}"
+            issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${MyCognitoUserPool}'
             audience:
               - !Ref MyCognitoUserPoolClient
 ```
@@ -217,7 +217,7 @@ MyApi:
           FunctionPayloadType: TOKEN
           Identity:
             Header: Authorization
-            ReauthorizeEvery: 300  # Cache auth result for 5 minutes
+            ReauthorizeEvery: 300 # Cache auth result for 5 minutes
 ```
 
 Set `ReauthorizeEvery` > 0 to cache authorization results and avoid invoking the authorizer Lambda on every request. A value of 300 (5 minutes) is a reasonable default.

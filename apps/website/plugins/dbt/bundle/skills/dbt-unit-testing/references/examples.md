@@ -1,6 +1,6 @@
 ## Another example of unit testing a model
 
-This example creates a new `dim_customers` model with a field `is_valid_email_address` that calculates whether or not the customer’s email is valid: 
+This example creates a new `dim_customers` model with a field `is_valid_email_address` that calculates whether or not the customer’s email is valid:
 
 `dim_customers.sql`
 
@@ -16,7 +16,7 @@ accepted_email_domains as (
     select * from {{ ref('top_level_email_domains') }}
 
 ),
-	
+
 check_valid_emails as (
 
     select
@@ -46,7 +46,7 @@ The logic posed in this example can be challenging to validate. You can add a un
 ```yaml
 unit_tests:
   - name: test_is_valid_email_address
-    description: "Check my is_valid_email_address logic captures all known edge cases - emails without ., emails without @, and emails from invalid domains."
+    description: 'Check my is_valid_email_address logic captures all known edge cases - emails without ., emails without @, and emails from invalid domains.'
 
     # Model
     model: dim_customers
@@ -55,23 +55,22 @@ unit_tests:
     given:
       - input: ref('stg_customers')
         rows:
-          - {email: cool@example.com,    email_top_level_domain: example.com}
-          - {email: cool@unknown.com,    email_top_level_domain: unknown.com}
-          - {email: badgmail.com,        email_top_level_domain: gmail.com}
-          - {email: missingdot@gmailcom, email_top_level_domain: gmail.com}
+          - { email: cool@example.com, email_top_level_domain: example.com }
+          - { email: cool@unknown.com, email_top_level_domain: unknown.com }
+          - { email: badgmail.com, email_top_level_domain: gmail.com }
+          - { email: missingdot@gmailcom, email_top_level_domain: gmail.com }
       - input: ref('top_level_email_domains')
         rows:
-          - {tld: example.com}
-          - {tld: gmail.com}
+          - { tld: example.com }
+          - { tld: gmail.com }
 
     # Output
     expect:
       rows:
-        - {email: cool@example.com,    is_valid_email_address: true}
-        - {email: cool@unknown.com,    is_valid_email_address: false}
-        - {email: badgmail.com,        is_valid_email_address: false}
-        - {email: missingdot@gmailcom, is_valid_email_address: false}
-
+        - { email: cool@example.com, is_valid_email_address: true }
+        - { email: cool@unknown.com, is_valid_email_address: false }
+        - { email: badgmail.com, is_valid_email_address: false }
+        - { email: missingdot@gmailcom, is_valid_email_address: false }
 ```
 
 # Data `format`s for unit tests
@@ -94,8 +93,8 @@ unit_tests:
       - input: ref('my_model_a')
         format: dict
         rows:
-          - {id: 1, name: gerda}
-          - {id: 2, name: michelle}
+          - { id: 1, name: gerda }
+          - { id: 2, name: michelle }
 ```
 
 ## `csv`
@@ -107,7 +106,6 @@ When using the `csv` format, you can use either an inline CSV string for `rows`:
 `models/schema.yml`
 
 ```yaml
-
 unit_tests:
   - name: test_my_model
     model: my_model
@@ -118,17 +116,15 @@ unit_tests:
           id,name
           1,gerda
           2,michelle
-
 ```
 
 ### Fixture `csv` example
 
-Or, you can provide the name of a CSV file in the `test-paths` location (`tests/fixtures` by default): 
+Or, you can provide the name of a CSV file in the `test-paths` location (`tests/fixtures` by default):
 
 `models/schema.yml`
 
 ```yaml
-
 unit_tests:
   - name: test_my_model
     model: my_model
@@ -136,7 +132,6 @@ unit_tests:
       - input: ref('my_model_a')
         format: csv
         fixture: my_model_a_fixture
-
 ```
 
 `tests/fixtures/my_model_a_fixture.csv`
@@ -158,7 +153,6 @@ When using the `sql` format, you can use either an inline SQL query for `rows`:
 `models/schema.yml`
 
 ```yaml
-
 unit_tests:
   - name: test_my_model
     model: my_model
@@ -168,17 +162,15 @@ unit_tests:
         rows: |
           select 1 as id, 'gerda' as name, null as loaded_at union all
           select 2 as id, 'michelle' as name, null as loaded_at
-
 ```
 
 ### Fixture `sql` example
 
-Or, you can provide the name of a SQL file in the `test-paths` location (`tests/fixtures` by default): 
+Or, you can provide the name of a SQL file in the `test-paths` location (`tests/fixtures` by default):
 
 `models/schema.yml`
 
 ```yaml
-
 unit_tests:
   - name: test_my_model
     model: my_model
@@ -186,7 +178,6 @@ unit_tests:
       - input: ref('my_model_a')
         format: sql
         fixture: my_model_a_fixture
-
 ```
 
 `tests/fixtures/my_model_a_fixture.sql`
@@ -199,5 +190,6 @@ select 2 as id, 'michelle', null as loaded_at as name
 ```
 
 **Notes**
+
 - Contrary to dbt SQL models, Jinja is unsupported within SQL fixtures for unit tests.
 - You must supply mock data for _all columns_ when using the `sql` format.

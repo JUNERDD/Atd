@@ -57,11 +57,12 @@ doctl databases pool get <cluster-id> myapp_pool
 ```
 
 **Pool modes**:
-| Mode | Use Case |
-|------|----------|
-| `transaction` | Default, most apps |
-| `session` | Long-running connections |
-| `statement` | Simple queries only |
+
+| Mode          | Use Case                 |
+| ------------- | ------------------------ |
+| `transaction` | Default, most apps       |
+| `session`     | Long-running connections |
+| `statement`   | Simple queries only      |
 
 ## Firewall Rules
 

@@ -5,15 +5,17 @@
 `backend.auth` is an email-and-password client with namespaced methods:
 
 ```ts
-const { data, error } = await backend.auth.signUp.email({ email, password, name, callbackURL })   // data: { user, session }, both null if verification is required; callbackURL: the trusted page its link opens
-await backend.auth.signIn.email({ email, password })   // data.session.access_token is the JWT (15 minutes)
-const { data: { session } } = await backend.auth.getSession()   // session?.user: id and created_at are always set; email, name and emailVerified are optional (check them before use); null signed out
-await backend.auth.signOut()
-await backend.auth.updateUser({ name: 'New name' })
-await backend.auth.changePassword({ currentPassword, newPassword })
-await backend.auth.requestPasswordReset({ email, redirectTo })   // link: redirectTo?token=
-await backend.auth.resetPassword({ token, newPassword })
-await backend.auth.resendVerificationEmail({ email, callbackURL })
+const { data, error } = await backend.auth.signUp.email({ email, password, name, callbackURL }); // data: { user, session }, both null if verification is required; callbackURL: the trusted page its link opens
+await backend.auth.signIn.email({ email, password }); // data.session.access_token is the JWT (15 minutes)
+const {
+  data: { session },
+} = await backend.auth.getSession(); // session?.user: id and created_at are always set; email, name and emailVerified are optional (check them before use); null signed out
+await backend.auth.signOut();
+await backend.auth.updateUser({ name: 'New name' });
+await backend.auth.changePassword({ currentPassword, newPassword });
+await backend.auth.requestPasswordReset({ email, redirectTo }); // link: redirectTo?token=
+await backend.auth.resetPassword({ token, newPassword });
+await backend.auth.resendVerificationEmail({ email, callbackURL });
 ```
 
 - After `signIn`, every `backend.from(...)` call carries the user's JWT as `Authorization: Bearer`, so RLS policies `TO authenticated` with `(select auth.uid())` apply to that user. The client renews an expired JWT before the next query. If the backend refuses the session's JWT (the session ended elsewhere), the client re-reads the session once: if the same user is still signed in, it re-sends the request; if not, it signs that tab out (`SIGNED_OUT`) and later calls go out as `anon`.
@@ -38,18 +40,22 @@ It reads the request's cookies. In cookie mode that is the backend's own session
 `publishableKey` is required: the SDK sends it as `apikey` on every `/auth` call; without it `createServerAuth` throws `createServerAuth requires the branch's publishableKey.`
 
 ```ts
-import { cookies } from 'next/headers'
-import { createServerAuth } from '@aws-amplifygen3/auth-js/server'
+import { cookies } from 'next/headers';
+import { createServerAuth } from '@aws-amplifygen3/auth-js/server';
 
 const auth = createServerAuth({
   baseUrl: `${process.env.AMPLIFY_BACKEND_URL}/auth`,
   publishableKey: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY!,
   cookies: await cookies(),
-})
-const { data } = await auth.getSession()
+});
+const { data } = await auth.getSession();
 
 // Browser code, for a backend on another host: keep the session where the server can read it.
-const backend = createClient(process.env.AMPLIFY_BACKEND_URL!, process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY!, { auth: { sessionStore: 'cookie' } })
+const backend = createClient(
+  process.env.AMPLIFY_BACKEND_URL!,
+  process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY!,
+  { auth: { sessionStore: 'cookie' } },
+);
 ```
 
 ## Not available

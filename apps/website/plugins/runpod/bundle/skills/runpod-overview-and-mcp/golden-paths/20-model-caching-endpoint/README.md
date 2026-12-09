@@ -3,7 +3,7 @@ lanes: [runpodctl, rest]
 mcp: partial
 concepts: [serverless-endpoint, model-store, worker, container-image, job, log-stream]
 status: live-verified
-verified: "2026-07-15"
+verified: '2026-07-15'
 evals: [runpod/evals/consult-golden-path-first, runpodctl/evals/model-cache-size-vs-volume]
 ---
 
@@ -34,17 +34,18 @@ async `/run` + patience. Total spend across all runs ≈ $0.69.
 
 ## When to use this
 
-| You want… | Use |
-| --- | --- |
-| A model **already on HuggingFace** served without image bloat or a DC-pinned volume | **HF model cache (this path)** — `--model-reference`, fastest cold starts |
-| **Your own** artifact (not on HF) served, managed + versioned | Model Repository — `runpodctl model add` (see [`reference/model-caching.md`](../../../runpodctl/reference/model-caching.md)) |
-| A **large** model, or a latency-sensitive endpoint that can't absorb a first-request stall | Network volume — golden path [07](../07-network-volume-handoff/README.md) |
-| A **fully reproducible** image / system libs baked in | Bake into image — golden path [05](../05-model-to-endpoint-pipeline/README.md) |
-| Output from a model **Runpod already hosts**, zero infra | Public Endpoint — golden path [11](../11-public-endpoints/README.md) |
+| You want…                                                                                  | Use                                                                                                                          |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| A model **already on HuggingFace** served without image bloat or a DC-pinned volume        | **HF model cache (this path)** — `--model-reference`, fastest cold starts                                                    |
+| **Your own** artifact (not on HF) served, managed + versioned                              | Model Repository — `runpodctl model add` (see [`reference/model-caching.md`](../../../runpodctl/reference/model-caching.md)) |
+| A **large** model, or a latency-sensitive endpoint that can't absorb a first-request stall | Network volume — golden path [07](../07-network-volume-handoff/README.md)                                                    |
+| A **fully reproducible** image / system libs baked in                                      | Bake into image — golden path [05](../05-model-to-endpoint-pipeline/README.md)                                               |
+| Output from a model **Runpod already hosts**, zero infra                                   | Public Endpoint — golden path [11](../11-public-endpoints/README.md)                                                         |
 
 Full comparison of all four delivery methods: [`reference/model-caching.md`](../../../runpodctl/reference/model-caching.md).
 
 ## Prerequisites
+
 - A verified `RUNPOD_API_KEY` ([shared prerequisites](../README.md#before-you-run-any-path-shared-prerequisites)).
 - **runpodctl ≥ v2.4.0** — `--model-reference` does not exist on older builds. Check
   `runpodctl version`; if behind, install from
@@ -56,14 +57,17 @@ Full comparison of all four delivery methods: [`reference/model-caching.md`](../
 ## Walkthrough
 
 ### 1. Confirm the CLI supports the flag
+
 ```bash
 runpodctl version                       # must be >= 2.4.0
 runpodctl serverless create --help | grep -A1 model-reference
 ```
 
 ### 2. Deploy a vLLM endpoint with the cached model
+
 `--model-reference` takes the full HF URL with a `:ref`. Deploy from the Hub vLLM worker
 so we don't build an image; attach the tiny model and a small GPU:
+
 ```bash
 runpodctl serverless create \
   --name gp20-model-cache \
@@ -72,11 +76,14 @@ runpodctl serverless create \
   --model-reference https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct:main
 # capture the endpoint id it prints -> <endpoint-id>
 ```
+
 (Equivalent with a serverless template: `--template-id <id>` instead of `--hub-id`. The
 flag is repeatable to attach multiple models. GPU only — no `--compute-type CPU`.)
 
 ### 3. Wait until a worker is actually ready
+
 "Created" ≠ "ready". Poll health until a worker is up:
+
 ```bash
 runpodctl serverless get <endpoint-id>
 curl -s "https://api.runpod.ai/v2/<endpoint-id>/health" \
@@ -84,9 +91,11 @@ curl -s "https://api.runpod.ai/v2/<endpoint-id>/health" \
 ```
 
 ### 4. Call it — use the ASYNC route for the first (cold) call
+
 The **synchronous** `/openai/...` and `/runsync` routes are behind a ~100 s edge timeout;
 on a cold worker the first-request model load exceeds it and you get a Cloudflare **524**
 (observed 2026-07-14). Submit with async `/run` and poll `/status` instead:
+
 ```bash
 JOB=$(curl -s -X POST "https://api.runpod.ai/v2/<endpoint-id>/run" \
   -H "Authorization: Bearer $RUNPOD_API_KEY" -H "Content-Type: application/json" \
@@ -94,7 +103,9 @@ JOB=$(curl -s -X POST "https://api.runpod.ai/v2/<endpoint-id>/run" \
 curl -s "https://api.runpod.ai/v2/<endpoint-id>/status/$JOB" -H "Authorization: Bearer $RUNPOD_API_KEY"
 # poll until "COMPLETED"
 ```
+
 Once a worker is **warm**, the sync OpenAI route is fine for chat:
+
 ```bash
 curl -s -X POST "https://api.runpod.ai/v2/<endpoint-id>/openai/v1/chat/completions" \
   -H "Authorization: Bearer $RUNPOD_API_KEY" -H "Content-Type: application/json" \
@@ -104,7 +115,9 @@ curl -s -X POST "https://api.runpod.ai/v2/<endpoint-id>/openai/v1/chat/completio
 ```
 
 ## Verify it works
+
 Results from the 2026-07-15 live run (worker logs read via the Runpod MCP `stream-worker-logs`):
+
 1. ✅ `runpodctl version` 2.7.1 and `--model-reference` present in `create --help`.
 2. ✅ `serverless create … --model-reference …` returned an endpoint id **without** a baked
    image or a network volume, and resolved `:main` to a pinned commit (`…7ae557604adf…`).
@@ -120,6 +133,7 @@ Results from the 2026-07-15 live run (worker logs read via the Runpod MCP `strea
    torn down.
 
 ## Gotchas to watch
+
 - **v2.3.0 and older don't have `--model-reference`** — the create call will reject the
   flag. Upgrade first (this was the state on the authoring machine).
 - **GPU only.** `--model-reference` is rejected with `--compute-type CPU`.
@@ -157,7 +171,7 @@ Results from the 2026-07-15 live run (worker logs read via the Runpod MCP `strea
   timeout; the first-request model load blew past it → Cloudflare **524**. Use async
   `/run` + `/status` for the first call (see step 4).
 - **A new endpoint is slow to pick up its first job — be patient, don't call it broken.**
-  `/health` can report `workers.ready:1` while the worker is *still booting vLLM* (CUDA
+  `/health` can report `workers.ready:1` while the worker is _still booting vLLM_ (CUDA
   init + engine + model load ≈ 30s+ after the container starts), so a job sits `IN_QUEUE`
   for a minute or two before `inProgress`. On the verified run the job completed ~105s
   after submit. **Read the worker logs to tell "slow boot" from "actually broken"** — the
@@ -167,6 +181,7 @@ Results from the 2026-07-15 live run (worker logs read via the Runpod MCP `strea
   image (per the runpodctl skill) if the logs show a crash or a real stall, not just slow startup.
 
 ## Cost & cleanup
+
 - A 0.5B model on an RTX 4090 scaled to zero (`--workers-min 0`, the default) bills only
   per request-second — a couple of test calls should be **well under a cent**.
 - **Delete the endpoint when done:**
@@ -175,6 +190,7 @@ Results from the 2026-07-15 live run (worker logs read via the Runpod MCP `strea
   ```
 
 ## Skill gaps folded back
+
 - This path exercises `reference/model-caching.md` end to end and is the worked example
   linked from the runpodctl **Serverless → model cache** note and the **Models (Model
   Repository)** section.

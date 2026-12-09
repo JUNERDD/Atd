@@ -1,6 +1,6 @@
 ---
 name: obsidian-cli
-description: "Search, read, create, and automate notes via the official Obsidian CLI and headless Obsidian Sync/Publish workflows."
+description: 'Search, read, create, and automate notes via the official Obsidian CLI and headless Obsidian Sync/Publish workflows.'
 ---
 
 # Obsidian CLI

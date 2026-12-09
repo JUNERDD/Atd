@@ -41,6 +41,7 @@ Scope and guardrails:
 ## When to use this skill
 
 Activate this skill when:
+
 - The user wants to create a new kit: package a CLI or agent as a kit, add a
   tool, credential, or policy to an existing agent, or add a `-mixin` variant.
 - The user asks what a kit descriptor should contain, whether to write a
@@ -57,6 +58,7 @@ Activate this skill when:
 ## Do not use this skill when
 
 Do not use this skill when:
+
 - The task is creating, running, or removing the sandbox a kit is composed
   into, independent of the kit's own content — use
   `docker-sandboxes-lifecycle`.
@@ -85,12 +87,12 @@ Do not use this skill when:
 
 Everything else follows from the kind.
 
-| | `kind: workload` | `kind: mixin` |
-|---|---|---|
-| Layers are | a root filesystem | an overlay landing on a workload |
-| Per composition | exactly one | zero or more |
-| Owns | entrypoint, env, user, workdir, a legacy context profile | env, labels, ports and volumes, which merge; an agent mixin can select an explicit context profile |
-| Must have content | yes | no — may be declaration-only |
+|                   | `kind: workload`                                         | `kind: mixin`                                                                                      |
+| ----------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Layers are        | a root filesystem                                        | an overlay landing on a workload                                                                   |
+| Per composition   | exactly one                                              | zero or more                                                                                       |
+| Owns              | entrypoint, env, user, workdir, a legacy context profile | env, labels, ports and volumes, which merge; an agent mixin can select an explicit context profile |
+| Must have content | yes                                                      | no — may be declaration-only                                                                       |
 
 - Write a **workload** when you own the environment the agent runs in. Write a
   **mixin** when you add a tool, a credential, or a policy to somebody else's.

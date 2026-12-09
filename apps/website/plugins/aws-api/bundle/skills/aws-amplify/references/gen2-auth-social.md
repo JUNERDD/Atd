@@ -19,15 +19,24 @@ export const auth = defineAuth({
       },
       facebook: { clientId: secret('FB_CLIENT_ID'), clientSecret: secret('FB_CLIENT_SECRET') },
       signInWithApple: {
-        clientId: secret('APPLE_CLIENT_ID'), teamId: secret('APPLE_TEAM_ID'),
-        keyId: secret('APPLE_KEY_ID'), privateKey: secret('APPLE_PRIVATE_KEY'),
+        clientId: secret('APPLE_CLIENT_ID'),
+        teamId: secret('APPLE_TEAM_ID'),
+        keyId: secret('APPLE_KEY_ID'),
+        privateKey: secret('APPLE_PRIVATE_KEY'),
       },
-      loginWithAmazon: { clientId: secret('AMAZON_CLIENT_ID'), clientSecret: secret('AMAZON_CLIENT_SECRET') },
-      oidc: [{
-        name: 'MyOIDC', issuerUrl: 'https://idp.example.com',
-        clientId: secret('OIDC_CLIENT_ID'), clientSecret: secret('OIDC_CLIENT_SECRET'),
-        attributeMapping: { email: 'email' },
-      }],
+      loginWithAmazon: {
+        clientId: secret('AMAZON_CLIENT_ID'),
+        clientSecret: secret('AMAZON_CLIENT_SECRET'),
+      },
+      oidc: [
+        {
+          name: 'MyOIDC',
+          issuerUrl: 'https://idp.example.com',
+          clientId: secret('OIDC_CLIENT_ID'),
+          clientSecret: secret('OIDC_CLIENT_SECRET'),
+          attributeMapping: { email: 'email' },
+        },
+      ],
       saml: {
         name: 'MySAML',
         metadata: { metadataContent: 'https://idp.example.com/metadata.xml', metadataType: 'URL' }, // or 'FILE' + XML

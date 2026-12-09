@@ -20,13 +20,13 @@ Trigger phrases: "build me a design system using <preset>", "apply this DESIGN.m
 
 ## Inputs to Confirm
 
-| Input     | Default                             | Notes                                                                                                                                    |
-| --------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Preset    | Optional                            | Code (`b0`), style name (`luma`) or URL. Pass it through. Never decode it by hand. Without one, pick a style (see Step 1).               |
-| DESIGN.md | Required                            | A path, URL or pasted content. Copy it into the new app root as `DESIGN.md`.                                                             |
-| Template  | `vite`                              | Use `next` when the user says Next.js, App Router or SSR.                                                                                |
-| App name  | Derived from the brand in DESIGN.md | Kebab-case.                                                                                                                              |
-| Base      | `base`                              | Pass `--base` without a preset code. Use `radix` or `ui-sdk` only when the user asks. `info --json` decides `render` vs `asChild`.       |
+| Input     | Default                             | Notes                                                                                                                              |
+| --------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Preset    | Optional                            | Code (`b0`), style name (`luma`) or URL. Pass it through. Never decode it by hand. Without one, pick a style (see Step 1).         |
+| DESIGN.md | Required                            | A path, URL or pasted content. Copy it into the new app root as `DESIGN.md`.                                                       |
+| Template  | `vite`                              | Use `next` when the user says Next.js, App Router or SSR.                                                                          |
+| App name  | Derived from the brand in DESIGN.md | Kebab-case.                                                                                                                        |
+| Base      | `base`                              | Pass `--base` without a preset code. Use `radix` or `ui-sdk` only when the user asks. `info --json` decides `render` vs `asChild`. |
 
 If the DESIGN.md path can't be read (macOS privacy blocks `~/Downloads` and `~/Desktop` for some hosts), ask the user to copy it into the working directory. Don't guess its contents.
 
@@ -221,14 +221,14 @@ npm install @fontsource-variable/inter @fontsource-variable/cormorant-garamond @
 ```
 
 ```css
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/cormorant-garamond";
-@import "@fontsource-variable/jetbrains-mono";
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/cormorant-garamond';
+@import '@fontsource-variable/jetbrains-mono';
 
 @theme inline {
-  --font-sans: "Inter Variable", -apple-system, system-ui, sans-serif;
-  --font-serif: "Cormorant Garamond Variable", Garamond, serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-sans: 'Inter Variable', -apple-system, system-ui, sans-serif;
+  --font-serif: 'Cormorant Garamond Variable', Garamond, serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   --font-heading: var(--font-sans);
 }
 ```
@@ -275,12 +275,12 @@ Match the documented focus treatment:
 :is(
   button,
   a[href],
-  [role="button"],
-  [role="tab"],
-  [role="checkbox"],
-  [role="radio"],
-  [role="switch"],
-  [role="slider"]
+  [role='button'],
+  [role='tab'],
+  [role='checkbox'],
+  [role='radio'],
+  [role='switch'],
+  [role='slider']
 ):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
@@ -347,18 +347,18 @@ Copy the helpers from `assets/showcase/` (`preview-states.css`, `state-matrix.ts
 
 ### Known traps
 
-| Component           | Trap                                                                        | Fix                                                                         |
-| ------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `Command` inline    | cmdk scrolls its first item into view on mount, which jumps the page to it. | Control it: `value={value} onValueChange={setValue}` with initial `"none"`. |
-| `Sidebar`           | Default sidebar is `fixed` and escapes the preview frame.                   | `<SidebarProvider className="min-h-0">` + `<Sidebar collapsible="none">`.   |
-| `MessageFooter`     | Placed beside `MessageContent`, it becomes a squeezed flex column.          | Put it inside `MessageContent`.                                             |
-| `Select` (base)     | `SelectValue` shows the raw value.                                          | Pass `items` to `Select`.                                                   |
-| `Slider` (ui-sdk)   | A number `defaultValue` renders two stacked thumbs.                         | Pass an array: `defaultValue={[50]}`.                                       |
-| `Calendar` (ui-sdk) | No `selected` or `onSelect`; values are ISO date strings, not `Date`.       | `value` + `onValueChange`, `todayDate()` from `@ui-sdk/react/date`.         |
-| Popups (ui-sdk)     | Rendered in place, so a wrapper's `*:w-full` stretches the open popup.      | `*:not-[:where([popover])]:w-full`. Don't fix stacking with `z-50`.         |
-| `Resizable`         | react-resizable-panels v4 dropped `direction` and numeric sizes.            | `orientation="horizontal"`, `defaultSize="40%"`.                            |
-| `DirectionProvider` | Provider alone doesn't flip layout. UI SDK has no provider.                 | Also set `dir="rtl"` on the wrapper. UI SDK: `dir` alone.                   |
-| `NavigationMenu`    | The content is clipped by the example frame.                                | Leave bottom padding in that frame.                                         |
+| Component           | Trap                                                                        | Fix                                                                                |
+| ------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `Command` inline    | cmdk scrolls its first item into view on mount, which jumps the page to it. | Control it: `value={value} onValueChange={setValue}` with initial `"none"`.        |
+| `Sidebar`           | Default sidebar is `fixed` and escapes the preview frame.                   | `<SidebarProvider className="min-h-0">` + `<Sidebar collapsible="none">`.          |
+| `MessageFooter`     | Placed beside `MessageContent`, it becomes a squeezed flex column.          | Put it inside `MessageContent`.                                                    |
+| `Select` (base)     | `SelectValue` shows the raw value.                                          | Pass `items` to `Select`.                                                          |
+| `Slider` (ui-sdk)   | A number `defaultValue` renders two stacked thumbs.                         | Pass an array: `defaultValue={[50]}`.                                              |
+| `Calendar` (ui-sdk) | No `selected` or `onSelect`; values are ISO date strings, not `Date`.       | `value` + `onValueChange`, `todayDate()` from `@ui-sdk/react/date`.                |
+| Popups (ui-sdk)     | Rendered in place, so a wrapper's `*:w-full` stretches the open popup.      | `*:not-[:where([popover])]:w-full`. Don't fix stacking with `z-50`.                |
+| `Resizable`         | react-resizable-panels v4 dropped `direction` and numeric sizes.            | `orientation="horizontal"`, `defaultSize="40%"`.                                   |
+| `DirectionProvider` | Provider alone doesn't flip layout. UI SDK has no provider.                 | Also set `dir="rtl"` on the wrapper. UI SDK: `dir` alone.                          |
+| `NavigationMenu`    | The content is clipped by the example frame.                                | Leave bottom padding in that frame.                                                |
 | Header nav links    | `Button` renders a `<button>`.                                              | `render={<a href="#…" />}`, plus `nativeButton={false}` in Base. Radix: `asChild`. |
 
 ### Coverage check

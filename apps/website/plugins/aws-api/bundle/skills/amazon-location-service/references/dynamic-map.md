@@ -22,10 +22,7 @@ Render interactive maps using MapLibre GL JS with Amazon Location Service.
 <!DOCTYPE html>
 <html>
   <head>
-    <link
-      href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css"
-      rel="stylesheet"
-    />
+    <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5"></script>
     <style>
       #map {
@@ -44,14 +41,14 @@ Render interactive maps using MapLibre GL JS with Amazon Location Service.
 ### Minimal Map Initialization
 
 ```javascript
-const API_KEY = "your-api-key";
-const REGION = "us-west-2";
+const API_KEY = 'your-api-key';
+const REGION = 'us-west-2';
 
 // Direct URL method - REQUIRED
 const styleUrl = `https://maps.geo.${REGION}.amazonaws.com/v2/styles/Standard/descriptor?key=${API_KEY}`;
 
 const map = new maplibregl.Map({
-  container: "map",
+  container: 'map',
   style: styleUrl,
   center: [-97.7723, 30.2672], // [longitude, latitude] - Zilker Park, Austin
   zoom: 10,
@@ -72,13 +69,13 @@ const map = new maplibregl.Map({
 ### Map with Markers and Popups
 
 ```javascript
-const API_KEY = "your-api-key";
-const REGION = "us-west-2";
+const API_KEY = 'your-api-key';
+const REGION = 'us-west-2';
 
 const styleUrl = `https://maps.geo.${REGION}.amazonaws.com/v2/styles/Standard/descriptor?key=${API_KEY}`;
 
 const map = new maplibregl.Map({
-  container: "map",
+  container: 'map',
   style: styleUrl,
   center: [-97.7723, 30.2672], // Zilker Park, Austin TX
   zoom: 12,
@@ -86,23 +83,21 @@ const map = new maplibregl.Map({
 });
 
 // Wait for map to load before adding markers
-map.on("load", () => {
-  console.log("Map loaded successfully");
+map.on('load', () => {
+  console.log('Map loaded successfully');
 
   // Add marker with popup
-  const marker = new maplibregl.Marker({ color: "#FF0000" })
+  const marker = new maplibregl.Marker({ color: '#FF0000' })
     .setLngLat([-97.7723, 30.2672])
     .setPopup(
-      new maplibregl.Popup({ offset: 25 }).setHTML(
-        "<h3>Zilker Park</h3><p>Austin, Texas</p>",
-      ),
+      new maplibregl.Popup({ offset: 25 }).setHTML('<h3>Zilker Park</h3><p>Austin, Texas</p>'),
     )
     .addTo(map);
 
   // Add multiple markers from data
   const locations = [
-    { name: "Barton Springs Pool", coords: [-97.7708, 30.2639] },
-    { name: "Zilker Botanical Garden", coords: [-97.7716, 30.2707] },
+    { name: 'Barton Springs Pool', coords: [-97.7708, 30.2639] },
+    { name: 'Zilker Botanical Garden', coords: [-97.7716, 30.2707] },
   ];
 
   locations.forEach((loc) => {
@@ -114,8 +109,8 @@ map.on("load", () => {
 });
 
 // Handle errors
-map.on("error", (e) => {
-  console.error("Map error:", e);
+map.on('error', (e) => {
+  console.error('Map error:', e);
   // Show user-friendly error message
 });
 ```
@@ -204,20 +199,18 @@ let customLayerData = null;
 function addCustomLayer(sourceId, layerId, geojsonData, paintOptions) {
   customLayerData = { sourceId, layerId, geojsonData, paintOptions };
 
-  map.addSource(sourceId, { type: "geojson", data: geojsonData });
+  map.addSource(sourceId, { type: 'geojson', data: geojsonData });
   map.addLayer({
     id: layerId,
-    type: "line",
+    type: 'line',
     source: sourceId,
     paint: paintOptions,
   });
 }
 
 function removeCustomLayer() {
-  if (map.getLayer(customLayerData?.layerId))
-    map.removeLayer(customLayerData.layerId);
-  if (map.getSource(customLayerData?.sourceId))
-    map.removeSource(customLayerData.sourceId);
+  if (map.getLayer(customLayerData?.layerId)) map.removeLayer(customLayerData.layerId);
+  if (map.getSource(customLayerData?.sourceId)) map.removeSource(customLayerData.sourceId);
   customLayerData = null;
 }
 
@@ -225,7 +218,7 @@ function setMapStyle(styleName) {
   const url = `https://maps.geo.${REGION}.amazonaws.com/v2/styles/${styleName}/descriptor?key=${API_KEY}`;
   map.setStyle(url);
 
-  map.once("style.load", () => {
+  map.once('style.load', () => {
     if (customLayerData) {
       addCustomLayer(
         customLayerData.sourceId,
@@ -248,15 +241,15 @@ Any code that runs after an async delay and gates on `map.loaded()` can hang for
 
 ```javascript
 // In a "load" callback: add a source
-map.once("load", () => {
-  map.addSource("zones", { type: "geojson", data: geojson });
+map.once('load', () => {
+  map.addSource('zones', { type: 'geojson', data: geojson });
   // map.loaded() is now FALSE (dirty flags set by addSource)
 });
 
 // Later, after an async API call:
 if (!map.loaded()) {
   // BUG: loaded() is false, but "load" already fired and won't re-fire → hangs
-  await new Promise((resolve) => map.on("load", resolve));
+  await new Promise((resolve) => map.on('load', resolve));
 }
 ```
 
@@ -272,13 +265,13 @@ Use MapLibre's **default marker** with `draggable: true` for reliable drag behav
 
 ```javascript
 // Reliable — default marker with drag
-const marker = new maplibregl.Marker({ color: "#3b82f6", draggable: true })
+const marker = new maplibregl.Marker({ color: '#3b82f6', draggable: true })
   .setLngLat([-122.34, 47.62])
   .addTo(map);
 
-marker.on("dragend", () => {
+marker.on('dragend', () => {
   const lngLat = marker.getLngLat();
-  console.log("Dropped at:", lngLat.lng, lngLat.lat);
+  console.log('Dropped at:', lngLat.lng, lngLat.lat);
 });
 ```
 
@@ -287,9 +280,9 @@ marker.on("dragend", () => {
 ### Navigation Controls
 
 ```javascript
-map.on("load", () => {
+map.on('load', () => {
   // Add zoom and rotation controls
-  map.addControl(new maplibregl.NavigationControl(), "top-right");
+  map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
   // Add geolocation control
   map.addControl(
@@ -297,11 +290,11 @@ map.on("load", () => {
       positionOptions: { enableHighAccuracy: true },
       trackUserLocation: true,
     }),
-    "top-right",
+    'top-right',
   );
 
   // Add scale control
-  map.addControl(new maplibregl.ScaleControl(), "bottom-left");
+  map.addControl(new maplibregl.ScaleControl(), 'bottom-left');
 });
 ```
 
@@ -309,30 +302,28 @@ map.on("load", () => {
 
 ```javascript
 // Create custom marker element
-const el = document.createElement("div");
-el.className = "custom-marker";
-el.style.width = "30px";
-el.style.height = "30px";
-el.style.backgroundImage = "url(marker-icon.png)";
+const el = document.createElement('div');
+el.className = 'custom-marker';
+el.style.width = '30px';
+el.style.height = '30px';
+el.style.backgroundImage = 'url(marker-icon.png)';
 
-new maplibregl.Marker({ element: el })
-  .setLngLat([-122.4194, 37.7749])
-  .addTo(map);
+new maplibregl.Marker({ element: el }).setLngLat([-122.4194, 37.7749]).addTo(map);
 ```
 
 ### Map Event Handling
 
 ```javascript
 // Click event
-map.on("click", (e) => {
-  console.log("Clicked at:", e.lngLat);
+map.on('click', (e) => {
+  console.log('Clicked at:', e.lngLat);
   new maplibregl.Marker().setLngLat(e.lngLat).addTo(map);
 });
 
 // Move event
-map.on("move", () => {
-  console.log("Center:", map.getCenter());
-  console.log("Zoom:", map.getZoom());
+map.on('move', () => {
+  console.log('Center:', map.getCenter());
+  console.log('Zoom:', map.getZoom());
 });
 ```
 
@@ -341,25 +332,25 @@ map.on("move", () => {
 ### Common Errors
 
 ```javascript
-map.on("error", (e) => {
-  console.error("Map error:", e.error);
+map.on('error', (e) => {
+  console.error('Map error:', e.error);
 
   if (e.error.status === 401) {
     // Invalid API key
-    showError("Authentication failed. Check your API key.");
+    showError('Authentication failed. Check your API key.');
   } else if (e.error.status === 403) {
     // API key lacks permissions
-    showError("API key does not have permission to access maps.");
-  } else if (e.error.message.includes("Failed to fetch")) {
+    showError('API key does not have permission to access maps.');
+  } else if (e.error.message.includes('Failed to fetch')) {
     // Network error
-    showError("Network error. Please check your connection.");
+    showError('Network error. Please check your connection.');
   } else {
-    showError("Failed to load map. Please try again.");
+    showError('Failed to load map. Please try again.');
   }
 });
 
 function showError(message) {
-  document.getElementById("map").innerHTML =
+  document.getElementById('map').innerHTML =
     `<div style="padding: 20px; color: red;">${message}</div>`;
 }
 ```

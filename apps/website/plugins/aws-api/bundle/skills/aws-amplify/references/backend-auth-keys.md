@@ -4,11 +4,11 @@ The publishable key alone is `anon`, with a user JWT `authenticated`, and a SigV
 
 Every Data API request runs as one Postgres role, and RLS policies decide what that role sees.
 
-| Caller sends | Role | Use |
-|---|---|---|
-| the **publishable key** (`apikey` header) alone | `anon` | Public, signed-out access. The publishable key is meant to be embedded in client code: it is not a secret; the RLS policies, not the key, protect the data |
-| the publishable key **and** a user JWT (`Authorization: Bearer <jwt>`) | `authenticated` | A signed-in user; `auth.uid()` is their id |
-| a **SigV4-signed** request (server code: `createServerAdmin`, or `createClient` with `awsCredentialsProvider`) | `service_role` | **Bypasses RLS.** Server-side admin work only |
+| Caller sends                                                                                                   | Role            | Use                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the **publishable key** (`apikey` header) alone                                                                | `anon`          | Public, signed-out access. The publishable key is meant to be embedded in client code: it is not a secret; the RLS policies, not the key, protect the data |
+| the publishable key **and** a user JWT (`Authorization: Bearer <jwt>`)                                         | `authenticated` | A signed-in user; `auth.uid()` is their id                                                                                                                 |
+| a **SigV4-signed** request (server code: `createServerAdmin`, or `createClient` with `awsCredentialsProvider`) | `service_role`  | **Bypasses RLS.** Server-side admin work only                                                                                                              |
 
 - **`service_role` is a signature, not a key.** On a deployed backend the signer must be an identity in the backend's AWS account with `amplifygen3:Connect`, and the signature alone grants the role. Locally any SigV4 signature works, even with throwaway credentials ([Calling as service_role](backend-auth-data-api.md#calling-as-service_role); SDK: [backend-sdk-admin.md](backend-sdk-admin.md)).
 - **Keep it server-side:** never in browser code, a `NEXT_PUBLIC_*`/`VITE_*` variable or a commit. No deployment variable carries anything that grants it. Prefer policies.

@@ -28,11 +28,11 @@ doctl apps logs <app_id> <component> --type build
 
 ## Key Decisions This Skill Makes
 
-| Decision | Default | Rationale |
-|----------|---------|-----------|
-| Shell access | `do_app_sandbox` SDK | `doctl apps console` is interactive-only |
-| Debug image | `ghcr.io/bikramkgupta/debug-python` | Pre-built with diagnostic tools |
-| Log analysis | Pattern matching | Quick identification of common errors |
+| Decision     | Default                             | Rationale                                |
+| ------------ | ----------------------------------- | ---------------------------------------- |
+| Shell access | `do_app_sandbox` SDK                | `doctl apps console` is interactive-only |
+| Debug image  | `ghcr.io/bikramkgupta/debug-python` | Pre-built with diagnostic tools          |
+| Log analysis | Pattern matching                    | Quick identification of common errors    |
 
 ## Files
 
@@ -46,12 +46,12 @@ doctl apps logs <app_id> <component> --type build
 
 ## Integration
 
-| Direction | Skill | Integration |
-|-----------|-------|-------------|
-| → | deployment | Deploy fixes after debugging |
-| → | devcontainers | Reproduce issues locally |
-| → | postgres | Database-specific troubleshooting |
-| → | networking | Network diagnostics |
+| Direction | Skill         | Integration                       |
+| --------- | ------------- | --------------------------------- |
+| →         | deployment    | Deploy fixes after debugging      |
+| →         | devcontainers | Reproduce issues locally          |
+| →         | postgres      | Database-specific troubleshooting |
+| →         | networking    | Network diagnostics               |
 
 ## Related Skills
 

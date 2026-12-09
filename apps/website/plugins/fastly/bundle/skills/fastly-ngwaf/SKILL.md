@@ -1,6 +1,6 @@
 ---
 name: fastly-ngwaf
-description: "Configure, inspect, and tune Fastly Next-Gen WAF rules, signals, rate limits, and security policies."
+description: 'Configure, inspect, and tune Fastly Next-Gen WAF rules, signals, rate limits, and security policies.'
 ---
 
 # Fastly NGWAF Workspace Audit
@@ -182,4 +182,4 @@ step 3 can be checked for real traffic by signal name. Query those through `get`
 
 ---
 
-*Adapted from fastly/fastly-agent-toolkit (MIT License).*
+_Adapted from fastly/fastly-agent-toolkit (MIT License)._

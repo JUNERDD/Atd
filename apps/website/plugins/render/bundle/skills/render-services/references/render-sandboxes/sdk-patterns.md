@@ -62,59 +62,69 @@ The 120-second wait limits startup; `timeout_seconds=600` limits sandbox runtime
 The 1.5.0 readiness helper bounds status requests as well as polling. `terminate` still has no abort-signal parameter; enforce a caller-process deadline if cleanup needs a strict wall-clock bound, and retain the ID when termination is unconfirmed.
 
 ```typescript
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { Render } from "@renderinc/sdk";
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Render } from '@renderinc/sdk';
 
 const sandboxes = new Render().sandboxes;
 
 async function main() {
-  const sandbox = await sandboxes.create({ timeoutSeconds: 600, networkPolicy: { type: "deny-all" } });
+  const sandbox = await sandboxes.create({
+    timeoutSeconds: 600,
+    networkPolicy: { type: 'deny-all' },
+  });
   console.error(`Sandbox ID: ${sandbox.id}`);
   try {
     await sandboxes.waitUntilRunning(sandbox.id, { timeoutMs: 120_000 });
     let exitCode: number | undefined;
     const command = "printf 'hello from Render\\n' > /tmp/result.txt && cat /tmp/result.txt";
     for await (const event of await sandboxes.exec(sandbox.id, command)) {
-      if (event.type === "output") {
-        (event.stream === "stderr" ? process.stderr : process.stdout).write(event.data);
-      } else if (event.type === "exit") {
+      if (event.type === 'output') {
+        (event.stream === 'stderr' ? process.stderr : process.stdout).write(event.data);
+      } else if (event.type === 'exit') {
         exitCode = event.exit_code;
       }
     }
     if (exitCode !== 0) throw new Error(`Command did not succeed; exit code: ${exitCode}`);
-    const output = await sandboxes.download(sandbox.id, "/tmp/result.txt");
-    if (output.data.toString("utf8") !== "hello from Render\n") {
-      throw new Error("Unexpected output contents");
+    const output = await sandboxes.download(sandbox.id, '/tmp/result.txt');
+    if (output.data.toString('utf8') !== 'hello from Render\n') {
+      throw new Error('Unexpected output contents');
     }
-    const destination = join(await mkdtemp(join(tmpdir(), "render-sandbox-")), "result.txt");
+    const destination = join(await mkdtemp(join(tmpdir(), 'render-sandbox-')), 'result.txt');
     await writeFile(destination, output.data);
     console.log(`Verified output: ${destination}`);
   } catch (error) {
-    try { await sandboxes.terminate(sandbox.id); }
-    catch (cleanupError) { console.error(`Cleanup failed for ${sandbox.id}`, cleanupError); }
+    try {
+      await sandboxes.terminate(sandbox.id);
+    } catch (cleanupError) {
+      console.error(`Cleanup failed for ${sandbox.id}`, cleanupError);
+    }
     throw error;
   }
-  try { await sandboxes.terminate(sandbox.id); }
-  catch (cleanupError) {
+  try {
+    await sandboxes.terminate(sandbox.id);
+  } catch (cleanupError) {
     throw new Error(`Cleanup failed for ${sandbox.id}`, { cause: cleanupError });
   }
 }
 
-main().catch((error) => { console.error(error); process.exitCode = 1; });
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
 ```
 
 ## File transfer and pagination
 
-| Operation | Python | TypeScript |
-| --- | --- | --- |
-| Upload file | `await sandboxes.copy_to(id, local_path, remote_path)` | `await sandboxes.upload(id, remotePath, bytes)` |
-| Upload directory | `copy_to` archives and extracts it | Supply tar bytes or stream with `upload(id, path, data, undefined, { contentType: "application/x-tar" })` |
-| Download | `copy_from` writes or extracts locally | `download` returns `{ data, size, contentType }`; directory responses need archive handling |
-| Lookup | `from_id(id)` | `get(id)` |
-| List groups | `list_groups()` returns `.groups` | `listGroups()` returns entries with `.sandboxGroup` |
-| List sandboxes | `.sandboxes` and `.next_cursor` | Array of `{ sandbox, cursor }`; trailing cursor pages forward |
+| Operation        | Python                                                 | TypeScript                                                                                                |
+| ---------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Upload file      | `await sandboxes.copy_to(id, local_path, remote_path)` | `await sandboxes.upload(id, remotePath, bytes)`                                                           |
+| Upload directory | `copy_to` archives and extracts it                     | Supply tar bytes or stream with `upload(id, path, data, undefined, { contentType: "application/x-tar" })` |
+| Download         | `copy_from` writes or extracts locally                 | `download` returns `{ data, size, contentType }`; directory responses need archive handling               |
+| Lookup           | `from_id(id)`                                          | `get(id)`                                                                                                 |
+| List groups      | `list_groups()` returns `.groups`                      | `listGroups()` returns entries with `.sandboxGroup`                                                       |
+| List sandboxes   | `.sandboxes` and `.next_cursor`                        | Array of `{ sandbox, cursor }`; trailing cursor pages forward                                             |
 
 Relative remote paths resolve under the sandbox home directory, so use absolute paths.
 

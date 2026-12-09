@@ -316,6 +316,7 @@ Key principle: **Heroku stays fully functional until the user explicitly cuts ov
 - Render auth errors: check Render API key in MCP config
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

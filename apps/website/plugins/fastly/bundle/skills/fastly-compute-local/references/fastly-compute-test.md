@@ -113,6 +113,7 @@ viceroy run [OPTIONS] <INPUT> [WASM_ARGS]...
 ## Why cargo-nextest?
 
 Standard `cargo test` won't work because:
+
 1. WASM cannot recover from panics (no stack unwinding)
 2. A single test failure would halt all remaining tests
 3. Each test needs its own isolated WASM instance
@@ -122,16 +123,21 @@ cargo-nextest runs each test in a separate process, allowing the test suite to c
 ## Troubleshooting
 
 ### Tests are extremely slow
+
 Cranelift (the WASM compiler) is very slow in debug mode. Use release mode:
+
 ```bash
 cargo nextest run --release
 ```
 
 ### Test hangs or times out
+
 Check that all required backends are configured and reachable in your `fastly.toml`.
 
 ### "No such store" error
+
 Ensure your KV stores are defined in `fastly.toml`:
+
 ```toml
 [local_server.object_stores.my_store]
 file = "data/store.json"
@@ -139,8 +145,11 @@ format = "json"
 ```
 
 ### Import errors
+
 If you see unknown import errors, try:
+
 ```bash
 viceroy run --unknown-import-behavior trap -C fastly.toml your_test.wasm
 ```
+
 Note: Programs that require this flag may not be publishable to Fastly.

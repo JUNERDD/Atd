@@ -24,18 +24,19 @@ Foundry project connections (`microsoft-foundry`).
    Or pass `--document "<file>"`. [Bash](../../scripts/validate-document-translation.sh)
    and [PowerShell](../../scripts/validate-document-translation.ps1) launchers
    use exit codes `0` report/`--help`, `1` file error, `2` usage error, `3` Node 22+ missing.
+
 3. Verify documented limits and authorization rules:
 
-| Area | Public contract |
-|---|---|
-| Async batch | Document `<= 40 MB` (preview image `.jpeg/.png/.bmp/.webp <= 5 MB` on `2025-12-01-preview`), `<= 1,000` files, `<= 250 MB` batch total, `<= 10` target languages, glossary `<= 10 MB`. Secured documents (password-encrypted or copy-restricted) can't be translated. |
-| Sync single-file | Document `<= 10 MB`, `1` file, `1` target language, glossary `<= 1 MB`. Formats: txt, tsv/tab, csv, html/htm, mhtml/mht, docx, xlsx, pptx, msg, xlf. |
-| Formats | `GET /translator/document/formats` (`?type=glossary`) is authoritative; validator list misses only warn. |
-| Text API | `<= 50,000` chars/request across all target languages, `<= 1,000` elements; sliding hourly quota (`F0` 2M/hr ≈ 33.3K/min, `S1` 40M/hr, Custom `3,600` chars/sec/model). |
-| Glossary | `.tsv`/`.tab`/`.csv` or `.xlf`. Partial-sentence matching is **case-sensitive**; full-sentence matching is case-insensitive. |
-| Endpoint | Requires custom domain `https://<custom>.cognitiveservices.azure.com`. |
+| Area             | Public contract                                                                                                                                                                                                                                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Async batch      | Document `<= 40 MB` (preview image `.jpeg/.png/.bmp/.webp <= 5 MB` on `2025-12-01-preview`), `<= 1,000` files, `<= 250 MB` batch total, `<= 10` target languages, glossary `<= 10 MB`. Secured documents (password-encrypted or copy-restricted) can't be translated.                                                                          |
+| Sync single-file | Document `<= 10 MB`, `1` file, `1` target language, glossary `<= 1 MB`. Formats: txt, tsv/tab, csv, html/htm, mhtml/mht, docx, xlsx, pptx, msg, xlf.                                                                                                                                                                                           |
+| Formats          | `GET /translator/document/formats` (`?type=glossary`) is authoritative; validator list misses only warn.                                                                                                                                                                                                                                       |
+| Text API         | `<= 50,000` chars/request across all target languages, `<= 1,000` elements; sliding hourly quota (`F0` 2M/hr ≈ 33.3K/min, `S1` 40M/hr, Custom `3,600` chars/sec/model).                                                                                                                                                                        |
+| Glossary         | `.tsv`/`.tab`/`.csv` or `.xlf`. Partial-sentence matching is **case-sensitive**; full-sentence matching is case-insensitive.                                                                                                                                                                                                                   |
+| Endpoint         | Requires custom domain `https://<custom>.cognitiveservices.azure.com`.                                                                                                                                                                                                                                                                         |
 | Managed Identity | Translator must be in a **geographic region** (not `Global`) with a **system-assigned** identity. Assign `Storage Blob Data Contributor` at storage scope, **omit SAS query strings**, and on firewalled storage allow trusted Azure services plus a `Microsoft.CognitiveServices/accounts` resource-instance rule (up to 5 min to propagate). |
-| SAS fallback | Source `rl`, target `wl`, glossary `rl`, valid expiry. |
+| SAS fallback     | Source `rl`, target `wl`, glossary `rl`, valid expiry.                                                                                                                                                                                                                                                                                         |
 
 4. For permitted live checks, inspect `az cognitiveservices account show`
    (`location`, `sku.name`, `properties.customSubdomainName`, `identity.type`)

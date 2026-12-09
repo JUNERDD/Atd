@@ -15,6 +15,7 @@ Read [environment-variables.md](environment-variables.md) before inspecting or c
 **CRITICAL:** Web services must bind to `0.0.0.0:$PORT`
 
 **Why this matters:**
+
 - Render sets `PORT` environment variable (default: 10000)
 - Services must bind to `0.0.0.0` (not `localhost` or `127.0.0.1`)
 - Health checks fail if port binding is incorrect
@@ -23,6 +24,7 @@ Read [environment-variables.md](environment-variables.md) before inspecting or c
 ### Code Examples by Language
 
 **Node.js / Express:**
+
 ```javascript
 const express = require('express');
 const app = express();
@@ -35,6 +37,7 @@ app.listen(PORT, '0.0.0.0', () => {
 ```
 
 **Python / Flask:**
+
 ```python
 import os
 from flask import Flask
@@ -49,6 +52,7 @@ if __name__ == '__main__':
 **Python / Django:**
 
 Render automatically provides the web service's `onrender.com` hostname in `RENDER_EXTERNAL_HOSTNAME`. Add it in `settings.py`, along with any custom domains the application serves:
+
 ```python
 import os
 
@@ -65,11 +69,13 @@ if render_hostname:
 Do not use `ALLOWED_HOSTS = ['*']` in production, and do not hardcode a guessed `onrender.com` hostname in a reusable Blueprint.
 
 Start command in render.yaml:
+
 ```yaml
 startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
 ```
 
 **Python / FastAPI:**
+
 ```python
 import os
 import uvicorn
@@ -83,11 +89,13 @@ if __name__ == "__main__":
 ```
 
 Start command:
+
 ```yaml
 startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
 ```
 
 **Go:**
+
 ```go
 package main
 
@@ -112,12 +120,14 @@ func main() {
 **Ruby / Rails:**
 
 In `config/puma.rb`:
+
 ```ruby
 port ENV.fetch("PORT") { 3000 }
 bind "tcp://0.0.0.0:#{ENV.fetch('PORT', 3000)}"
 ```
 
 **Rust / Actix:**
+
 ```rust
 use actix_web::{App, HttpServer};
 use std::env;
@@ -143,24 +153,28 @@ async fn main() -> std::io::Result<()> {
 **Always use non-interactive flags** to prevent builds from hanging waiting for input.
 
 **npm (Node.js):**
+
 ```yaml
 buildCommand: npm ci
 # NOT: npm install
 ```
 
 **pip (Python):**
+
 ```yaml
 buildCommand: pip install -r requirements.txt
 # Already non-interactive
 ```
 
 **apt (System packages):**
+
 ```yaml
 buildCommand: apt-get update && apt-get install -y libpq-dev
 # Use -y flag to auto-confirm
 ```
 
 **bundler (Ruby):**
+
 ```yaml
 buildCommand: bundle install --jobs=4 --retry=3
 ```
@@ -168,16 +182,19 @@ buildCommand: bundle install --jobs=4 --retry=3
 ### Build with Additional Steps
 
 **Node.js with build step:**
+
 ```yaml
 buildCommand: npm ci && npm run build
 ```
 
 **Python Django with static files:**
+
 ```yaml
 buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input
 ```
 
 **Ruby Rails with assets:**
+
 ```yaml
 buildCommand: bundle install && bundle exec rails assets:precompile
 ```
@@ -193,6 +210,7 @@ Render applies these command timeouts across service tiers:
 Do not confuse these command limits with idle spin-down: a Free web service spins down after 15 minutes without inbound traffic. That runtime behavior does not shorten its build-command timeout.
 
 **If builds timeout:**
+
 1. Optimize dependencies (remove unused packages)
 2. Use build caching
 3. Consider pre-building in CI/CD
@@ -218,6 +236,7 @@ envVars:
 ```
 
 **Benefits:**
+
 - Lower latency (same data center)
 - Private-network traffic does not consume public outbound bandwidth
 - Automatic internal DNS
@@ -225,6 +244,7 @@ envVars:
 ### Connection Pooling
 
 **Node.js / PostgreSQL:**
+
 ```javascript
 const { Pool } = require('pg');
 
@@ -238,6 +258,7 @@ const pool = new Pool({
 ```
 
 **Python / PostgreSQL:**
+
 ```python
 import psycopg2.pool
 
@@ -249,6 +270,7 @@ pool = psycopg2.pool.SimpleConnectionPool(
 ```
 
 **Django Settings:**
+
 ```python
 DATABASES = {
     'default': {
@@ -264,18 +286,21 @@ DATABASES = {
 For a paid web service, private service, or background worker, run migrations in `preDeployCommand` so they execute after the build and before the new version is deployed:
 
 **Django:**
+
 ```yaml
 buildCommand: pip install -r requirements.txt
 preDeployCommand: python manage.py migrate
 ```
 
 **Rails:**
+
 ```yaml
 buildCommand: bundle install
 preDeployCommand: bundle exec rails db:migrate
 ```
 
 **Node.js / Prisma:**
+
 ```yaml
 buildCommand: npm ci
 preDeployCommand: npx prisma migrate deploy
@@ -290,6 +315,7 @@ Free services and service types that do not support a pre-deploy command must us
 ### What's Included
 
 **Free tiers include:**
+
 - Free web services (512 MB RAM, 0.1 CPU, and 750 Free instance hours per workspace each month)
 - One active Free PostgreSQL database (1 GB storage, 256 MB RAM, 0.1 CPU)
 - Included outbound bandwidth and build pipeline usage
@@ -297,15 +323,18 @@ Free services and service types that do not support a pre-deploy command must us
 ### Resource Limits
 
 **Memory (512 MB):**
+
 - Monitor memory usage in logs
 - Optimize for memory-constrained environments
 - Use lightweight dependencies
 
 **CPU (0.5 cores):**
+
 - Suitable for low-traffic applications
 - Consider upgrading for higher traffic
 
 **Spin Down (Free services):**
+
 - Services spin down after 15 minutes of inactivity
 - First request after spin down takes ~30 seconds (cold start)
 - Upgrade to paid tier for always-on services
@@ -313,6 +342,7 @@ Free services and service types that do not support a pre-deploy command must us
 ### When to Upgrade
 
 **Upgrade to paid plan when:**
+
 - Need more than 1 web service
 - Need always-on services (no spin down)
 - Traffic exceeds free tier limits
@@ -327,16 +357,18 @@ Free services and service types that do not support a pre-deploy command must us
 ### Adding Health Check Endpoints
 
 **Node.js / Express:**
+
 ```javascript
 app.get('/health', (req, res) => {
   res.status(200).json({
     status: 'ok',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
 });
 ```
 
 **Python / Flask:**
+
 ```python
 @app.route('/health')
 def health():
@@ -344,6 +376,7 @@ def health():
 ```
 
 **Python / FastAPI:**
+
 ```python
 @app.get("/health")
 async def health():
@@ -351,6 +384,7 @@ async def health():
 ```
 
 **Go:**
+
 ```go
 http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
     w.WriteHeader(http.StatusOK)
@@ -369,6 +403,7 @@ services:
 ```
 
 **Benefits:**
+
 - Faster deployment detection
 - Better monitoring
 - Automatic restart on health check failures
@@ -388,6 +423,7 @@ services:
 **Symptom:** `EADDRINUSE` or health check timeout errors
 
 **Solution:** Ensure app binds to `0.0.0.0:$PORT`:
+
 ```javascript
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0');
@@ -398,8 +434,9 @@ app.listen(PORT, '0.0.0.0');
 **Symptom:** Build hangs or reaches the 120-minute build-command timeout
 
 **Solution:** Use non-interactive build commands:
+
 ```yaml
-buildCommand: npm ci  # NOT npm install
+buildCommand: npm ci # NOT npm install
 ```
 
 ### Issue 4: Database Connection Fails
@@ -407,6 +444,7 @@ buildCommand: npm ci  # NOT npm install
 **Symptom:** `ECONNREFUSED` on port 5432
 
 **Solutions:**
+
 1. Use `fromDatabase` for automatic internal URLs
 2. Enable SSL for external connections
 3. Check `ipAllowList` settings
@@ -416,6 +454,7 @@ buildCommand: npm ci  # NOT npm install
 **Symptom:** Client-side routes return 404
 
 **Solution:** Add SPA rewrite rules:
+
 ```yaml
 routes:
   - type: rewrite
@@ -428,6 +467,7 @@ routes:
 **Symptom:** Service crashes with `JavaScript heap out of memory`
 
 **Solutions:**
+
 1. Optimize application memory usage
 2. Reduce dependency size
 3. Upgrade to higher plan with more RAM
@@ -437,36 +477,44 @@ routes:
 ## Best Practices Checklist
 
 **Environment Variables:**
+
 - [ ] Required keys configured through the intended source of truth
 - [ ] Secrets use an appropriate supported mechanism and are not exposed
 - [ ] Resource connection values use current Blueprint references where applicable
 
 **Port Binding:**
+
 - [ ] App binds to `process.env.PORT`
 - [ ] Bind to `0.0.0.0` (not `localhost`)
 
 **Build Commands:**
+
 - [ ] Use non-interactive flags (`npm ci`, `-y`, etc.)
 - [ ] Build completes within the 120-minute build-command timeout
 
 **Start Commands:**
+
 - [ ] Command starts HTTP server correctly
 - [ ] Server binds to correct port
 
 **Health Checks:**
+
 - [ ] `/health` endpoint implemented
 - [ ] Returns 200 status code
 
 **Database:**
+
 - [ ] Connection pooling configured
 - [ ] Using the connection string supplied by `fromDatabase`
 - [ ] SSL enabled if needed
 
 **Plans:**
+
 - [ ] Selected a current Plan ID appropriate to each resource after consulting [compute-plans.md](compute-plans.md); static sites have no compute plan
 - [ ] Documented upgrade path for users
 
 **Git Repository:**
+
 - [ ] render.yaml committed to repository
 - [ ] Pushed to git remote (GitHub/GitLab/Bitbucket)
 - [ ] Branch specified in render.yaml (if not main)

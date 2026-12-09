@@ -7,6 +7,7 @@ Vercel OIDC federation is for **secure backend access** — letting your deploye
 **What OIDC does not do:** Authenticate `vercel pull`/`build`/`deploy` in CI; those need a Vercel access token. Only `vcr` and Remote Cache offer CI-side OIDC exchanges.
 
 **When to use OIDC:**
+
 - Serverless functions that need to call AWS APIs (S3, DynamoDB, SQS)
 - Functions authenticating to GCP services via Workload Identity Federation
 - Any runtime service-to-service auth where you want to avoid storing static secrets in Vercel env vars

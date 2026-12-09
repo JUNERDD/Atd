@@ -2,9 +2,9 @@
 
 ## Quick Reference
 
-| Property | Value |
-|---|---|
-| Best for | AKS GPU/KAITO failures |
+| Property | Value                                           |
+| -------- | ----------------------------------------------- |
+| Best for | AKS GPU/KAITO failures                          |
 | Evidence | Bound target, events/status, `gpuProfile`, DCGM |
 
 ## When to Use This Skill
@@ -52,8 +52,8 @@ add-on enablement, or monitoring mutation.
 
 ## Error Handling
 
-| Condition | Response |
-|---|---|
-| Missing/contradictory evidence | Mark unconfirmed; request the owner/read |
-| Unknown profile | Preserve evidence; do not prescribe stack repair |
-| Mutation required | Propose separately and wait for authorization |
+| Condition                      | Response                                         |
+| ------------------------------ | ------------------------------------------------ |
+| Missing/contradictory evidence | Mark unconfirmed; request the owner/read         |
+| Unknown profile                | Preserve evidence; do not prescribe stack repair |
+| Mutation required              | Propose separately and wait for authorization    |

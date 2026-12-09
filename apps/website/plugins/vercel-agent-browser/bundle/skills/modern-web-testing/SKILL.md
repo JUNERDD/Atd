@@ -1,6 +1,6 @@
 ---
 name: modern-web-testing
-description: "Handle SPAs, hydration, dynamic shadow DOM, modals, and Vercel preview deployments reliably when testing modern web apps with agent-browser."
+description: 'Handle SPAs, hydration, dynamic shadow DOM, modals, and Vercel preview deployments reliably when testing modern web apps with agent-browser.'
 ---
 
 # Modern Web Guidance
@@ -148,11 +148,11 @@ Check each result against the guide:
 
 Report one row per rule you applied:
 
-| Guide | Rule | Check | Result | Evidence |
-| --- | --- | --- | --- | --- |
-| `performance` | Images reserve space before load | `vitals` before and after | Pass | CLS 0.23 → 0, `entries` empty |
-| `dialog` | Background is inert while open | `snapshot -i` with dialog open | Pass | Snapshot lists only Cancel and Delete |
-| `animate-to-from-top-layer` | Motion is reduced on request | Computed `transitionDuration` under both preferences | Fail | `0.3s` under both preferences; the guide's CSS gives `0.1s` under reduced motion |
+| Guide                       | Rule                             | Check                                                | Result | Evidence                                                                         |
+| --------------------------- | -------------------------------- | ---------------------------------------------------- | ------ | -------------------------------------------------------------------------------- |
+| `performance`               | Images reserve space before load | `vitals` before and after                            | Pass   | CLS 0.23 → 0, `entries` empty                                                    |
+| `dialog`                    | Background is inert while open   | `snapshot -i` with dialog open                       | Pass   | Snapshot lists only Cancel and Delete                                            |
+| `animate-to-from-top-layer` | Motion is reduced on request     | Computed `transitionDuration` under both preferences | Fail   | `0.3s` under both preferences; the guide's CSS gives `0.1s` under reduced motion |
 
 Quote the actual command output as evidence, and attach recordings and screenshots by path. Mark a rule as unverified, with the reason, when no browser check covers it. Do not report a rule as passing because the code follows the guide.
 

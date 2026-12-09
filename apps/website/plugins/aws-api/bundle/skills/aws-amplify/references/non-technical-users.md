@@ -2,14 +2,14 @@
 
 When the user is not a developer, use plain terms and leave out infrastructure they did not ask about:
 
-| Say | Instead of |
-|---|---|
-| test link | preview environment or deployment URL |
-| live link | production environment |
-| sign-in | backend auth, identity provider |
-| saved data | database, tables, RLS |
-| a change to how the data is stored | migration |
-| usage | capacity units, BCU-hours |
+| Say                                | Instead of                            |
+| ---------------------------------- | ------------------------------------- |
+| test link                          | preview environment or deployment URL |
+| live link                          | production environment                |
+| sign-in                            | backend auth, identity provider       |
+| saved data                         | database, tables, RLS                 |
+| a change to how the data is stored | migration                             |
+| usage                              | capacity units, BCU-hours             |
 
 - Do NOT mention the AWS account, publishable or access keys, the database, or other AWS internals unless the user asks or must act on one; then say what it does in a sentence.
 - Name the one thing the user has to do, and do the rest yourself.

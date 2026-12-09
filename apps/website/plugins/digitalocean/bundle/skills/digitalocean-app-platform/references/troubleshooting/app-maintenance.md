@@ -4,14 +4,14 @@ Pause compute while preserving configuration, domains, and DNS.
 
 ## What Archiving Does
 
-| Aspect | Archived State |
-|--------|----------------|
-| Compute | Stopped, no charges |
-| Configuration | Preserved |
-| Domain/DNS | Preserved |
-| Incoming Traffic | Maintenance page |
-| Logs | Retained |
-| Billing | Stopped |
+| Aspect           | Archived State      |
+| ---------------- | ------------------- |
+| Compute          | Stopped, no charges |
+| Configuration    | Preserved           |
+| Domain/DNS       | Preserved           |
+| Incoming Traffic | Maintenance page    |
+| Logs             | Retained            |
+| Billing          | Stopped             |
 
 > Archived apps are free. DO may charge for >20 apps or >3 months.
 
@@ -78,11 +78,11 @@ curl -I https://<app-url>
 
 ## Timing
 
-| Operation | Duration |
-|-----------|----------|
-| Archive | ~10 seconds |
+| Operation | Duration    |
+| --------- | ----------- |
+| Archive   | ~10 seconds |
 | Unarchive | ~60 seconds |
-| DNS | Immediate |
+| DNS       | Immediate   |
 
 ## Custom Maintenance Page
 
@@ -93,6 +93,7 @@ maintenance:
 ```
 
 Requirements:
+
 - PNG format
 - ~660x437 pixels
 - Public HTTPS URL
@@ -100,11 +101,11 @@ Requirements:
 
 ## When to Archive vs Delete
 
-| Scenario | Archive | Delete |
-|----------|---------|--------|
-| Temporary pause | Yes | No |
-| Seasonal workload | Yes | No |
-| Cost reduction during dev | Yes | No |
-| Permanent removal | No | Yes |
-| Reuse app name | No | Yes |
-| Complex config to preserve | Yes | No |
+| Scenario                   | Archive | Delete |
+| -------------------------- | ------- | ------ |
+| Temporary pause            | Yes     | No     |
+| Seasonal workload          | Yes     | No     |
+| Cost reduction during dev  | Yes     | No     |
+| Permanent removal          | No      | Yes    |
+| Reuse app name             | No      | Yes    |
+| Complex config to preserve | Yes     | No     |

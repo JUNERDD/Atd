@@ -102,12 +102,13 @@ ingress:
 ```
 
 **Redirect codes:**
-| Code | Use |
-|------|-----|
-| 301 | Permanent (SEO) |
-| 302 | Temporary |
-| 307 | Preserve method |
-| 308 | Permanent, preserve method |
+
+| Code | Use                        |
+| ---- | -------------------------- |
+| 301  | Permanent (SEO)            |
+| 302  | Temporary                  |
+| 307  | Preserve method            |
+| 308  | Permanent, preserve method |
 
 ## Starter Domain Redirect
 
@@ -116,7 +117,7 @@ ingress:
     authority: app.example.com
     redirect_code: 301
   match:
-    authority: { exact: ${STARTER_DOMAIN} }
+    authority: { exact: $, { STARTER_DOMAIN } }
     path: { prefix: / }
 ```
 
@@ -133,8 +134,8 @@ ingress:
 
 ## Rewrite vs Redirect
 
-| Aspect | Rewrite | Redirect |
-|--------|---------|----------|
-| Browser URL | Unchanged | Changes |
-| HTTP status | 200 | 301/302 |
-| Cross-domain | No | Yes |
+| Aspect       | Rewrite   | Redirect |
+| ------------ | --------- | -------- |
+| Browser URL  | Unchanged | Changes  |
+| HTTP status  | 200       | 301/302  |
+| Cross-domain | No        | Yes      |

@@ -37,18 +37,18 @@ dependency selection checkpoint; unknown discovery is not confirmed absence.
 
 Load only the applicable guidance below, not every reference.
 
-| Current need | Instructions to select |
-|---|---|
-| Find telemetry or resolve missing target/source | Available `connect-observability` |
-| Broad health | Available `assess-observability-health` |
-| Completed ranked health, no finding selected | Ask for selection; never auto-select rank 1 or reassess |
+| Current need                                             | Instructions to select                                                                                                                                                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Find telemetry or resolve missing target/source          | Available `connect-observability`                                                                                                                                                                                  |
+| Broad health                                             | Available `assess-observability-health`                                                                                                                                                                            |
+| Completed ranked health, no finding selected             | Ask for selection; never auto-select rank 1 or reassess                                                                                                                                                            |
 | Named alert, failure, slow operation or selected finding | [Bounded affected-path investigation](references/investigation/README.md); host-discover canonical `azure-diagnostics` for service-specific expertise or `microsoft-foundry` for AI-specific expertise when needed |
-| Missing scope/access or a live-read plan | [Scope and permissions](references/scope-permissions.md) |
-| Specialist handoff or additional capability need | [Selection](references/selection.md), then only the relevant matching/setup/trace contract |
-| Evidenced issue: what should I do? | [Next actions](references/next-actions.md): supported fix, mitigation, PR/config proposal or alert/collection prevention |
-| Effective change: did it work? | Available `verify-observability-fix` with supplied comparable evidence |
-| Recovery verdict: how do I keep watching? | [Monitoring follow-up](references/monitoring-follow-up.md) |
-| Explicit setup/design | Applicable available specialist; no invented gap or implicit provisioning |
+| Missing scope/access or a live-read plan                 | [Scope and permissions](references/scope-permissions.md)                                                                                                                                                           |
+| Specialist handoff or additional capability need         | [Selection](references/selection.md), then only the relevant matching/setup/trace contract                                                                                                                         |
+| Evidenced issue: what should I do?                       | [Next actions](references/next-actions.md): supported fix, mitigation, PR/config proposal or alert/collection prevention                                                                                           |
+| Effective change: did it work?                           | Available `verify-observability-fix` with supplied comparable evidence                                                                                                                                             |
+| Recovery verdict: how do I keep watching?                | [Monitoring follow-up](references/monitoring-follow-up.md)                                                                                                                                                         |
+| Explicit setup/design                                    | Applicable available specialist; no invented gap or implicit provisioning                                                                                                                                          |
 
 ## Boundaries and presentation
 

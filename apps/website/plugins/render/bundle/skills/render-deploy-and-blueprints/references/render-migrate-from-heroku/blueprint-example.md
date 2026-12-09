@@ -77,7 +77,7 @@ projects:
             runtime: node
             plan: starter
             region: oregon
-            schedule: "0 * * * *"
+            schedule: '0 * * * *'
             buildCommand: npm ci
             startCommand: node scripts/scheduled-task.js
             envVars:
@@ -101,8 +101,7 @@ projects:
           # Postgres (from Heroku Postgres)
           - name: acme-app-db
             plan: basic-1gb
-            diskSizeGB: 10  # carried over from Heroku plan allocation
-
+            diskSizeGB: 10 # carried over from Heroku plan allocation
 ```
 
 ## Key Patterns
@@ -162,11 +161,11 @@ Set every `plan:` field by looking up the Heroku dyno size or add-on plan in the
 
 **Fallback defaults** (when the Heroku plan is unknown):
 
-| Service type | Fallback plan |
-|---|---|
-| Web / worker / cron / static / pserv | `starter` |
-| Key Value | `starter` |
-| Postgres | `basic-1gb` |
+| Service type                         | Fallback plan |
+| ------------------------------------ | ------------- |
+| Web / worker / cron / static / pserv | `starter`     |
+| Key Value                            | `starter`     |
+| Postgres                             | `basic-1gb`   |
 
 ## Adapting This Example
 

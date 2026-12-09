@@ -54,7 +54,7 @@ docker system prune -a --volumes  # everything above, combined
 
 - Without flags, this already deletes stopped containers permanently — any container-local state not committed to an image or volume is gone.
 - `-a`/`--all` widens image deletion from "dangling only" to "any image not referenced by any container, running or stopped," including tagged images that were deliberately pulled or built.
-- `--volumes` prunes unused *anonymous* volumes only — named volumes (e.g. database data mounted via a `volumes:` entry) are never touched by `system prune`. Deleting a named volume requires a separate, explicit `docker volume rm` and its own confirmation.
+- `--volumes` prunes unused _anonymous_ volumes only — named volumes (e.g. database data mounted via a `volumes:` entry) are never touched by `system prune`. Deleting a named volume requires a separate, explicit `docker volume rm` and its own confirmation.
 - `docker system prune -a --volumes` is still the widest-blast-radius form of this command and must never be run without first listing what `docker system df` reports would be reclaimed, and getting explicit confirmation.
 
 **Safer alternative**: inspect first, then prune narrowly.
@@ -143,7 +143,7 @@ docker buildx rm --keep-daemon <builder>
 docker buildx rm --keep-state <builder>
 ```
 
-- Removes a builder *instance* — its configuration/registration and, unless kept, its daemon/state — a different resource from the build cache covered by `docker builder prune` above.
+- Removes a builder _instance_ — its configuration/registration and, unless kept, its daemon/state — a different resource from the build cache covered by `docker builder prune` above.
 - `--all-inactive` widens this to every inactive builder at once, not just the one named.
 - `--keep-daemon`/`--keep-state` reduce what's deleted, but the builder's registration/reference itself is still removed either way.
 
@@ -185,7 +185,7 @@ docker volume prune              # unused anonymous volumes only
 docker volume prune -a           # + unused named volumes too
 ```
 
-- Default scope (no flags) is unused *anonymous* volumes only — this matches `docker system prune --volumes`'s scope documented above.
+- Default scope (no flags) is unused _anonymous_ volumes only — this matches `docker system prune --volumes`'s scope documented above.
 - `-a`/`--all` widens this to unused named volumes too, confirmed by its own help text: "Remove all unused volumes, not just anonymous ones." A named volume holding database state that just isn't currently attached to a running container is deleted by `-a` just as readily as a throwaway anonymous one.
 
 **Safer alternative**: run without `-a` first, and confirm with the user which named volumes (if any) are genuinely safe to delete before adding `-a`.

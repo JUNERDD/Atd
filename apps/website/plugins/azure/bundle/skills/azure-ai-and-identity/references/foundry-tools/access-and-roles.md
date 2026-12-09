@@ -21,13 +21,13 @@ keyless code: [auth best practices](../auth-best-practices.md).
    unless the export also proves that the group contains the target subscription.
 3. **Least privilege** (resource scope or above):
 
-| Need | Role |
-|---|---|
-| CU analyze only | Cognitive Services Content Understanding **Reader** (no analyzer create, no Delete Result) |
-| CU Delete Result, CU Studio authoring/labeling | CU **Contributor** (cannot delete analyzers); CU **Owner** for deletes |
-| DI analyze, train, DI Studio | **Cognitive Services User** |
-| DI + CU + OpenAI from one identity | **Foundry User** |
-| Not enough for DI/CU | Azure AI Developer, Cognitive Services OpenAI User/Contributor, Foundry Agent Consumer, Reader |
+| Need                                           | Role                                                                                           |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| CU analyze only                                | Cognitive Services Content Understanding **Reader** (no analyzer create, no Delete Result)     |
+| CU Delete Result, CU Studio authoring/labeling | CU **Contributor** (cannot delete analyzers); CU **Owner** for deletes                         |
+| DI analyze, train, DI Studio                   | **Cognitive Services User**                                                                    |
+| DI + CU + OpenAI from one identity             | **Foundry User**                                                                               |
+| Not enough for DI/CU                           | Azure AI Developer, Cognitive Services OpenAI User/Contributor, Foundry Agent Consumer, Reader |
 
 4. **Learn conflict:** the Foundry RBAC page says not to assign "Cognitive
    Services" roles for Foundry scenarios, while DI and CU docs name them. Both
@@ -46,11 +46,11 @@ keyless code: [auth best practices](../auth-best-practices.md).
    the resource. Never request or print keys.
 2. Export read-only data:
 
-| Data | Azure MCP (if enabled) | Without MCP |
-|---|---|---|
-| Assignments | role assignment list per scope (subscription, resource group, resource, project; excludes inherited) | `az role assignment list --all --include-inherited --include-groups --assignee <caller> -o json > assignments.json` or `Get-AzRoleAssignment -ObjectId <id> -ExpandPrincipalGroups \| ConvertTo-Json -Depth 5` |
-| Role definitions | none | `az role definition list -o json > definitions.json` or `Get-AzRoleDefinition \| ConvertTo-Json -Depth 5` |
-| Account | `foundryextensions_resource_get` (no auth/network fields) | `az cognitiveservices account show -n <name> -g <rg> -o json > account.json` or `(Invoke-AzRestMethod -Method GET -Path "<resource-id>?api-version=2024-10-01").Content` |
+| Data             | Azure MCP (if enabled)                                                                               | Without MCP                                                                                                                                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Assignments      | role assignment list per scope (subscription, resource group, resource, project; excludes inherited) | `az role assignment list --all --include-inherited --include-groups --assignee <caller> -o json > assignments.json` or `Get-AzRoleAssignment -ObjectId <id> -ExpandPrincipalGroups \| ConvertTo-Json -Depth 5` |
+| Role definitions | none                                                                                                 | `az role definition list -o json > definitions.json` or `Get-AzRoleDefinition \| ConvertTo-Json -Depth 5`                                                                                                      |
+| Account          | `foundryextensions_resource_get` (no auth/network fields)                                            | `az cognitiveservices account show -n <name> -g <rg> -o json > account.json` or `(Invoke-AzRestMethod -Method GET -Path "<resource-id>?api-version=2024-10-01").Content`                                       |
 
 3. Run the [offline checker](../../scripts/check-foundry-tools-access.mjs)
    ([Bash](../../scripts/check-foundry-tools-access.sh) / [PowerShell](../../scripts/check-foundry-tools-access.ps1)
@@ -72,6 +72,7 @@ keyless code: [auth best practices](../auth-best-practices.md).
    `--operation cu-analyze,cu-delete-result,di-build` narrows it. Verdicts:
    `allowed`, `blocked_project_scope_only`, `blocked_no_data_action`,
    `blocked_not_assigned`, `unknown_definitions_missing`.
+
 4. Propose the fix as a plan; only after confirmation run
    `az role assignment create --role <role-definition-id> --scope <resource-id>`
    (IDs survive the Foundry role rename).

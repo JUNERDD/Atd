@@ -25,6 +25,7 @@ Read this before a migration that creates or changes a table, index, policy, tri
    ```
 
    The subquery reads `team_members` as the caller, so that table needs a `select` grant and a policy that lets a user read their own rows.
+
 4. **Grant and add policies.** A new table needs `grant ... to authenticated` (or `anon`) as well as policies, and a new function needs `grant execute` ([backend-auth-grants-rls.md](backend-auth-grants-rls.md)).
 5. **Owner columns are `text`** with `default auth.uid()`; one may reference `auth."user"(id)` ([backend-migrations-create.md](backend-migrations-create.md#rules), rule 10).
 6. **Keep transactions short.** Never hold one open across a call to another service. `idle_in_transaction_session_timeout` ends a transaction left idle, and `statement_timeout` limits each statement. A Data API query times out after 3 s for `anon` and 8 s for `authenticated` (a `500` whose `code` is `57014`); `service_role` has the Data API's 120 s limit, but on a deployed backend a request that gets no response for 60 s ends first with a `504` from the platform's router. When a transaction updates several rows, lock them in one order first: `select ... order by id for update`.

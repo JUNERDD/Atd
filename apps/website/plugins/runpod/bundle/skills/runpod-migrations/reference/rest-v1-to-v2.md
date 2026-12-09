@@ -13,55 +13,55 @@ Authoritative specs — diff them yourself when in doubt:
 ## Two global changes that touch every call site
 
 **1. Every list response is wrapped.** v1 returned a bare JSON array; v2 returns an
-object with a named key. `for pod in resp.json()` silently iterates the *keys* of a dict
+object with a named key. `for pod in resp.json()` silently iterates the _keys_ of a dict
 instead of failing, so this one can pass a smoke test and corrupt behavior.
 
-| v1 | v2 |
-| --- | --- |
-| `GET /pods` → `[ … ]` | `GET /v2/pods` → `{"pods": [ … ]}` |
-| `GET /endpoints` → `[ … ]` | `GET /v2/serverless` → `{"endpoints": [ … ]}` |
-| `GET /templates` → `[ … ]` | `GET /v2/templates` → `{"templates": [ … ]}` |
-| `GET /networkvolumes` → `[ … ]` | `GET /v2/network-volumes` → `{"networkVolumes": [ … ]}` |
-| `GET /containerregistryauth` → `[ … ]` | `GET /v2/registries` → `{"registries": [ … ]}` |
+| v1                                     | v2                                                      |
+| -------------------------------------- | ------------------------------------------------------- |
+| `GET /pods` → `[ … ]`                  | `GET /v2/pods` → `{"pods": [ … ]}`                      |
+| `GET /endpoints` → `[ … ]`             | `GET /v2/serverless` → `{"endpoints": [ … ]}`           |
+| `GET /templates` → `[ … ]`             | `GET /v2/templates` → `{"templates": [ … ]}`            |
+| `GET /networkvolumes` → `[ … ]`        | `GET /v2/network-volumes` → `{"networkVolumes": [ … ]}` |
+| `GET /containerregistryauth` → `[ … ]` | `GET /v2/registries` → `{"registries": [ … ]}`          |
 
 **2. List filtering is client-side now.** v1's `GET /pods` accepted `computeType`,
 `desiredStatus`, `gpuTypeId`, `name`, `templateId`, `include*` expansions and more. v2's
 `GET /v2/pods` takes **no query parameters** — unknown ones are ignored, not rejected, so
-a filter you forget to port returns *everything* with a `200`. Filter in your own code.
+a filter you forget to port returns _everything_ with a `200`. Filter in your own code.
 
 ## Paths
 
-| v1 | v2 | Note |
-| --- | --- | --- |
-| `POST /pods` | `POST /v2/pods` | `201`; body fully restructured (below) |
-| `GET /pods` | `GET /v2/pods` | envelope; no filters |
-| `GET /pods/{id}` | `GET /v2/pods/{id}` | |
-| `PATCH /pods/{id}` | `PATCH /v2/pods/{id}` | |
-| `POST /pods/{id}/update` | `PATCH /v2/pods/{id}` | the `/update` POST alias is gone (404) |
-| `DELETE /pods/{id}` | `DELETE /v2/pods/{id}` | |
-| `POST /pods/{id}/start` | `POST /v2/pods/{id}/action` `{"action":"start"}` | |
-| `POST /pods/{id}/stop` | `POST /v2/pods/{id}/action` `{"action":"stop"}` | |
-| `POST /pods/{id}/restart` | `POST /v2/pods/{id}/action` `{"action":"restart"}` | |
-| `POST /pods/{id}/reset` | **no equivalent** | `reset` is not a v2 action (`422`). Closest is `restart`; a true reset is stop + start. |
-| — | `GET /v2/pods/{id}/logs` | new: SSE log stream |
-| `POST /endpoints` | `POST /v2/serverless` | |
-| `GET /endpoints` | `GET /v2/serverless` | |
-| `GET|PATCH|DELETE /endpoints/{id}` | `…/v2/serverless/{id}` | |
-| `POST /endpoints/{id}/update` | `PATCH /v2/serverless/{id}` | alias gone |
-| — | `GET /v2/serverless/{id}/workers` | new |
-| — | `GET /v2/serverless/{id}/releases` | new |
-| — | `GET /v2/serverless/{id}/workers/{workerId}/logs` | new: SSE |
-| `POST|GET /templates`, `…/{id}` | `…/v2/templates` | `/update` alias gone |
-| `…/networkvolumes` | **`…/v2/network-volumes`** | hyphenated. `/v2/networkvolumes` is a `404`. `POST …/{id}/update` alias gone — use PATCH. |
-| `…/containerregistryauth` | `…/v2/registries` | |
-| — | `/v2/registries/delegations` | new: ECR delegation |
-| — | `/v2/catalog/gpus`, `/cpus`, `/datacenters` | new: v1 had no catalog |
-| `GET /billing/pods` | `GET /v2/billing/pods` | |
-| `GET /billing/endpoints` | **`GET /v2/billing/serverless`** | ⚠ see below |
-| `GET /billing/networkvolumes` | **`GET /v2/billing/network-volumes`** | hyphenated, like the resource path |
-| — | `GET /v2/billing`, `/v2/billing/clusters` | new |
+| v1                            | v2                                                 | Note                                                                                      |
+| ----------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `POST /pods`                  | `POST /v2/pods`                                    | `201`; body fully restructured (below)                                                    |
+| `GET /pods`                   | `GET /v2/pods`                                     | envelope; no filters                                                                      |
+| `GET /pods/{id}`              | `GET /v2/pods/{id}`                                |                                                                                           |
+| `PATCH /pods/{id}`            | `PATCH /v2/pods/{id}`                              |                                                                                           |
+| `POST /pods/{id}/update`      | `PATCH /v2/pods/{id}`                              | the `/update` POST alias is gone (404)                                                    |
+| `DELETE /pods/{id}`           | `DELETE /v2/pods/{id}`                             |                                                                                           |
+| `POST /pods/{id}/start`       | `POST /v2/pods/{id}/action` `{"action":"start"}`   |                                                                                           |
+| `POST /pods/{id}/stop`        | `POST /v2/pods/{id}/action` `{"action":"stop"}`    |                                                                                           |
+| `POST /pods/{id}/restart`     | `POST /v2/pods/{id}/action` `{"action":"restart"}` |                                                                                           |
+| `POST /pods/{id}/reset`       | **no equivalent**                                  | `reset` is not a v2 action (`422`). Closest is `restart`; a true reset is stop + start.   |
+| —                             | `GET /v2/pods/{id}/logs`                           | new: SSE log stream                                                                       |
+| `POST /endpoints`             | `POST /v2/serverless`                              |                                                                                           |
+| `GET /endpoints`              | `GET /v2/serverless`                               |                                                                                           |
+| `GET                          | PATCH                                              | DELETE /endpoints/{id}`                                                                   | `…/v2/serverless/{id}` |     |
+| `POST /endpoints/{id}/update` | `PATCH /v2/serverless/{id}`                        | alias gone                                                                                |
+| —                             | `GET /v2/serverless/{id}/workers`                  | new                                                                                       |
+| —                             | `GET /v2/serverless/{id}/releases`                 | new                                                                                       |
+| —                             | `GET /v2/serverless/{id}/workers/{workerId}/logs`  | new: SSE                                                                                  |
+| `POST                         | GET /templates`, `…/{id}`                          | `…/v2/templates`                                                                          | `/update` alias gone   |
+| `…/networkvolumes`            | **`…/v2/network-volumes`**                         | hyphenated. `/v2/networkvolumes` is a `404`. `POST …/{id}/update` alias gone — use PATCH. |
+| `…/containerregistryauth`     | `…/v2/registries`                                  |                                                                                           |
+| —                             | `/v2/registries/delegations`                       | new: ECR delegation                                                                       |
+| —                             | `/v2/catalog/gpus`, `/cpus`, `/datacenters`        | new: v1 had no catalog                                                                    |
+| `GET /billing/pods`           | `GET /v2/billing/pods`                             |                                                                                           |
+| `GET /billing/endpoints`      | **`GET /v2/billing/serverless`**                   | ⚠ see below                                                                               |
+| `GET /billing/networkvolumes` | **`GET /v2/billing/network-volumes`**              | hyphenated, like the resource path                                                        |
+| —                             | `GET /v2/billing`, `/v2/billing/clusters`          | new                                                                                       |
 
-⚠ **`/billing/endpoints` is the trap.** In v1 it meant *serverless* spend. In v2 that is
+⚠ **`/billing/endpoints` is the trap.** In v1 it meant _serverless_ spend. In v2 that is
 `/v2/billing/serverless`; `/v2/billing/endpoints` still exists but reports spend on
 **[Runpod public endpoints](../../runpod/golden-paths/11-public-endpoints/README.md)**, a
 different product. Both return `200` and both are correct — v2 just answers a different
@@ -115,20 +115,20 @@ total = resp.json()["metadata"]["totals"]["totalAmount"]
 
 ⚠ **`mounts.persistent` is deprecated in v2**, and a literal `volumeInGb` →
 `mounts.persistent` translation inherits that. It is host-local storage pinned to one
-machine — *data does not survive a host failure* — it is disallowed on CPU pods, and
+machine — _data does not survive a host failure_ — it is disallowed on CPU pods, and
 `size` has a 10 GB floor. For anything the user cannot recreate, migrate `volumeInGb` to
 a **network volume** (`mounts.network`) instead and say why you changed the shape.
 
 **`mounts` is far less malleable on PATCH than v1's `volumeInGb`/`volumeMountPath` were.**
 v1 let you PATCH either field alone; v2 enforces:
 
-| PATCH attempt | Result |
-| --- | --- |
-| omit `mounts`, or send `{}` | existing mount unchanged |
-| `network: []` to clear mounts | `400` — clearing is unsupported |
-| add a mount kind not present at create (incl. any mount on a mountless pod) | `400` — kind is fixed at create |
-| change a network mount's `volumeId` | `400` — immutable |
-| partial entry (e.g. `path` without `size`/`volumeId`) | `422` — every entry needs its full schema |
+| PATCH attempt                                                               | Result                                    |
+| --------------------------------------------------------------------------- | ----------------------------------------- |
+| omit `mounts`, or send `{}`                                                 | existing mount unchanged                  |
+| `network: []` to clear mounts                                               | `400` — clearing is unsupported           |
+| add a mount kind not present at create (incl. any mount on a mountless pod) | `400` — kind is fixed at create           |
+| change a network mount's `volumeId`                                         | `400` — immutable                         |
+| partial entry (e.g. `path` without `size`/`volumeId`)                       | `422` — every entry needs its full schema |
 
 Dropped from pod create with no v2 equivalent: `computeType` (implied by `gpu` vs `cpu`),
 `interruptible`, `locked` (PATCH only), `gpuTypePriority`, `dataCenterPriority`,
@@ -137,14 +137,14 @@ Dropped from pod create with no v2 equivalent: `computeType` (implied by `gpu` v
 
 **Moved, not dropped** — do not delete these:
 
-| v1 pod create | v2 |
-| --- | --- |
+| v1 pod create                    | v2                                                                                                                                                                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `minRAMPerGPU` / `minVCPUPerGPU` | `gpu.minRamPerGpu` / `gpu.minVcpuCountPerGpu` — host placement filters; note the case change. See [breaking-changes.md Class 2 §15](breaking-changes.md#15-minrampergpu--minvcpupergpu--gpuminrampergpu--gpuminvcpucountpergpu). |
-| `dockerEntrypoint` | `entrypoint` (exec-form array). See [breaking-changes.md Class 2 §14](breaking-changes.md#14-dockerentrypoint--entrypoint-and-argv-arrays-go-to-cmd). |
-| `allowedCudaVersions` | `gpu.allowedCudaVersions` (GPU pods only — a CPU pod has no `gpu` block, and ignores a template's constraint) |
-| `templateId` | `templateId`, still accepted — but resolved once at create time, with no link retained. See [breaking-changes.md Class 2 §13](breaking-changes.md#13-templateid-still-works-but-the-link-is-gone). |
+| `dockerEntrypoint`               | `entrypoint` (exec-form array). See [breaking-changes.md Class 2 §14](breaking-changes.md#14-dockerentrypoint--entrypoint-and-argv-arrays-go-to-cmd).                                                                            |
+| `allowedCudaVersions`            | `gpu.allowedCudaVersions` (GPU pods only — a CPU pod has no `gpu` block, and ignores a template's constraint)                                                                                                                    |
+| `templateId`                     | `templateId`, still accepted — but resolved once at create time, with no link retained. See [breaking-changes.md Class 2 §13](breaking-changes.md#13-templateid-still-works-but-the-link-is-gone).                               |
 
-(`minCudaVersion` was never a v1 *pod* create field — it is a v1 **endpoint** create
+(`minCudaVersion` was never a v1 _pod_ create field — it is a v1 **endpoint** create
 field, and in v2 it is `gpu.minCudaVersion` on both. It is mutually exclusive with a
 non-empty `allowedCudaVersions` (`400` if both are sent). `countryCodes` survives only as
 a `/v2/catalog/gpus` read filter, not a create-time constraint. `volumeEncrypted` was a
@@ -203,8 +203,8 @@ SESSION.delete(f"{V2}/pods/{pod_id}")          # "terminate" is also a valid act
 ```
 
 The old paths are `404`, and `{"action": "reset"}` is a `422` listing the four legal
-values. Before acting, `pod["actions"]` tells you which transitions are legal *right
-now* — v1 had no equivalent, so code guessed and handled the error.
+values. Before acting, `pod["actions"]` tells you which transitions are legal _right
+now_ — v1 had no equivalent, so code guessed and handled the error.
 
 ### The same create in curl
 
@@ -240,20 +240,20 @@ pods = [p for p in SESSION.get(f"{V2}/pods").json()["pods"]
 
 ## Pods — response
 
-| v1 | v2 |
-| --- | --- |
+| v1                                                | v2                                                                           |
+| ------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `desiredStatus` (`RUNNING`/`EXITED`/`TERMINATED`) | `status` (`PROVISIONING`/`STARTING`/`RUNNING`/`EXITED`/`ERROR`/`TERMINATED`) |
-| `costPerHr`, `adjustedCostPerHr` | `cost` (savings-plan adjustment is not exposed) |
-| `imageName` | `image` |
-| `containerDiskInGb` | `disk` |
-| `machine {...}`, `machineId` | **gone** — only `dataCenterId` survives |
-| `publicIp`, `portMappings` | `runtime.ports[] {private, public, type, ip}` (null unless RUNNING) |
-| `networkVolume {...}` | `mounts.network[]` |
-| `savingsPlans[]` | **gone** |
-| `gpu {...}` (pricing blob) | `gpu {id, count}` |
-| — | `actions[]` — transitions legal right now |
-| — | `runtime {uptime, gpus[], cpu, memory, ports[]}` |
-| — | `globalNetworking {enabled, ip, internalDns}` |
+| `costPerHr`, `adjustedCostPerHr`                  | `cost` (savings-plan adjustment is not exposed)                              |
+| `imageName`                                       | `image`                                                                      |
+| `containerDiskInGb`                               | `disk`                                                                       |
+| `machine {...}`, `machineId`                      | **gone** — only `dataCenterId` survives                                      |
+| `publicIp`, `portMappings`                        | `runtime.ports[] {private, public, type, ip}` (null unless RUNNING)          |
+| `networkVolume {...}`                             | `mounts.network[]`                                                           |
+| `savingsPlans[]`                                  | **gone**                                                                     |
+| `gpu {...}` (pricing blob)                        | `gpu {id, count}`                                                            |
+| —                                                 | `actions[]` — transitions legal right now                                    |
+| —                                                 | `runtime {uptime, gpus[], cpu, memory, ports[]}`                             |
+| —                                                 | `globalNetworking {enabled, ip, internalDns}`                                |
 
 ## Serverless endpoints
 
@@ -314,19 +314,19 @@ specifically so they are unrepresentable here.
 
 ## Templates
 
-| v1 | v2 |
-| --- | --- |
-| `imageName` | `image` |
-| `containerDiskInGb` | `disk` |
-| `volumeInGb` / `volumeMountPath` | `mounts.persistent.{size,path}` (no `network` on templates — `422`) |
-| `volumeInGb: 0` | **omit `mounts` entirely.** Zero meant "no volume" in v1; `{"size": 0}` is invalid in v2 (10 GB floor) and there is no `path` to supply. |
-| `dockerStartCmd` | `args` (one string) or `cmd` (exec-form array) |
-| `dockerEntrypoint` | `entrypoint` (exec-form array) |
-| `containerRegistryAuthId` | `registry` |
-| `isServerless` | `serverless` |
-| `isPublic` | `public` |
-| `category` | `category` — unchanged (already `CPU`/`NVIDIA`/`AMD`, default `NVIDIA`, in v1) |
-| `readme`, `earned`, `isRunpod`, `runtimeInMin` | **gone** |
+| v1                                             | v2                                                                                                                                       |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `imageName`                                    | `image`                                                                                                                                  |
+| `containerDiskInGb`                            | `disk`                                                                                                                                   |
+| `volumeInGb` / `volumeMountPath`               | `mounts.persistent.{size,path}` (no `network` on templates — `422`)                                                                      |
+| `volumeInGb: 0`                                | **omit `mounts` entirely.** Zero meant "no volume" in v1; `{"size": 0}` is invalid in v2 (10 GB floor) and there is no `path` to supply. |
+| `dockerStartCmd`                               | `args` (one string) or `cmd` (exec-form array)                                                                                           |
+| `dockerEntrypoint`                             | `entrypoint` (exec-form array)                                                                                                           |
+| `containerRegistryAuthId`                      | `registry`                                                                                                                               |
+| `isServerless`                                 | `serverless`                                                                                                                             |
+| `isPublic`                                     | `public`                                                                                                                                 |
+| `category`                                     | `category` — unchanged (already `CPU`/`NVIDIA`/`AMD`, default `NVIDIA`, in v1)                                                           |
+| `readme`, `earned`, `isRunpod`, `runtimeInMin` | **gone**                                                                                                                                 |
 
 Templates are still worth keeping as a config preset. v2 `POST /v2/pods` and
 `POST /v2/serverless` take a `templateId` (a pod template for pods, a serverless template
@@ -340,11 +340,11 @@ endpoint is bound to it.
 
 ## Network volumes
 
-| v1 | v2 |
-| --- | --- |
-| `POST /networkvolumes` `{name, size, dataCenterId}` | `POST /v2/network-volumes` `{name, size, dataCenter, type?}` |
-| response `dataCenterId` | `dataCenter` |
-| — | `type`: `STANDARD` \| `HIGH_PERFORMANCE`, set at create, immutable |
+| v1                                                  | v2                                                                 |
+| --------------------------------------------------- | ------------------------------------------------------------------ |
+| `POST /networkvolumes` `{name, size, dataCenterId}` | `POST /v2/network-volumes` `{name, size, dataCenter, type?}`       |
+| response `dataCenterId`                             | `dataCenter`                                                       |
+| —                                                   | `type`: `STANDARD` \| `HIGH_PERFORMANCE`, set at create, immutable |
 
 `size` can still only grow. Not every datacenter supports volumes — a bad one returns
 `400` and **the error message lists the datacenters that do**. Check
@@ -378,7 +378,7 @@ def ensure_volume(name, size_gb, dc):
 
 `/v2/networkvolumes` (unhyphenated) is a `404`, and `dataCenterId` is a `422` — so both
 of those fail loudly. The envelope is the quiet one: `for vol in resp.json()` iterates
-the dict's *keys* instead of raising.
+the dict's _keys_ instead of raising.
 
 **Attaching a volume to a pod** changed shape as well, and `path` is now mandatory:
 

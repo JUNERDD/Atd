@@ -1,6 +1,6 @@
 # First-Time Onboarding Quickstart
 
-Use this guide when a user gives an open-ended onboarding prompt — such as `"Read https://github.com/render-oss/skills/blob/main/skills/render-workflows/SKILL.md to set up and deploy a workflow."`, `"Read github.com/render-oss/skills/tree/main/skills/render-workflows to set up and run a workflow"`, `"Read github.com/render-oss/skills to set up and run a workflow"`, or *"deploy an example workflow to Render"*.
+Use this guide when a user gives an open-ended onboarding prompt — such as `"Read https://github.com/render-oss/skills/blob/main/skills/render-workflows/SKILL.md to set up and deploy a workflow."`, `"Read github.com/render-oss/skills/tree/main/skills/render-workflows to set up and run a workflow"`, `"Read github.com/render-oss/skills to set up and run a workflow"`, or _"deploy an example workflow to Render"_.
 
 Goal: a fast, zero-key first win from local test to live Render deploy.
 
@@ -47,7 +47,7 @@ If the user did not specify what to build, ask **at most one brief question** fr
 3. **User Onboarding Pipeline** — durable `flow()` (`onboardUser`: `createAccount` -> `sendWelcome` -> `seedSampleData`) with checkpointed `ctx.step` calls.
 4. **Resilient ETL Pipeline** — durable `flow()` (`syncOrders`: `extractOrders` -> `transformBatch` -> `loadWarehouse`) with per-step retry/backoff.
 5. **Custom — describe your own workflow** — tell me the job or multi-step process you want to automate and I will scaffold it with the right primitive (Flow + `ctx.step` or Task).
-6. *(Inside an existing repo)* **Move `<detected job>` into a Render Workflow** (pick Flow + `ctx.step` for multi-step work, or Task for a standalone/parallel job, and explain why in one sentence).
+6. _(Inside an existing repo)_ **Move `<detected job>` into a Render Workflow** (pick Flow + `ctx.step` for multi-step work, or Task for a standalone/parallel job, and explain why in one sentence).
 
 If the user asks you to build right away without picking an example (or in a single-turn/unattended run), proceed directly with the recommended `researchAgent` default and note they can customize it or switch starters afterward.
 
@@ -59,7 +59,7 @@ Use the language selected in Step 1 (explicit choice → detected repo/parent-re
 
 The default sequence is a recorded search step → short durable sleep (`ctx.sleep`) → invoke a registered analysis task (`ctx.invoke`) and await its result → recorded synthesis step. Keep `ctx.sleep` and `ctx.invoke` in the flow body, outside inline steps, and configure retries on the step/task that does the work. Check the installed SDK's `FlowContext.sleep` and `FlowContext.invoke` signatures before writing the calls.
 
-When presenting this demo to the user, explain the boundary in one plain sentence—for example: *"`researchAgent` is a **Flow** that checkpoints each `ctx.step` and pauses with `ctx.sleep`, while the analysis stage is a **Task** called via `ctx.invoke` so it runs on its own isolated compute."*
+When presenting this demo to the user, explain the boundary in one plain sentence—for example: _"`researchAgent` is a **Flow** that checkpoints each `ctx.step` and pauses with `ctx.sleep`, while the analysis stage is a **Task** called via `ctx.invoke` so it runs on its own isolated compute."_
 
 ### Inline-Only Starter Variant (`researchAgent`)
 
@@ -110,14 +110,14 @@ Requires SDK `1.7.0+` (`1.8.0+` Python for catchable `StepError`) and CLI `2.37.
 `src/main.ts`:
 
 ```typescript
-import { flow, StepError } from "@renderinc/sdk/workflows";
+import { flow, StepError } from '@renderinc/sdk/workflows';
 
 const retry = { maxRetries: 2, waitDurationMs: 500, backoffScaling: 2 };
 
 function searchDocs(topic: string) {
   return [
-    { source: "docs", note: `Core concepts for ${topic}` },
-    { source: "benchmarks", note: `Latency and replay profile for ${topic}` },
+    { source: 'docs', note: `Core concepts for ${topic}` },
+    { source: 'benchmarks', note: `Latency and replay profile for ${topic}` },
   ];
 }
 
@@ -130,37 +130,37 @@ function synthesize(topic: string, points: string[]) {
   // Replace with an LLM API call once OPENAI_API_KEY or ANTHROPIC_API_KEY is configured.
   return {
     topic,
-    mode: hasModelKey ? "model-ready" : "zero-key-demo",
-    summary: `Brief for "${topic}":\n${points.map((p) => `- ${p}`).join("\n")}`,
+    mode: hasModelKey ? 'model-ready' : 'zero-key-demo',
+    summary: `Brief for "${topic}":\n${points.map((p) => `- ${p}`).join('\n')}`,
   };
 }
 
-flow({ name: "researchAgent" }, async (ctx, topic: string) => {
-  const docs = await ctx.step("searchDocs", searchDocs, [topic], { retry });
+flow({ name: 'researchAgent' }, async (ctx, topic: string) => {
+  const docs = await ctx.step('searchDocs', searchDocs, [topic], { retry });
   let points: string[];
   try {
-    points = await ctx.step("analyzeResults", analyzeResults, [topic, docs], { retry });
+    points = await ctx.step('analyzeResults', analyzeResults, [topic, docs], { retry });
   } catch (error) {
     if (!(error instanceof StepError)) throw error;
-    points = await ctx.step("fallbackAnalysis", () => [`Fallback notes for ${topic}`]);
+    points = await ctx.step('fallbackAnalysis', () => [`Fallback notes for ${topic}`]);
   }
-  return await ctx.step("synthesize", synthesize, [topic, points]);
+  return await ctx.step('synthesize', synthesize, [topic, points]);
 });
 ```
 
 `src/client.ts` (uses `runTask` against `render workflows dev`, and `runFlow` against deployed workflows):
 
 ```typescript
-import { Render } from "@renderinc/sdk";
+import { Render } from '@renderinc/sdk';
 
-const topic = process.argv[2] ?? "render workflows";
+const topic = process.argv[2] ?? 'render workflows';
 const render = new Render();
 
-if (process.env.RENDER_USE_LOCAL_DEV === "true") {
-  const run = await render.workflows.runTask("researchAgent", [topic]);
+if (process.env.RENDER_USE_LOCAL_DEV === 'true') {
+  const run = await render.workflows.runTask('researchAgent', [topic]);
   console.log(JSON.stringify(run, null, 2));
 } else {
-  const slug = process.env.WORKFLOW_SLUG ?? "research-agent-workflow";
+  const slug = process.env.WORKFLOW_SLUG ?? 'research-agent-workflow';
   const run = await render.workflows.runFlow(`${slug}/researchAgent`, [topic]);
   console.log(JSON.stringify(run, null, 2));
 }
@@ -241,10 +241,10 @@ Use tasks when the user wants parallel fan-out across separate compute (`Promise
 
 ```typescript
 // src/main.ts
-import { task, type TaskContext } from "@renderinc/sdk/workflows";
+import { task, type TaskContext } from '@renderinc/sdk/workflows';
 
 const fetchSource = task(
-  { name: "fetchSource", retry: { maxRetries: 3, waitDurationMs: 1000, backoffScaling: 2 } },
+  { name: 'fetchSource', retry: { maxRetries: 3, waitDurationMs: 1000, backoffScaling: 2 } },
   async (ctx: TaskContext, topic: string, source: string) => ({
     source,
     summary: `Key findings on "${topic}" from ${source}`,
@@ -253,11 +253,11 @@ const fetchSource = task(
 );
 
 task(
-  { name: "researchAgent" },
+  { name: 'researchAgent' },
   async (
     ctx: TaskContext,
     topic: string,
-    sources: string[] = ["docs", "benchmarks", "case-studies"],
+    sources: string[] = ['docs', 'benchmarks', 'case-studies'],
   ) => {
     const findings = await Promise.all(sources.map((s) => ctx.run(fetchSource, topic, s)));
     return { topic, findings };
@@ -272,6 +272,7 @@ For task-only starters, update the deployed branch of `src/client.ts` / `client.
 ## Step 3: Validate Locally First
 
 Confirm registration for each flow and/or task in the workflow; for starters or custom workflows that use `ctx.sleep` or `ctx.invoke`, also follow [sleep and invocation verification](durability.md#sleep-and-invocation-verification).
+
 1. Run `npm run typecheck && npm run build` (TypeScript) and start the local dev server (if default port `8120` is occupied, pass `--port <free-port>` to `render workflows dev` and all local CLI commands, and set `RENDER_LOCAL_DEV_URL=http://localhost:<free-port>` for the SDK client):
    ```bash
    # TypeScript (dev or compiled prod entrypoint)

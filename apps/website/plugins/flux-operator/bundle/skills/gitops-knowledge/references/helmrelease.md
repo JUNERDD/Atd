@@ -20,7 +20,7 @@ spec:
   chart:
     spec:
       chart: metrics-server
-      version: "3.x"
+      version: '3.x'
       sourceRef:
         kind: HelmRepository
         name: metrics-server
@@ -42,10 +42,10 @@ spec:
   interval: 1h
   url: oci://quay.io/jetstack/charts/cert-manager
   layerSelector:
-    mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+    mediaType: 'application/vnd.cncf.helm.chart.content.v1.tar+gzip'
     operation: copy
   ref:
-    semver: "1.x"
+    semver: '1.x'
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -72,38 +72,41 @@ spec:
 ## Chart Source — Mutual Exclusivity
 
 **Option A — `spec.chart.spec`** (auto-creates a HelmChart):
+
 ```yaml
 spec:
   chart:
     spec:
-      chart: metrics-server   # chart name
-      version: "3.x"         # semver constraint
+      chart: metrics-server # chart name
+      version: '3.x' # semver constraint
       sourceRef:
-        kind: HelmRepository  # or GitRepository, Bucket
+        kind: HelmRepository # or GitRepository, Bucket
         name: metrics-server
-      interval: 10m           # chart fetch interval
+      interval: 10m # chart fetch interval
 ```
 
 **Option B — `spec.chartRef`** (references existing OCIRepository or HelmChart):
+
 ```yaml
 spec:
   chartRef:
-    kind: OCIRepository      # or HelmChart
+    kind: OCIRepository # or HelmChart
     name: cert-manager-chart
-    namespace: cert-manager  # optional, for cross-namespace
+    namespace: cert-manager # optional, for cross-namespace
 ```
 
 **Option C — `spec.chart` with `kind: OCIRepository`** (Flux 2.10+, auto-creates an OCIRepository):
+
 ```yaml
 spec:
   interval: 10m
   chart:
-    kind: OCIRepository      # default is HelmChart (Option A)
-    spec:                    # inline OCIRepository spec
-      interval: 10m          # defaults to .spec.interval
+    kind: OCIRepository # default is HelmChart (Option A)
+    spec: # inline OCIRepository spec
+      interval: 10m # defaults to .spec.interval
       url: oci://ghcr.io/stefanprodan/charts/podinfo
       ref:
-        semver: ">= 6.0.0"   # pick the version here, not in chart.spec.version
+        semver: '>= 6.0.0' # pick the version here, not in chart.spec.version
   values:
     replicaCount: 2
 ```
@@ -119,6 +122,7 @@ OCIRepository in the HelmRelease namespace, named `<namespace>-<name>`, and repo
 `spec.chart` (Options A and C) and `spec.chartRef` (Option B) are **mutually exclusive** — use one or the other, never both.
 
 **When to use which:**
+
 - `chart.spec` with HelmRepository: Traditional HTTPS Helm repos (e.g., Bitnami)
 - `chartRef` with OCIRepository: OCI registries (recommended — supports Cosign verification); the
   OCIRepository can be shared by several HelmReleases
@@ -129,19 +133,20 @@ OCIRepository in the HelmRelease namespace, named `<namespace>-<name>`, and repo
 
 ## Key Spec Fields
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `interval` | duration | yes | Reconciliation interval |
-| `releaseName` | string | no | Helm release name (defaults to `metadata.name`) |
-| `targetNamespace` | string | no | Namespace for the Helm release. Prefer deploying into `metadata.namespace` and creating that namespace in the parent Kustomization/ResourceSet (see best-practices.md); if set, also set `storageNamespace` to match so the Helm release storage lives with the workloads |
-| `serviceAccountName` | string | no | Service account for impersonation |
-| `timeout` | duration | no | Timeout for Helm operations |
-| `waitStrategy.name` | string | no | Readiness wait engine: `poller` (default, uses kstatus polling) or `legacy` (Helm v3 waiting logic) |
-| `suspend` | bool | no | Pause reconciliation |
+| Field                | Type     | Required | Description                                                                                                                                                                                                                                                               |
+| -------------------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `interval`           | duration | yes      | Reconciliation interval                                                                                                                                                                                                                                                   |
+| `releaseName`        | string   | no       | Helm release name (defaults to `metadata.name`)                                                                                                                                                                                                                           |
+| `targetNamespace`    | string   | no       | Namespace for the Helm release. Prefer deploying into `metadata.namespace` and creating that namespace in the parent Kustomization/ResourceSet (see best-practices.md); if set, also set `storageNamespace` to match so the Helm release storage lives with the workloads |
+| `serviceAccountName` | string   | no       | Service account for impersonation                                                                                                                                                                                                                                         |
+| `timeout`            | duration | no       | Timeout for Helm operations                                                                                                                                                                                                                                               |
+| `waitStrategy.name`  | string   | no       | Readiness wait engine: `poller` (default, uses kstatus polling) or `legacy` (Helm v3 waiting logic)                                                                                                                                                                       |
+| `suspend`            | bool     | no       | Pause reconciliation                                                                                                                                                                                                                                                      |
 
 ## Values
 
 **Inline values:**
+
 ```yaml
 spec:
   values:
@@ -151,13 +156,14 @@ spec:
 ```
 
 **Values from ConfigMap/Secret:**
+
 ```yaml
 spec:
   valuesFrom:
     - kind: ConfigMap
       name: app-defaults
-      valuesKey: values.yaml   # key in ConfigMap (default: values.yaml)
-      targetPath: ""           # optional dot path (e.g., "ingress.hosts")
+      valuesKey: values.yaml # key in ConfigMap (default: values.yaml)
+      targetPath: '' # optional dot path (e.g., "ingress.hosts")
     - kind: Secret
       name: app-secrets
       valuesKey: db-password
@@ -168,14 +174,15 @@ spec:
 to merge the referenced value verbatim, without interpreting Helm's `--set` syntax (commas,
 brackets, dots, equal signs). Use this when a value contains characters Helm would otherwise
 split, such as a JSON blob or a comma-separated string:
+
 ```yaml
 spec:
   valuesFrom:
     - kind: ConfigMap
       name: app-config
-      valuesKey: allowed-origins   # e.g. "https://a.com,https://b.com"
+      valuesKey: allowed-origins # e.g. "https://a.com,https://b.com"
       targetPath: cors.origins
-      literal: true                # merged as a single literal string
+      literal: true # merged as a single literal string
 ```
 
 Merge order: `valuesFrom` entries are merged in order, then `values` inline is merged on top.
@@ -189,13 +196,13 @@ which avoids downtime and data loss:
 spec:
   install:
     timeout: 10m
-    crds: Create             # Create, Skip, CreateReplace
+    crds: Create # Create, Skip, CreateReplace
     strategy:
       name: RetryOnFailure
       retryInterval: 5m
   upgrade:
     timeout: 10m
-    crds: CreateReplace      # Create, Skip, CreateReplace
+    crds: CreateReplace # Create, Skip, CreateReplace
     strategy:
       name: RetryOnFailure
       retryInterval: 5m
@@ -208,7 +215,7 @@ Detects and optionally corrects configuration drift between the Helm release and
 ```yaml
 spec:
   driftDetection:
-    mode: enabled            # disabled (default), warn, or enabled
+    mode: enabled # disabled (default), warn, or enabled
     ignore:
       - paths:
           - /spec/replicas
@@ -217,21 +224,23 @@ spec:
 ```
 
 **Modes:**
+
 - `disabled` (default) — no drift detection
 - `warn` — detect drift and emit events but do NOT correct it
 - `enabled` — detect and correct drift on every reconciliation
 
 **Ignore rules** prevent specific fields from being corrected. Useful for fields managed
 by HPA or other controllers:
+
 ```yaml
 spec:
   driftDetection:
     mode: enabled
     ignore:
-      - paths: ["/spec/replicas"]
+      - paths: ['/spec/replicas']
         target:
           kind: Deployment
-      - paths: ["/metadata/annotations"]
+      - paths: ['/metadata/annotations']
         target:
           kind: Service
           name: my-service
@@ -266,7 +275,7 @@ the post-renderers. This matters for Helm 4, where hooks are rendered alongside 
 
 ```yaml
 spec:
-  postRenderStrategy: combined   # nohooks | combined | separate
+  postRenderStrategy: combined # nohooks | combined | separate
 ```
 
 - `combined` (default) — hooks and templates are sent to post-renderers together (Helm CLI default)
@@ -282,7 +291,7 @@ Run Helm test hooks after install/upgrade:
 spec:
   test:
     enable: true
-    ignoreFailures: false    # treat test failures as release failures
+    ignoreFailures: false # treat test failures as release failures
 ```
 
 ## Dependencies
@@ -333,13 +342,14 @@ spec:
 
 Control how Helm manages CRDs:
 
-| Value | Install | Upgrade | Description |
-|-------|---------|---------|-------------|
-| `Create` | Install CRDs | Create new CRDs only | Default for install and upgrade — create missing CRDs, never update existing ones |
-| `Skip` | Skip CRDs | Skip CRDs | Never touch CRDs (manage separately) |
-| `CreateReplace` | Install CRDs | Replace CRDs | Create and update CRDs (use with caution) |
+| Value           | Install      | Upgrade              | Description                                                                       |
+| --------------- | ------------ | -------------------- | --------------------------------------------------------------------------------- |
+| `Create`        | Install CRDs | Create new CRDs only | Default for install and upgrade — create missing CRDs, never update existing ones |
+| `Skip`          | Skip CRDs    | Skip CRDs            | Never touch CRDs (manage separately)                                              |
+| `CreateReplace` | Install CRDs | Replace CRDs         | Create and update CRDs (use with caution)                                         |
 
 Set per operation:
+
 ```yaml
 spec:
   install:
@@ -353,8 +363,8 @@ spec:
 ```yaml
 spec:
   uninstall:
-    keepHistory: false       # keep Helm release history after uninstall
-    deletionPropagation: background  # background, foreground, orphan
+    keepHistory: false # keep Helm release history after uninstall
+    deletionPropagation: background # background, foreground, orphan
     timeout: 5m
 ```
 
@@ -364,14 +374,14 @@ spec:
 status:
   conditions:
     - type: Ready
-      status: "True"
+      status: 'True'
       reason: UpgradeSucceeded
   history:
     - chartName: nginx
       chartVersion: 18.1.0
       configDigest: sha256:abc123
-      firstDeployed: "2024-01-01T00:00:00Z"
-      lastDeployed: "2024-01-15T00:00:00Z"
+      firstDeployed: '2024-01-01T00:00:00Z'
+      lastDeployed: '2024-01-15T00:00:00Z'
       status: deployed
   lastAppliedRevision: 18.1.0
   lastAttemptedRevision: 18.1.0

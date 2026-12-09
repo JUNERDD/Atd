@@ -27,17 +27,17 @@ Use the matching scenario guidance; [Reference index](references/README.md).
 
 ## Quick reference
 
-| Flow | Required reference |
-|---|---|
-| Discovery and type expansion | [Workflow](references/workflow.md) |
-| Counts, savings field mapping and pricing-source interpretation | [Output and savings](references/output-and-savings.md) |
-| Tables and selected resources | [Table format](references/table-format.md) |
-| Completed/historical reports | [Lifecycle](references/lifecycle.md) |
-| State changes | [State updates](references/state-updates.md) |
-| Selection/remediation handoff | [Selection](references/selection-and-handoff.md) |
-| Explicit prevalidation/safety checks | [Selection](references/selection-and-handoff.md#read-only-prevalidation) |
-| Filters/errors | [Tools and recovery](references/tools-and-recovery.md) |
-| Routing examples | [Examples](references/examples.md) |
+| Flow                                                            | Required reference                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Discovery and type expansion                                    | [Workflow](references/workflow.md)                                       |
+| Counts, savings field mapping and pricing-source interpretation | [Output and savings](references/output-and-savings.md)                   |
+| Tables and selected resources                                   | [Table format](references/table-format.md)                               |
+| Completed/historical reports                                    | [Lifecycle](references/lifecycle.md)                                     |
+| State changes                                                   | [State updates](references/state-updates.md)                             |
+| Selection/remediation handoff                                   | [Selection](references/selection-and-handoff.md)                         |
+| Explicit prevalidation/safety checks                            | [Selection](references/selection-and-handoff.md#read-only-prevalidation) |
+| Filters/errors                                                  | [Tools and recovery](references/tools-and-recovery.md)                   |
+| Routing examples                                                | [Examples](references/examples.md)                                       |
 
 ## Response guidance
 

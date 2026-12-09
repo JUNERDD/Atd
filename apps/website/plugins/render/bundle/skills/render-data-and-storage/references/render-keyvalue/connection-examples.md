@@ -14,26 +14,26 @@ envVars:
 ## Node.js (ioredis)
 
 ```javascript
-import Redis from 'ioredis'
+import Redis from 'ioredis';
 
-const redis = new Redis(process.env.REDIS_URL)
+const redis = new Redis(process.env.REDIS_URL);
 
-await redis.set('key', 'value')
-const result = await redis.get('key')
-console.log(result)
+await redis.set('key', 'value');
+const result = await redis.get('key');
+console.log(result);
 ```
 
 ## Node.js (node-redis)
 
 ```javascript
-import { createClient } from 'redis'
+import { createClient } from 'redis';
 
-const client = createClient({ url: process.env.REDIS_URL })
-await client.connect()
+const client = createClient({ url: process.env.REDIS_URL });
+await client.connect();
 
-await client.set('key', 'value')
-const value = await client.get('key')
-console.log(value)
+await client.set('key', 'value');
+const value = await client.get('key');
+console.log(value);
 ```
 
 ## Python (redis-py)

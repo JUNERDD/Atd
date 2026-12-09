@@ -8,17 +8,17 @@ In the examples, `<org>/<project>/<stack>` is the pipeline stack, for example `a
 
 Your token is the Pulumi access token of the user. Each action needs its own permission on the pipeline stack. The Stack Write and Stack Admin roles grant all of them, and Stack Read grants none. A custom role has only the permissions that someone added to it.
 
-| Action | Permission | Can you do it? |
-| --- | --- | --- |
-| Read pipelines, runs, stages, gates, members, logs | Read access to the pipeline stack | Yes |
-| Dispatch a run | `pipeline:dispatch` (a `ref` or source pins also need `stack:write`) | Yes |
-| Cancel a run | `pipeline:cancel` | Yes |
-| Retry a run | `pipeline:retry` | Yes |
-| Continue a manual gate | `pipeline:approve` | Yes |
-| Redeploy, roll back or force-promote a stage | `pipeline:redeploy`, `pipeline:rollback`, `pipeline:force_promote` | Yes |
-| Pause or resume a stage | `pipeline:pause` | Yes |
-| Approve or reject an approval gate | Named in `approvers`, or `pipeline:approve` when the gate names nobody | **No.** A person approves or rejects. Give the user the console link to the gate or the approvals inbox. |
-| Register the pipeline, or run it with `pulumi up` | See `authoring.md` | Only with the agreement of the user |
+| Action                                             | Permission                                                             | Can you do it?                                                                                           |
+| -------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Read pipelines, runs, stages, gates, members, logs | Read access to the pipeline stack                                      | Yes                                                                                                      |
+| Dispatch a run                                     | `pipeline:dispatch` (a `ref` or source pins also need `stack:write`)   | Yes                                                                                                      |
+| Cancel a run                                       | `pipeline:cancel`                                                      | Yes                                                                                                      |
+| Retry a run                                        | `pipeline:retry`                                                       | Yes                                                                                                      |
+| Continue a manual gate                             | `pipeline:approve`                                                     | Yes                                                                                                      |
+| Redeploy, roll back or force-promote a stage       | `pipeline:redeploy`, `pipeline:rollback`, `pipeline:force_promote`     | Yes                                                                                                      |
+| Pause or resume a stage                            | `pipeline:pause`                                                       | Yes                                                                                                      |
+| Approve or reject an approval gate                 | Named in `approvers`, or `pipeline:approve` when the gate names nobody | **No.** A person approves or rejects. Give the user the console link to the gate or the approvals inbox. |
+| Register the pipeline, or run it with `pulumi up`  | See `authoring.md`                                                     | Only with the agreement of the user                                                                      |
 
 These actions deploy infrastructure or stop deployments. Ask the user before each one, and say which stage, release and stacks it affects. A 403 names the missing permission; tell the user, do not retry.
 

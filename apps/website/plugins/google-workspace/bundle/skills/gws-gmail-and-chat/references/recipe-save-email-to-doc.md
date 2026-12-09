@@ -10,6 +10,6 @@ Save a Gmail message body into a Google Doc for archival or reference.
 2. Get message content: `gws gmail users messages get --params '{"userId": "me", "id": "MSG_ID"}'`
 3. Create a doc with the content: `gws docs documents create --json '{"title": "Saved Email - Important Update"}'`
 4. Write the email body: `gws docs +write --document-id DOC_ID --text 'From: boss@company.com
-Subject: Important Update
+   Subject: Important Update
 
 [EMAIL BODY]'`

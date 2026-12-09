@@ -39,13 +39,13 @@ Omit a target field or disable that metric in the Dashboard if you only want one
 
 ## Common mistakes
 
-| Mistake | Effect |
-|---------|--------|
-| **CPU and memory targets too low** | **Over-provisioning**, higher cost than necessary |
-| **Targets too high** | **Under-provisioning**, slow responses or instability |
+| Mistake                                        | Effect                                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| **CPU and memory targets too low**             | **Over-provisioning**, higher cost than necessary                               |
+| **Targets too high**                           | **Under-provisioning**, slow responses or instability                           |
 | **No practical max** (max too high vs traffic) | Risk of **many instances** during attacks or bugs—**100** is still the hard cap |
-| **Autoscaling + persistent disk** | **Not allowed**—disk-attached services stay **single-instance** |
-| **`numInstances` alongside `scaling`** | **Autoscaling wins**; manual count does not override the policy |
+| **Autoscaling + persistent disk**              | **Not allowed**—disk-attached services stay **single-instance**                 |
+| **`numInstances` alongside `scaling`**         | **Autoscaling wins**; manual count does not override the policy                 |
 
 ## Preview environments
 

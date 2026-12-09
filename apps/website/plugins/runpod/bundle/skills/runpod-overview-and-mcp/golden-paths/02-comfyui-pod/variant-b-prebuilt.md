@@ -3,7 +3,7 @@ lanes: [runpodctl]
 mcp: partial
 concepts: [pod, template, container-image, network-volume, exposed-port, container-disk]
 status: live-verified
-verified: "2026-07-07"
+verified: '2026-07-07'
 evals: [runpod/evals/route-templates, runpod/evals/prefer-prebuilt]
 ---
 
@@ -94,6 +94,7 @@ so the graph is usable with no node edits. Three ways to add it:
     curl -L -o v1-5-pruned-emaonly-fp16.safetensors \
       https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive/resolve/main/v1-5-pruned-emaonly-fp16.safetensors'
   ```
+
 - **From workflow metadata:** the current official image also bundles
   **ComfyUI-RunpodDirect**. When a loaded workflow contains trustworthy model
   metadata, it can download the approved file straight into the correct Pod model

@@ -32,7 +32,7 @@ From the gauges in `prometheus-scrape.md`:
 docs are at
 https://clickhouse.com/docs/cloud/managed-postgres/monitoring/metrics.)
 
-Note: the per-pattern *rate-of-change* data you'd otherwise
+Note: the per-pattern _rate-of-change_ data you'd otherwise
 derive from two Prom scrapes lives in Slow Query Patterns —
 that's Step 2. You only need a second Prom scrape when this
 step or Step 2 hints at write-congestion (see
@@ -48,13 +48,13 @@ at the relationship between `<call_count>`, `<avg_duration>`,
 `<total_rows>`, and `<blocks_read_from_disk>` +
 `<blocks_served_from_cache>`:
 
-| Pattern shape | Likely cause | Apply heuristic |
-|---|---|---|
-| One pattern dominates; high `blks_touched_per_row`; low derived cache hit ratio | Full scan (missing or unused index) | `heuristic-full-scan.md` |
-| One pattern dominates; huge `<call_count>`, tiny `<avg_duration>`, large `<total_duration>` | N+1 / hot loop in the app | `heuristic-hot-loop.md` |
-| High `<avg_duration>`, low `<blocks_read_from_disk>` and `<blocks_served_from_cache>` per call | Likely waits/locks (this skill can't fully confirm) | Surface and ask user to check `pg_stat_activity` |
-| Many patterns simultaneously slow; low derived cache hit ratio across them | Capacity / cache thrash | Surface as a capacity concern, not a per-query fix |
-| Top patterns have `<db_operation>` of INSERT/UPDATE/DELETE with high `<total_wal_bytes>` | Write-path congestion | `heuristic-write-congestion.md` |
+| Pattern shape                                                                                  | Likely cause                                        | Apply heuristic                                    |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------- |
+| One pattern dominates; high `blks_touched_per_row`; low derived cache hit ratio                | Full scan (missing or unused index)                 | `heuristic-full-scan.md`                           |
+| One pattern dominates; huge `<call_count>`, tiny `<avg_duration>`, large `<total_duration>`    | N+1 / hot loop in the app                           | `heuristic-hot-loop.md`                            |
+| High `<avg_duration>`, low `<blocks_read_from_disk>` and `<blocks_served_from_cache>` per call | Likely waits/locks (this skill can't fully confirm) | Surface and ask user to check `pg_stat_activity`   |
+| Many patterns simultaneously slow; low derived cache hit ratio across them                     | Capacity / cache thrash                             | Surface as a capacity concern, not a per-query fix |
+| Top patterns have `<db_operation>` of INSERT/UPDATE/DELETE with high `<total_wal_bytes>`       | Write-path congestion                               | `heuristic-write-congestion.md`                    |
 
 ## Step 3 — If signal is ambiguous, do not invent
 

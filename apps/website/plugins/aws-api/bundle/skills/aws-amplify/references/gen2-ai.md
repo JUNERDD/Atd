@@ -16,26 +16,38 @@ import { a, type ClientSchema } from '@aws-amplify/backend';
 import { myToolFunc } from '../functions/my-tool/resource';
 
 const schema = a.schema({
-  chat: a.conversation({                       // multi-turn
-    aiModel: a.ai.model('Claude Sonnet 4.5'),
-    systemPrompt: 'You are a helpful assistant.',
-    tools: [{ name: 'getWeather', query: a.ref('getWeather'), description: 'Get current weather for a city' }], // optional
-  }).authorization(allow => allow.owner()),
+  chat: a
+    .conversation({
+      // multi-turn
+      aiModel: a.ai.model('Claude Sonnet 4.5'),
+      systemPrompt: 'You are a helpful assistant.',
+      tools: [
+        {
+          name: 'getWeather',
+          query: a.ref('getWeather'),
+          description: 'Get current weather for a city',
+        },
+      ], // optional
+    })
+    .authorization((allow) => allow.owner()),
 
-  getWeather: a.query()                        // tool backed by a defineFunction
+  getWeather: a
+    .query() // tool backed by a defineFunction
     .arguments({ city: a.string().required() })
     .returns(a.customType({ temp: a.float(), condition: a.string() }))
     .handler(a.handler.function(myToolFunc))
-    .authorization(allow => allow.authenticated()),
+    .authorization((allow) => allow.authenticated()),
 
-  summarize: a.generation({                    // single-turn, stateless; Claude only
-    aiModel: a.ai.model('Claude Sonnet 4.5'),
-    systemPrompt: 'Summarize the provided text concisely.',
-    inferenceConfiguration: { maxTokens: 500, temperature: 0.3 },
-  })
-  .arguments({ text: a.string().required() })
-  .returns(a.customType({ summary: a.string() }))
-  .authorization(allow => allow.authenticated()),
+  summarize: a
+    .generation({
+      // single-turn, stateless; Claude only
+      aiModel: a.ai.model('Claude Sonnet 4.5'),
+      systemPrompt: 'Summarize the provided text concisely.',
+      inferenceConfiguration: { maxTokens: 500, temperature: 0.3 },
+    })
+    .arguments({ text: a.string().required() })
+    .returns(a.customType({ summary: a.string() }))
+    .authorization((allow) => allow.authenticated()),
 });
 ```
 
@@ -56,8 +68,20 @@ const client = generateClient<Schema>();
 const { useAIConversation, useAIGeneration } = createAIHooks(client);
 
 export default function Chat() {
-  const [{ data: { messages }, isLoading }, handleSendMessage] = useAIConversation('chat');
-  return <AIConversation messages={messages} isLoading={isLoading} handleSendMessage={handleSendMessage} />;
+  const [
+    {
+      data: { messages },
+      isLoading,
+    },
+    handleSendMessage,
+  ] = useAIConversation('chat');
+  return (
+    <AIConversation
+      messages={messages}
+      isLoading={isLoading}
+      handleSendMessage={handleSendMessage}
+    />
+  );
 }
 // generation: const [{ data, isLoading }, summarize] = useAIGeneration('summarize'); summarize({ text })
 // without hooks: await client.generations.summarize({ text })
@@ -70,8 +94,12 @@ const { data: conversations } = await client.conversations.chat.list(); // pagin
 const { data: conversation } = await client.conversations.chat.create();
 await conversation.sendMessage({ content: [{ text: 'Hello!' }] }); // sendMessage('Hello') works too; objects for images/tool results
 
-useEffect(() => {                                // streaming; React MUST clean up
-  const sub = conversation.onStreamEvent({ next: (event) => console.log(event), error: (err) => console.error(err) });
+useEffect(() => {
+  // streaming; React MUST clean up
+  const sub = conversation.onStreamEvent({
+    next: (event) => console.log(event),
+    error: (err) => console.error(err),
+  });
   return () => sub.unsubscribe();
 }, [conversation]);
 ```

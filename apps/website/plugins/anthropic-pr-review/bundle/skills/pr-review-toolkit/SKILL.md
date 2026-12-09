@@ -1,6 +1,6 @@
 ---
 name: pr-review-toolkit
-description: "Coordinate multi-lens pull request reviews across guidelines, silent failures, test coverage, type invariants, comments, and simplification."
+description: 'Coordinate multi-lens pull request reviews across guidelines, silent failures, test coverage, type invariants, comments, and simplification.'
 ---
 
 # PR Review Toolkit
@@ -14,20 +14,24 @@ This plugin bundles 6 expert review agents that each focus on a specific aspect 
 ## Agents
 
 ### 1. comment-analyzer
+
 **Focus**: Code comment accuracy and maintainability
 
 **Analyzes:**
+
 - Comment accuracy vs actual code
 - Documentation completeness
 - Comment rot and technical debt
 - Misleading or outdated comments
 
 **When to use:**
+
 - After adding documentation
 - Before finalizing PRs with comment changes
 - When reviewing existing comments
 
 **Triggers:**
+
 ```
 "Check if the comments are accurate"
 "Review the documentation I added"
@@ -35,20 +39,24 @@ This plugin bundles 6 expert review agents that each focus on a specific aspect 
 ```
 
 ### 2. pr-test-analyzer
+
 **Focus**: Test coverage quality and completeness
 
 **Analyzes:**
+
 - Behavioral vs line coverage
 - Critical gaps in test coverage
 - Test quality and resilience
 - Edge cases and error conditions
 
 **When to use:**
+
 - After creating a PR
 - When adding new functionality
 - To verify test thoroughness
 
 **Triggers:**
+
 ```
 "Check if the tests are thorough"
 "Review test coverage for this PR"
@@ -56,20 +64,24 @@ This plugin bundles 6 expert review agents that each focus on a specific aspect 
 ```
 
 ### 3. silent-failure-hunter
+
 **Focus**: Error handling and silent failures
 
 **Analyzes:**
+
 - Silent failures in catch blocks
 - Inadequate error handling
 - Inappropriate fallback behavior
 - Missing error logging
 
 **When to use:**
+
 - After implementing error handling
 - When reviewing try/catch blocks
 - Before finalizing PRs with error handling
 
 **Triggers:**
+
 ```
 "Review the error handling"
 "Check for silent failures"
@@ -77,20 +89,24 @@ This plugin bundles 6 expert review agents that each focus on a specific aspect 
 ```
 
 ### 4. type-design-analyzer
+
 **Focus**: Type design quality and invariants
 
 **Analyzes:**
+
 - Type encapsulation (rated 1-10)
 - Invariant expression (rated 1-10)
 - Type usefulness (rated 1-10)
 - Invariant enforcement (rated 1-10)
 
 **When to use:**
+
 - When introducing new types
 - During PR creation with data models
 - When refactoring type designs
 
 **Triggers:**
+
 ```
 "Review the UserAccount type design"
 "Analyze type design in this PR"
@@ -98,20 +114,24 @@ This plugin bundles 6 expert review agents that each focus on a specific aspect 
 ```
 
 ### 5. code-reviewer
+
 **Focus**: General code review for project guidelines
 
 **Analyzes:**
+
 - CLAUDE.md compliance
 - Style violations
 - Bug detection
 - Code quality issues
 
 **When to use:**
+
 - After writing or modifying code
 - Before committing changes
 - Before creating pull requests
 
 **Triggers:**
+
 ```
 "Review my recent changes"
 "Check if everything looks good"
@@ -119,9 +139,11 @@ This plugin bundles 6 expert review agents that each focus on a specific aspect 
 ```
 
 ### 6. code-simplifier
+
 **Focus**: Code simplification and refactoring
 
 **Analyzes:**
+
 - Code clarity and readability
 - Unnecessary complexity and nesting
 - Redundant code and abstractions
@@ -129,11 +151,13 @@ This plugin bundles 6 expert review agents that each focus on a specific aspect 
 - Overly compact or clever code
 
 **When to use:**
+
 - After writing or modifying code
 - After passing code review
 - When code works but feels complex
 
 **Triggers:**
+
 ```
 "Simplify this code"
 "Make this clearer"
@@ -216,6 +240,7 @@ Agents provide confidence scores for their findings:
 ### Output Formats
 
 All agents provide structured, actionable output:
+
 - Clear issue identification
 - Specific file and line references
 - Explanation of why it's a problem
@@ -227,19 +252,23 @@ All agents provide structured, actionable output:
 ### When to Use Each Agent
 
 **Before Committing:**
+
 - code-reviewer (general quality)
 - silent-failure-hunter (if changed error handling)
 
 **Before Creating PR:**
+
 - pr-test-analyzer (test coverage check)
 - comment-analyzer (if added/modified comments)
 - type-design-analyzer (if added/modified types)
 - code-reviewer (final sweep)
 
 **After Passing Review:**
+
 - code-simplifier (improve clarity and maintainability)
 
 **During PR Review:**
+
 - Any agent for specific concerns raised
 - Targeted re-review after fixes
 
@@ -248,11 +277,13 @@ All agents provide structured, actionable output:
 You can request multiple agents to run in parallel or sequentially:
 
 **Parallel** (faster):
+
 ```
 "Run pr-test-analyzer and comment-analyzer in parallel"
 ```
 
 **Sequential** (when one informs the other):
+
 ```
 "First review test coverage, then check code quality"
 ```
@@ -272,6 +303,7 @@ You can request multiple agents to run in parallel or sequentially:
 **Issue**: Asked for review but agent didn't run
 
 **Solution**:
+
 - Be more specific in your request
 - Mention the agent type explicitly
 - Reference the specific concern (e.g., "test coverage")
@@ -281,6 +313,7 @@ You can request multiple agents to run in parallel or sequentially:
 **Issue**: Agent reviewing too much or wrong files
 
 **Solution**:
+
 - Specify which files to focus on
 - Reference the PR number or branch
 - Mention "recent changes" or "git diff"
@@ -288,10 +321,12 @@ You can request multiple agents to run in parallel or sequentially:
 ## Integration with Workflow
 
 This plugin works great with:
+
 - **build-validator**: Run build/tests before review
 - **Project-specific agents**: Combine with your custom agents
 
 **Recommended workflow:**
+
 1. Write code → **code-reviewer**
 2. Fix issues → **silent-failure-hunter** (if error handling)
 3. Add tests → **pr-test-analyzer**
@@ -302,6 +337,7 @@ This plugin works great with:
 ## Contributing
 
 Found issues or have suggestions? These agents are maintained in:
+
 - User agents: `~/.claude/agents/`
 - Project agents: `.claude/agents/` in claude-cli-internal
 

@@ -2,6 +2,6 @@
 
 User-agent string and parsed client attributes.
 
-| Key | Type | Brief |
-| --- | --- | --- |
+| Key                   | Type     | Brief                                                   |
+| --------------------- | -------- | ------------------------------------------------------- |
 | `user_agent.original` | `string` | Value of the HTTP User-Agent header sent by the client. |

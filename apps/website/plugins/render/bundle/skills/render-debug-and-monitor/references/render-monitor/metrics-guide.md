@@ -4,19 +4,19 @@ Comprehensive guide to understanding and acting on Render service metrics.
 
 ## Available Metrics
 
-| Metric | Description | Applicable Resources |
-|--------|-------------|---------------------|
-| `cpu_usage` | CPU utilization percentage | Services, Postgres, KV |
-| `cpu_limit` | CPU limit/allocation | Services |
-| `cpu_target` | Autoscaling CPU target | Services |
-| `memory_usage` | Memory utilization | Services, Postgres, KV |
-| `memory_limit` | Memory limit/allocation | Services |
-| `memory_target` | Autoscaling memory target | Services |
-| `http_request_count` | Number of HTTP requests | Services |
-| `http_latency` | Response time (quantile-based) | Services |
-| `bandwidth_usage` | Network bandwidth used | Services |
-| `instance_count` | Number of running instances | Services |
-| `active_connections` | Database connections | Postgres, KV |
+| Metric               | Description                    | Applicable Resources   |
+| -------------------- | ------------------------------ | ---------------------- |
+| `cpu_usage`          | CPU utilization percentage     | Services, Postgres, KV |
+| `cpu_limit`          | CPU limit/allocation           | Services               |
+| `cpu_target`         | Autoscaling CPU target         | Services               |
+| `memory_usage`       | Memory utilization             | Services, Postgres, KV |
+| `memory_limit`       | Memory limit/allocation        | Services               |
+| `memory_target`      | Autoscaling memory target      | Services               |
+| `http_request_count` | Number of HTTP requests        | Services               |
+| `http_latency`       | Response time (quantile-based) | Services               |
+| `bandwidth_usage`    | Network bandwidth used         | Services               |
+| `instance_count`     | Number of running instances    | Services               |
+| `active_connections` | Database connections           | Postgres, KV           |
 
 ---
 
@@ -29,6 +29,7 @@ Comprehensive guide to understanding and acting on Render service metrics.
 Interpret CPU utilization relative to the service's selected compute plan and workload. Use [compute-plans.md](compute-plans.md) when current CPU specifications matter instead of inferring them from legacy plan names.
 
 **Actions for high CPU:**
+
 1. Profile code for inefficient operations
 2. Add caching for repeated computations
 3. Optimize database queries
@@ -42,6 +43,7 @@ Interpret CPU utilization relative to the service's selected compute plan and wo
 **Use case:** Compare `cpu_usage` to `cpu_limit` to determine if throttling is occurring.
 
 **Formula:** `throttle_risk = cpu_usage / cpu_limit`
+
 - `>0.9` = High throttling risk
 - `>0.8` = Moderate risk
 - `<0.7` = Safe
@@ -57,6 +59,7 @@ Interpret CPU utilization relative to the service's selected compute plan and wo
 Interpret memory relative to the resource's reported limit rather than mapping legacy plan names to memorized byte values. Use [compute-plans.md](compute-plans.md) when current memory specifications matter.
 
 **Actions for high memory:**
+
 1. Profile for memory leaks
 2. Reduce in-memory caching
 3. Process data in streams/chunks
@@ -68,6 +71,7 @@ Interpret memory relative to the resource's reported limit rather than mapping l
 **What it measures:** Maximum memory allocated.
 
 **OOM Risk Formula:** `oom_risk = memory_usage / memory_limit`
+
 - `>0.95` = Imminent OOM
 - `>0.90` = High risk
 - `>0.80` = Moderate risk
@@ -82,19 +86,22 @@ Interpret memory relative to the resource's reported limit rather than mapping l
 **What it measures:** Response time at a given percentile.
 
 **Common quantiles:**
+
 - `0.5` (p50/median) - Typical user experience
 - `0.95` (p95) - Most users' worst experience
 - `0.99` (p99) - Tail latency, outliers
 
 **Healthy latency targets:**
-| Endpoint Type | p50 | p95 | p99 |
-|--------------|-----|-----|-----|
-| Static content | <50ms | <100ms | <200ms |
-| API (simple) | <100ms | <300ms | <500ms |
-| API (complex) | <200ms | <500ms | <1s |
-| Database-heavy | <300ms | <1s | <2s |
+
+| Endpoint Type  | p50    | p95    | p99    |
+| -------------- | ------ | ------ | ------ |
+| Static content | <50ms  | <100ms | <200ms |
+| API (simple)   | <100ms | <300ms | <500ms |
+| API (complex)  | <200ms | <500ms | <1s    |
+| Database-heavy | <300ms | <1s    | <2s    |
 
 **Actions for high latency:**
+
 1. Add database indexes
 2. Implement caching with Key Value
 3. Optimize N+1 queries
@@ -107,16 +114,19 @@ Interpret memory relative to the resource's reported limit rather than mapping l
 **What it measures:** Number of HTTP requests received.
 
 **Use cases:**
+
 - Detect traffic spikes
 - Correlate with error rates
 - Capacity planning
 - Usage billing estimation
 
 **Aggregation options:**
+
 - By `host` - Traffic per domain
 - By `statusCode` - Success vs error rates
 
 **Calculating error rate:**
+
 ```
 error_rate = (5xx_requests / total_requests) * 100
 ```
@@ -132,6 +142,7 @@ Target: <0.1% error rate
 **What it measures:** Number of running service instances.
 
 **Interpreting changes:**
+
 - Increasing: Autoscaling up (good if traffic increasing)
 - Decreasing: Autoscaling down (cost optimization)
 - Fluctuating: Possible instability or aggressive scaling
@@ -139,6 +150,7 @@ Target: <0.1% error rate
 
 **Autoscaling health check:**
 Compare `instance_count` trends with `cpu_usage` and `http_request_count`:
+
 - CPU high + instances not scaling = Check autoscaling config
 - Instances scaling + latency still high = Hit max instances or DB bottleneck
 
@@ -153,6 +165,7 @@ Compare `instance_count` trends with `cpu_usage` and `http_request_count`:
 Connection limits vary by Postgres compute plan. Fetch the current limit through [compute-plans.md](compute-plans.md), then compare active connections with that limit.
 
 **Actions for high connections:**
+
 1. Implement connection pooling (PgBouncer)
 2. Close idle connections
 3. Reduce connection timeouts
@@ -162,6 +175,7 @@ Connection limits vary by Postgres compute plan. Fetch the current limit through
 ### Database CPU/Memory
 
 Same interpretation as service metrics, but:
+
 - High CPU often indicates slow queries
 - High memory often indicates large result sets or missing indexes
 
@@ -174,11 +188,13 @@ Same interpretation as service metrics, but:
 **What it measures:** Network data transfer (egress).
 
 **Considerations:**
+
 - Spikes correlate with large responses or file downloads
 - Sustained high bandwidth may indicate inefficient API design
 - Consider compression (gzip/brotli) to reduce bandwidth
 
 **Cost implications:**
+
 - Render includes bandwidth in plans
 - Usage beyond the included allowance can incur additional cost; confirm current details at [Render pricing](https://render.com/pricing)
 
@@ -188,16 +204,17 @@ Same interpretation as service metrics, but:
 
 ### Choosing Time Ranges
 
-| Analysis Type | Start Time | Resolution |
-|--------------|------------|------------|
-| Real-time | 5 minutes ago | 30 seconds |
-| Recent issue | 1 hour ago | 1 minute |
-| Trend analysis | 24 hours ago | 5 minutes |
-| Weekly pattern | 7 days ago | 1 hour |
+| Analysis Type  | Start Time    | Resolution |
+| -------------- | ------------- | ---------- |
+| Real-time      | 5 minutes ago | 30 seconds |
+| Recent issue   | 1 hour ago    | 1 minute   |
+| Trend analysis | 24 hours ago  | 5 minutes  |
+| Weekly pattern | 7 days ago    | 1 hour     |
 
 ### Correlating Events
 
 When investigating issues, align metrics with:
+
 1. Deploy times (`list_deploys`)
 2. Error log timestamps (`list_logs`)
 3. Traffic patterns (`http_request_count`)
@@ -209,23 +226,23 @@ When investigating issues, align metrics with:
 
 ### Critical Alerts (Immediate Action)
 
-| Metric | Threshold | Action |
-|--------|-----------|--------|
-| Error rate | >5% | Page on-call |
-| p99 latency | >5s | Investigate immediately |
-| Memory usage | >95% | Scale or restart |
-| CPU usage | >95% sustained | Scale up |
-| DB connections | >95% max | Add pooling |
+| Metric         | Threshold      | Action                  |
+| -------------- | -------------- | ----------------------- |
+| Error rate     | >5%            | Page on-call            |
+| p99 latency    | >5s            | Investigate immediately |
+| Memory usage   | >95%           | Scale or restart        |
+| CPU usage      | >95% sustained | Scale up                |
+| DB connections | >95% max       | Add pooling             |
 
 ### Warning Alerts (Investigate Soon)
 
-| Metric | Threshold | Action |
-|--------|-----------|--------|
-| Error rate | >1% | Investigate within 1 hour |
-| p95 latency | >2s | Review slow endpoints |
-| Memory usage | >85% | Plan capacity increase |
-| CPU usage | >80% sustained | Consider optimization |
-| DB connections | >80% max | Review connection usage |
+| Metric         | Threshold      | Action                    |
+| -------------- | -------------- | ------------------------- |
+| Error rate     | >1%            | Investigate within 1 hour |
+| p95 latency    | >2s            | Review slow endpoints     |
+| Memory usage   | >85%           | Plan capacity increase    |
+| CPU usage      | >80% sustained | Consider optimization     |
+| DB connections | >80% max       | Review connection usage   |
 
 ---
 

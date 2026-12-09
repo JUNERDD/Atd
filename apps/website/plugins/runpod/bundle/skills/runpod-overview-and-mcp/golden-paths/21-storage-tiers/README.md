@@ -3,7 +3,7 @@ lanes: [runpod-mcp, rest, runpodctl, console]
 mcp: full
 concepts: [network-volume, network-volume-billing, data-center, pod, serverless-endpoint]
 status: spec-checked
-verified: "2026-07-29"
+verified: '2026-07-29'
 evals: [runpod/evals/storage-tier-choice, live:datacenter-volume-tiers]
 ---
 

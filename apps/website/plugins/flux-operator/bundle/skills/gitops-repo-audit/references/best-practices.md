@@ -30,7 +30,7 @@ not all apply to every repo. Judge based on the repo's complexity and maturity.
 ## Remediation and Reliability
 
 - [ ] **Install/upgrade strategies on HelmReleases**: Use the modern `install.strategy.name: RetryOnFailure` and `upgrade.strategy.name: RetryOnFailure`.
-  The legacy `install.remediation.retries` / `upgrade.remediation.retries` pattern still works but should be flagged for migration
+      The legacy `install.remediation.retries` / `upgrade.remediation.retries` pattern still works but should be flagged for migration
 - [ ] **Retry intervals**: Set `retryInterval` on Kustomizations and HelmReleases to avoid overwhelming the API server on failures
 - [ ] **Timeouts**: Set `timeout` on Kustomizations and HelmReleases
 - [ ] **Drift detection**: Enable `driftDetection.mode: enabled` on production HelmReleases to detect and correct out-of-band changes
@@ -51,7 +51,7 @@ not all apply to every repo. Judge based on the repo's complexity and maturity.
 - [ ] **Per-app namespaces**: Each application and set of microservices deployed in dedicated namespace to limit blast radius
 - [ ] **Tenant labels**: Use `toolkit.fluxcd.io/tenant` labels on namespaces for multi-tenancy grouping
 - [ ] **`targetNamespace` on Kustomizations**: Set when the source manifests don't include namespace metadata for apps
-- [ ] **Namespace created by Kustomization or ResourceSet**: Verify that target namespaces are created as part of the Kustomization or ResourceSet that deploys the component. Flag usage of `targetNamespace` or `createNamespace` in HelmRelease — these bypass proper namespace lifecycle management. The namespace should exist before the HelmRelease runs, created by the parent Kustomization or ResourceSet template. Exception: the namespace that *hosts* a namespaced ResourceSet or ResourceSetInputProvider must be a plain manifest applied by the parent Kustomization (it has to exist before those objects are applied) — do not flag that as bypassing the ResourceSet
+- [ ] **Namespace created by Kustomization or ResourceSet**: Verify that target namespaces are created as part of the Kustomization or ResourceSet that deploys the component. Flag usage of `targetNamespace` or `createNamespace` in HelmRelease — these bypass proper namespace lifecycle management. The namespace should exist before the HelmRelease runs, created by the parent Kustomization or ResourceSet template. Exception: the namespace that _hosts_ a namespaced ResourceSet or ResourceSetInputProvider must be a plain manifest applied by the parent Kustomization (it has to exist before those objects are applied) — do not flag that as bypassing the ResourceSet
 - [ ] **No workloads in the default namespace**: HelmReleases and Kustomizations should deploy to a dedicated namespace, not the `default` namespace
 
 ## ResourceSet Pipelines and Jobs
@@ -73,7 +73,7 @@ Verify annotation names against `assets/schemas/resourceset-fluxcd-v1.fields.txt
 Applies to Kustomizations with `postBuild.substitute`/`substituteFrom` and the ConfigMaps/Secrets they read.
 
 - [ ] **Substituted values are YAML-safe**: Kustomize drops the quotes around `"${var}"`, so a value starting with a YAML indicator (`>`, `|`, `*`, `&`, `%`, `@`, `[`, `{`) produces invalid YAML after substitution. Check `postBuild.substitute` literals and the `data` of referenced ConfigMaps — a semver range like `>=1.0.0` is the classic case; recommend `1.x`, `x`, `~1.2.0`, `^1.2.0` or `x || >=0.0.0-0`
-- [ ] **`spec.images[].name` matches the manifest image exactly**: Kustomize matches `images[].name` against the image reference *as written in the manifests* — if the base says `image: frontend`, the name must be `frontend`, not `registry/frontend` or `${app_registry}/frontend`. Compare every `Kustomization.spec.images[].name` (and `kustomization.yaml` `images[].name`) with the rendered base manifests; a mismatch is a silent no-op and the workload runs the unpinned base image. Note that a `${var}` inside the same Kustomization's `images[].name` can never work (image rewriting runs at build time, before that Kustomization's own post-build substitution); a variable resolved by an *outer* Kustomization does expand, but the expanded value still has to equal the manifest image. `newName`/`newTag`/`digest` may use variables freely
+- [ ] **`spec.images[].name` matches the manifest image exactly**: Kustomize matches `images[].name` against the image reference _as written in the manifests_ — if the base says `image: frontend`, the name must be `frontend`, not `registry/frontend` or `${app_registry}/frontend`. Compare every `Kustomization.spec.images[].name` (and `kustomization.yaml` `images[].name`) with the rendered base manifests; a mismatch is a silent no-op and the workload runs the unpinned base image. Note that a `${var}` inside the same Kustomization's `images[].name` can never work (image rewriting runs at build time, before that Kustomization's own post-build substitution); a variable resolved by an _outer_ Kustomization does expand, but the expanded value still has to equal the manifest image. `newName`/`newTag`/`digest` may use variables freely
 - [ ] **`substituteFrom` targets the same namespace**: `substituteFrom` only resolves ConfigMaps/Secrets in the Kustomization's own namespace. If the referenced object exists only in another namespace (e.g. `flux-system/flux-vars` read from `apps-test`), the Kustomization fails — recommend copying it into the tenant namespace with a ResourceSet-generated ConfigMap carrying `fluxcd.controlplane.io/copyFrom: flux-system/flux-vars` (with the `reconcile.fluxcd.io/watch: Enabled` label)
 
 ## Security & Multi-Tenancy
@@ -88,8 +88,8 @@ network policies, and image automation security.
 - [ ] **GitHub App auth for sync**: If a FluxInstance uses `sync.kind: GitRepository` with a GitHub URL, recommend setting `sync.provider: github` with GitHub App authentication to avoid reliance on personal access tokens. The secret should contain `githubAppPrivateKey`, `githubAppInstallationID` (or `githubAppInstallationOwner`), and exactly one of `githubAppID` or `githubAppClientID` (Flux 2.10+).
 - [ ] **Supported Flux version**: `.spec.distribution.version` should track a supported minor (`2.x` or `2.10.x`). Flux 2.7.x and older are end of life; Flux 2.10 needs Kubernetes 1.35+.
 - [ ] **Migrate from bootstrap to Flux Operator**: If `gotk-sync.yaml` is found in the repo (generated by `flux bootstrap`),
-  recommend migrating to the Flux Operator with a `FluxInstance` resource for declarative Flux lifecycle management.
-  Recommend https://fluxoperator.dev/docs/guides/migration/ for zero-downtime migration steps.
+      recommend migrating to the Flux Operator with a `FluxInstance` resource for declarative Flux lifecycle management.
+      Recommend https://fluxoperator.dev/docs/guides/migration/ for zero-downtime migration steps.
 
 ## Operational Excellence
 

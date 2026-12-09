@@ -66,29 +66,27 @@ for await (const event of stream) {
 Use the tool runner with `stream: true`. The outer loop iterates over tool runner iterations (messages), the inner loop processes stream events. Set `eager_input_streaming: true` on the tool - without it the API buffers each tool-input parameter and `input_json_delta` arrives in one burst at the end (default rule: `shared/tool-use-concepts.md` -> Eager input streaming). Before `@anthropic-ai/sdk` 0.136.0, spread it onto the returned tool: `{ ...betaZodTool({...}), eager_input_streaming: true }`. On 0.136.0 and later, pass it as an option:
 
 ```typescript
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { z } from "zod";
+import Anthropic from '@anthropic-ai/sdk';
+import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
+import { z } from 'zod';
 
 const client = new Anthropic();
 
 const getWeather = betaZodTool({
-  name: "get_weather",
-  description: "Get current weather for a location",
+  name: 'get_weather',
+  description: 'Get current weather for a location',
   inputSchema: z.object({
-    location: z.string().describe("City and state, e.g., San Francisco, CA"),
+    location: z.string().describe('City and state, e.g., San Francisco, CA'),
   }),
   run: async ({ location }) => `72°F and sunny in ${location}`,
   eager_input_streaming: true, // stream tool input as it is generated
 });
 
 let runner = client.beta.messages.toolRunner({
-  model: "claude-opus-5-5",
+  model: 'claude-opus-5-5',
   max_tokens: 64000,
   tools: [getWeather],
-  messages: [
-    { role: "user", content: "What's the weather in Paris and London?" },
-  ],
+  messages: [{ role: 'user', content: "What's the weather in Paris and London?" }],
   stream: true,
 });
 
@@ -113,12 +111,12 @@ for (let attempt = 0; ; attempt++) {
       // Inner loop: stream events for this iteration
       for await (const event of messageStream) {
         switch (event.type) {
-          case "content_block_delta":
+          case 'content_block_delta':
             switch (event.delta.type) {
-              case "text_delta":
+              case 'text_delta':
                 process.stdout.write(event.delta.text);
                 break;
-              case "input_json_delta":
+              case 'input_json_delta':
                 // Tool input fragment - arrives immediately with eager streaming
                 process.stdout.write(event.delta.partial_json);
                 break;
@@ -132,15 +130,16 @@ for (let attempt = 0; ; attempt++) {
       // before the runner executes it; a refusal can cut a tool_use off
       // mid-input, so never run that turn's tools. From 0.121.0 the runner
       // resumes pause_turn itself: see tool-use.md -> Server tools.
-      const hasToolUse = message.content.some((b) => b.type === "tool_use");
+      const hasToolUse = message.content.some((b) => b.type === 'tool_use');
       const cutOff =
-        message.stop_reason === "max_tokens" || message.stop_reason === "model_context_window_exceeded";
+        message.stop_reason === 'max_tokens' ||
+        message.stop_reason === 'model_context_window_exceeded';
       if (cutOff && hasToolUse) {
         throw new TruncatedToolInput(
           `tool input truncated (${message.stop_reason}); raise max_tokens or shorten the conversation`,
         );
       }
-      if (message.stop_reason === "refusal") break;
+      if (message.stop_reason === 'refusal') break;
       // max_tokens on a plain text answer just ends the loop with the
       // truncated text; the runner returns it as the final message.
     }
@@ -149,7 +148,7 @@ for (let attempt = 0; ; attempt++) {
     if (err instanceof Anthropic.APIError || err instanceof TruncatedToolInput || attempt >= 2) {
       throw err;
     }
-    console.error("tool input unparseable or connection dropped, re-issuing the turn");
+    console.error('tool input unparseable or connection dropped, re-issuing the turn');
     runner = client.beta.messages.toolRunner({ ...runner.params });
   }
 }
@@ -163,9 +162,9 @@ With `betaZodTool` the runner validates each tool input against the Zod schema b
 
 ```typescript
 const stream = client.messages.stream({
-  model: "claude-opus-5-5",
+  model: 'claude-opus-5-5',
   max_tokens: 64000,
-  messages: [{ role: "user", content: "Hello" }],
+  messages: [{ role: 'user', content: 'Hello' }],
 });
 
 for await (const event of stream) {

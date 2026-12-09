@@ -2,12 +2,12 @@
 
 ### Which Token Type Should I Use?
 
-| Use Case | Token Type | Why |
-|----------|------------|-----|
-| Personal development setup | Personal Access Token (PAT) | Inherits your permissions, works with all APIs including execute_sql |
-| Shared team setup | Service Token | Multiple users, controlled permissions, separate from individual accounts |
-| Using execute_sql tool | PAT (required) | SQL tools that require `x-dbt-user-id` need a PAT |
-| CI/CD or automation | Service Token | System-level access, not tied to a person |
+| Use Case                   | Token Type                  | Why                                                                       |
+| -------------------------- | --------------------------- | ------------------------------------------------------------------------- |
+| Personal development setup | Personal Access Token (PAT) | Inherits your permissions, works with all APIs including execute_sql      |
+| Shared team setup          | Service Token               | Multiple users, controlled permissions, separate from individual accounts |
+| Using execute_sql tool     | PAT (required)              | SQL tools that require `x-dbt-user-id` need a PAT                         |
+| CI/CD or automation        | Service Token               | System-level access, not tied to a person                                 |
 
 ### Personal Access Token (PAT)
 
@@ -17,6 +17,7 @@
 4. **Copy the token immediately** — it won't be shown again
 
 **Notes:**
+
 - Requires a Developer license
 - Inherits all permissions from your user account
 - Account-scoped: create separate tokens for each dbt account you access
@@ -32,12 +33,14 @@ Use service tokens for system-level integrations (CI/CD, automation) rather than
 4. **Save the token immediately** — it won't be shown again
 
 **Permission sets for MCP:**
+
 - **Semantic Layer Only**: For querying metrics only
 - **Metadata Only**: For Discovery API access
 - **Job Admin**: For Admin API (triggering jobs)
 - **Developer**: For broader access
 
 **Notes:**
+
 - Requires Developer license + account admin permissions to create
 - Service tokens belong to the account, not a user
 - Cannot use service tokens for `execute_sql` — use PAT instead

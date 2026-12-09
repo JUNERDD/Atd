@@ -14,7 +14,7 @@ metadata. An issue is the unit you triage, assign, resolve, and link a fix to.
   specifics.
 - **The cause isn’t always in the stack trace.** Suspect commits tie the issue to the
   commit that likely introduced it, and a **trace-related issue** points to a
-  *different* issue in the same request that may be the real origin — the crash you’re
+  _different_ issue in the same request that may be the real origin — the crash you’re
   looking at can be a downstream symptom.
 - **When one bug shows up as several issues (or several bugs as one), that’s a grouping
   problem** — the fingerprint is tunable, not something to live with.

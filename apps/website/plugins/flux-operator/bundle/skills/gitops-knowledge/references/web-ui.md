@@ -19,12 +19,14 @@ web:
 ## Accessing the Web UI
 
 **Port-forward (quick access):**
+
 ```bash
 kubectl -n flux-system port-forward svc/flux-operator 9080:9080
 # Open http://localhost:9080
 ```
 
 **Ingress with TLS (production):**
+
 ```yaml
 # Flux Operator Helm values
 web:
@@ -45,6 +47,7 @@ web:
 ```
 
 **Gateway API:**
+
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -116,6 +119,7 @@ Default OIDC scopes requested: `openid`, `offline_access`, `profile`, `email`, `
 Supply the client credentials inline (as shown above), or keep them out of the manifest using
 a Kubernetes Secret with **hyphenated** keys consumed through the HelmRelease `valuesFrom` +
 `targetPath`:
+
 ```yaml
 # Create the Secret with: kubectl -n flux-system create secret generic flux-web-client \
 #   --from-literal=client-id=flux-web --from-literal=client-secret=<secret>
@@ -130,6 +134,7 @@ valuesFrom:
     valuesKey: client-secret
     targetPath: web.config.authentication.oauth2.clientSecret
 ```
+
 Alternatively, reference an existing Secret via `web.configSecretName`, where the Secret holds a
 `config.yaml` key containing the full Web Config spec (`apiVersion: web.fluxcd.controlplane.io/v1`,
 `kind: Config`). There is no Secret read directly by the UI with camelCase `clientID`/`clientSecret`
@@ -139,6 +144,7 @@ keys.
 Standard flow enabled and redirect URI set to `https://flux.example.com/callback`.
 
 **Microsoft Entra ID** — use tenant-specific issuer URL:
+
 ```yaml
 issuerURL: https://login.microsoftonline.com/<TENANT-ID>/v2.0
 ```
@@ -170,13 +176,14 @@ web:
             expression: "claims.email.split('@')[1]"
         validations:
           - expression: "variables.domain == 'example.com'"
-            message: "Only example.com emails are allowed"
+            message: 'Only example.com emails are allowed'
         impersonation:
-          username: "claims.email"
-          groups: "claims.groups"
+          username: 'claims.email'
+          groups: 'claims.groups'
 ```
 
 **CEL expression fields:**
+
 - `variables` — extract and transform claim values for reuse
 - `validations` — rules that must return true (login rejected otherwise)
 - `profile.name` — display name shown in the UI
@@ -189,14 +196,15 @@ Permissions are controlled via standard Kubernetes RBAC.
 
 ### Predefined Roles
 
-| Role | Access | Description |
-|------|--------|-------------|
-| `flux-web-user` | Read-only | `get`, `list`, `watch` on all resources |
+| Role             | Access      | Description                                                            |
+| ---------------- | ----------- | ---------------------------------------------------------------------- |
+| `flux-web-user`  | Read-only   | `get`, `list`, `watch` on all resources                                |
 | `flux-web-admin` | Full access | Read + actions (reconcile, suspend, resume, download, restart, delete) |
 
 ### Granting Access
 
 **Cluster-wide admin access for a group:**
+
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -213,6 +221,7 @@ roleRef:
 ```
 
 **Namespace-scoped read-only access for a team:**
+
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -235,15 +244,15 @@ Users without any role binding see only the main dashboard with controller healt
 
 The `flux-web-admin` role uses custom verbs beyond standard Kubernetes RBAC:
 
-| Verb | Resources | Description |
-|------|-----------|-------------|
-| `reconcile` + `patch` | Flux CRDs | Force immediate reconciliation |
-| `suspend` + `patch` | Flux CRDs | Pause reconciliation |
-| `resume` + `patch` | Flux CRDs | Re-enable reconciliation |
-| `download` | Source CRDs | Download artifact tarballs |
-| `restart` + `patch` | Deployments, StatefulSets, DaemonSets | Rollout restart |
-| `restart` + `create` | CronJobs, Jobs | Run CronJob immediately |
-| `delete` | Pods | Delete individual pods |
+| Verb                  | Resources                             | Description                    |
+| --------------------- | ------------------------------------- | ------------------------------ |
+| `reconcile` + `patch` | Flux CRDs                             | Force immediate reconciliation |
+| `suspend` + `patch`   | Flux CRDs                             | Pause reconciliation           |
+| `resume` + `patch`    | Flux CRDs                             | Re-enable reconciliation       |
+| `download`            | Source CRDs                           | Download artifact tarballs     |
+| `restart` + `patch`   | Deployments, StatefulSets, DaemonSets | Rollout restart                |
+| `restart` + `create`  | CronJobs, Jobs                        | Run CronJob immediately        |
+| `delete`              | Pods                                  | Delete individual pods         |
 
 ## User Actions
 
@@ -274,7 +283,7 @@ web:
   config:
     userActions:
       audit:
-        - "*"  # audit all actions
+        - '*' # audit all actions
     authentication:
       type: OAuth2
       oauth2:
@@ -286,12 +295,12 @@ web:
 
 ### Audit Event Annotations
 
-| Annotation | Description |
-|------------|-------------|
-| `event.toolkit.fluxcd.io/action` | Action performed (reconcile, suspend, etc.) |
-| `event.toolkit.fluxcd.io/username` | User who performed the action |
-| `event.toolkit.fluxcd.io/groups` | Groups of the user |
-| `event.toolkit.fluxcd.io/subject` | Target workload (workload actions only) |
+| Annotation                         | Description                                 |
+| ---------------------------------- | ------------------------------------------- |
+| `event.toolkit.fluxcd.io/action`   | Action performed (reconcile, suspend, etc.) |
+| `event.toolkit.fluxcd.io/username` | User who performed the action               |
+| `event.toolkit.fluxcd.io/groups`   | Groups of the user                          |
+| `event.toolkit.fluxcd.io/subject`  | Target workload (workload actions only)     |
 
 ### Audit Notifications to Slack
 
@@ -306,13 +315,13 @@ spec:
     name: slack
   eventSources:
     - kind: Kustomization
-      name: "*"
+      name: '*'
     - kind: HelmRelease
-      name: "*"
+      name: '*'
     - kind: ResourceSet
-      name: "*"
+      name: '*'
   inclusionList:
-    - ".*on the web UI$"
+    - '.*on the web UI$'
 ```
 
 The `inclusionList` regex matches the audit event message format, filtering only
@@ -327,10 +336,11 @@ it as a standalone application:
 # Flux Operator Helm values for standalone Web UI
 web:
   serverOnly: true
-installCRDs: false  # CRDs already installed by the main operator
+installCRDs: false # CRDs already installed by the main operator
 ```
 
 This is useful for:
+
 - Running the Web UI in a management cluster that monitors remote clusters
 - Isolating the Web UI from the operator for security
 - Deploying on non-Flux-Operator-managed clusters (set `installCRDs: true` in that case)

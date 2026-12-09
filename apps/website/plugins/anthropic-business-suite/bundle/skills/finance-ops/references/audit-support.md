@@ -22,11 +22,13 @@ SOX Section 404 requires management to assess the effectiveness of internal cont
 An account is significant if there is more than a remote likelihood that it could contain a misstatement that is material (individually or in aggregate).
 
 **Quantitative factors:**
+
 - Account balance exceeds materiality threshold (typically 3-5% of a key benchmark)
 - Transaction volume is high, increasing the risk of error
 - Account is subject to significant estimates or judgment
 
 **Qualitative factors:**
+
 - Account involves complex accounting (revenue recognition, derivatives, pensions)
 - Account is susceptible to fraud (cash, revenue, related-party transactions)
 - Account has had prior misstatements or audit adjustments
@@ -35,26 +37,28 @@ An account is significant if there is more than a remote likelihood that it coul
 
 ### Relevant Assertions by Account Type
 
-| Account Type | Key Assertions |
-|-------------|---------------|
-| Revenue | Occurrence, Completeness, Accuracy, Cut-off |
-| Accounts Receivable | Existence, Valuation (allowance), Rights |
-| Inventory | Existence, Valuation, Completeness |
-| Fixed Assets | Existence, Valuation, Completeness, Rights |
-| Accounts Payable | Completeness, Accuracy, Existence |
-| Accrued Liabilities | Completeness, Valuation, Accuracy |
-| Equity | Completeness, Accuracy, Presentation |
-| Financial Close/Reporting | Presentation, Accuracy, Completeness |
+| Account Type              | Key Assertions                              |
+| ------------------------- | ------------------------------------------- |
+| Revenue                   | Occurrence, Completeness, Accuracy, Cut-off |
+| Accounts Receivable       | Existence, Valuation (allowance), Rights    |
+| Inventory                 | Existence, Valuation, Completeness          |
+| Fixed Assets              | Existence, Valuation, Completeness, Rights  |
+| Accounts Payable          | Completeness, Accuracy, Existence           |
+| Accrued Liabilities       | Completeness, Valuation, Accuracy           |
+| Equity                    | Completeness, Accuracy, Presentation        |
+| Financial Close/Reporting | Presentation, Accuracy, Completeness        |
 
 ### Design Effectiveness vs Operating Effectiveness
 
 **Design effectiveness:** Is the control properly designed to prevent or detect a material misstatement in the relevant assertion?
+
 - Evaluated through walkthroughs (trace a transaction end-to-end through the process)
 - Confirm the control is placed at the right point in the process
 - Confirm the control addresses the identified risk
 - Performed at least annually, or when processes change
 
 **Operating effectiveness:** Did the control actually operate as designed throughout the testing period?
+
 - Evaluated through testing (inspection, observation, re-performance, inquiry)
 - Requires sufficient sample sizes to support a conclusion
 - Must cover the full period of reliance
@@ -66,6 +70,7 @@ An account is significant if there is more than a remote likelihood that it coul
 **When to use:** Default method for transaction-level controls with large populations.
 
 **Method:**
+
 1. Define the population (all transactions subject to the control during the period)
 2. Number each item in the population sequentially
 3. Use a random number generator to select sample items
@@ -79,6 +84,7 @@ An account is significant if there is more than a remote likelihood that it coul
 **When to use:** Supplement to random selection for risk-based testing; primary method when population is small or highly varied.
 
 **Method:**
+
 1. Identify items with specific risk characteristics:
    - High dollar amount (above a defined threshold)
    - Unusual or non-standard transactions
@@ -97,6 +103,7 @@ An account is significant if there is more than a remote likelihood that it coul
 **When to use:** When random selection is impractical (no sequential population listing) and population is relatively homogeneous.
 
 **Method:**
+
 1. Select items without any specific pattern or bias
 2. Ensure selections are spread across the full population period
 3. Avoid unconscious bias (don't always pick items at the top, round numbers, etc.)
@@ -109,6 +116,7 @@ An account is significant if there is more than a remote likelihood that it coul
 **When to use:** When population is sequential and you want even coverage across the period.
 
 **Method:**
+
 1. Calculate the sampling interval: Population size / Sample size
 2. Select a random starting point within the first interval
 3. Select every Nth item from the starting point
@@ -120,17 +128,18 @@ An account is significant if there is more than a remote likelihood that it coul
 
 ### Sample Size Guidance
 
-| Control Frequency | Expected Population | Low Risk Sample | Moderate Risk Sample | High Risk Sample |
-|------------------|--------------------|-----------------|--------------------|-----------------|
-| Annual | 1 | 1 | 1 | 1 |
-| Quarterly | 4 | 2 | 2 | 3 |
-| Monthly | 12 | 2 | 3 | 4 |
-| Weekly | 52 | 5 | 8 | 15 |
-| Daily | ~250 | 20 | 30 | 40 |
-| Per-transaction (small pop.) | < 250 | 20 | 30 | 40 |
-| Per-transaction (large pop.) | 250+ | 25 | 40 | 60 |
+| Control Frequency            | Expected Population | Low Risk Sample | Moderate Risk Sample | High Risk Sample |
+| ---------------------------- | ------------------- | --------------- | -------------------- | ---------------- |
+| Annual                       | 1                   | 1               | 1                    | 1                |
+| Quarterly                    | 4                   | 2               | 2                    | 3                |
+| Monthly                      | 12                  | 2               | 3                    | 4                |
+| Weekly                       | 52                  | 5               | 8                    | 15               |
+| Daily                        | ~250                | 20              | 30                   | 40               |
+| Per-transaction (small pop.) | < 250               | 20              | 30                   | 40               |
+| Per-transaction (large pop.) | 250+                | 25              | 40                   | 60               |
 
 **Factors increasing sample size:**
+
 - Higher inherent risk in the account/process
 - Control is the sole control addressing a significant risk (no redundancy)
 - Prior period control deficiency identified
@@ -175,6 +184,7 @@ Every control test should be documented with:
 ### Evidence Standards
 
 **Sufficient evidence includes:**
+
 - Screenshots showing system-enforced controls
 - Signed/initialed approval documents
 - Email approvals with identifiable approver and date
@@ -183,6 +193,7 @@ Every control test should be documented with:
 - Observation notes (with date, location, observer)
 
 **Insufficient evidence:**
+
 - Verbal confirmations alone (must be corroborated)
 - Undated documents
 - Evidence without identifiable performer/approver
@@ -221,6 +232,7 @@ SOX Testing/
 A deficiency in internal control exists when the design or operation of a control does not allow management or employees, in the normal course of performing their assigned functions, to prevent or detect misstatements on a timely basis.
 
 **Evaluation factors:**
+
 - What is the likelihood that the control failure could result in a misstatement?
 - What is the magnitude of the potential misstatement?
 - Is there a compensating control that mitigates the deficiency?
@@ -230,6 +242,7 @@ A deficiency in internal control exists when the design or operation of a contro
 A deficiency, or combination of deficiencies, that is less severe than a material weakness yet important enough to merit attention by those charged with governance.
 
 **Indicators:**
+
 - The deficiency could result in a misstatement that is more than inconsequential but less than material
 - There is more than a remote (but less than reasonably possible) likelihood of a material misstatement
 - The control is a key control and the deficiency is not fully mitigated by compensating controls
@@ -240,6 +253,7 @@ A deficiency, or combination of deficiencies, that is less severe than a materia
 A deficiency, or combination of deficiencies, such that there is a reasonable possibility that a material misstatement of the financial statements will not be prevented or detected on a timely basis.
 
 **Indicators:**
+
 - Identification of fraud by senior management (any magnitude)
 - Restatement of previously issued financial statements to correct a material error
 - Identification by the auditor of a material misstatement that would not have been detected by the company's controls
@@ -272,6 +286,7 @@ For each identified deficiency:
 Controls over the IT environment that support the reliable functioning of application controls and automated processes.
 
 **Access Controls:**
+
 - User access provisioning (new access requests require approval)
 - User access de-provisioning (terminated users removed timely)
 - Privileged access management (admin/superuser access restricted and monitored)
@@ -280,6 +295,7 @@ Controls over the IT environment that support the reliable functioning of applic
 - Segregation of duties enforcement (conflicting access prevented)
 
 **Change Management:**
+
 - Change requests documented and approved before implementation
 - Changes tested in a non-production environment before promotion
 - Separation of development and production environments
@@ -287,6 +303,7 @@ Controls over the IT environment that support the reliable functioning of applic
 - Change review and post-implementation validation
 
 **IT Operations:**
+
 - Batch job monitoring and exception handling
 - Backup and recovery procedures (regular backups, tested restores)
 - System availability and performance monitoring
@@ -298,6 +315,7 @@ Controls over the IT environment that support the reliable functioning of applic
 Controls performed by people using judgment, typically involving review and approval.
 
 **Examples:**
+
 - Management review of financial statements and key metrics
 - Supervisory approval of journal entries above a threshold
 - Three-way match verification (PO, receipt, invoice)
@@ -307,6 +325,7 @@ Controls performed by people using judgment, typically involving review and appr
 - Customer credit approval
 
 **Key attributes to test:**
+
 - Was the control performed by the right person (proper authority)?
 - Was it performed timely (within the required timeframe)?
 - Is there evidence of the review (signature, initials, email, system log)?
@@ -318,6 +337,7 @@ Controls performed by people using judgment, typically involving review and appr
 Controls enforced by IT systems without human intervention.
 
 **Examples:**
+
 - System-enforced approval workflows (cannot proceed without required approvals)
 - Three-way match automation (system blocks payment if PO/receipt/invoice don't match)
 - Duplicate payment detection (system flags or blocks duplicate invoices)
@@ -328,6 +348,7 @@ Controls enforced by IT systems without human intervention.
 - Automated reconciliation matching
 
 **Testing approach:**
+
 - Test design: Confirm the system configuration enforces the control as intended
 - Test operating effectiveness: For automated controls, if the system configuration has not changed, one test of the control is typically sufficient for the period (supplemented by ITGC testing of change management)
 - Verify change management ITGCs are effective (if system changed, re-test the control)
@@ -337,12 +358,14 @@ Controls enforced by IT systems without human intervention.
 Manual controls that rely on the completeness and accuracy of system-generated information.
 
 **Examples:**
+
 - Management review of a system-generated exception report
 - Supervisor review of a system-generated aging report to assess reserves
 - Reconciliation using system-generated trial balance data
 - Approval of transactions identified by a system-generated workflow
 
 **Testing approach:**
+
 - Test the manual control (review, approval, follow-up on exceptions)
 - AND test the completeness and accuracy of the underlying report/data (IPE — Information Produced by the Entity)
 - IPE testing confirms the data the reviewer relied on was complete and accurate
@@ -352,6 +375,7 @@ Manual controls that rely on the completeness and accuracy of system-generated i
 Broad controls that operate at the organizational level and affect multiple processes.
 
 **Examples:**
+
 - Tone at the top / code of conduct
 - Risk assessment process
 - Audit committee oversight of financial reporting
@@ -363,6 +387,7 @@ Broad controls that operate at the organizational level and affect multiple proc
 - Period-end financial reporting process (close procedures, GAAP compliance reviews)
 
 **Significance:**
+
 - Entity-level controls can mitigate but typically cannot replace process-level controls
 - Ineffective entity-level controls (especially audit committee oversight and tone at the top) are strong indicators of a material weakness
 - Effective entity-level controls may reduce the extent of testing needed for process-level controls

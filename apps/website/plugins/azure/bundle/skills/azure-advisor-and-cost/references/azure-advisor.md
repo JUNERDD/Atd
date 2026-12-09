@@ -7,15 +7,15 @@ Reuse supplied scope and identifiers; ask only for missing input.
 
 Prefer Azure Advisor MCP tools. Use their current schemas for parameters and limits; discover unfamiliar parameters rather than inventing them.
 
-| Intent | Tool |
-|---|---|
-| Counts, totals, breakdowns, or distributions | `advisor_recommendation_summary`; non-prioritized, with the requested `group-by` |
-| Broad priorities: top recommendations/actions, most important, critical, or fix-first advice | `advisor_recommendation_summary`; `prioritized: true` (automatically groups by recommendation type) |
-| Individual recommendations or affected resources, including status-filtered records | `advisor_recommendation_list`; no prior summary required; for priority ordering within a known type, pass one `recommendation-type-ids` array entry and `prioritized: true` |
-| Complete, dismiss, postpone, or reactivate | `advisor_recommendation_update` |
-| Browse recommendation types | `advisor_metadata_list` |
-| Get one type by ID | `advisor_metadata_get` |
-| Fix or remediate a recommendation | `azure-advisor-actionability` skill; it owns remediation tool calls and safeguards |
+| Intent                                                                                       | Tool                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Counts, totals, breakdowns, or distributions                                                 | `advisor_recommendation_summary`; non-prioritized, with the requested `group-by`                                                                                            |
+| Broad priorities: top recommendations/actions, most important, critical, or fix-first advice | `advisor_recommendation_summary`; `prioritized: true` (automatically groups by recommendation type)                                                                         |
+| Individual recommendations or affected resources, including status-filtered records          | `advisor_recommendation_list`; no prior summary required; for priority ordering within a known type, pass one `recommendation-type-ids` array entry and `prioritized: true` |
+| Complete, dismiss, postpone, or reactivate                                                   | `advisor_recommendation_update`                                                                                                                                             |
+| Browse recommendation types                                                                  | `advisor_metadata_list`                                                                                                                                                     |
+| Get one type by ID                                                                           | `advisor_metadata_get`                                                                                                                                                      |
+| Fix or remediate a recommendation                                                            | `azure-advisor-actionability` skill; it owns remediation tool calls and safeguards                                                                                          |
 
 ## Workflow
 

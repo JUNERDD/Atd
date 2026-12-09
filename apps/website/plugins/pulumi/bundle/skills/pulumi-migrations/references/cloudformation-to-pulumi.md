@@ -1,6 +1,7 @@
 ## IMPORTANT: PLAN ADJUSTMENT REQUIRED
 
 **If you have already generated a migration plan before loading this skill, you MUST:**
+
 1. Review your existing plan against the workflows and requirements in this skill
 2. Identify any gaps, missing steps, or incorrect assumptions
 3. Update and revise your plan to align with this skill's guidance
@@ -74,6 +75,7 @@ aws cloudformation list-stack-resources \
 ```
 
 This provides:
+
 - `LogicalResourceId` - **Use this as the Pulumi resource name**
 - `PhysicalResourceId` - The actual AWS resource ID
 - `ResourceType` - The CloudFormation resource type
@@ -81,6 +83,7 @@ This provides:
 #### 1.4 Analyze Template Structure
 
 Extract from the template:
+
 - Parameters and their defaults
 - Mappings
 - Conditions
@@ -122,18 +125,18 @@ This naming convention is REQUIRED because the `cdk-importer` tool matches resou
 
 Map CloudFormation intrinsic functions to Pulumi equivalents:
 
-| CloudFormation | Pulumi Equivalent |
-|----------------|-------------------|
-| `!Ref` (resource) | Resource output (e.g., `bucket.id`) |
-| `!Ref` (parameter) | Pulumi config |
-| `!GetAtt Resource.Attr` | Resource property output |
-| `!Sub "..."` | `pulumi.interpolate` |
-| `!Join [delim, [...]]` | `pulumi.interpolate` or `.apply()` |
-| `!If [cond, true, false]` | Ternary operator |
-| `!Equals [a, b]` | `===` comparison |
-| `!Select [idx, list]` | Array indexing with `.apply()` |
-| `!Split [delim, str]` | `.apply(v => v.split(...))` |
-| `Fn::ImportValue` | Stack references or config |
+| CloudFormation            | Pulumi Equivalent                   |
+| ------------------------- | ----------------------------------- |
+| `!Ref` (resource)         | Resource output (e.g., `bucket.id`) |
+| `!Ref` (parameter)        | Pulumi config                       |
+| `!GetAtt Resource.Attr`   | Resource property output            |
+| `!Sub "..."`              | `pulumi.interpolate`                |
+| `!Join [delim, [...]]`    | `pulumi.interpolate` or `.apply()`  |
+| `!If [cond, true, false]` | Ternary operator                    |
+| `!Equals [a, b]`          | `===` comparison                    |
+| `!Select [idx, list]`     | Array indexing with `.apply()`      |
+| `!Split [delim, str]`     | `.apply(v => v.split(...))`         |
+| `Fn::ImportValue`         | Stack references or config          |
 
 ##### Example: !Sub
 
@@ -163,8 +166,8 @@ Convert CloudFormation conditions to TypeScript logic:
 
 // Pulumi:
 const config = new pulumi.Config();
-const environment = config.require("environment");
-const createProdResources = environment === "prod";
+const environment = config.require('environment');
+const createProdResources = environment === 'prod';
 
 if (createProdResources) {
   // Create production-only resources
@@ -183,7 +186,7 @@ Convert parameters to Pulumi config:
 
 // Pulumi:
 const config = new pulumi.Config();
-const instanceType = config.get("instanceType") || "t3.micro";
+const instanceType = config.get('instanceType') || 't3.micro';
 ```
 
 #### 2.6 CloudFormation Mappings
@@ -201,8 +204,8 @@ Convert mappings to TypeScript objects:
 
 // Pulumi:
 const regionMap: Record<string, { ami: string }> = {
-  "us-east-1": { ami: "ami-12345" },
-  "us-west-2": { ami: "ami-67890" },
+  'us-east-1': { ami: 'ami-12345' },
+  'us-west-2': { ami: 'ami-67890' },
 };
 const ami = regionMap[aws.config.region!].ami;
 ```
@@ -259,6 +262,7 @@ pulumi import <pulumi-resource-type> <logical-id> <import-id>
 #### 3.3 Running Preview After Import
 
 After import, run `pulumi preview`. There must be:
+
 - NO updates
 - NO replaces
 - NO creates
@@ -275,10 +279,10 @@ When performing a migration, always produce:
 3. **Pulumi Code Outputs** (TypeScript; organized by file)
 4. **Resource Mapping Table**:
 
-| CloudFormation Logical ID | CFN Type | Pulumi Type | Provider |
-|---------------------------|----------|-------------|----------|
-| `MyAppBucketABC123` | `AWS::S3::Bucket` | `aws-native.s3.Bucket` | aws-native |
-| `MyLambdaFunction456` | `AWS::Lambda::Function` | `aws-native.lambda.Function` | aws-native |
+| CloudFormation Logical ID | CFN Type                | Pulumi Type                  | Provider   |
+| ------------------------- | ----------------------- | ---------------------------- | ---------- |
+| `MyAppBucketABC123`       | `AWS::S3::Bucket`       | `aws-native.s3.Bucket`       | aws-native |
+| `MyLambdaFunction456`     | `AWS::Lambda::Function` | `aws-native.lambda.Function` | aws-native |
 
 5. **Custom Resources Summary** (if any)
 6. **Final Migration Report** (PR-ready)
@@ -287,4 +291,5 @@ When performing a migration, always produce:
 ## FOR DETAILED DOCUMENTATION
 
 Fetch content from official Pulumi documentation:
+
 - https://www.pulumi.com/docs/iac/adopting-pulumi/migrating-to-pulumi/from-aws/

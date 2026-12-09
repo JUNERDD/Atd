@@ -4,25 +4,26 @@
 
 ## Supported Ruby Versions
 
-| Version | Status |
-|---------|--------|
-| 4.0.6 | Supported |
-| 3.4.10 | Supported |
-| 3.3.12 | Supported (default: 3.3.9) |
+| Version | Status                     |
+| ------- | -------------------------- |
+| 4.0.6   | Supported                  |
+| 3.4.10  | Supported                  |
+| 3.3.12  | Supported (default: 3.3.9) |
 
 Version is read from `Gemfile.lock` `RUBY VERSION` section. Always declare in `Gemfile`:
+
 ```ruby
 ruby "3.3.12"
 ```
 
 ## Required Files
 
-| File | Purpose |
-|------|---------|
-| `Gemfile` | Ruby dependencies |
-| `Gemfile.lock` | Locked deps (must include RUBY VERSION and BUNDLED WITH) |
-| `Procfile` | Process types |
-| `config/puma.rb` | Puma web server config |
+| File             | Purpose                                                  |
+| ---------------- | -------------------------------------------------------- |
+| `Gemfile`        | Ruby dependencies                                        |
+| `Gemfile.lock`   | Locked deps (must include RUBY VERSION and BUNDLED WITH) |
+| `Procfile`       | Process types                                            |
+| `config/puma.rb` | Puma web server config                                   |
 
 ## Procfile
 
@@ -130,6 +131,7 @@ brakeman -q
 ```
 
 Key rules:
+
 - Never commit `config/master.key` or `config/credentials/*.key`
 - Use strong parameters in all controllers — `params.require(:model).permit(:field)`
 - No dynamic SQL — always use ActiveRecord query methods or parameterized queries

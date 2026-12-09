@@ -15,7 +15,7 @@ No SDK call signs a user in from server code and sets the browser's cookie: `cre
 
 ```ts
 // lib/server-sign-in.ts
-const backendUrl = process.env.AMPLIFY_BACKEND_URL!
+const backendUrl = process.env.AMPLIFY_BACKEND_URL!;
 
 export async function signInOnServer(email: string, password: string) {
   const answer = await fetch(`${backendUrl}/auth/sign-in/email`, {
@@ -27,32 +27,44 @@ export async function signInOnServer(email: string, password: string) {
     },
     body: JSON.stringify({ email, password }),
     cache: 'no-store',
-  })
-  if (!answer.ok) return { error: String((await answer.json().catch(() => ({}))).code ?? answer.status) }
+  });
+  if (!answer.ok)
+    return { error: String((await answer.json().catch(() => ({}))).code ?? answer.status) };
   for (const line of answer.headers.getSetCookie()) {
-    const [pair, ...attributes] = line.split(';')
-    const name = pair.slice(0, pair.indexOf('=')).trim()
-    const value = pair.slice(pair.indexOf('=') + 1)
-    if (!name.endsWith('amplifygen3.session_token') || !value) continue // a stale variant it clears
-    const maxAge = attributes.find((a) => a.trim().toLowerCase().startsWith('max-age='))?.split('=')[1]
-    const options = { httpOnly: true, secure: name.startsWith('__'), sameSite: 'lax' as const, path: '/', maxAge: Number(maxAge) || undefined }
-    return { cookie: { name, value: decodeURIComponent(value), options } } // Next.js encodes it again
+    const [pair, ...attributes] = line.split(';');
+    const name = pair.slice(0, pair.indexOf('=')).trim();
+    const value = pair.slice(pair.indexOf('=') + 1);
+    if (!name.endsWith('amplifygen3.session_token') || !value) continue; // a stale variant it clears
+    const maxAge = attributes
+      .find((a) => a.trim().toLowerCase().startsWith('max-age='))
+      ?.split('=')[1];
+    const options = {
+      httpOnly: true,
+      secure: name.startsWith('__'),
+      sameSite: 'lax' as const,
+      path: '/',
+      maxAge: Number(maxAge) || undefined,
+    };
+    return { cookie: { name, value: decodeURIComponent(value), options } }; // Next.js encodes it again
   }
-  return { error: 'NO_SESSION_COOKIE' }
+  return { error: 'NO_SESSION_COOKIE' };
 }
 
 // app/login/actions.ts, the login form's action
-'use server'
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
-import { signInOnServer } from '../../lib/server-sign-in'
+('use server');
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { signInOnServer } from '../../lib/server-sign-in';
 
 export async function signIn(formData: FormData) {
-  const result = await signInOnServer(String(formData.get('email')), String(formData.get('password')))
-  if ('error' in result) redirect(`/login?error=${result.error}`)
-  const { name, value, options } = result.cookie
-  ;(await cookies()).set(name, value, options)
-  redirect('/dashboard')
+  const result = await signInOnServer(
+    String(formData.get('email')),
+    String(formData.get('password')),
+  );
+  if ('error' in result) redirect(`/login?error=${result.error}`);
+  const { name, value, options } = result.cookie;
+  (await cookies()).set(name, value, options);
+  redirect('/dashboard');
 }
 ```
 

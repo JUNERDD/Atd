@@ -1,6 +1,6 @@
 ---
 name: design-critique-and-audit
-description: "Run structured UI design critiques and technical accessibility, contrast, layout, and component quality audits before shipping."
+description: 'Run structured UI design critiques and technical accessibility, contrast, layout, and component quality audits before shipping.'
 ---
 
 # Design Critique & Technical Audit

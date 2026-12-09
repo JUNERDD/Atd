@@ -23,45 +23,45 @@ The live model endpoint and installed package take precedence over model names o
 
 The `vercel ai-gateway` command manages gateway resources for the current team. The `setup` subcommand connects local coding agents; the rest of the CLI covers the jobs that previously required dashboard work:
 
-| Command | What it does |
-| --- | --- |
-| `api-keys create/list/inspect/revoke` | Create and manage AI Gateway API keys, with budgets, spend alerts, expiry, and restriction exemptions. `revoke` needs CLI 64.6+; older CLIs use `remove` |
-| `budgets set/list/inspect/remove` | Set metered spend limits for the team, a project, a user, or an API key |
-| `budgets set/inspect/remove --default`, `budgets list --defaults` | Set per-scope default limits covering projects, keys, or members without a custom budget. Needs CLI 59.13+; the older `budgets defaults` group is deprecated |
-| `models list` / `models endpoints <model>` | List the model catalog and one model's provider endpoints from the CLI |
-| `virtual-models create/list/inspect/update/delete/restore` | Manage reusable, team-scoped model configurations addressed as `vmc/<slug>`. `update` needs CLI 64.4+ and `delete` 64.6+; older CLIs use `edit` and `remove` |
-| `rules add/list/update/remove` | Manage routing rules; the CLI marks rules beta, so check `--help` before relying on them. `update` needs CLI 64.4+; older CLIs use `edit`. REST CRUD exists under `https://api.vercel.com/ai-gateway/rules` |
-| `setup` | Configure supported coding agents; see [references/coding-agents.md](references/coding-agents.md) |
-| `leaderboard` | Explore public, anonymized usage leaderboards; rarely needed for implementation work |
+| Command                                                           | What it does                                                                                                                                                                                                |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api-keys create/list/inspect/revoke`                             | Create and manage AI Gateway API keys, with budgets, spend alerts, expiry, and restriction exemptions. `revoke` needs CLI 64.6+; older CLIs use `remove`                                                    |
+| `budgets set/list/inspect/remove`                                 | Set metered spend limits for the team, a project, a user, or an API key                                                                                                                                     |
+| `budgets set/inspect/remove --default`, `budgets list --defaults` | Set per-scope default limits covering projects, keys, or members without a custom budget. Needs CLI 59.13+; the older `budgets defaults` group is deprecated                                                |
+| `models list` / `models endpoints <model>`                        | List the model catalog and one model's provider endpoints from the CLI                                                                                                                                      |
+| `virtual-models create/list/inspect/update/delete/restore`        | Manage reusable, team-scoped model configurations addressed as `vmc/<slug>`. `update` needs CLI 64.4+ and `delete` 64.6+; older CLIs use `edit` and `remove`                                                |
+| `rules add/list/update/remove`                                    | Manage routing rules; the CLI marks rules beta, so check `--help` before relying on them. `update` needs CLI 64.4+; older CLIs use `edit`. REST CRUD exists under `https://api.vercel.com/ai-gateway/rules` |
+| `setup`                                                           | Configure supported coding agents; see [references/coding-agents.md](references/coding-agents.md)                                                                                                           |
+| `leaderboard`                                                     | Explore public, anonymized usage leaderboards; rarely needed for implementation work                                                                                                                        |
 
 Use the CLI for credential and spend management when the user is working from a terminal or in CI. Check `vercel ai-gateway <command> --help` for current flags before scripting; do not copy a flag list from this skill into generated code.
 
 ## Route the request to the right guide
 
-| User's job | Read |
-| --- | --- |
-| Ask a coding agent to make one Gateway request, or handle first-request credentials, compatible SDKs, or migration | [references/setup.md](references/setup.md) |
-| Provider selection, model fallbacks, caching, BYOK, or timeouts | [references/routing.md](references/routing.md) |
-| Reusable model configuration, a `vmc/<slug>`, or provider options for a client that cannot send them | [references/virtual-models.md](references/virtual-models.md) |
-| Typed decisions (formerly evaluation) through AI SDK, the OpenAI-compatible `POST /v1/decisions`, the deprecated `POST /v1/evaluate`, or the TypeSafe-compatible API | [references/evaluation.md](references/evaluation.md) |
-| Credits, budgets, reporting, Logs, or request debugging | [references/spend-observability.md](references/spend-observability.md) |
-| Route Claude Code, Codex, OpenCode, Pi, or another coding agent's own model traffic through Gateway | [references/coding-agents.md](references/coding-agents.md) |
+| User's job                                                                                                                                                           | Read                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Ask a coding agent to make one Gateway request, or handle first-request credentials, compatible SDKs, or migration                                                   | [references/setup.md](references/setup.md)                             |
+| Provider selection, model fallbacks, caching, BYOK, or timeouts                                                                                                      | [references/routing.md](references/routing.md)                         |
+| Reusable model configuration, a `vmc/<slug>`, or provider options for a client that cannot send them                                                                 | [references/virtual-models.md](references/virtual-models.md)           |
+| Typed decisions (formerly evaluation) through AI SDK, the OpenAI-compatible `POST /v1/decisions`, the deprecated `POST /v1/evaluate`, or the TypeSafe-compatible API | [references/evaluation.md](references/evaluation.md)                   |
+| Credits, budgets, reporting, Logs, or request debugging                                                                                                              | [references/spend-observability.md](references/spend-observability.md) |
+| Route Claude Code, Codex, OpenCode, Pi, or another coding agent's own model traffic through Gateway                                                                  | [references/coding-agents.md](references/coding-agents.md)             |
 
 Read each relevant reference before editing. A task can require more than one.
 
 ## Choose the integration surface
 
-| Existing project | Default path |
-| --- | --- |
-| JavaScript or TypeScript using AI SDK | Use a plain `provider/model` string with `generateText`, `streamText`, `ToolLoopAgent`, or the relevant modality API |
-| Python using AI SDK for Python | Use `ai.get_model('provider/model')` and the current Python SDK docs |
-| Existing OpenAI SDK | Keep the SDK and point `baseURL` or `base_url` to `https://ai-gateway.vercel.sh/v1` |
-| Existing Anthropic SDK | Keep the SDK and point `baseURL` or `base_url` to `https://ai-gateway.vercel.sh` |
-| Decisions over provider-neutral HTTP | Send the OpenAI-compatible Decisions request shape to `POST https://ai-gateway.vercel.sh/v1/decisions`; `POST /v1/evaluate` is deprecated |
-| Existing TypeSafe evaluation client | Keep `@typesafe-ai/sdk` and point `baseURL` to `https://ai-gateway.vercel.sh/typesafe` |
-| Provider-neutral HTTP | Use an AI Gateway compatible endpoint, such as Chat Completions or OpenResponses |
-| Existing direct-provider AI SDK integration | Replace the provider instance with a live AI Gateway `provider/model` string, then remove provider credentials only after verifying the gateway path |
-| Coding agent | Use `vercel ai-gateway setup`; inspect its help before claiming agent support. Use a Virtual Model when the agent needs reusable routing or provider options it cannot send per request |
+| Existing project                            | Default path                                                                                                                                                                            |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JavaScript or TypeScript using AI SDK       | Use a plain `provider/model` string with `generateText`, `streamText`, `ToolLoopAgent`, or the relevant modality API                                                                    |
+| Python using AI SDK for Python              | Use `ai.get_model('provider/model')` and the current Python SDK docs                                                                                                                    |
+| Existing OpenAI SDK                         | Keep the SDK and point `baseURL` or `base_url` to `https://ai-gateway.vercel.sh/v1`                                                                                                     |
+| Existing Anthropic SDK                      | Keep the SDK and point `baseURL` or `base_url` to `https://ai-gateway.vercel.sh`                                                                                                        |
+| Decisions over provider-neutral HTTP        | Send the OpenAI-compatible Decisions request shape to `POST https://ai-gateway.vercel.sh/v1/decisions`; `POST /v1/evaluate` is deprecated                                               |
+| Existing TypeSafe evaluation client         | Keep `@typesafe-ai/sdk` and point `baseURL` to `https://ai-gateway.vercel.sh/typesafe`                                                                                                  |
+| Provider-neutral HTTP                       | Use an AI Gateway compatible endpoint, such as Chat Completions or OpenResponses                                                                                                        |
+| Existing direct-provider AI SDK integration | Replace the provider instance with a live AI Gateway `provider/model` string, then remove provider credentials only after verifying the gateway path                                    |
+| Coding agent                                | Use `vercel ai-gateway setup`; inspect its help before claiming agent support. Use a Virtual Model when the agent needs reusable routing or provider options it cannot send per request |
 
 AI Gateway also supports OpenAI Responses, Anthropic Messages, OpenResponses, Cohere Rerank, embeddings, image and video generation, speech, transcription, realtime sessions, decisions (formerly evaluation), and extraction (AI SDK only: `experimental_extract` in `ai` 7.0.176+). Modality pages under <https://vercel.com/docs/ai-gateway/modalities> cover each request shape, including background jobs for long-running video generation. Decisions are available through AI SDK (`experimental_decide` in `ai` 7.0.128+, or the deprecated `experimental_evaluate` alias on earlier AI SDK 7 releases), the OpenAI-compatible `POST /v1/decisions`, the deprecated `POST /v1/evaluate`, and a TypeSafe-compatible API under `/typesafe`; they are not available through Chat Completions, Responses, or the Anthropic- or Cohere-compatible endpoints. Read [references/evaluation.md](references/evaluation.md) before choosing a surface. Read the relevant modality or API page instead of translating one request shape from memory.
 

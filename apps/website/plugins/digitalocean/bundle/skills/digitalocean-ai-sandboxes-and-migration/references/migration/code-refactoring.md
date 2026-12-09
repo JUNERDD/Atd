@@ -27,7 +27,7 @@ DATABASE_URL = os.environ.get('DATABASE_URL')
 const PORT = process.env.PORT || 3000;
 
 // After (App Platform) - same pattern works!
-const PORT = process.env.PORT || 8080;  // Default 8080 is more common
+const PORT = process.env.PORT || 8080; // Default 8080 is more common
 ```
 
 ---
@@ -87,9 +87,9 @@ const s3 = new S3Client({
   region: process.env.SPACES_REGION,
   credentials: {
     accessKeyId: process.env.SPACES_KEY,
-    secretAccessKey: process.env.SPACES_SECRET
+    secretAccessKey: process.env.SPACES_SECRET,
   },
-  forcePathStyle: true
+  forcePathStyle: true,
 });
 ```
 
@@ -125,6 +125,7 @@ const redis = new Redis(process.env.VALKEY_URL);
 ### Environment Variable Rename
 
 Update all code references:
+
 - `REDIS_URL` -> `VALKEY_URL`
 - `REDIS_HOST` -> `VALKEY_HOST`
 - `REDIS_PORT` -> `VALKEY_PORT`
@@ -213,12 +214,12 @@ aws s3 sync s3://old-bucket s3://new-bucket \
 
 ### Common Issues
 
-| Issue | Cause | Fix |
-|-------|-------|-----|
-| Port binding fails | Wrong PORT handling | Bind to `$PORT` or `0.0.0.0:8080` |
-| Database connection fails | Wrong URL format | Ensure `${db.DATABASE_URL}` binding |
-| S3 upload fails | Missing endpoint_url | Add Spaces endpoint configuration |
-| Redis connection fails | Using wrong env var | Update to `VALKEY_URL` |
+| Issue                     | Cause                | Fix                                 |
+| ------------------------- | -------------------- | ----------------------------------- |
+| Port binding fails        | Wrong PORT handling  | Bind to `$PORT` or `0.0.0.0:8080`   |
+| Database connection fails | Wrong URL format     | Ensure `${db.DATABASE_URL}` binding |
+| S3 upload fails           | Missing endpoint_url | Add Spaces endpoint configuration   |
+| Redis connection fails    | Using wrong env var  | Update to `VALKEY_URL`              |
 
 ### Debug Locally
 

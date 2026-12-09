@@ -1,7 +1,7 @@
 ---
 title: Plan PRIMARY KEY Before Table Creation
 impact: CRITICAL
-impactDescription: "ORDER BY is immutable; wrong choice requires full data migration"
+impactDescription: 'ORDER BY is immutable; wrong choice requires full data migration'
 tags: [schema, primary-key, ORDER BY]
 ---
 
@@ -55,6 +55,7 @@ ORDER BY (user_id, event_date, event_id);
 ```
 
 **Pre-creation checklist:**
+
 - [ ] Listed top 5-10 query patterns
 - [ ] Identified columns in WHERE clauses with frequency
 - [ ] Prioritized columns that exclude large numbers of rows

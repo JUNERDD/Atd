@@ -267,7 +267,7 @@ jobs:
   - name: daily-reports
     kind: SCHEDULED
     schedule:
-      cron: "0 6 * * *"
+      cron: '0 6 * * *'
     git:
       repo_clone_url: https://github.com/owner/repo.git
       branch: main
@@ -355,13 +355,13 @@ region: nyc
 
 services:
   - name: api
-    instance_size_slug: apps-s-1vcpu-0.5gb  # Smaller
+    instance_size_slug: apps-s-1vcpu-0.5gb # Smaller
     instance_count: 1
 
 databases:
   - name: db
     engine: PG
-    production: false  # Dev database
+    production: false # Dev database
 ```
 
 ### Staging Environment
@@ -394,7 +394,7 @@ region: nyc
 
 services:
   - name: api
-    instance_size_slug: apps-d-1vcpu-2gb  # Dedicated
+    instance_size_slug: apps-d-1vcpu-2gb # Dedicated
     instance_count: 2
     autoscaling:
       min_instance_count: 2
@@ -418,13 +418,13 @@ domains:
 
 ### Environment Comparison
 
-| Aspect | Dev | Staging | Prod |
-|--------|-----|---------|------|
-| Instance size | `apps-s-1vcpu-0.5gb` | `apps-s-1vcpu-1gb` | `apps-d-1vcpu-2gb` |
-| Instance count | 1 | 1 | 2+ |
-| Database | Dev DB | Managed (small) | Managed (sized) |
-| Domain | `*.ondigitalocean.app` | `staging.example.com` | `example.com` |
-| Autoscaling | No | No | Yes |
+| Aspect         | Dev                    | Staging               | Prod               |
+| -------------- | ---------------------- | --------------------- | ------------------ |
+| Instance size  | `apps-s-1vcpu-0.5gb`   | `apps-s-1vcpu-1gb`    | `apps-d-1vcpu-2gb` |
+| Instance count | 1                      | 1                     | 2+                 |
+| Database       | Dev DB                 | Managed (small)       | Managed (sized)    |
+| Domain         | `*.ondigitalocean.app` | `staging.example.com` | `example.com`      |
+| Autoscaling    | No                     | No                    | Yes                |
 
 ---
 

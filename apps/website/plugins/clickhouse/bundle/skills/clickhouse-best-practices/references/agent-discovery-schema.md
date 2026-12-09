@@ -1,7 +1,7 @@
 ---
 title: Discover Schema Before Querying
 impact: CRITICAL
-impactDescription: "Skipping schema discovery leads to full scans, wrong columns, and wasted compute"
+impactDescription: 'Skipping schema discovery leads to full scans, wrong columns, and wasted compute'
 tags: [agent, schema, discovery, workflow]
 ---
 
@@ -90,6 +90,7 @@ GROUP BY event_type;
 ```
 
 Look for:
+
 - **Keys** section showing your sort key columns are being used for filtering
 - **Parts** and **Granules** counts showing pruning at those levels
 - **Skip** entries identifying secondary indexes
@@ -158,14 +159,14 @@ LIMIT 100;
 
 **Why each step matters:**
 
-| Step | Skipping It Causes |
-|------|-------------------|
-| List databases | Querying wrong or nonexistent database |
-| List tables | Missing the right table, querying the wrong one |
-| Get columns + comments | Wrong column names, misunderstood semantics |
-| Check sort key | Full table scans instead of index-pruned reads |
-| Check skip indexes | Missing optimized filter paths on non-key columns |
-| Sample data | Wrong assumptions about date ranges, nulls, enums |
-| Verify EXPLAIN | Expensive queries that could have been caught before execution |
+| Step                   | Skipping It Causes                                             |
+| ---------------------- | -------------------------------------------------------------- |
+| List databases         | Querying wrong or nonexistent database                         |
+| List tables            | Missing the right table, querying the wrong one                |
+| Get columns + comments | Wrong column names, misunderstood semantics                    |
+| Check sort key         | Full table scans instead of index-pruned reads                 |
+| Check skip indexes     | Missing optimized filter paths on non-key columns              |
+| Sample data            | Wrong assumptions about date ranges, nulls, enums              |
+| Verify EXPLAIN         | Expensive queries that could have been caught before execution |
 
 Reference: [System Tables](https://clickhouse.com/docs/operations/system-tables)

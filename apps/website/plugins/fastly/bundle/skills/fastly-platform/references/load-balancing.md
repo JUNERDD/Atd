@@ -7,6 +7,7 @@ Base: `https://api.fastly.com` | Auth: `Fastly-Key: $FASTLY_API_TOKEN` | Docs: h
 **Backends vs Pools.** Backends are versioned origin server definitions -- any change requires cloning the service version, editing, and activating. Pools are dynamic origin groups: the pool definition itself is versioned, but the servers within a pool can be added, removed, or disabled at any time without a new version activation. Dynamic server pools are Limited Availability; consider custom directors or automatic load balancing as alternatives.
 
 **Director types.** Directors group backends for load balancing. The `type` field controls selection:
+
 - `1` (random): Weighted random selection. Each backend's `weight` determines its share of traffic.
 - `3` (hash): Consistent hashing. Requests with the same hash key go to the same backend (useful for cache locality).
 - `4` (client): Client-based selection.
@@ -43,12 +44,12 @@ Key fields: `address` (hostname/IP), `name`, `port`, `use_ssl`, `ssl_cert_hostna
 
 **Use these exact field names** — common guesses are wrong and silently ignored:
 
-| Want to...                  | Correct field             | Wrong (do NOT use)                  |
-| --------------------------- | ------------------------- | ----------------------------------- |
-| Rewrite the `Host:` header  | `override_host`           | `host_header`, `host`               |
-| Enable TLS to origin        | `use_ssl=1`               | `ssl=true`, `use_ssl=true`, `tls=1` |
-| Verify the origin cert name | `ssl_cert_hostname`       | `ssl_hostname`, `cert_hostname`     |
-| Send TLS SNI                | `ssl_sni_hostname`        | `sni`, `sni_hostname`               |
+| Want to...                  | Correct field       | Wrong (do NOT use)                  |
+| --------------------------- | ------------------- | ----------------------------------- |
+| Rewrite the `Host:` header  | `override_host`     | `host_header`, `host`               |
+| Enable TLS to origin        | `use_ssl=1`         | `ssl=true`, `use_ssl=true`, `tls=1` |
+| Verify the origin cert name | `ssl_cert_hostname` | `ssl_hostname`, `cert_hostname`     |
+| Send TLS SNI                | `ssl_sni_hostname`  | `sni`, `sni_hostname`               |
 
 Booleans are form values `1`/`0`, not `true`/`false`. When `use_ssl=1` and you set `override_host`, you must also set both `ssl_cert_hostname` and `ssl_sni_hostname` (see the SSL hostname rule below) or the backend returns 503.
 

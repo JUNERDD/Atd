@@ -1,8 +1,7 @@
 ---
 name: digitalocean-app-platform
-description: "Design .do/app.yaml specs, plan staged deploys, configure GitHub Actions CI/CD, devcontainers, and troubleshoot App Platform."
+description: 'Design .do/app.yaml specs, plan staged deploys, configure GitHub Actions CI/CD, devcontainers, and troubleshoot App Platform.'
 ---
-
 
 # App Platform Designer Skill
 
@@ -11,6 +10,7 @@ Transform natural language descriptions into production-ready App Platform speci
 **Primary question:** "I want to build [description]. What should my App Platform architecture look like?"
 
 **Produces:**
+
 - `.do/app.yaml` — App Platform specification
 - `.do/deploy.template.yaml` — Deploy to DO button (public repos)
 - `.env.example` — Environment variable template
@@ -90,29 +90,29 @@ Check for:
 
 ## Opinionated Defaults
 
-| Decision | Default | Rationale |
-|----------|---------|-----------|
-| Instance size | `apps-s-1vcpu-1gb` | Good starting point |
-| Instance count | 1 | Start minimal |
-| Database | Dev database | Cost-effective |
-| Cache | Valkey (not Redis) | Redis is EOL |
-| Build | Dockerfile if present | More control |
-| Health check | `/health` or `/healthz` | Industry standard |
-| Deploy on push | `true` | GitOps workflow |
-| Region | `nyc` | Good default |
-| Source format | `git:` block | Required for deploy.template.yaml |
+| Decision       | Default                 | Rationale                         |
+| -------------- | ----------------------- | --------------------------------- |
+| Instance size  | `apps-s-1vcpu-1gb`      | Good starting point               |
+| Instance count | 1                       | Start minimal                     |
+| Database       | Dev database            | Cost-effective                    |
+| Cache          | Valkey (not Redis)      | Redis is EOL                      |
+| Build          | Dockerfile if present   | More control                      |
+| Health check   | `/health` or `/healthz` | Industry standard                 |
+| Deploy on push | `true`                  | GitOps workflow                   |
+| Region         | `nyc`                   | Good default                      |
+| Source format  | `git:` block            | Required for deploy.template.yaml |
 
 ---
 
 ## Component Summary
 
-| Type | Use Case | Example |
-|------|----------|---------|
-| `services` | HTTP workloads | APIs, web apps |
-| `workers` | Background processing | Queue consumers, internal APIs |
-| `jobs` | One-time/scheduled | Migrations, reports |
-| `static_sites` | Frontend/docs | React, Vue, marketing |
-| `databases` | Data storage | PostgreSQL, Valkey |
+| Type           | Use Case              | Example                        |
+| -------------- | --------------------- | ------------------------------ |
+| `services`     | HTTP workloads        | APIs, web apps                 |
+| `workers`      | Background processing | Queue consumers, internal APIs |
+| `jobs`         | One-time/scheduled    | Migrations, reports            |
+| `static_sites` | Frontend/docs         | React, Vue, marketing          |
+| `databases`    | Data storage          | PostgreSQL, Valkey             |
 
 **Full guide:** See [component-types.md](reference/component-types.md)
 
@@ -219,29 +219,29 @@ ingress:
 
 **All code must work in: local dev, Docker Compose, AND App Platform.**
 
-| Principle | Implementation |
-|-----------|----------------|
-| Bind to `$PORT` | `process.env.PORT \|\| 3000` |
-| Public services | Listed in `ingress.rules` |
+| Principle         | Implementation                            |
+| ----------------- | ----------------------------------------- |
+| Bind to `$PORT`   | `process.env.PORT \|\| 3000`              |
+| Public services   | Listed in `ingress.rules`                 |
 | Internal services | Not in ingress, use `${name.PRIVATE_URL}` |
-| Never hardcode | Use env vars with defaults |
+| Never hardcode    | Use env vars with defaults                |
 
 ```typescript
 // Portable port binding
-const port = process.env.PORT || 3000
-server.listen({ port, host: '0.0.0.0' })
+const port = process.env.PORT || 3000;
+server.listen({ port, host: '0.0.0.0' });
 ```
 
 ---
 
 ## Database Quick Reference
 
-| Engine | Slug | Dev DB? | Notes |
-|--------|------|---------|-------|
-| PostgreSQL | `PG` | Yes | Recommended |
-| Valkey | `VALKEY` | Yes | Use instead of Redis |
-| MySQL | `MYSQL` | No | Managed only |
-| MongoDB | `MONGODB` | No | Managed only |
+| Engine     | Slug      | Dev DB? | Notes                |
+| ---------- | --------- | ------- | -------------------- |
+| PostgreSQL | `PG`      | Yes     | Recommended          |
+| Valkey     | `VALKEY`  | Yes     | Use instead of Redis |
+| MySQL      | `MYSQL`   | No      | Managed only         |
+| MongoDB    | `MONGODB` | No      | Managed only         |
 
 **Full guide:** See [database-configuration.md](reference/database-configuration.md)
 
@@ -249,17 +249,17 @@ server.listen({ port, host: '0.0.0.0' })
 
 ## Environment Variables Quick Reference
 
-| Scope | Use Case |
-|-------|----------|
-| `RUN_TIME` | Secrets, DB URLs |
-| `BUILD_TIME` | Public API URLs, feature flags |
-| `RUN_AND_BUILD_TIME` | NPM tokens, shared config |
+| Scope                | Use Case                       |
+| -------------------- | ------------------------------ |
+| `RUN_TIME`           | Secrets, DB URLs               |
+| `BUILD_TIME`         | Public API URLs, feature flags |
+| `RUN_AND_BUILD_TIME` | NPM tokens, shared config      |
 
-| Placeholder | Resolves To |
-|-------------|-------------|
-| `${db.DATABASE_URL}` | Database connection string |
-| `${service.PRIVATE_URL}` | Internal service URL |
-| `${service.PUBLIC_URL}` | Public service URL |
+| Placeholder              | Resolves To                |
+| ------------------------ | -------------------------- |
+| `${db.DATABASE_URL}`     | Database connection string |
+| `${service.PRIVATE_URL}` | Internal service URL       |
+| `${service.PUBLIC_URL}`  | Public service URL         |
 
 **Full guide:** See [environment-variables.md](reference/environment-variables.md)
 
@@ -282,7 +282,7 @@ ingress:
         name: frontend
 ```
 
-**For advanced routing:** See [networking skill](../networking/SKILL.md)
+**For advanced routing:** See [networking reference](../digitalocean-droplets-and-networking/references/app-platform-networking.md)
 
 ---
 
@@ -293,22 +293,22 @@ doctl apps spec validate .do/app.yaml
 doctl apps spec validate .do/deploy.template.yaml
 ```
 
-| Error | Fix |
-|-------|-----|
-| `invalid component name` | Use lowercase, hyphens only |
-| `unknown instance size` | Check instance-sizes.yaml |
+| Error                        | Fix                          |
+| ---------------------------- | ---------------------------- |
+| `invalid component name`     | Use lowercase, hyphens only  |
+| `unknown instance size`      | Check instance-sizes.yaml    |
 | `invalid database reference` | Verify database name matches |
-| `routes is deprecated` | Use `ingress.rules` |
+| `routes is deprecated`       | Use `ingress.rules`          |
 
 ---
 
 ## Instance Sizes
 
-| Slug | CPU | RAM | Price | Use Case |
-|------|-----|-----|-------|----------|
-| `apps-s-1vcpu-0.5gb` | 1 shared | 512 MiB | $5/mo | Workers, jobs |
-| `apps-s-1vcpu-1gb` | 1 shared | 1 GiB | $12/mo | Default |
-| `apps-d-1vcpu-2gb` | 1 dedicated | 2 GiB | $39/mo | Production |
+| Slug                 | CPU         | RAM     | Price  | Use Case      |
+| -------------------- | ----------- | ------- | ------ | ------------- |
+| `apps-s-1vcpu-0.5gb` | 1 shared    | 512 MiB | $5/mo  | Workers, jobs |
+| `apps-s-1vcpu-1gb`   | 1 shared    | 1 GiB   | $12/mo | Default       |
+| `apps-d-1vcpu-2gb`   | 1 dedicated | 2 GiB   | $39/mo | Production    |
 
 **Full list:** See [shared/instance-sizes.yaml](references/shared/instance-sizes.yaml)
 

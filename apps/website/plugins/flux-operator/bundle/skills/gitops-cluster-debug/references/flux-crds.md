@@ -40,6 +40,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Purpose**: Manages the Flux controllers installation and configuration on a cluster.
 
 **Key spec fields**:
+
 - `.spec.distribution` — Flux distribution to install (registry, version, artifact)
 - `.spec.components` — List of Flux controllers to install
 - `.spec.cluster` — Cluster configuration (domain, multitenant, networkPolicy)
@@ -49,6 +50,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Key status conditions**: `Ready`, `Reconciling`, `Stalled`
 
 **Common failures**:
+
 - Distribution artifact not found (wrong registry URL or version)
 - Controller pods crashlooping (resource limits, incompatible versions)
 - Sync source not accessible (auth errors, network issues)
@@ -58,12 +60,14 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Purpose**: Reflects the state of a Flux installation, providing cluster-wide summary.
 
 **Key fields**:
+
 - `.spec.distribution` — Installed Flux version and entitlement status
 - `.spec.components` — Status of the Flux controller deployments
 - `.spec.reconcilers` — Flux resource statistics (failing, running, suspended) grouped by kind
 - `.status.conditions` — Readiness of the report object itself
 
 **Common failures**:
+
 - Report not generated (FluxInstance not installed or not ready)
 
 ### ResourceSet (`fluxcd.controlplane.io/v1`)
@@ -71,6 +75,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Purpose**: Manages groups of Kubernetes resources based on input matrices.
 
 **Key spec fields**:
+
 - `.spec.inputsFrom` — References to ResourceSetInputProvider objects that supply dynamic inputs
 - `.spec.resources` — Templated Kubernetes resources using `<< inputs.field >>` delimiters (not Go's `{{ }}`)
 - `.spec.serviceAccountName` — Service account for applying resources
@@ -78,6 +83,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Key status conditions**: `Ready`, `Reconciling`, `Stalled`
 
 **Common failures**:
+
 - Template rendering errors (invalid template syntax, missing input values)
 - RBAC errors (service account lacks permissions)
 - Input provider not ready
@@ -89,6 +95,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Provider types**: `Static` (inline inputs), Git servers (`GitHub*`, `GitLab*`, `AzureDevOps*`, `AWSCodeCommit*`, `Gitea*` variants for branches, tags, and pull/merge requests, plus `GitLabEnvironment`), registry scanners (`OCIArtifactTag`, `ACRArtifactTag`, `ECRArtifactTag`, `GARArtifactTag`), and `ExternalService` (custom webhook-driven inputs).
 
 **Key spec fields**:
+
 - `.spec.type` — Provider type (see list above)
 - `.spec.url` — Repository or registry URL (required for external providers)
 - `.spec.defaultValues` — Default values applied to all exported inputs
@@ -102,6 +109,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Key status conditions**: `Ready`, `Reconciling`, `Stalled`
 
 **Common failures**:
+
 - Authentication error (invalid or expired token in secret)
 - Stalled with `InvalidDefaultValues` (malformed default values in spec)
 - Filter matches no results (wrong filter expression or no matching resources)
@@ -114,6 +122,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Purpose**: Fetches and produces an Artifact from a Git repository revision.
 
 **Key spec fields**:
+
 - `.spec.url` — Git repository URL (HTTPS or SSH)
 - `.spec.ref` — Git reference (branch, tag, semver, commit)
 - `.spec.interval` — Polling interval
@@ -123,6 +132,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Key status conditions**: `Ready`, `Reconciling`, `FetchFailed`, `SourceVerified`
 
 **Common failures**:
+
 - Authentication error (invalid credentials, expired token, wrong SSH key)
 - Repository not found (wrong URL, private repo without auth)
 - Reference not found (branch/tag doesn't exist)
@@ -133,6 +143,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Purpose**: Fetches and produces an Artifact from an OCI container registry.
 
 **Key spec fields**:
+
 - `.spec.url` — OCI URL with `oci://` prefix
 - `.spec.ref` — Artifact reference (tag, semver, digest)
 - `.spec.interval` — Polling interval
@@ -144,6 +155,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Key status conditions**: `Ready`, `Reconciling`, `FetchFailed`, `SourceVerified`
 
 **Common failures**:
+
 - Authentication error (wrong pull secret, expired token, misconfigured workload identity)
 - Image not found (wrong URL or tag)
 - Signature verification failed (artifact not signed or wrong cosign key)
@@ -153,6 +165,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 **Purpose**: Points to a Helm chart repository (HTTP/S or OCI).
 
 **Key spec fields**:
+
 - `.spec.url` — Repository URL
 - `.spec.interval` — Index fetch interval
 - `.spec.secretRef` — Auth credentials
@@ -163,6 +176,7 @@ Use this when you need to understand CRD fields, status conditions, or common fa
 Note: OCI HelmRepositories have no status conditions.
 
 **Common failures**:
+
 - Repository URL unreachable (DNS, firewall, proxy)
 - Authentication error (wrong credentials)
 - Invalid repository index (corrupted or not a Helm repo)
@@ -172,6 +186,7 @@ Note: OCI HelmRepositories have no status conditions.
 **Purpose**: References a chart from a HelmRepository or GitRepository.
 
 **Key spec fields**:
+
 - `.spec.chart` — Chart name
 - `.spec.version` — Version constraint (semver)
 - `.spec.sourceRef` — Reference to HelmRepository, GitRepository, or Bucket
@@ -180,6 +195,7 @@ Note: OCI HelmRepositories have no status conditions.
 **Key status conditions**: `Ready`, `Reconciling`, `Stalled`, `FetchFailed`, `SourceVerified`
 
 **Common failures**:
+
 - Chart not found in repository (wrong name or version)
 - Source not ready (HelmRepository fetch failed)
 - Version constraint matches no available version
@@ -191,6 +207,7 @@ Note: OCI HelmRepositories have no status conditions.
 **Purpose**: Builds and applies Kubernetes manifests from a source Artifact.
 
 **Key spec fields**:
+
 - `.spec.sourceRef` — Reference to a source (GitRepository, OCIRepository, Bucket)
 - `.spec.path` — Path within the source artifact
 - `.spec.interval` — Reconciliation interval
@@ -205,6 +222,7 @@ Note: OCI HelmRepositories have no status conditions.
 **Key status conditions**: `Ready`, `Reconciling`, `Healthy`
 
 **Common failures**:
+
 - Build error (invalid kustomization.yaml, missing resources)
 - Apply conflict (field manager conflict, immutable field change)
 - Health check timeout (managed resources not becoming ready)
@@ -219,6 +237,7 @@ Note: OCI HelmRepositories have no status conditions.
 **Purpose**: Manages Helm chart releases from source Artifacts.
 
 **Key spec fields**:
+
 - `.spec.chartRef` / `.spec.chart.spec.sourceRef` — Chart source reference
 - `.spec.chart.kind: OCIRepository` (Flux 2.10+) — `.spec.chart.spec` is an inline OCIRepository spec (`url`, `ref`); the controller creates and owns an OCIRepository named `<hr-namespace>-<hr-name>`, reported in `.status.helmChart` as `OCIRepository/<ns>/<name>` (event `OCIRepositoryCreated`). Debug that OCIRepository like any other source
 - `.spec.interval` — Reconciliation interval
@@ -233,6 +252,7 @@ Note: OCI HelmRepositories have no status conditions.
 **Key status conditions**: `Ready`, `Reconciling`, `Stalled`, `Released`, `TestSuccess`, `Remediated`
 
 **Common failures**:
+
 - Install/upgrade failed (chart rendering error, invalid values)
 - Values merge error (conflicting valuesFrom sources)
 - Drift detected (resources modified outside Flux)
@@ -248,6 +268,7 @@ Note: OCI HelmRepositories have no status conditions.
 **Purpose**: Represents a notification service (Slack, MS Teams, GitHub, etc.).
 
 **Key spec fields**:
+
 - `.spec.type` — Provider type (slack, msteams, github, generic, etc.)
 - `.spec.address` — Webhook URL or API endpoint
 - `.spec.secretRef` — Secret with credentials (`address`, `token`, `username`, `password`, `headers`)
@@ -262,6 +283,7 @@ Note: Providers have no status conditions. `v1beta3` is deprecated in Flux 2.10 
 **Purpose**: Configures events to be forwarded to notification providers.
 
 **Key spec fields**:
+
 - `.spec.providerRef` — Reference to a Provider
 - `.spec.eventSources` — List of resources to watch for events
 - `.spec.eventSeverity` — Minimum severity to forward (info, error)
@@ -274,6 +296,7 @@ Note: Alerts have no status conditions.
 **Purpose**: Defines webhooks for triggering reconciliations from external sources.
 
 **Key spec fields**:
+
 - `.spec.type` — Receiver type (github, gitlab, bitbucket, generic, etc.)
 - `.spec.resources` — Resources to trigger reconciliation on
 - `.spec.secretRef` — Webhook secret for validation
@@ -287,6 +310,7 @@ Note: Alerts have no status conditions.
 **Purpose**: Scans container registries for new image tags.
 
 **Key spec fields**:
+
 - `.spec.image` — Container image to scan
 - `.spec.interval` — Scan interval
 - `.spec.provider` — Auth provider (aws, gcp, azure)
@@ -298,6 +322,7 @@ Note: Alerts have no status conditions.
 **Purpose**: Selects the latest image tag based on a policy.
 
 **Key spec fields**:
+
 - `.spec.imageRepositoryRef` — Reference to ImageRepository
 - `.spec.policy` — Selection policy (semver, alphabetical, numerical)
 
@@ -308,6 +333,7 @@ Note: Alerts have no status conditions.
 **Purpose**: Updates a Git repository with new image tags selected by ImagePolicies.
 
 **Key spec fields**:
+
 - `.spec.sourceRef` — Reference to GitRepository
 - `.spec.git.push` — Branch to push updates to
 - `.spec.git.commit` — Commit message template

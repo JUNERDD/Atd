@@ -64,14 +64,14 @@ config:
 
 Install the SDK in `delivery/` with the package manager of the language:
 
-| Language | Install |
-| --- | --- |
-| TypeScript | `npm install @pulumi/delivery` |
-| Python | Add `pulumi_delivery` to `requirements.txt`, then `pulumi install` |
-| Go | `go get github.com/pulumi/pulumi-delivery/sdk` |
-| C# | `dotnet add package Pulumi.Delivery` |
-| Java | Add the dependency `com.pulumi:delivery` to `pom.xml` |
-| YAML | `pulumi package add delivery`, which writes a `packages` entry to `Pulumi.yaml` |
+| Language   | Install                                                                         |
+| ---------- | ------------------------------------------------------------------------------- |
+| TypeScript | `npm install @pulumi/delivery`                                                  |
+| Python     | Add `pulumi_delivery` to `requirements.txt`, then `pulumi install`              |
+| Go         | `go get github.com/pulumi/pulumi-delivery/sdk`                                  |
+| C#         | `dotnet add package Pulumi.Delivery`                                            |
+| Java       | Add the dependency `com.pulumi:delivery` to `pom.xml`                           |
+| YAML       | `pulumi package add delivery`, which writes a `packages` entry to `Pulumi.yaml` |
 
 Commit the dependency file and its lock file (for example `package.json` and `package-lock.json`). The hosted runner runs `pulumi install` and installs the SDK from them. The CLI downloads the provider plugin when a program needs it.
 
@@ -84,35 +84,35 @@ Use TypeScript unless the repository already uses another Pulumi language. In Py
 **One stage per environment.** Use a helper when environments differ only in a few values. Build resource names from the environment name; names must be unique.
 
 ```typescript
-import * as delivery from "@pulumi/delivery";
+import * as delivery from '@pulumi/delivery';
 
-const repo = new delivery.GitHubSource("repo", {
-    repository: "acme/shop",
-    branch: "main",
-    trigger: { paths: ["app/**", "delivery/**"] },
+const repo = new delivery.GitHubSource('repo', {
+  repository: 'acme/shop',
+  branch: 'main',
+  trigger: { paths: ['app/**', 'delivery/**'] },
 });
-const pipeline = new delivery.Pipeline("shop");
+const pipeline = new delivery.Pipeline('shop');
 
 function deploy(stage: delivery.Stage, env: string) {
-    const app = new delivery.Stacks(env, {
-        stage,
-        stacks: { app: { stack: `shop-app/${env}`, source: repo, directory: "app" } },
-    });
-    new delivery.Job(`smoke-${env}`, {
-        stage,
-        source: repo,
-        directory: "delivery",
-        command: "sh smoke.sh",
-        environment: { ENDPOINT: app.outputs.apply(o => String(o["app"]["endpoint"])) },
-    });
+  const app = new delivery.Stacks(env, {
+    stage,
+    stacks: { app: { stack: `shop-app/${env}`, source: repo, directory: 'app' } },
+  });
+  new delivery.Job(`smoke-${env}`, {
+    stage,
+    source: repo,
+    directory: 'delivery',
+    command: 'sh smoke.sh',
+    environment: { ENDPOINT: app.outputs.apply((o) => String(o['app']['endpoint'])) },
+  });
 }
 
-const dev = new delivery.Stage("dev", { pipeline });
-deploy(dev, "dev");
-const staging = new delivery.Stage("staging", { pipeline, from: [dev] });
-deploy(staging, "staging");
-const prod = new delivery.Stage("prod", { pipeline, from: [staging], when: delivery.approval() });
-deploy(prod, "prod");
+const dev = new delivery.Stage('dev', { pipeline });
+deploy(dev, 'dev');
+const staging = new delivery.Stage('staging', { pipeline, from: [dev] });
+deploy(staging, 'staging');
+const prod = new delivery.Stage('prod', { pipeline, from: [staging], when: delivery.approval() });
+deploy(prod, 'prod');
 ```
 
 Per-environment settings such as the cloud region belong in the target stack's config file (`Pulumi.<stack>.yaml`), not in the pipeline.
@@ -135,12 +135,12 @@ exit 1
 **Stacks that deploy together.** Put dependent stacks in one `Stacks` group. The entries run together and read each other's new outputs through stack references. A group is one unit for dependencies and retry, and each entry uses one concurrency slot. Keep groups small.
 
 ```typescript
-new delivery.Stacks("platform", {
-    stage: dev,
-    stacks: {
-        network: { stack: "shop-network/dev", source: repo, directory: "network" },
-        app: { stack: "shop-app/dev", source: repo, directory: "app" },
-    },
+new delivery.Stacks('platform', {
+  stage: dev,
+  stacks: {
+    network: { stack: 'shop-network/dev', source: repo, directory: 'network' },
+    app: { stack: 'shop-app/dev', source: repo, directory: 'app' },
+  },
 });
 ```
 
@@ -159,14 +159,21 @@ when: delivery.allOfOutput({
 
 ```typescript
 // upstream: publish an output of a Stacks member in the same stage
-const prodCluster = new delivery.Stacks("prod-cluster", {
-    stage: prod,
-    stacks: { cluster: { stack: "platform-cluster/prod", source: repo, directory: "cluster" } },
+const prodCluster = new delivery.Stacks('prod-cluster', {
+  stage: prod,
+  stacks: { cluster: { stack: 'platform-cluster/prod', source: repo, directory: 'cluster' } },
 });
-new delivery.Artifact("clusterEndpoint", { stage: prod, value: prodCluster.outputs.apply(o => o["cluster"]["endpoint"]) });
+new delivery.Artifact('clusterEndpoint', {
+  stage: prod,
+  value: prodCluster.outputs.apply((o) => o['cluster']['endpoint']),
+});
 
 // downstream
-const platform = new delivery.PipelineSource("platform", { pipeline: "platform-delivery/main", stage: "prod", trigger: true });
+const platform = new delivery.PipelineSource('platform', {
+  pipeline: 'platform-delivery/main',
+  stage: 'prod',
+  trigger: true,
+});
 // use platform.artifacts["clusterEndpoint"] in config (not secret) or environment (secret)
 ```
 
@@ -189,11 +196,11 @@ const platform = new delivery.PipelineSource("platform", { pipeline: "platform-d
 
 Every stack update and job of a run acts as the identity of the pipeline. The person who starts or approves a run does not lend the run their access.
 
-| The `Pipeline` sets | The pipeline runs as | Access that Delivery grants |
-| --- | --- | --- |
-| Nothing (the default) | A service principal that Delivery generates, named `Delivery <project> <stack>` | Stack Write on the pipeline stack and on each target stack, Stack Read on each upstream pipeline stack |
-| `servicePrincipal: { userId }` | A service principal of the organization, by ID or login | Stack Write on the pipeline stack only |
-| `servicePrincipal: { teamName }` | A team, with the roles of the team | Write on the pipeline stack only |
+| The `Pipeline` sets              | The pipeline runs as                                                            | Access that Delivery grants                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Nothing (the default)            | A service principal that Delivery generates, named `Delivery <project> <stack>` | Stack Write on the pipeline stack and on each target stack, Stack Read on each upstream pipeline stack |
+| `servicePrincipal: { userId }`   | A service principal of the organization, by ID or login                         | Stack Write on the pipeline stack only                                                                 |
+| `servicePrincipal: { teamName }` | A team, with the roles of the team                                              | Write on the pipeline stack only                                                                       |
 
 - Delivery makes the grants for the generated principal when a person registers, with the permissions of that person. Where the person cannot grant access, the registration warns, and the pipeline fails at that stack until a stack admin grants it.
 - Delivery never grants access to ESC environments or to stacks that a program reads with a stack reference. A person grants the identity Environment Open or Stack Read there.
@@ -214,6 +221,7 @@ Delivery does not use Deployment settings and does not do its own OIDC exchange.
   ```
 
   The update runs as the identity of the pipeline. A person must give that identity Environment Open on the environment. The user's own access is not enough.
+
 - Secret values in the member's `environment`.
 
 A `Job` has no stack config file, so it imports no ESC environment. Give a job that calls a cloud API its credentials as secret values in `environment`. Never rely on what the runner has.
@@ -248,13 +256,13 @@ The command accepts the flags of `pulumi up`, for example `--yes`. If you cannot
 
 Read the output:
 
-| Output | Meaning and next step |
-| --- | --- |
-| "Registered the pipeline of `<stack>`." and a link | Done. No run starts. The next push that matches a trigger starts a run, or dispatch one (`operating.md`). |
-| "Wrote delivery:source (...) to `<file>`; commit it." | The stack config had no `delivery:source`, so the command detected it from the checkout. Commit and push the file. |
-| A warning that names access it could not grant | The generated principal has no access to that stack. A stack admin grants it, or a person with enough access registers again. |
-| A warning about the checkout or the commit | The definition comes from a tree that the next push to the tracked branch replaces. Commit, push and merge, then register again. |
-| An error | Nothing registered. Read `debugging.md`. |
+| Output                                                | Meaning and next step                                                                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| "Registered the pipeline of `<stack>`." and a link    | Done. No run starts. The next push that matches a trigger starts a run, or dispatch one (`operating.md`).                        |
+| "Wrote delivery:source (...) to `<file>`; commit it." | The stack config had no `delivery:source`, so the command detected it from the checkout. Commit and push the file.               |
+| A warning that names access it could not grant        | The generated principal has no access to that stack. A stack admin grants it, or a person with enough access registers again.    |
+| A warning about the checkout or the commit            | The definition comes from a tree that the next push to the tracked branch replaces. Commit, push and merge, then register again. |
+| An error                                              | Nothing registered. Read `debugging.md`.                                                                                         |
 
 ### Run from a checkout
 

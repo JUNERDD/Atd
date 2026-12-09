@@ -16,13 +16,13 @@ Every Amplify Gen 3 app is protected by a managed **Secured by default** firewal
 
 ### What is included
 
-| Protection | Included |
-|---|---|
-| Layer 3 and Layer 4 (network and transport layer) DDoS protection | Always on, built into the CDN |
-| AWS WAF Web ACL with three AWS managed rule groups | `AWSManagedRulesKnownBadInputsRuleSet`, `AWSManagedRulesAmazonIpReputationList`, `AWSManagedRulesCommonRuleSet` (the core rule set) |
-| Credential hashing | `authorization`, `cookie`, `x-api-key`, `apikey` and `x-amplifygen3-session` headers are one-way hashed in firewall logs, sampled requests and rule match details |
-| Query string redaction | The query string is replaced with `REDACTED` in firewall logs and rule match details (a sampled request carries only the URI path), so reset tokens, OAuth codes and presigned URL signatures are not stored. The firewall still inspects the real query string, and the app still gets it. To follow one request across logs, use its CloudFront request ID. |
-| Firewall logs | Per-request decisions through `logs get --log-type firewall`, once a sampling rate is set (see [Seeing what the firewall is doing](#seeing-what-the-firewall-is-doing)) |
+| Protection                                                        | Included                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Layer 3 and Layer 4 (network and transport layer) DDoS protection | Always on, built into the CDN                                                                                                                                                                                                                                                                                                                                 |
+| AWS WAF Web ACL with three AWS managed rule groups                | `AWSManagedRulesKnownBadInputsRuleSet`, `AWSManagedRulesAmazonIpReputationList`, `AWSManagedRulesCommonRuleSet` (the core rule set)                                                                                                                                                                                                                           |
+| Credential hashing                                                | `authorization`, `cookie`, `x-api-key`, `apikey` and `x-amplifygen3-session` headers are one-way hashed in firewall logs, sampled requests and rule match details                                                                                                                                                                                             |
+| Query string redaction                                            | The query string is replaced with `REDACTED` in firewall logs and rule match details (a sampled request carries only the URI path), so reset tokens, OAuth codes and presigned URL signatures are not stored. The firewall still inspects the real query string, and the app still gets it. To follow one request across logs, use its CloudFront request ID. |
+| Firewall logs                                                     | Per-request decisions through `logs get --log-type firewall`, once a sampling rate is set (see [Seeing what the firewall is doing](#seeing-what-the-firewall-is-doing))                                                                                                                                                                                       |
 
 Not included in the managed firewall: Bot Control, Fraud Control (account takeover and account creation), the SQL database rule group (`AWSManagedRulesSQLiRuleSet`), other managed rule groups, CAPTCHA or challenge, geographic or IP rules, and custom responses. These come only with a custom Web ACL on a paid plan ([Plan requirements](#plan-requirements)). The managed rule set cannot be edited, tuned or turned off.
 
@@ -30,11 +30,11 @@ Not included in the managed firewall: Bot Control, Fraud Control (account takeov
 
 The managed firewall is a Web ACL on the app's CloudFront distribution, so it sees every request that reaches the app through the CDN:
 
-| Request path | Behind the firewall? |
-|---|---|
-| The app's own host and its attached custom domains (pages, assets, API and server routes) | Yes |
+| Request path                                                                                                                         | Behind the firewall?           |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| The app's own host and its attached custom domains (pages, assets, API and server routes)                                            | Yes                            |
 | The backend on its branch's own host (the Data API and `/auth` at `AMPLIFY_BACKEND_URL`, a host that ends in `.backend.amplify.app`) | Yes, labeled `amplify:backend` |
-| An S3 presigned URL upload or download, or any AWS service the app calls directly | No |
+| An S3 presigned URL upload or download, or any AWS service the app calls directly                                                    | No                             |
 
 A custom Web ACL, once associated, replaces the managed one on exactly the same paths. Whatever the firewall does, grants and row level security are what keep backend data private.
 
@@ -42,12 +42,12 @@ A custom Web ACL, once associated, replaces the managed one on exactly the same 
 
 The managed firewall's default action is Allow, with these rules applied in order:
 
-| Rule | What it does |
-|---|---|
-| `AWSManagedRulesKnownBadInputsRuleSet` | Blocks request patterns known to be invalid and tied to exploiting or finding vulnerabilities (its rules are listed below). HTTP 403. |
-| `AWSManagedRulesAmazonIpReputationList` | Blocks source IPs on the Amazon threat-intelligence reputation list (its rules are listed below). HTTP 403. |
-| `AWSManagedRulesCommonRuleSet` | Blocks OWASP-style common threats with HTTP 403 (its rules are listed below). Its `NoUserAgent_HEADER` rule is set to Count too; the missing-User-Agent rule below does the blocking. |
-| Backend label | Labels backend requests as `amplify:backend` for metrics and logs: a request to a backend host (`Host` ends in `.backend.amplify.app`). Count only — it does not block. |
+| Rule                                    | What it does                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AWSManagedRulesKnownBadInputsRuleSet`  | Blocks request patterns known to be invalid and tied to exploiting or finding vulnerabilities (its rules are listed below). HTTP 403.                                                                                                                                                                                                                                                        |
+| `AWSManagedRulesAmazonIpReputationList` | Blocks source IPs on the Amazon threat-intelligence reputation list (its rules are listed below). HTTP 403.                                                                                                                                                                                                                                                                                  |
+| `AWSManagedRulesCommonRuleSet`          | Blocks OWASP-style common threats with HTTP 403 (its rules are listed below). Its `NoUserAgent_HEADER` rule is set to Count too; the missing-User-Agent rule below does the blocking.                                                                                                                                                                                                        |
+| Backend label                           | Labels backend requests as `amplify:backend` for metrics and logs: a request to a backend host (`Host` ends in `.backend.amplify.app`). Count only — it does not block.                                                                                                                                                                                                                      |
 | Missing User-Agent (`NoUserAgentBlock`) | Blocks with HTTP 403 a request that has no `User-Agent` header, and answers with the plain-text body "Request blocked because it has no User-Agent header. Add a User-Agent header and try again." Browsers and Node `fetch` always send one. A script, webhook sender or load-test tool has to set one, for example `curl -A 'my-load-test'` or `autocannon -H 'User-Agent: my-load-test'`. |
 
 ### Known bad inputs rules that block
@@ -56,14 +56,14 @@ AWS maintains these managed rule groups and can change their rules. `aws wafv2 d
 
 The `AWSManagedRulesKnownBadInputsRuleSet` rules below block with HTTP 403; rules AWS adds for new CVEs can start on Count, label only (`ApacheMod_HTTP2`, `Java4Shell_*`, `Ruby2Shell_*`). The descriptions and examples are the public ones from [AWS WAF: Baseline rule groups](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-baseline.html#aws-managed-rule-groups-baseline-known-bad-inputs); AWS does not publish the full patterns, and the rule groups change over time:
 
-| Rule | Blocks a request when |
-|---|---|
-| `ExploitablePaths_URIPATH` | Its URI path tries to reach an exploitable web application path, for example `web-inf`. |
-| `Host_localhost_HEADER` | Its `Host` header indicates localhost, for example `localhost`. |
-| `PROPFIND_METHOD` | It uses the `PROPFIND` method. |
+| Rule                                                                 | Blocks a request when                                                                                                           |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `ExploitablePaths_URIPATH`                                           | Its URI path tries to reach an exploitable web application path, for example `web-inf`.                                         |
+| `Host_localhost_HEADER`                                              | Its `Host` header indicates localhost, for example `localhost`.                                                                 |
+| `PROPFIND_METHOD`                                                    | It uses the `PROPFIND` method.                                                                                                  |
 | `JavaDeserializationRCE_BODY`, `_URIPATH`, `_QUERYSTRING`, `_HEADER` | It carries a Java deserialization remote-code-execution attempt, for example `(java.lang.Runtime).getRuntime().exec("whoami")`. |
-| `Log4JRCE_QUERYSTRING`, `_BODY`, `_URIPATH`, `_HEADER` | It carries a Log4j (Log4Shell) exploit attempt, for example `${jndi:ldap://example.com/}`. |
-| `ReactJSRCE_BODY` | Its body shows signs of CVE-2025-55182 (React Server Components). |
+| `Log4JRCE_QUERYSTRING`, `_BODY`, `_URIPATH`, `_HEADER`               | It carries a Log4j (Log4Shell) exploit attempt, for example `${jndi:ldap://example.com/}`.                                      |
+| `ReactJSRCE_BODY`                                                    | Its body shows signs of CVE-2025-55182 (React Server Components).                                                               |
 
 **Requests for secret or config files are blocked by `ExploitablePaths_URIPATH`, a rule in `AWSManagedRulesKnownBadInputsRuleSet`.** When a user asks why such a path answers 403, name this rule and rule group. On a deployed app, `/.env`, `/.env.production` and `/.aws/credentials` have been seen to answer 403 "Request blocked" even when no such file exists, while `/.env.example` got the app's normal 404. This is a firewall block, not a separate path-blocking setting; the firewall logs name the rule that matched. It does not make it safe to ship secrets in the build output: keep `.env` files out of the app's public assets and use environment variables.
 
@@ -71,11 +71,11 @@ The `AWSManagedRulesKnownBadInputsRuleSet` rules below block with HTTP 403; rule
 
 `AWSManagedRulesAmazonIpReputationList` acts on the request's source IP address, built from Amazon threat intelligence ([AWS WAF: IP reputation rule groups](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-ip-rep.html)):
 
-| Rule | Action | Matches a source IP that is |
-|---|---|---|
-| `AWSManagedIPReputationList` | Block (HTTP 403) | Actively engaging in malicious activity, from sources including Amazon's MadPot threat intelligence |
-| `AWSManagedReconnaissanceList` | Block (HTTP 403) | Performing reconnaissance against AWS resources |
-| `AWSManagedIPDDoSList` | Count (label only) | Actively engaging in DDoS activity |
+| Rule                           | Action             | Matches a source IP that is                                                                         |
+| ------------------------------ | ------------------ | --------------------------------------------------------------------------------------------------- |
+| `AWSManagedIPReputationList`   | Block (HTTP 403)   | Actively engaging in malicious activity, from sources including Amazon's MadPot threat intelligence |
+| `AWSManagedReconnaissanceList` | Block (HTTP 403)   | Performing reconnaissance against AWS resources                                                     |
+| `AWSManagedIPDDoSList`         | Count (label only) | Actively engaging in DDoS activity                                                                  |
 
 AWS updates these IP lists itself; the rule group has no versions. A legitimate user behind a listed IP (a shared office or mobile network, a VPN exit) can get a 403 with the firewall log naming one of these rules. The managed firewall's rules cannot be changed, so such a user needs a different network, or the app needs a custom Web ACL on a paid plan. The managed firewall does not include `AWSManagedRulesAnonymousIpList`, so VPN, Tor, proxy and hosting-provider IPs are not blocked for that alone.
 
@@ -83,18 +83,18 @@ AWS updates these IP lists itself; the rule group has no versions. A legitimate 
 
 The descriptions and examples below are the public ones from [AWS WAF: Baseline rule groups](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-baseline.html#aws-managed-rule-groups-baseline-crs); AWS does not publish the full patterns. Every rule listed below blocks except `NoUserAgent_HEADER`, which is set to Count. Its rules:
 
-| Rule | Blocks a request when |
-|---|---|
-| `NoUserAgent_HEADER` | Set to Count: it only labels a request with no `User-Agent` header. The missing-User-Agent rule above blocks it with a 403 that says why. |
-| `UserAgent_BadBots_HEADER` | Its `User-Agent` looks like a bad bot, for example `nessus` or `nmap`. |
-| `SizeRestrictions_QUERYSTRING` | Its query string is over 2 KB (2,048 bytes). |
-| `SizeRestrictions_Cookie_HEADER` | Its `Cookie` header is 10 KB (10,240 bytes) or more. A header from about 8 KB up to that gets an empty `400` from the CDN instead, which the firewall log shows as `ALLOW`. A user whose browser already holds the big cookie stays blocked after a fix, since the app never sees the request to clear it: they clear the site's cookies. |
-| `SizeRestrictions_URIPATH` | Its URI path is over 1 KB (1,024 bytes). |
-| `EC2MetaDataSSRF_BODY`, `_COOKIE`, `_URIPATH`, `_QUERYARGUMENTS` | The body, cookie, path or query arguments carry an attempt to exfiltrate Amazon EC2 instance metadata. |
-| `GenericLFI_QUERYARGUMENTS`, `_URIPATH`, `_BODY` | The query arguments, path or body carry a local file inclusion attempt, for example path traversal with `../../`. |
-| `RestrictedExtensions_URIPATH`, `_QUERYARGUMENTS` | The path or a query argument has a system file extension that is unsafe to read or run, for example `.log` or `.ini`. |
-| `GenericRFI_QUERYARGUMENTS`, `_BODY`, `_URIPATH` | The query arguments, body or path embed a URL with an IPv4 address, for example `http://`, `https://`, `ftp://`, `ftps://` or `file://` followed by an IP. |
-| `CrossSiteScripting_COOKIE`, `_QUERYARGUMENTS`, `_BODY`, `_URIPATH` | The cookie, query arguments, body or path contain common cross-site scripting patterns, for example `<script>alert("hello")</script>`. An app that posts HTML, such as a rich-text editor, can trip this. |
+| Rule                                                                | Blocks a request when                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NoUserAgent_HEADER`                                                | Set to Count: it only labels a request with no `User-Agent` header. The missing-User-Agent rule above blocks it with a 403 that says why.                                                                                                                                                                                                 |
+| `UserAgent_BadBots_HEADER`                                          | Its `User-Agent` looks like a bad bot, for example `nessus` or `nmap`.                                                                                                                                                                                                                                                                    |
+| `SizeRestrictions_QUERYSTRING`                                      | Its query string is over 2 KB (2,048 bytes).                                                                                                                                                                                                                                                                                              |
+| `SizeRestrictions_Cookie_HEADER`                                    | Its `Cookie` header is 10 KB (10,240 bytes) or more. A header from about 8 KB up to that gets an empty `400` from the CDN instead, which the firewall log shows as `ALLOW`. A user whose browser already holds the big cookie stays blocked after a fix, since the app never sees the request to clear it: they clear the site's cookies. |
+| `SizeRestrictions_URIPATH`                                          | Its URI path is over 1 KB (1,024 bytes).                                                                                                                                                                                                                                                                                                  |
+| `EC2MetaDataSSRF_BODY`, `_COOKIE`, `_URIPATH`, `_QUERYARGUMENTS`    | The body, cookie, path or query arguments carry an attempt to exfiltrate Amazon EC2 instance metadata.                                                                                                                                                                                                                                    |
+| `GenericLFI_QUERYARGUMENTS`, `_URIPATH`, `_BODY`                    | The query arguments, path or body carry a local file inclusion attempt, for example path traversal with `../../`.                                                                                                                                                                                                                         |
+| `RestrictedExtensions_URIPATH`, `_QUERYARGUMENTS`                   | The path or a query argument has a system file extension that is unsafe to read or run, for example `.log` or `.ini`.                                                                                                                                                                                                                     |
+| `GenericRFI_QUERYARGUMENTS`, `_BODY`, `_URIPATH`                    | The query arguments, body or path embed a URL with an IPv4 address, for example `http://`, `https://`, `ftp://`, `ftps://` or `file://` followed by an IP.                                                                                                                                                                                |
+| `CrossSiteScripting_COOKIE`, `_QUERYARGUMENTS`, `_BODY`, `_URIPATH` | The cookie, query arguments, body or path contain common cross-site scripting patterns, for example `<script>alert("hello")</script>`. An app that posts HTML, such as a rich-text editor, can trip this.                                                                                                                                 |
 
 When a legitimate request is blocked, the firewall logs name the rule that matched. Neither the managed rules nor these thresholds can be changed on the managed firewall. An app that needs different rules needs a custom Web ACL on a paid plan.
 
@@ -114,21 +114,21 @@ CloudFront edge -> managed firewall -> compute front end or backend -> the app's
 
 **The firewall logs record only the requests the firewall evaluates.** Say this first when answering: a request that never reached the firewall has no firewall log record at all, so a missing record does not mean the firewall blocked it. A 403 with no firewall record came from a layer before the firewall (the CloudFront edge, which rejects some requests before the firewall evaluates them) or after it (one that refused a request the firewall allowed). First rule out missing logs:
 
-| Check | What it means | What to do |
-|---|---|---|
-| Firewall logs are on for that environment | No firewall-log sampling rate means no firewall logs, however much the firewall blocked. They start only when the rate is set and do not backfill. | `aws amplifygen3 logs-config get -e <env>`, then `logs-config edit --firewall-log-cwl-sampling-rate 100 -e <env>` and wait for the 403 to happen again |
-| Both logs are sampled | Access logs and firewall logs are sampled on their own (production access logs at 5% by default). A request in one sample can be missing from the other. | Set both rates to 100 while you investigate |
-| A custom Web ACL is associated | `logs get --log-type firewall` reads only the managed firewall's logs, so it never shows a custom Web ACL's blocks | Read the Web ACL's own logs if its logging is on ([Seeing what the firewall is doing](#seeing-what-the-firewall-is-doing)); otherwise use `GetSampledRequests` (the last 3 hours) in the AWS WAF console |
+| Check                                     | What it means                                                                                                                                            | What to do                                                                                                                                                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Firewall logs are on for that environment | No firewall-log sampling rate means no firewall logs, however much the firewall blocked. They start only when the rate is set and do not backfill.       | `aws amplifygen3 logs-config get -e <env>`, then `logs-config edit --firewall-log-cwl-sampling-rate 100 -e <env>` and wait for the 403 to happen again                                                   |
+| Both logs are sampled                     | Access logs and firewall logs are sampled on their own (production access logs at 5% by default). A request in one sample can be missing from the other. | Set both rates to 100 while you investigate                                                                                                                                                              |
+| A custom Web ACL is associated            | `logs get --log-type firewall` reads only the managed firewall's logs, so it never shows a custom Web ACL's blocks                                       | Read the Web ACL's own logs if its logging is on ([Seeing what the firewall is doing](#seeing-what-the-firewall-is-doing)); otherwise use `GetSampledRequests` (the last 3 hours) in the AWS WAF console |
 
 With firewall logs at 100% and still no `BLOCK` for the request, find the layer:
 
-| Layer | What its 403 looks like | In the firewall logs? |
-|---|---|---|
-| CloudFront edge, before the firewall | A CloudFront HTML 403 page. The best-known cause is a `GET` request that carries a body: CloudFront answers it with 403 and never passes it to the firewall ([CloudFront: GET requests that include a body](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorCustomOrigin.html#RequestCustom-get-body)). | No record at all |
-| Managed firewall | A CloudFront HTML 403 page ("Request blocked"), the plain-text "Request blocked because it has no User-Agent header. Add a User-Agent header and try again.", or `REQUEST_BLOCKED` / `request_blocked` from the backend SDK | Yes, as `BLOCK` with the matched rule |
-| Compute front end, which runs the app's server code | "You are not authorized to access this endpoint." | Logged as allowed |
-| Backend | JSON with `"code": "42501"` (permission denied: a missing grant) or `MISSING_OR_NULL_ORIGIN` / `INVALID_ORIGIN` ([backend-troubleshooting-data.md](backend-troubleshooting-data.md), [backend-troubleshooting-auth.md](backend-troubleshooting-auth.md)). Look in `logs get --log-type access`. | Logged as allowed |
-| The app's code | The app's own page or JSON (for example its own auth check or middleware). A 403 the code returns writes no runtime line unless the code logs one: the access log's web line for it, with its `user_agent` and `path`, shows who was refused ([debugging-access-log.md](debugging-access-log.md#access-log-web-lines)). To let a client such as an uptime monitor through, change that check so the client gets the same page everyone gets; never answer it with a separate response. | Logged as allowed |
+| Layer                                               | What its 403 looks like                                                                                                                                                                                                                                                                                                                                                                                                                                                                | In the firewall logs?                 |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| CloudFront edge, before the firewall                | A CloudFront HTML 403 page. The best-known cause is a `GET` request that carries a body: CloudFront answers it with 403 and never passes it to the firewall ([CloudFront: GET requests that include a body](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorCustomOrigin.html#RequestCustom-get-body)).                                                                                                                                   | No record at all                      |
+| Managed firewall                                    | A CloudFront HTML 403 page ("Request blocked"), the plain-text "Request blocked because it has no User-Agent header. Add a User-Agent header and try again.", or `REQUEST_BLOCKED` / `request_blocked` from the backend SDK                                                                                                                                                                                                                                                            | Yes, as `BLOCK` with the matched rule |
+| Compute front end, which runs the app's server code | "You are not authorized to access this endpoint."                                                                                                                                                                                                                                                                                                                                                                                                                                      | Logged as allowed                     |
+| Backend                                             | JSON with `"code": "42501"` (permission denied: a missing grant) or `MISSING_OR_NULL_ORIGIN` / `INVALID_ORIGIN` ([backend-troubleshooting-data.md](backend-troubleshooting-data.md), [backend-troubleshooting-auth.md](backend-troubleshooting-auth.md)). Look in `logs get --log-type access`.                                                                                                                                                                                        | Logged as allowed                     |
+| The app's code                                      | The app's own page or JSON (for example its own auth check or middleware). A 403 the code returns writes no runtime line unless the code logs one: the access log's web line for it, with its `user_agent` and `path`, shows who was refused ([debugging-access-log.md](debugging-access-log.md#access-log-web-lines)). To let a client such as an uptime monitor through, change that check so the client gets the same page everyone gets; never answer it with a separate response. | Logged as allowed                     |
 
 The CloudFront edge and the firewall both answer with a CloudFront HTML page, so the body alone does not tell them apart: the firewall logs do. An HTML 403 with no firewall record at all points to the edge. Check whether the client sends a body on `GET` (some HTTP clients and SDKs do when given a payload). Send the data as query parameters, or use `POST`.
 
@@ -152,11 +152,11 @@ Check the app's plan before recommending or associating a custom firewall, and d
 
 The CLI has no flag for an IP allowlist, an IP denylist or a geographic rule, and the managed firewall has none of these rules. Each goes in a custom Web ACL on a paid plan, written into `rules.json` (see [Create, associate, verify](#create-associate-verify)):
 
-| The user wants | Rule to write |
-|---|---|
+| The user wants                  | Rule to write                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Only some IPs can reach the app | An IP set (`aws wafv2 create-ip-set --scope CLOUDFRONT --region us-east-1`, after the user's yes) and a rule with `Action: Block` whose statement is a `NotStatement` around an `IPSetReferenceStatement` to it, with the Web ACL's default action left `Allow`. Do not use `Action: Allow` on the IP set rule: Allow ends evaluation, so allowed IPs would skip the managed rule groups |
-| Block some IPs | An `IPSetReferenceStatement` to the IP set with `Action: Block`, with no `NotStatement`, and the Web ACL's default action `Allow`. Do not reuse the allowlist rule above: its `NotStatement` would block every IP except the ones in the set |
-| Allow or block countries | A `GeoMatchStatement` with `CountryCodes` |
+| Block some IPs                  | An `IPSetReferenceStatement` to the IP set with `Action: Block`, with no `NotStatement`, and the Web ACL's default action `Allow`. Do not reuse the allowlist rule above: its `NotStatement` would block every IP except the ones in the set                                                                                                                                             |
+| Allow or block countries        | A `GeoMatchStatement` with `CountryCodes`                                                                                                                                                                                                                                                                                                                                                |
 
 A custom Web ACL replaces the managed firewall, so add the three managed rule groups to it as well; otherwise the app loses that protection. To let only signed-in people see the site rather than only some IPs, access control is usually the better fit ([access-control.md](access-control.md)).
 
@@ -182,7 +182,8 @@ First write the rules file. `rules.json` is one you author — a JSON array with
     "OverrideAction": { "None": {} },
     "Statement": {
       "ManagedRuleGroupStatement": {
-        "VendorName": "AWS", "Name": "AWSManagedRulesCommonRuleSet",
+        "VendorName": "AWS",
+        "Name": "AWSManagedRulesCommonRuleSet",
         "RuleActionOverrides": [{ "Name": "SizeRestrictions_BODY", "ActionToUse": { "Count": {} } }]
       }
     },
@@ -196,15 +197,33 @@ First write the rules file. `rules.json` is one you author — a JSON array with
     "Name": "KnownBadInputs",
     "Priority": 1,
     "OverrideAction": { "None": {} },
-    "Statement": { "ManagedRuleGroupStatement": { "VendorName": "AWS", "Name": "AWSManagedRulesKnownBadInputsRuleSet" } },
-    "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "KnownBadInputs" }
+    "Statement": {
+      "ManagedRuleGroupStatement": {
+        "VendorName": "AWS",
+        "Name": "AWSManagedRulesKnownBadInputsRuleSet"
+      }
+    },
+    "VisibilityConfig": {
+      "SampledRequestsEnabled": true,
+      "CloudWatchMetricsEnabled": true,
+      "MetricName": "KnownBadInputs"
+    }
   },
   {
     "Name": "IpReputation",
     "Priority": 2,
     "OverrideAction": { "None": {} },
-    "Statement": { "ManagedRuleGroupStatement": { "VendorName": "AWS", "Name": "AWSManagedRulesAmazonIpReputationList" } },
-    "VisibilityConfig": { "SampledRequestsEnabled": true, "CloudWatchMetricsEnabled": true, "MetricName": "IpReputation" }
+    "Statement": {
+      "ManagedRuleGroupStatement": {
+        "VendorName": "AWS",
+        "Name": "AWSManagedRulesAmazonIpReputationList"
+      }
+    },
+    "VisibilityConfig": {
+      "SampledRequestsEnabled": true,
+      "CloudWatchMetricsEnabled": true,
+      "MetricName": "IpReputation"
+    }
   }
 ]
 ```
@@ -264,10 +283,10 @@ Associating or disassociating returns success as soon as Amplify Gen 3 **accepts
 
 Request visibility depends on which firewall is active.
 
-| Firewall | How to inspect requests |
-|---|---|
-| Managed (Secured by default) | `aws amplifygen3 logs get --log-type firewall` — each request's `ALLOW` or `BLOCK` and the rule that decided it; rules that only counted are under `ruleGroupList[].nonTerminatingMatchingRules`. Per environment (`-e <env>`), like access logs; `-d` only picks that deployment's environment. Delivery is off until you set a firewall-log sampling rate (see below). |
-| Custom (your Web ACL) | **Its own AWS WAF logs, once its logging is on; with logging off, WAF `GetSampledRequests`.** AWS WAF writes them to a CloudWatch Logs log group in your account whose name starts with `aws-waf-logs-`, in `us-east-1`. Turn it on from the Amplify Gen 3 console's Security page, or with `aws logs create-log-group --region us-east-1 --log-group-name aws-waf-logs-<name> --kms-key-id <key-arn>` (a KMS key whose policy lets CloudWatch Logs use it) and `aws logs put-retention-policy --region us-east-1 --log-group-name aws-waf-logs-<name> --retention-in-days <days>`, then `aws wafv2 put-logging-configuration --region us-east-1 --logging-configuration '{"ResourceArn": "<web-acl-arn>", "LogDestinationConfigs": ["<log-group-arn>"], "RedactedFields": [{"SingleHeader": {"Name": "authorization"}}, {"SingleHeader": {"Name": "cookie"}}, {"SingleHeader": {"Name": "x-amplifygen3-session"}}, {"QueryString": {}}]}'`. The Web ACL's data protection (step 1 above) covers these logs and `GetSampledRequests`; `RedactedFields` covers only the logs, so a Web ACL without data protection shows the credential headers in clear text in its sampled requests. Redact every header that carries a credential (add `apikey` and `x-api-key` when requests send them), and the query string, which carries reset tokens, OAuth codes and presigned URL signatures. CloudWatch Logs charges apply. `logs get` does not read that group: use `aws logs filter-log-events --region us-east-1 --log-group-name aws-waf-logs-<name>`. With logging off, use WAF `GetSampledRequests` in the AWS WAF console: a weighted sample from at most the last 3 hours, not a complete record. Never quote a credential header, a cookie or a query string from a sampled request or a log line in an answer: redact it, as for any log you share. |
+| Firewall                     | How to inspect requests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Managed (Secured by default) | `aws amplifygen3 logs get --log-type firewall` — each request's `ALLOW` or `BLOCK` and the rule that decided it; rules that only counted are under `ruleGroupList[].nonTerminatingMatchingRules`. Per environment (`-e <env>`), like access logs; `-d` only picks that deployment's environment. Delivery is off until you set a firewall-log sampling rate (see below).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Custom (your Web ACL)        | **Its own AWS WAF logs, once its logging is on; with logging off, WAF `GetSampledRequests`.** AWS WAF writes them to a CloudWatch Logs log group in your account whose name starts with `aws-waf-logs-`, in `us-east-1`. Turn it on from the Amplify Gen 3 console's Security page, or with `aws logs create-log-group --region us-east-1 --log-group-name aws-waf-logs-<name> --kms-key-id <key-arn>` (a KMS key whose policy lets CloudWatch Logs use it) and `aws logs put-retention-policy --region us-east-1 --log-group-name aws-waf-logs-<name> --retention-in-days <days>`, then `aws wafv2 put-logging-configuration --region us-east-1 --logging-configuration '{"ResourceArn": "<web-acl-arn>", "LogDestinationConfigs": ["<log-group-arn>"], "RedactedFields": [{"SingleHeader": {"Name": "authorization"}}, {"SingleHeader": {"Name": "cookie"}}, {"SingleHeader": {"Name": "x-amplifygen3-session"}}, {"QueryString": {}}]}'`. The Web ACL's data protection (step 1 above) covers these logs and `GetSampledRequests`; `RedactedFields` covers only the logs, so a Web ACL without data protection shows the credential headers in clear text in its sampled requests. Redact every header that carries a credential (add `apikey` and `x-api-key` when requests send them), and the query string, which carries reset tokens, OAuth codes and presigned URL signatures. CloudWatch Logs charges apply. `logs get` does not read that group: use `aws logs filter-log-events --region us-east-1 --log-group-name aws-waf-logs-<name>`. With logging off, use WAF `GetSampledRequests` in the AWS WAF console: a weighted sample from at most the last 3 hours, not a complete record. Never quote a credential header, a cookie or a query string from a sampled request or a log line in an answer: redact it, as for any log you share. |
 
 **Managed firewall log delivery is off until you enable it.** CloudWatch firewall-log delivery starts only once a sampling rate is set, so `logs get --log-type firewall` finds no logs on an app that never enabled it, and says so: `No firewall logs exist for environment '<env>'. Their delivery to CloudWatch is off (...)`, with the `logs-config edit` command that turns it on. Turn it on, then read:
 
@@ -298,21 +317,21 @@ When the user asks what rules their Web ACL needs, read the app's shape first an
 
 ### Read the app's shape
 
-| Signal | Where | Tells you |
-|---|---|---|
-| Framework | `package.json` dependencies (`next`, `nuxt`, `astro`, `@sveltejs/kit`) | Static site vs. app with server/API routes |
-| Backend | the user's description (a managed backend: Data API, Postgres) | SQL-bearing traffic to the backend's host (`.backend.amplify.app`) |
-| Sign-in | the user's description, or login routes in the code | Login traffic to protect |
+| Signal    | Where                                                                  | Tells you                                                          |
+| --------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Framework | `package.json` dependencies (`next`, `nuxt`, `astro`, `@sveltejs/kit`) | Static site vs. app with server/API routes                         |
+| Backend   | the user's description (a managed backend: Data API, Postgres)         | SQL-bearing traffic to the backend's host (`.backend.amplify.app`) |
+| Sign-in   | the user's description, or login routes in the code                    | Login traffic to protect                                           |
 
 A static site with no backend is frontend-only. A backend adds attack surface (SQL over the Data API, credential stuffing on sign-in) that the rules should cover, for the backend requests that reach the Web ACL (those to the backend's host).
 
 ### Suggested rules by shape
 
-| Condition | Rules |
-|---|---|
-| Any app | `AWSManagedRulesCommonRuleSet`, `AWSManagedRulesKnownBadInputsRuleSet`, `AWSManagedRulesAmazonIpReputationList` |
-| + a backend (Data API) | add `AWSManagedRulesSQLiRuleSet` scoped to the backend's host (`Host` ends in `.backend.amplify.app`) |
-| + sign-in configured | protect the login path with Fraud Control (`AWSManagedRulesATPRuleSet` for account takeover), a higher-paid-plan capability |
+| Condition              | Rules                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Any app                | `AWSManagedRulesCommonRuleSet`, `AWSManagedRulesKnownBadInputsRuleSet`, `AWSManagedRulesAmazonIpReputationList`             |
+| + a backend (Data API) | add `AWSManagedRulesSQLiRuleSet` scoped to the backend's host (`Host` ends in `.backend.amplify.app`)                       |
+| + sign-in configured   | protect the login path with Fraud Control (`AWSManagedRulesATPRuleSet` for account takeover), a higher-paid-plan capability |
 
 Because one Web ACL covers frontend and backend, scope the backend-specific rules to the backend's host (a `ScopeDownStatement` with a `ByteMatchStatement` on the `host` header, `ENDS_WITH` `.backend.amplify.app`, `LOWERCASE`) so they do not over-block static assets.
 
@@ -326,16 +345,16 @@ This order is required here: counting before enforcing is the only safe way to f
 
 This skill covers what is specific to an Amplify Gen 3 app: the Web ACL is `CLOUDFRONT` scope in `us-east-1`, backend traffic goes to hosts that end in `.backend.amplify.app`, managed rule groups you add start in Count mode, capabilities are plan-gated, and an associate/disassociate is accepted first and propagated in the background. For each rule type, see the AWS WAF Developer Guide:
 
-| To configure | AWS WAF Developer Guide |
-|---|---|
-| Create a Web ACL and associate it with a resource | [Creating a web ACL](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-creating.html), [Associating](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-associating-aws-resource.html) |
-| Add AWS Managed Rules and tune them in Count mode | [Managed rule groups](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups.html), [Testing and tuning](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html) |
-| IP allow/deny lists and geographic match rules | [IP sets](https://docs.aws.amazon.com/waf/latest/developerguide/waf-ip-set-managing.html), [Geographic match](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-geo-match.html) |
-| The client IP | Not needed here: the Web ACL is on the app's own CloudFront distribution and already sees the viewer IP, so IP rules match that. Never match an IP rule on `X-Forwarded-For` or another header, which the client can set |
-| Set up logging and request sampling | [Logging web ACL traffic](https://docs.aws.amazon.com/waf/latest/developerguide/logging.html) |
-| Bot Control | [Bot Control](https://docs.aws.amazon.com/waf/latest/developerguide/waf-bot-control.html), [Label match rules](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-label-match.html) |
-| Protect logins and sign-ups (fraud / account-takeover control) | [Account takeover prevention](https://docs.aws.amazon.com/waf/latest/developerguide/waf-atp.html), [Account creation fraud prevention](https://docs.aws.amazon.com/waf/latest/developerguide/waf-acfp.html) |
-| See and manage AI-crawler traffic | [Bot Control rule group, `CategoryAI`](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-bot.html) |
+| To configure                                                   | AWS WAF Developer Guide                                                                                                                                                                                                  |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Create a Web ACL and associate it with a resource              | [Creating a web ACL](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-creating.html), [Associating](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-associating-aws-resource.html)            |
+| Add AWS Managed Rules and tune them in Count mode              | [Managed rule groups](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups.html), [Testing and tuning](https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-testing.html)              |
+| IP allow/deny lists and geographic match rules                 | [IP sets](https://docs.aws.amazon.com/waf/latest/developerguide/waf-ip-set-managing.html), [Geographic match](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-geo-match.html)              |
+| The client IP                                                  | Not needed here: the Web ACL is on the app's own CloudFront distribution and already sees the viewer IP, so IP rules match that. Never match an IP rule on `X-Forwarded-For` or another header, which the client can set |
+| Set up logging and request sampling                            | [Logging web ACL traffic](https://docs.aws.amazon.com/waf/latest/developerguide/logging.html)                                                                                                                            |
+| Bot Control                                                    | [Bot Control](https://docs.aws.amazon.com/waf/latest/developerguide/waf-bot-control.html), [Label match rules](https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-label-match.html)                          |
+| Protect logins and sign-ups (fraud / account-takeover control) | [Account takeover prevention](https://docs.aws.amazon.com/waf/latest/developerguide/waf-atp.html), [Account creation fraud prevention](https://docs.aws.amazon.com/waf/latest/developerguide/waf-acfp.html)              |
+| See and manage AI-crawler traffic                              | [Bot Control rule group, `CategoryAI`](https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-bot.html)                                                                                           |
 
 If a `waf` skill is available (the AWS MCP Server serves one), it has a step-by-step procedure for each of these; this file and the guide above are enough without it.
 

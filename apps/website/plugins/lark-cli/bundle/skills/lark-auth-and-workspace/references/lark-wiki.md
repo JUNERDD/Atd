@@ -3,6 +3,7 @@
 **CRITICAL — 开始前 MUST 先用 Read 工具读取 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)，其中包含认证、权限处理**
 
 > **成员管理硬限制：**
+>
 > - 如果目标是“部门”，先判断身份，再决定是否继续。
 > - `--as bot` 对应 `tenant_access_token`。官方限制：这种身份下不能使用部门 ID (`opendepartmentid`) 添加知识空间成员。
 > - 遇到“部门 + --as bot”时，禁止先调用 `lark-cli wiki +member-add` 试错；直接说明该路径不可行。
@@ -41,21 +42,21 @@ Shortcut 是对常用操作的高级封装（`lark-cli wiki +<verb> [flags]`）�
 
 获取或解析 Wiki 节点统一使用 `wiki +node-get`，包括只为获取 `space_id`、`node_token`、`obj_token` 或 `obj_type` 的中间步骤。
 
-| Shortcut | 说明 |
-|----------|------|
-| [`+move`](references/lark-wiki-move.md) | Move a wiki node, or move a Drive document into Wiki |
-| [`+move-to-drive`](references/lark-wiki-move-to-drive.md) | Move a wiki node to a Drive folder and poll the async task |
-| [`+node-create`](references/lark-wiki-node-create.md) | Create a wiki node with automatic space resolution |
-| [`+delete-space`](references/lark-wiki-delete-space.md) | Delete a wiki space, polling the async delete task when needed |
-| [`+space-list`](references/lark-wiki-space-list.md) | List all wiki spaces accessible to the caller |
-| [`+space-create`](references/lark-wiki-space-create.md) | Create a wiki space (user identity only) |
-| [`+node-list`](references/lark-wiki-node-list.md) | List wiki nodes in a space or under a parent node (supports pagination) |
-| [`+node-copy`](references/lark-wiki-node-copy.md) | Copy a wiki node to a target space or parent node |
-| [`+node-get`](references/lark-wiki-node-get.md) | Get a wiki node's details by node_token / obj_token / Lark URL |
-| [`+node-delete`](references/lark-wiki-node-delete.md) | Delete a wiki node, polling the async delete task when needed |
-| [`+member-add`](references/lark-wiki-member-add.md) | Add a member to a wiki space |
-| [`+member-remove`](references/lark-wiki-member-remove.md) | Remove a member from a wiki space |
-| [`+member-list`](references/lark-wiki-member-list.md) | List members of a wiki space (supports pagination) |
+| Shortcut                                                  | 说明                                                                    |
+| --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [`+move`](references/lark-wiki-move.md)                   | Move a wiki node, or move a Drive document into Wiki                    |
+| [`+move-to-drive`](references/lark-wiki-move-to-drive.md) | Move a wiki node to a Drive folder and poll the async task              |
+| [`+node-create`](references/lark-wiki-node-create.md)     | Create a wiki node with automatic space resolution                      |
+| [`+delete-space`](references/lark-wiki-delete-space.md)   | Delete a wiki space, polling the async delete task when needed          |
+| [`+space-list`](references/lark-wiki-space-list.md)       | List all wiki spaces accessible to the caller                           |
+| [`+space-create`](references/lark-wiki-space-create.md)   | Create a wiki space (user identity only)                                |
+| [`+node-list`](references/lark-wiki-node-list.md)         | List wiki nodes in a space or under a parent node (supports pagination) |
+| [`+node-copy`](references/lark-wiki-node-copy.md)         | Copy a wiki node to a target space or parent node                       |
+| [`+node-get`](references/lark-wiki-node-get.md)           | Get a wiki node's details by node_token / obj_token / Lark URL          |
+| [`+node-delete`](references/lark-wiki-node-delete.md)     | Delete a wiki node, polling the async delete task when needed           |
+| [`+member-add`](references/lark-wiki-member-add.md)       | Add a member to a wiki space                                            |
+| [`+member-remove`](references/lark-wiki-member-remove.md) | Remove a member from a wiki space                                       |
+| [`+member-list`](references/lark-wiki-member-list.md)     | List members of a wiki space (supports pagination)                      |
 
 ## 成员添加流程
 

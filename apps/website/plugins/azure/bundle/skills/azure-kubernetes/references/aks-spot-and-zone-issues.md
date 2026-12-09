@@ -22,7 +22,7 @@ kubectl get events -A | grep -i "evict\|spot\|preempt"
 
 ```yaml
 tolerations:
-  - key: "kubernetes.azure.com/scalesetpriority"
+  - key: 'kubernetes.azure.com/scalesetpriority'
     operator: Equal
     value: spot
     effect: NoSchedule
@@ -39,7 +39,7 @@ affinity:
           matchExpressions:
             - key: kubernetes.azure.com/scalesetpriority
               operator: In
-              values: ["spot"]
+              values: ['spot']
 ```
 
 ---

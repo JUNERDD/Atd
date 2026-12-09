@@ -40,27 +40,27 @@ export default function PasswordReset({ resetUrl, email, expiryHours = 1 }: Pass
         <Head />
         <Body className="bg-gray-100 font-sans">
           <Preview>Reset your password - Action required</Preview>
-          <Container className="mx-auto py-10 px-5 max-w-xl bg-white">
-            <Heading className="text-2xl font-bold text-gray-800 mb-5">Reset Your Password</Heading>
-            <Text className="text-base leading-7 text-gray-800 my-4">
+          <Container className="mx-auto max-w-xl bg-white px-5 py-10">
+            <Heading className="mb-5 text-2xl font-bold text-gray-800">Reset Your Password</Heading>
+            <Text className="my-4 text-base leading-7 text-gray-800">
               A password reset was requested for your account: <strong>{email}</strong>
             </Text>
-            <Text className="text-base leading-7 text-gray-800 my-4">
+            <Text className="my-4 text-base leading-7 text-gray-800">
               Click the button below to reset your password. This link expires in {expiryHours} hour
               {expiryHours > 1 ? 's' : ''}.
             </Text>
             <Button
               href={resetUrl}
-              className="bg-red-600 text-white px-7 py-3.5 rounded block text-center font-bold my-6 no-underline box-border"
+              className="my-6 box-border block rounded bg-red-600 px-7 py-3.5 text-center font-bold text-white no-underline"
             >
               Reset Password
             </Button>
-            <Hr className="border-solid border-gray-200 my-6" />
-            <Text className="text-sm text-gray-500 leading-5 my-2">
+            <Hr className="my-6 border-solid border-gray-200" />
+            <Text className="my-2 text-sm leading-5 text-gray-500">
               If you didn't request this, please ignore this email. Your password will remain
               unchanged.
             </Text>
-            <Text className="text-sm text-gray-500 leading-5 my-2">
+            <Text className="my-2 text-sm leading-5 text-gray-500">
               For security, this link will only work once.
             </Text>
           </Container>
@@ -139,28 +139,28 @@ export default function OrderConfirmation({
         <Head />
         <Body className="bg-gray-100 font-sans">
           <Preview>Order #{orderNumber} confirmed - Thank you for your purchase!</Preview>
-          <Container className="mx-auto py-10 px-5 max-w-xl">
-            <Heading className="text-3xl font-bold text-gray-800 mb-2">Order Confirmed</Heading>
-            <Text className="text-base text-gray-500 mb-6">Thank you for your order!</Text>
+          <Container className="mx-auto max-w-xl px-5 py-10">
+            <Heading className="mb-2 text-3xl font-bold text-gray-800">Order Confirmed</Heading>
+            <Text className="mb-6 text-base text-gray-500">Thank you for your order!</Text>
 
-            <Section className="bg-gray-50 p-4 rounded mb-6">
+            <Section className="mb-6 rounded bg-gray-50 p-4">
               <Row>
                 <Column>
-                  <Text className="text-xs text-gray-500 uppercase mb-1">Order Number</Text>
-                  <Text className="text-base font-bold text-gray-800 m-0">#{orderNumber}</Text>
+                  <Text className="mb-1 text-xs text-gray-500 uppercase">Order Number</Text>
+                  <Text className="m-0 text-base font-bold text-gray-800">#{orderNumber}</Text>
                 </Column>
                 <Column>
-                  <Text className="text-xs text-gray-500 uppercase mb-1">Order Date</Text>
-                  <Text className="text-base font-bold text-gray-800 m-0">
+                  <Text className="mb-1 text-xs text-gray-500 uppercase">Order Date</Text>
+                  <Text className="m-0 text-base font-bold text-gray-800">
                     {orderDate.toLocaleDateString()}
                   </Text>
                 </Column>
               </Row>
             </Section>
 
-            <Hr className="border-solid border-gray-200 my-6" />
+            <Hr className="my-6 border-solid border-gray-200" />
 
-            <Heading as="h2" className="text-xl font-bold text-gray-800 my-4">
+            <Heading as="h2" className="my-4 text-xl font-bold text-gray-800">
               Order Items
             </Heading>
 
@@ -176,17 +176,17 @@ export default function OrderConfirmation({
                       className="rounded border border-solid border-gray-200"
                     />
                   </Column>
-                  <Column className="align-top pl-4">
-                    <Text className="text-base font-bold text-gray-800 m-0 mb-1">{item.name}</Text>
+                  <Column className="pl-4 align-top">
+                    <Text className="m-0 mb-1 text-base font-bold text-gray-800">{item.name}</Text>
                     {item.sku && (
-                      <Text className="text-sm text-gray-400 m-0 mb-2">SKU: {item.sku}</Text>
+                      <Text className="m-0 mb-2 text-sm text-gray-400">SKU: {item.sku}</Text>
                     )}
-                    <Text className="text-sm text-gray-500 m-0">
+                    <Text className="m-0 text-sm text-gray-500">
                       Quantity: {item.quantity} × ${item.price.toFixed(2)}
                     </Text>
                   </Column>
                   <Column className="w-24 text-right align-top">
-                    <Text className="text-base font-bold text-gray-800 m-0">
+                    <Text className="m-0 text-base font-bold text-gray-800">
                       ${(item.quantity * item.price).toFixed(2)}
                     </Text>
                   </Column>
@@ -194,59 +194,59 @@ export default function OrderConfirmation({
               </Section>
             ))}
 
-            <Hr className="border-solid border-gray-200 my-6" />
+            <Hr className="my-6 border-solid border-gray-200" />
 
             <Section className="mt-6">
               <Row>
                 <Column>
-                  <Text className="text-sm text-gray-500 my-2">Subtotal</Text>
+                  <Text className="my-2 text-sm text-gray-500">Subtotal</Text>
                 </Column>
                 <Column className="text-right">
-                  <Text className="text-sm text-gray-800 my-2">${subtotal.toFixed(2)}</Text>
+                  <Text className="my-2 text-sm text-gray-800">${subtotal.toFixed(2)}</Text>
                 </Column>
               </Row>
               <Row>
                 <Column>
-                  <Text className="text-sm text-gray-500 my-2">Shipping</Text>
+                  <Text className="my-2 text-sm text-gray-500">Shipping</Text>
                 </Column>
                 <Column className="text-right">
-                  <Text className="text-sm text-gray-800 my-2">${shipping.toFixed(2)}</Text>
+                  <Text className="my-2 text-sm text-gray-800">${shipping.toFixed(2)}</Text>
                 </Column>
               </Row>
               <Row>
                 <Column>
-                  <Text className="text-sm text-gray-500 my-2">Tax</Text>
+                  <Text className="my-2 text-sm text-gray-500">Tax</Text>
                 </Column>
                 <Column className="text-right">
-                  <Text className="text-sm text-gray-800 my-2">${tax.toFixed(2)}</Text>
+                  <Text className="my-2 text-sm text-gray-800">${tax.toFixed(2)}</Text>
                 </Column>
               </Row>
-              <Hr className="border-solid border-gray-200 my-3" />
+              <Hr className="my-3 border-solid border-gray-200" />
               <Row>
                 <Column>
-                  <Text className="text-lg font-bold text-gray-800 my-2">Total</Text>
+                  <Text className="my-2 text-lg font-bold text-gray-800">Total</Text>
                 </Column>
                 <Column className="text-right">
-                  <Text className="text-lg font-bold text-gray-800 my-2">${total.toFixed(2)}</Text>
+                  <Text className="my-2 text-lg font-bold text-gray-800">${total.toFixed(2)}</Text>
                 </Column>
               </Row>
             </Section>
 
-            <Hr className="border-solid border-gray-200 my-6" />
+            <Hr className="my-6 border-solid border-gray-200" />
 
-            <Heading as="h2" className="text-xl font-bold text-gray-800 my-4">
+            <Heading as="h2" className="my-4 text-xl font-bold text-gray-800">
               Shipping Address
             </Heading>
-            <Section className="bg-gray-50 p-4 rounded">
-              <Text className="text-sm text-gray-800 my-1">{shippingAddress.name}</Text>
-              <Text className="text-sm text-gray-800 my-1">{shippingAddress.street}</Text>
-              <Text className="text-sm text-gray-800 my-1">
+            <Section className="rounded bg-gray-50 p-4">
+              <Text className="my-1 text-sm text-gray-800">{shippingAddress.name}</Text>
+              <Text className="my-1 text-sm text-gray-800">{shippingAddress.street}</Text>
+              <Text className="my-1 text-sm text-gray-800">
                 {shippingAddress.city}, {shippingAddress.state} {shippingAddress.zip}
               </Text>
-              <Text className="text-sm text-gray-800 my-1">{shippingAddress.country}</Text>
+              <Text className="my-1 text-sm text-gray-800">{shippingAddress.country}</Text>
             </Section>
 
-            <Text className="text-sm text-gray-500 mt-8">
+            <Text className="mt-8 text-sm text-gray-500">
               Questions about your order? Reply to this email and we'll help you out.
             </Text>
           </Container>
@@ -351,20 +351,20 @@ export default function Notification({
           <Preview>
             {title} - {severity}
           </Preview>
-          <Container className="mx-auto max-w-xl bg-white border border-solid border-gray-200 rounded overflow-hidden">
+          <Container className="mx-auto max-w-xl overflow-hidden rounded border border-solid border-gray-200 bg-white">
             <Section className={`h-1 w-full ${severityColors[severity]}`} />
 
-            <Heading className="text-2xl font-bold text-gray-800 mx-6 mt-6 mb-4">{title}</Heading>
+            <Heading className="mx-6 mt-6 mb-4 text-2xl font-bold text-gray-800">{title}</Heading>
 
             <Text
-              className={`inline-block px-3 py-1 text-xs font-bold text-white rounded-full mx-6 mb-4 ${severityBtnColors[severity]}`}
+              className={`mx-6 mb-4 inline-block rounded-full px-3 py-1 text-xs font-bold text-white ${severityBtnColors[severity]}`}
             >
               {severity.toUpperCase()}
             </Text>
 
-            <Text className="text-base leading-6 text-gray-800 mx-6 mb-4">{message}</Text>
+            <Text className="mx-6 mb-4 text-base leading-6 text-gray-800">{message}</Text>
 
-            <Text className="text-sm text-gray-500 mx-6 mb-6">
+            <Text className="mx-6 mb-6 text-sm text-gray-500">
               {new Date(timestamp).toLocaleString('en-US', {
                 dateStyle: 'long',
                 timeStyle: 'short',
@@ -373,11 +373,11 @@ export default function Notification({
 
             {logData && (
               <>
-                <Hr className="border-solid border-gray-200 my-6" />
-                <Heading as="h2" className="text-lg font-bold text-gray-800 mx-6 my-4">
+                <Hr className="my-6 border-solid border-gray-200" />
+                <Heading as="h2" className="mx-6 my-4 text-lg font-bold text-gray-800">
                   Log Details
                 </Heading>
-                <Section className="overflow-auto mx-6">
+                <Section className="mx-6 overflow-auto">
                   <CodeBlock code={logData} language="json" theme={dracula} />
                 </Section>
               </>
@@ -385,18 +385,18 @@ export default function Notification({
 
             {actionUrl && (
               <>
-                <Hr className="border-solid border-gray-200 my-6" />
+                <Hr className="my-6 border-solid border-gray-200" />
                 <Link
                   href={actionUrl}
-                  className={`inline-block px-6 py-3 text-base font-bold text-white rounded no-underline mx-6 mb-6 ${severityBtnColors[severity]}`}
+                  className={`mx-6 mb-6 inline-block rounded px-6 py-3 text-base font-bold text-white no-underline ${severityBtnColors[severity]}`}
                 >
                   {actionLabel}
                 </Link>
               </>
             )}
 
-            <Hr className="border-solid border-gray-200 my-6" />
-            <Text className="text-xs text-gray-500 mx-6 mb-6">
+            <Hr className="my-6 border-solid border-gray-200" />
+            <Text className="mx-6 mb-6 text-xs text-gray-500">
               This is an automated notification. Please do not reply to this email.
             </Text>
           </Container>
@@ -468,7 +468,7 @@ export default function Newsletter({ articles, unsubscribeUrl }: NewsletterProps
           <Preview>Your weekly roundup of the latest articles</Preview>
           <Container className="mx-auto max-w-xl">
             {/* Header */}
-            <Section className="pt-10 px-5 pb-5 text-center">
+            <Section className="px-5 pt-10 pb-5 text-center">
               <Img
                 src="https://via.placeholder.com/150x50?text=Logo"
                 alt="Company Logo"
@@ -477,14 +477,14 @@ export default function Newsletter({ articles, unsubscribeUrl }: NewsletterProps
               />
             </Section>
 
-            <Heading className="text-3xl font-bold text-gray-900 mx-5 mb-4 text-center">
+            <Heading className="mx-5 mb-4 text-center text-3xl font-bold text-gray-900">
               This Week's Highlights
             </Heading>
-            <Text className="text-base leading-6 text-gray-500 mx-5 mb-6 text-center">
+            <Text className="mx-5 mb-6 text-center text-base leading-6 text-gray-500">
               Here are the top articles from this week. Enjoy your reading!
             </Text>
 
-            <Hr className="border-solid border-gray-200 mx-5 my-8" />
+            <Hr className="mx-5 my-8 border-solid border-gray-200" />
 
             {/* Featured Article */}
             {articles[0] && (
@@ -493,32 +493,32 @@ export default function Newsletter({ articles, unsubscribeUrl }: NewsletterProps
                   src={articles[0].image}
                   alt={articles[0].title}
                   width="600"
-                  className="w-full rounded-lg mb-4"
+                  className="mb-4 w-full rounded-lg"
                 />
-                <Heading as="h2" className="text-2xl font-bold text-gray-900 my-4">
+                <Heading as="h2" className="my-4 text-2xl font-bold text-gray-900">
                   {articles[0].title}
                 </Heading>
-                <Text className="text-base leading-6 text-gray-500 my-4">
+                <Text className="my-4 text-base leading-6 text-gray-500">
                   {articles[0].excerpt}
                 </Text>
-                <Text className="text-sm text-gray-400 my-2">
+                <Text className="my-2 text-sm text-gray-400">
                   By {articles[0].author} • {articles[0].date}
                 </Text>
                 <Button
                   href={articles[0].url}
-                  className="bg-blue-600 text-white px-6 py-3 rounded font-bold inline-block no-underline box-border"
+                  className="box-border inline-block rounded bg-blue-600 px-6 py-3 font-bold text-white no-underline"
                 >
                   Read More
                 </Button>
               </Section>
             )}
 
-            <Hr className="border-solid border-gray-200 mx-5 my-8" />
+            <Hr className="mx-5 my-8 border-solid border-gray-200" />
 
             {/* Two-Column Articles */}
             {articles.slice(1, 5).length > 0 && (
               <>
-                <Heading as="h2" className="text-2xl font-bold text-gray-900 mx-5 my-4">
+                <Heading as="h2" className="mx-5 my-4 text-2xl font-bold text-gray-900">
                   More From This Week
                 </Heading>
                 {Array.from({ length: Math.ceil(articles.slice(1, 5).length / 2) }).map(
@@ -527,25 +527,25 @@ export default function Newsletter({ articles, unsubscribeUrl }: NewsletterProps
                     const rightArticle = articles[2 + rowIndex * 2];
 
                     return (
-                      <Section key={rowIndex} className="px-5 mb-6">
+                      <Section key={rowIndex} className="mb-6 px-5">
                         <Row>
                           {leftArticle && (
-                            <Column className="w-1/2 align-top px-1">
+                            <Column className="w-1/2 px-1 align-top">
                               <Img
                                 src={leftArticle.image}
                                 alt={leftArticle.title}
                                 width="280"
-                                className="w-full rounded mb-3"
+                                className="mb-3 w-full rounded"
                               />
-                              <Heading as="h3" className="text-lg font-bold text-gray-900 my-3">
+                              <Heading as="h3" className="my-3 text-lg font-bold text-gray-900">
                                 {leftArticle.title}
                               </Heading>
-                              <Text className="text-sm leading-5 text-gray-500 my-2">
+                              <Text className="my-2 text-sm leading-5 text-gray-500">
                                 {leftArticle.excerpt}
                               </Text>
                               <Link
                                 href={leftArticle.url}
-                                className="text-sm text-blue-600 no-underline font-semibold"
+                                className="text-sm font-semibold text-blue-600 no-underline"
                               >
                                 Read article →
                               </Link>
@@ -553,22 +553,22 @@ export default function Newsletter({ articles, unsubscribeUrl }: NewsletterProps
                           )}
 
                           {rightArticle && (
-                            <Column className="w-1/2 align-top px-1">
+                            <Column className="w-1/2 px-1 align-top">
                               <Img
                                 src={rightArticle.image}
                                 alt={rightArticle.title}
                                 width="280"
-                                className="w-full rounded mb-3"
+                                className="mb-3 w-full rounded"
                               />
-                              <Heading as="h3" className="text-lg font-bold text-gray-900 my-3">
+                              <Heading as="h3" className="my-3 text-lg font-bold text-gray-900">
                                 {rightArticle.title}
                               </Heading>
-                              <Text className="text-sm leading-5 text-gray-500 my-2">
+                              <Text className="my-2 text-sm leading-5 text-gray-500">
                                 {rightArticle.excerpt}
                               </Text>
                               <Link
                                 href={rightArticle.url}
-                                className="text-sm text-blue-600 no-underline font-semibold"
+                                className="text-sm font-semibold text-blue-600 no-underline"
                               >
                                 Read article →
                               </Link>
@@ -582,17 +582,17 @@ export default function Newsletter({ articles, unsubscribeUrl }: NewsletterProps
               </>
             )}
 
-            <Hr className="border-solid border-gray-200 mx-5 my-8" />
+            <Hr className="mx-5 my-8 border-solid border-gray-200" />
 
             {/* Footer */}
-            <Section className="bg-gray-50 p-8 mt-8 text-center">
-              <Text className="text-sm text-gray-500 my-2">
+            <Section className="mt-8 bg-gray-50 p-8 text-center">
+              <Text className="my-2 text-sm text-gray-500">
                 You're receiving this because you subscribed to our newsletter.
               </Text>
-              <Link href={unsubscribeUrl} className="text-sm text-blue-600 underline block my-2">
+              <Link href={unsubscribeUrl} className="my-2 block text-sm text-blue-600 underline">
                 Unsubscribe from this list
               </Link>
-              <Text className="text-sm text-gray-500 my-2">
+              <Text className="my-2 text-sm text-gray-500">
                 © 2026 Company Name. All rights reserved.
               </Text>
             </Section>
@@ -675,38 +675,38 @@ export default function TeamInvitation({
         <Head />
         <Body className="bg-gray-100 font-sans">
           <Preview>You've been invited to join {teamName}</Preview>
-          <Container className="mx-auto py-10 px-5 max-w-xl bg-white">
-            <Heading className="text-3xl font-bold text-gray-800 text-center mb-6">
+          <Container className="mx-auto max-w-xl bg-white px-5 py-10">
+            <Heading className="mb-6 text-center text-3xl font-bold text-gray-800">
               You're Invited!
             </Heading>
 
-            <Text className="text-base leading-7 text-gray-800 my-4">
+            <Text className="my-4 text-base leading-7 text-gray-800">
               <strong>{inviterName}</strong> ({inviterEmail}) has invited you to join the{' '}
               <strong>{teamName}</strong> team.
             </Text>
 
-            <Section className="bg-gray-50 p-5 rounded border border-solid border-gray-200 my-6">
-              <Text className="text-xs text-gray-500 uppercase font-bold mb-2">Role</Text>
-              <Text className="text-lg font-bold text-gray-800 m-0">{role}</Text>
+            <Section className="my-6 rounded border border-solid border-gray-200 bg-gray-50 p-5">
+              <Text className="mb-2 text-xs font-bold text-gray-500 uppercase">Role</Text>
+              <Text className="m-0 text-lg font-bold text-gray-800">{role}</Text>
             </Section>
 
-            <Text className="text-base leading-7 text-gray-800 my-4">
+            <Text className="my-4 text-base leading-7 text-gray-800">
               Click the button below to accept the invitation and get started.
             </Text>
 
             <Button
               href={inviteUrl}
-              className="bg-green-600 text-white px-7 py-3.5 rounded block text-center font-bold text-base my-6 no-underline box-border"
+              className="my-6 box-border block rounded bg-green-600 px-7 py-3.5 text-center text-base font-bold text-white no-underline"
             >
               Accept Invitation
             </Button>
 
-            <Hr className="border-solid border-gray-200 my-6" />
+            <Hr className="my-6 border-solid border-gray-200" />
 
-            <Text className="text-sm text-gray-500 leading-5 my-2">
+            <Text className="my-2 text-sm leading-5 text-gray-500">
               This invitation will expire in {expiryDays} day{expiryDays > 1 ? 's' : ''}.
             </Text>
-            <Text className="text-sm text-gray-500 leading-5 my-2">
+            <Text className="my-2 text-sm leading-5 text-gray-500">
               If you weren't expecting this invitation, you can safely ignore this email.
             </Text>
           </Container>

@@ -10,8 +10,8 @@ export const storage = defineStorage({
   name: 'myFiles',
   access: (allow) => ({
     'public/*': [
-      allow.guest.to(['read']),                             // anyone views
-      allow.authenticated.to(['read', 'write']),            // shared: no delete; files others must not replace go under protected/
+      allow.guest.to(['read']), // anyone views
+      allow.authenticated.to(['read', 'write']), // shared: no delete; files others must not replace go under protected/
     ],
     'protected/{entity_id}/*': [
       allow.authenticated.to(['read']),
@@ -35,8 +35,15 @@ defineBackend({ auth, storage });
 **Multiple buckets:** exactly one MUST set `isDefault: true` (none fails the deploy with `NoDefaultStorageError`, two with `MultipleDefaultStorageError`), and each MUST have a unique `name`, which clients use to target it.
 
 ```typescript
-export const primaryStorage = defineStorage({ name: 'primaryFiles', isDefault: true, access: (allow) => ({ /* rules */ }) });
-export const secondaryStorage = defineStorage({ name: 'secondaryFiles', access: (allow) => ({ /* rules */ }) });
+export const primaryStorage = defineStorage({
+  name: 'primaryFiles',
+  isDefault: true,
+  access: (allow) => ({/* rules */}),
+});
+export const secondaryStorage = defineStorage({
+  name: 'secondaryFiles',
+  access: (allow) => ({/* rules */}),
+});
 ```
 
 **Upload triggers:**

@@ -3,7 +3,7 @@ lanes: [docker, runpodctl, rest]
 mcp: partial
 concepts: [serverless-handler, template, serverless-endpoint, container-image, worker]
 status: live-verified
-verified: "2026-07-16"
+verified: '2026-07-16'
 evals: [runpodctl/evals/image-to-template-to-serverless, runpod-usage/evals/image-guidance]
 ---
 
@@ -14,7 +14,7 @@ evals: [runpodctl/evals/image-to-template-to-serverless, runpod-usage/evals/imag
 ✅ **Live-verified** (built → pushed → deployed on a CPU worker → invoked `/runsync` → torn down).
 
 The smallest possible **queue-based** serverless worker: a Python handler wrapped in
-`runpod.serverless.start`. This is the queue *image contract* — Runpod pulls jobs off the
+`runpod.serverless.start`. This is the queue _image contract_ — Runpod pulls jobs off the
 queue and hands each one to your `handler(event)`. Contrast with the load-balanced contract
 ([golden path 14](../14-load-balancing-endpoint/README.md)), where your worker serves HTTP itself
 with **no** handler.
@@ -23,6 +23,7 @@ See [building-images.md](../../../runpod-usage/reference/building-images.md) for
 (base image, layering, image contract per target).
 
 ## When to use
+
 You build your own image for a **queue-based serverless endpoint**: Runpod hands each job to
 your `handler(event)`. If the image is for a pod (long-lived process, SSH, no handler), use
 [22](../22-minimal-pod-image/README.md). If your worker serves HTTP itself, use
@@ -90,9 +91,14 @@ curl -s -X POST "https://api.runpod.ai/v2/<endpoint-id>/runsync" \
 **Actual response (this run):**
 
 ```json
-{"delayTime":3355,"executionTime":40,"id":"sync-74e1ff96-...-u2",
- "output":{"echo":{"name":"Justin"},"message":"hello Justin"},
- "status":"COMPLETED","workerId":"nlzo8ccfn6q1t0"}
+{
+  "delayTime": 3355,
+  "executionTime": 40,
+  "id": "sync-74e1ff96-...-u2",
+  "output": { "echo": { "name": "Justin" }, "message": "hello Justin" },
+  "status": "COMPLETED",
+  "workerId": "nlzo8ccfn6q1t0"
+}
 ```
 
 `delayTime` (~3.4s) is the cold start — worker scaling from zero + pulling the image.

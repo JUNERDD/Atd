@@ -18,15 +18,15 @@ envVars:
 
 Available properties:
 
-| Property | Value |
-|----------|-------|
-| `connectionString` | Full `postgres://` URL (most common) |
+| Property               | Value                                                    |
+| ---------------------- | -------------------------------------------------------- |
+| `connectionString`     | Full `postgres://` URL (most common)                     |
 | `connectionPoolString` | Managed PgBouncer URL when connection pooling is enabled |
-| `host` | Database hostname |
-| `port` | Database port |
-| `user` | Database user |
-| `password` | Database password |
-| `database` | Database name |
+| `host`                 | Database hostname                                        |
+| `port`                 | Database port                                            |
+| `user`                 | Database user                                            |
+| `password`             | Database password                                        |
+| `database`             | Database name                                            |
 
 The `name` must match a database defined in the `databases` section of the same Blueprint, or an existing database in the workspace.
 
@@ -47,11 +47,11 @@ envVars:
 
 Available properties:
 
-| Property | Value |
-|----------|-------|
+| Property           | Value               |
+| ------------------ | ------------------- |
 | `connectionString` | Full `redis://` URL |
-| `host` | Internal hostname |
-| `port` | Port number |
+| `host`             | Internal hostname   |
+| `port`             | Port number         |
 
 ---
 
@@ -85,10 +85,10 @@ envVars:
 
 Available properties for `pserv` and `web`:
 
-| Property | Value |
-|----------|-------|
-| `host` | Internal hostname |
-| `port` | Listening port |
+| Property   | Value                |
+| ---------- | -------------------- |
+| `host`     | Internal hostname    |
+| `port`     | Listening port       |
 | `hostport` | `host:port` combined |
 
 Use `envVarKey` to copy a specific environment variable value from the other service.

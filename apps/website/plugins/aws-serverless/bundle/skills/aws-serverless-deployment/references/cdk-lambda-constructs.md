@@ -17,20 +17,20 @@ export class MyStack extends cdk.Stack {
     super(scope, id, props);
 
     const orderHandler = new NodejsFunction(this, 'OrderHandler', {
-      entry: 'lambda/order-handler.ts',   // path to TypeScript entry file
-      handler: 'handler',                 // exported function name
+      entry: 'lambda/order-handler.ts', // path to TypeScript entry file
+      handler: 'handler', // exported function name
       runtime: lambda.Runtime.NODEJS_24_X,
-      architecture: lambda.Architecture.ARM_64,  // ~20% cheaper than x86_64
+      architecture: lambda.Architecture.ARM_64, // ~20% cheaper than x86_64
       memorySize: 512,
       timeout: Duration.seconds(30),
       tracing: lambda.Tracing.ACTIVE,
       environment: {
-        TABLE_NAME: myTable.tableName,    // reference, not hardcoded string
+        TABLE_NAME: myTable.tableName, // reference, not hardcoded string
       },
       bundling: {
         minify: true,
         sourceMap: true,
-        externalModules: ['@aws-sdk/*'],  // exclude AWS SDK (provided by runtime)
+        externalModules: ['@aws-sdk/*'], // exclude AWS SDK (provided by runtime)
       },
     });
   }
@@ -54,9 +54,9 @@ import { PythonFunction } from '@aws-cdk/aws-lambda-python-alpha';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 
 const orderHandler = new PythonFunction(this, 'OrderHandler', {
-  entry: 'lambda/order-handler',   // directory containing index.py
-  index: 'index.py',               // default
-  handler: 'handler',              // default
+  entry: 'lambda/order-handler', // directory containing index.py
+  index: 'index.py', // default
+  handler: 'handler', // default
   runtime: lambda.Runtime.PYTHON_3_14,
   architecture: lambda.Architecture.ARM_64,
   memorySize: 512,
@@ -86,7 +86,7 @@ const orderHandler = new lambda.Function(this, 'OrderHandler', {
   architecture: lambda.Architecture.ARM_64,
   memorySize: 1024,
   timeout: Duration.seconds(60),
-  snapStart: lambda.SnapStartConf.ON_PUBLISHED_VERSIONS,  // Java 11+
+  snapStart: lambda.SnapStartConf.ON_PUBLISHED_VERSIONS, // Java 11+
   tracing: lambda.Tracing.ACTIVE,
 });
 ```

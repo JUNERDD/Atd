@@ -1,6 +1,6 @@
 ---
 name: fastly-stats
-description: "Query Fastly real-time and historical CDN telemetry, cache hit ratios, origin latency, and error metrics."
+description: 'Query Fastly real-time and historical CDN telemetry, cache hit ratios, origin latency, and error metrics.'
 ---
 
 # Fastly stats
@@ -149,15 +149,15 @@ One-shot alternative, returns immediately even with no data:
 
 Seven things the CLI cannot do. Everything else has a CLI command above.
 
-| Need                                    | Request                                                                          |
-| --------------------------------------- | -------------------------------------------------------------------------------- |
-| Per-POP history on classic stats        | `GET api.fastly.com/stats/service/{id}?datacenter=SJC,LHR&by=day`                |
-| Every service broken out in one call    | `GET api.fastly.com/stats?from=T&to=T&by=day`                                    |
-| One field across every service          | `GET api.fastly.com/stats/field/{field}?from=T&to=T&by=day`                      |
-| Month-to-date billable usage            | `GET api.fastly.com/stats/usage_by_month?year=2026&month=07&billable_units=true` |
-| POP `region` / `stats_region` fields    | `GET api.fastly.com/datacenters`                                                 |
-| Live per-origin or per-domain data      | `GET rt.fastly.com/v1/{origins,domains}/{id}/ts/0`                               |
-| 120 s per-POP snapshot in one call      | `GET rt.fastly.com/v1/channel/{id}/ts/h`                                         |
+| Need                                 | Request                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| Per-POP history on classic stats     | `GET api.fastly.com/stats/service/{id}?datacenter=SJC,LHR&by=day`                |
+| Every service broken out in one call | `GET api.fastly.com/stats?from=T&to=T&by=day`                                    |
+| One field across every service       | `GET api.fastly.com/stats/field/{field}?from=T&to=T&by=day`                      |
+| Month-to-date billable usage         | `GET api.fastly.com/stats/usage_by_month?year=2026&month=07&billable_units=true` |
+| POP `region` / `stats_region` fields | `GET api.fastly.com/datacenters`                                                 |
+| Live per-origin or per-domain data   | `GET rt.fastly.com/v1/{origins,domains}/{id}/ts/0`                               |
+| 120 s per-POP snapshot in one call   | `GET rt.fastly.com/v1/channel/{id}/ts/h`                                         |
 
 `datacenter=` is absent from the CLI's SDK input type, not just its flags, so no flag combination
 reaches per-POP history. The two account-wide rows need `curl` because `stats historical` always
@@ -214,4 +214,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from fastly/fastly-agent-toolkit (MIT License).*
+_Adapted from fastly/fastly-agent-toolkit (MIT License)._

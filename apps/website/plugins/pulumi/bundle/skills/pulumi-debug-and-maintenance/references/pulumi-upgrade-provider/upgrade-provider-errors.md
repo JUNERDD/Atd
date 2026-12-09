@@ -262,8 +262,7 @@ var moduleMapping = map[string]string{
 }
 ```
 
-   Before adding a new key, check whether a *shorter* existing key already resolves the resource: `MappedModules` matches the longest prefix of the stripped resource name present in `moduleMapping`, so if e.g. `vertex` is already a key, a new, more specific `vertex_ai` product does not need (and must not get) its own key purely to fix a tfgen failure — there isn't one, `vertex` already catches it. Adding the longer key anyway would be a reorg, not a fix: it silently moves every other already-shipped `vertex`-prefixed resource whose name also starts with `vertex_ai` into a new module, changing its Pulumi token.
-3. If related resources already map to a different module, map the new resource individually instead of adding a new module key. Example:
+Before adding a new key, check whether a _shorter_ existing key already resolves the resource: `MappedModules` matches the longest prefix of the stripped resource name present in `moduleMapping`, so if e.g. `vertex` is already a key, a new, more specific `vertex_ai` product does not need (and must not get) its own key purely to fix a tfgen failure — there isn't one, `vertex` already catches it. Adding the longer key anyway would be a reorg, not a fix: it silently moves every other already-shipped `vertex`-prefixed resource whose name also starts with `vertex_ai` into a new module, changing its Pulumi token. 3. If related resources already map to a different module, map the new resource individually instead of adding a new module key. Example:
 
 ```go
 DataSources: map[string]*tfbridge.DataSourceInfo{

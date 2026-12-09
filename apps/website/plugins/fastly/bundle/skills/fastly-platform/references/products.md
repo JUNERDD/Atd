@@ -50,6 +50,7 @@ curl -H "Fastly-Key: $FASTLY_API_TOKEN" \
 ```
 
 API response (enable/status):
+
 ```json
 {
   "product": { "id": "brotli_compression", "object": "product" },

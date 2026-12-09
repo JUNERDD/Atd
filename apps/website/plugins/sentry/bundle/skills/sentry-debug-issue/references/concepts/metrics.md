@@ -6,18 +6,18 @@ Unlike traditional (StatsD-style) metrics they support high cardinality and
 dimensionality — a key difference that changes how you instrument them (see below).
 Three types, picked by the question:
 
-| Type | Answers | Example |
-| --- | --- | --- |
-| **count** | *How many?* | `checkout.failed`, `signup.completed` |
-| **gauge** | *What’s the value now?* | `queue.depth`, `connections.active` |
-| **distribution** | *What’s the spread (p50/p95/max)?* | `api.latency`, `payload.size` |
+| Type             | Answers                            | Example                               |
+| ---------------- | ---------------------------------- | ------------------------------------- |
+| **count**        | _How many?_                        | `checkout.failed`, `signup.completed` |
+| **gauge**        | _What’s the value now?_            | `queue.depth`, `connections.active`   |
+| **distribution** | _What’s the spread (p50/p95/max)?_ | `api.latency`, `payload.size`         |
 
 ## What Application Metrics excel at
 
-They answer *how many / how much / what’s the trend* — the aggregate view you alert and
+They answer _how many / how much / what’s the trend_ — the aggregate view you alert and
 build dashboards on, where the other signals don’t fit: tracing is for request
 performance and flow, logging for runtime decisions and audit trails, errors for
-critical failures. A metric tells you *that* something moved, not *why* — and because
+critical failures. A metric tells you _that_ something moved, not _why_ — and because
 Application Metrics are trace-connected, you pivot from a point on the chart to its
 samples and the traces behind them to find the cause.
 

@@ -6,25 +6,25 @@ Use it to answer "what is in this project" questions with one SQL query, instead
 
 ## Contents
 
-| You want to… | Go to |
-|---|---|
-| Check the project can use this | [Prerequisites](#prerequisites) |
-| Answer a one-off question | [Route A: `dbt show`](#route-a-dbt-show-default) (default) |
+| You want to…                                               | Go to                                                                        |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Check the project can use this                             | [Prerequisites](#prerequisites)                                              |
+| Answer a one-off question                                  | [Route A: `dbt show`](#route-a-dbt-show-default) (default)                   |
 | Run many queries, script them, or use `run_results_latest` | [Route B: DuckDB on the parquet files](#route-b-duckdb-on-the-parquet-files) |
-| Avoid wrong answers from tricky columns | [Column gotchas](#column-gotchas) |
-| Understand why a view is empty | [What is populated when](#what-is-populated-when) |
-| Copy a working query | [Common queries](#common-queries) |
-| Enforce a rule on every build | [Turning a query into a check](#turning-a-query-into-a-check) |
+| Avoid wrong answers from tricky columns                    | [Column gotchas](#column-gotchas)                                            |
+| Understand why a view is empty                             | [What is populated when](#what-is-populated-when)                            |
+| Copy a working query                                       | [Common queries](#common-queries)                                            |
+| Enforce a rule on every build                              | [Turning a query into a check](#turning-a-query-into-a-check)                |
 
 **Which route?** Use `dbt show` unless you have a reason not to. It always reads the metadata from the latest dbt command, and it needs nothing installed. Switch to DuckDB when it is installed and you will run many queries, because each `dbt show` call costs about 0.6 s versus about 0.1 s for DuckDB. The trade-off is that you must refresh the parquet files yourself.
 
-| | Route A: `dbt show` | Route B: DuckDB on parquet |
-|---|---|---|
-| Table names | `{{ info_schema('models') }}` (Jinja, bare view name) | `dbt.models`, `dbt_rt.run_results` (after `.read views.sql`), or `'dbt.models.parquet'` |
-| Freshness | Updated by `build`, `run`, `check` by default | Updated only by a command run with `--generate-info-schema` |
-| Needs | dbt v2 | dbt v2 once, plus the `duckdb` CLI or a parquet library |
-| `dbt_rt.run_results_latest` | Not available | Available |
-| Speed per query | ~0.2–0.7 s | ~0.1 s |
+|                             | Route A: `dbt show`                                   | Route B: DuckDB on parquet                                                              |
+| --------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Table names                 | `{{ info_schema('models') }}` (Jinja, bare view name) | `dbt.models`, `dbt_rt.run_results` (after `.read views.sql`), or `'dbt.models.parquet'` |
+| Freshness                   | Updated by `build`, `run`, `check` by default         | Updated only by a command run with `--generate-info-schema`                             |
+| Needs                       | dbt v2                                                | dbt v2 once, plus the `duckdb` CLI or a parquet library                                 |
+| `dbt_rt.run_results_latest` | Not available                                         | Available                                                                               |
+| Speed per query             | ~0.2–0.7 s                                            | ~0.1 s                                                                                  |
 
 ## Prerequisites
 
@@ -57,16 +57,16 @@ dbt show --limit -1 --inline "describe select * from {{ info_schema('node_column
 
 ### Rules that prevent wrong answers
 
-| Rule | Why |
-|---|---|
+| Rule                                                                          | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Put a **literal** `{{ info_schema('view') }}` call in every `--inline` query. | dbt routes the query to DuckDB only when the SQL contains a literal call. `info_schema(my_var)` or a bare `dbt.models` sends it to the **warehouse**. It then takes 10+ seconds and fails with errors like `Schema '<db>.DBT' does not exist`. A slow query or a warehouse error means the query went to the wrong engine. A misrouted query also writes `target/inline_<hash>.sql` and overwrites `target/run_results.json`; a correctly routed one leaves `target/` alone. |
-| Pass bare view names: `--info models`, `info_schema('models')`. | `dbt.models` is rejected as an unknown view. |
-| Use `--limit -1` when you need every row. | The default limit is 10, so counts and lists are silently truncated. |
-| Use `--quiet --output json` when you will parse the output. | Without `--quiet`, a version banner and an execution summary wrap the JSON. The table output also truncates wide columns. Errors still print under `--quiet`, and the exit code is 1. |
-| Filter `enabled` on **both sides** when counting resources. | `models` and `data_tests` include **disabled** rows. `dag_nodes` holds only enabled resources. The counts will not match. |
-| Filter on `package_name` to separate your project from installed packages. | Package models appear in the same views. Read your project's name with `select project_name from {{ info_schema('project') }}`. |
-| No `ref()`, `source()` or other project macros. | They fail with `unknown function: Jinja macro or function ref is unknown`. You can't join metadata with warehouse data in one query. Run two queries, or export to JSON or CSV and join them yourself. |
-| Ignore `target/index/` and `target/metadata/` (directly under `target/`). | They are **stale** locations left by older dbt releases. Current metadata lives in `target/private/index/` and `target/private/metadata/`, and dbt reads it for you. Don't open any of them directly. |
+| Pass bare view names: `--info models`, `info_schema('models')`.               | `dbt.models` is rejected as an unknown view.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Use `--limit -1` when you need every row.                                     | The default limit is 10, so counts and lists are silently truncated.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Use `--quiet --output json` when you will parse the output.                   | Without `--quiet`, a version banner and an execution summary wrap the JSON. The table output also truncates wide columns. Errors still print under `--quiet`, and the exit code is 1.                                                                                                                                                                                                                                                                                        |
+| Filter `enabled` on **both sides** when counting resources.                   | `models` and `data_tests` include **disabled** rows. `dag_nodes` holds only enabled resources. The counts will not match.                                                                                                                                                                                                                                                                                                                                                    |
+| Filter on `package_name` to separate your project from installed packages.    | Package models appear in the same views. Read your project's name with `select project_name from {{ info_schema('project') }}`.                                                                                                                                                                                                                                                                                                                                              |
+| No `ref()`, `source()` or other project macros.                               | They fail with `unknown function: Jinja macro or function ref is unknown`. You can't join metadata with warehouse data in one query. Run two queries, or export to JSON or CSV and join them yourself.                                                                                                                                                                                                                                                                       |
+| Ignore `target/index/` and `target/metadata/` (directly under `target/`).     | They are **stale** locations left by older dbt releases. Current metadata lives in `target/private/index/` and `target/private/metadata/`, and dbt reads it for you. Don't open any of them directly.                                                                                                                                                                                                                                                                        |
 
 ## Route B: DuckDB on the parquet files
 
@@ -119,14 +119,14 @@ Columns can be added over time. Run `describe` on the view before you rely on a 
 
 The views grow as dbt processes more of the project:
 
-| Ran | You get |
-|---|---|
-| `parse` | Project structure: resources, configs, edges, column names and descriptions, plus a row in `invocations`. **No** column types, column lineage or run results. |
-| `compile` | A row in `invocations`. Still no `run_results`. |
-| `compile` / `run` / `build` with `--static-analysis strict` | Adds column types in `node_columns.data_type_*` and rows in `column_lineage`. |
-| `run` / `build` | Adds `run_results`, `diagnostics` and `adapter_queries`. |
-| `dbt freshness` (or `dbt source freshness`) | Adds `freshness`. |
-| `--write-catalog` | Adds `relations` (warehouse catalog). |
+| Ran                                                         | You get                                                                                                                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parse`                                                     | Project structure: resources, configs, edges, column names and descriptions, plus a row in `invocations`. **No** column types, column lineage or run results. |
+| `compile`                                                   | A row in `invocations`. Still no `run_results`.                                                                                                               |
+| `compile` / `run` / `build` with `--static-analysis strict` | Adds column types in `node_columns.data_type_*` and rows in `column_lineage`.                                                                                 |
+| `run` / `build`                                             | Adds `run_results`, `diagnostics` and `adapter_queries`.                                                                                                      |
+| `dbt freshness` (or `dbt source freshness`)                 | Adds `freshness`.                                                                                                                                             |
+| `--write-catalog`                                           | Adds `relations` (warehouse catalog).                                                                                                                         |
 
 An empty `run_results`, `freshness`, `relations` or `column_lineage`, or null `data_type_*`, is usually expected for whatever last ran. It is not an error. Tell the user which command fills the view. Don't treat a `compile` as the "last run": it has no timings. Don't run `build` on their project unless they ask, because it runs against the warehouse.
 
@@ -197,6 +197,7 @@ order by r.execution_time desc limit 10
 ```
 
 Notes on the lineage query:
+
 - Upstream lineage is the same query in the other direction: join `e.child_unique_id = d.id` and select `e.parent_unique_id`.
 - Hops pass through semantic-layer nodes (model → semantic_model → metric → saved_query). Add those resource types to the `in (...)` list if the user cares about them.
 - On a large project the raw list is long. Report the counts per hop and the nearest names, and offer the full list.
@@ -237,6 +238,7 @@ checks:
 ```
 
 Limits for checks:
+
 - Checks see **parse-time** columns only, which is a subset of what `dbt show` sees. See [Columns available for checks](https://docs.getdbt.com/reference/info-schema#columns-available-for-checks). `dbt_rt.*` views are not available.
 - Jinja renders at parse time, and the result must be valid DuckDB SQL.
 - Run them with `dbt check`, or `dbt check <name> --select <resources>` while developing. `dbt build --skip-checks` bypasses them.

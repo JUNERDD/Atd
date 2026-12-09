@@ -37,6 +37,7 @@ bash scripts/secure_setup.sh \
 ```
 
 **What it does**:
+
 1. Generates secure password (never printed)
 2. Creates schema and user in database
 3. Grants full permissions with isolation
@@ -44,6 +45,7 @@ bash scripts/secure_setup.sh \
 5. Clears password from memory
 
 **Prerequisites**:
+
 ```bash
 gh auth status
 gh secret list --repo owner/repo  # Test access
@@ -214,14 +216,14 @@ psql "$APP_URL" -c "SELECT current_schema();"
 
 ## Bundled Scripts
 
-| Script | Purpose |
-|--------|---------|
-| `secure_setup.sh` | Hands-free setup with GitHub Secrets |
-| `secure_setup.py` | Cross-platform Python version |
-| `create_schema_user.py` | Create schema + user (generate or execute) |
-| `list_schemas_users.py` | Audit existing schemas/users |
-| `generate_connection_string.py` | Build connection strings |
-| `add_client.py` | Add new tenant to multi-tenant setup |
-| `cleanup_client.py` | Remove tenant (with confirmation) |
+| Script                          | Purpose                                    |
+| ------------------------------- | ------------------------------------------ |
+| `secure_setup.sh`               | Hands-free setup with GitHub Secrets       |
+| `secure_setup.py`               | Cross-platform Python version              |
+| `create_schema_user.py`         | Create schema + user (generate or execute) |
+| `list_schemas_users.py`         | Audit existing schemas/users               |
+| `generate_connection_string.py` | Build connection strings                   |
+| `add_client.py`                 | Add new tenant to multi-tenant setup       |
+| `cleanup_client.py`             | Remove tenant (with confirmation)          |
 
 See [bundled-scripts.md](bundled-scripts.md) for detailed usage.

@@ -66,13 +66,13 @@ A WebSocket handshake (`Upgrade: websocket`) gets `400` `WebSockets are not supp
 
 ## Deployment Limits
 
-| Limit | Value |
-|-------|-------|
-| Function timeout | 60 seconds (Next.js middleware: 10 seconds) |
-| Request body size | 6 MB |
-| Response body size | No 6 MB cap: the response is streamed |
-| Build time | 60 minutes on most accounts; some accounts, new ones among them, get 15 or 30 minutes |
-| Concurrent executions | Not your account's AWS Lambda quota: the server code runs in Amplify Gen 3's own accounts |
+| Limit                        | Value                                                                                                                                                                                                                                                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Function timeout             | 60 seconds (Next.js middleware: 10 seconds)                                                                                                                                                                                                                                                                          |
+| Request body size            | 6 MB                                                                                                                                                                                                                                                                                                                 |
+| Response body size           | No 6 MB cap: the response is streamed                                                                                                                                                                                                                                                                                |
+| Build time                   | 60 minutes on most accounts; some accounts, new ones among them, get 15 or 30 minutes                                                                                                                                                                                                                                |
+| Concurrent executions        | Not your account's AWS Lambda quota: the server code runs in Amplify Gen 3's own accounts                                                                                                                                                                                                                            |
 | Backend database connections | A per-database connection limit: 150 at the default maximum of 1 BCU, higher with a higher `env edit --max-backend-capacity-units`. Past it a new connection fails with `53300` `too many connections for database ...`, a `FATAL` line in the database log ([debugging.md](debugging-database-log.md#database-log)) |
 
 These are fixed, except the build time: for a longer one, contact AWS Support.

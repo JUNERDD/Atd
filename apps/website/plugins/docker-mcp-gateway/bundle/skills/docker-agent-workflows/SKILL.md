@@ -1,12 +1,12 @@
 ---
 name: docker-agent-workflows
-description: "Configure, run, and deploy Docker Agent (cagent) setups with agent.yaml, safety modes, and MCP or HTTP endpoints."
+description: 'Configure, run, and deploy Docker Agent (cagent) setups with agent.yaml, safety modes, and MCP or HTTP endpoints.'
 ---
-
 
 # Docker Agent: Running and Operating Agents
 
 ## Overview
+
 This skill owns the operational side of Docker Agent: invoking `docker agent
 run` against a local config, an alias, or a registry reference; choosing how
 much autonomy the agent gets over tool calls; isolating it in a sandbox VM;
@@ -14,14 +14,18 @@ and diagnosing why a run fails. It assumes the `agent.yaml` already exists —
 see Related skills for authoring it.
 
 ## When to use this skill
+
 Activate this skill when:
+
 - The user wants to run an agent interactively or headlessly (`--exec`).
 - The user is choosing or debugging `--safety`, `--yolo`, or approval behavior for tool calls.
 - The user wants to isolate an agent's shell/filesystem access with `--sandbox`, or hit a sandbox network-policy error.
 - The user wants a reusable shortcut (`docker agent alias`), a scoped git worktree (`--worktree`), or is debugging credentials/model availability (`docker agent doctor`).
 
 ## Do not use this skill when
+
 Do not use this skill when:
+
 - The task uses standalone `sbx run/create/stop/rm` rather than
   `docker agent run --sandbox` — use `docker-sandboxes-lifecycle`.
 - The task is standalone `sbx policy` or `sbx secret` configuration — use
@@ -33,6 +37,7 @@ Do not use this skill when:
 ## Core guidance
 
 ### Safety modes
+
 - `docker agent run` supports four `--safety` modes; choose the least
   permissive one that still lets the task finish:
   - `strict` — ask for approval before every tool call.
@@ -56,6 +61,7 @@ Do not use this skill when:
   ```
 
 ### Sandbox isolation
+
 - `--sandbox` runs the agent inside an isolated microVM managed by the `sbx`
   CLI (a separate prerequisite — install and configure it first). All shell,
   filesystem, and process activity started by built-in toolsets happens
@@ -86,6 +92,7 @@ Do not use this skill when:
   recreation.
 
 ### Aliases and default agent
+
 - Register a shortcut once, then run it by name instead of a path:
   ```bash
   docker agent alias add code myorg/notion-expert
@@ -113,6 +120,7 @@ Do not use this skill when:
   stored options (e.g. `docker agent run yolo-coder --yolo=false`).
 
 ### Worktrees
+
 - Use `--worktree` (`-w`) to isolate an agent's file edits from your current
   checkout — it runs the agent inside a fresh git worktree. For an
   **interactive** session, a clean worktree (no uncommitted changes,
@@ -128,6 +136,7 @@ Do not use this skill when:
   `--worktree`, which fails because the worktree already exists.
 
 ### Troubleshooting
+
 - "No model is currently available" or "model ... is not pulled" means the
   agent's provider has no usable credential, or (for `dmr/`) the model
   hasn't been pulled. Run `docker agent doctor ./agent.yaml` first — it
@@ -135,26 +144,30 @@ Do not use this skill when:
   before touching the YAML. If credentials are missing, export the provider's
   API key; if a DMR model is missing, run `docker model pull <model>`. Rerun
   `doctor` before retrying the task.
-- An agent that only *describes* a plan instead of executing it is usually
+- An agent that only _describes_ a plan instead of executing it is usually
   missing the tool it needs (add `type: shell` or `type: todo` in
   `agent.yaml`), not a model failure — hand this back to `docker-agent-config`.
 - A `403 Blocked by network policy` error inside a sandbox run means the
   destination isn't allowlisted; use `docker agent sandbox allow <host>`.
 
 ## Related skills
+
 - For standalone `sbx` lifecycle commands, use `docker-sandboxes-lifecycle`.
 - For standalone `sbx policy` and `sbx secret`, use `docker-sandboxes-network-credentials`.
 - For writing or changing the underlying `agent.yaml` (models, toolsets, sub_agents), use `docker-agent-config`.
 - For serving, sharing, or evaluating the agent, use `docker-agent-deploy`.
 
 ## References
+
 - `references/safety-and-sandbox.md` — full safety-mode/flag interaction table and sandbox trust-boundary details.
 - `references/sources.md` — provenance of every rule in this skill.
 
 ## Assets
+
 - None.
 
 ## Checks
+
 - `checks/verification.md` — Verification runbook for a `docker agent run` invocation.
 
 ## Additional Upstream Reference Workflows

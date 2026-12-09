@@ -38,29 +38,29 @@ spec:
 
 ## Key Spec Fields
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `sourceRef.kind` | string | yes | `GitRepository`, `OCIRepository`, `Bucket`, or `ExternalArtifact` |
-| `sourceRef.name` | string | yes | Source resource name |
-| `sourceRef.namespace` | string | no | Cross-namespace reference (enabled by default; platform admins can disable it via the controller `--no-cross-namespace-refs=true` flag) |
-| `path` | string | no | Path within the source artifact (default: `.`) |
-| `interval` | duration | yes | Reconciliation interval (e.g., `10m`) |
-| `retryInterval` | duration | no | Interval between retries on failure (defaults to `interval` when unset) |
-| `prune` | bool | yes | Delete resources removed from the source (garbage collection) |
-| `wait` | bool | no | Wait for all resources to become ready (default: false). When `true`, `.spec.healthChecks` is ignored |
-| `timeout` | duration | no | Timeout for apply/health-check/prune operations (defaults to `interval` when unset; no fixed `5m` default) |
-| `targetNamespace` | string | no | Override namespace for all resources |
-| `serviceAccountName` | string | no | Service account for impersonation (multi-tenancy) |
-| `force` | bool | no | Recreate resources that cannot be patched (default: false) |
-| `suspend` | bool | no | Pause reconciliation |
-| `deletionPolicy` | string | no | `MirrorPrune` (default), `Delete`, `WaitForTermination`, `Orphan` |
-| `ignore` | list | no | Server-side apply field ignore rules — exclude specific JSON pointer paths from drift detection and apply |
-| `commonMetadata.labels` | map | no | Labels applied to all managed resources |
-| `commonMetadata.annotations` | map | no | Annotations applied to all managed resources |
-| `namePrefix` | string | no | Prefix added to all resource names |
-| `nameSuffix` | string | no | Suffix added to all resource names |
-| `images` | list | no | Kustomize image overrides (name, newName, newTag, digest) |
-| `components` | list | no | Kustomize reusable components (alpha feature) |
+| Field                        | Type     | Required | Description                                                                                                                             |
+| ---------------------------- | -------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `sourceRef.kind`             | string   | yes      | `GitRepository`, `OCIRepository`, `Bucket`, or `ExternalArtifact`                                                                       |
+| `sourceRef.name`             | string   | yes      | Source resource name                                                                                                                    |
+| `sourceRef.namespace`        | string   | no       | Cross-namespace reference (enabled by default; platform admins can disable it via the controller `--no-cross-namespace-refs=true` flag) |
+| `path`                       | string   | no       | Path within the source artifact (default: `.`)                                                                                          |
+| `interval`                   | duration | yes      | Reconciliation interval (e.g., `10m`)                                                                                                   |
+| `retryInterval`              | duration | no       | Interval between retries on failure (defaults to `interval` when unset)                                                                 |
+| `prune`                      | bool     | yes      | Delete resources removed from the source (garbage collection)                                                                           |
+| `wait`                       | bool     | no       | Wait for all resources to become ready (default: false). When `true`, `.spec.healthChecks` is ignored                                   |
+| `timeout`                    | duration | no       | Timeout for apply/health-check/prune operations (defaults to `interval` when unset; no fixed `5m` default)                              |
+| `targetNamespace`            | string   | no       | Override namespace for all resources                                                                                                    |
+| `serviceAccountName`         | string   | no       | Service account for impersonation (multi-tenancy)                                                                                       |
+| `force`                      | bool     | no       | Recreate resources that cannot be patched (default: false)                                                                              |
+| `suspend`                    | bool     | no       | Pause reconciliation                                                                                                                    |
+| `deletionPolicy`             | string   | no       | `MirrorPrune` (default), `Delete`, `WaitForTermination`, `Orphan`                                                                       |
+| `ignore`                     | list     | no       | Server-side apply field ignore rules — exclude specific JSON pointer paths from drift detection and apply                               |
+| `commonMetadata.labels`      | map      | no       | Labels applied to all managed resources                                                                                                 |
+| `commonMetadata.annotations` | map      | no       | Annotations applied to all managed resources                                                                                            |
+| `namePrefix`                 | string   | no       | Prefix added to all resource names                                                                                                      |
+| `nameSuffix`                 | string   | no       | Suffix added to all resource names                                                                                                      |
+| `images`                     | list     | no       | Kustomize image overrides (name, newName, newTag, digest)                                                                               |
+| `components`                 | list     | no       | Kustomize reusable components (alpha feature)                                                                                           |
 
 ## Dependencies
 
@@ -100,6 +100,7 @@ When `readyExpr` is specified, it replaces the built-in readiness check.
 Replace `${VAR}` placeholders in manifests after Kustomize build, before apply.
 
 **Inline variables:**
+
 ```yaml
 spec:
   postBuild:
@@ -109,6 +110,7 @@ spec:
 ```
 
 **Variables from ConfigMap/Secret:**
+
 ```yaml
 spec:
   postBuild:
@@ -120,6 +122,7 @@ spec:
 ```
 
 The ConfigMap data keys become variable names:
+
 ```yaml
 # ConfigMap
 data:
@@ -146,11 +149,11 @@ counts, mutating webhooks injecting sidecars, cloud-provisioned annotations):
 spec:
   ignore:
     # Ignore replicas on all Deployments (managed by HPA)
-    - paths: ["/spec/replicas"]
+    - paths: ['/spec/replicas']
       target:
         kind: Deployment
     # Ignore an injected annotation on one Service
-    - paths: ["/metadata/annotations/service.beta.kubernetes.io~1aws-load-balancer-arn"]
+    - paths: ['/metadata/annotations/service.beta.kubernetes.io~1aws-load-balancer-arn']
       target:
         kind: Service
         name: my-service
@@ -170,7 +173,7 @@ spec:
   decryption:
     provider: sops
     secretRef:
-      name: sops-age  # Secret with decryption keys
+      name: sops-age # Secret with decryption keys
 ```
 
 The Secret referenced by `secretRef` can hold Age private keys (`.agekey` suffix), OpenPGP keys
@@ -180,6 +183,7 @@ Age decryption also supports the post-quantum cipher for SOPS-encrypted files.
 **Secret-less authentication.** By default the controller authenticates using its **own
 ServiceAccount** (controller-level workload identity) — no `serviceAccountName` field and no
 feature gate required. This covers:
+
 - **Cloud KMS** (AWS KMS, GCP KMS, Azure Key Vault) via the controller's cloud workload identity, and
 - **Vault / OpenBao** via the Kubernetes auth method, using the kustomize-controller's SA token.
 
@@ -192,7 +196,7 @@ multi-tenancy). Since Flux 2.10 object identity is GA and always on; the old
 spec:
   decryption:
     provider: sops
-    serviceAccountName: tenant-sa   # object identity
+    serviceAccountName: tenant-sa # object identity
 ```
 
 **Object identity (Flux 2.10+).** The same model applies to every API with a `serviceAccountName`
@@ -226,7 +230,7 @@ metadata:
   name: sops-decrypter
   namespace: apps
   annotations:
-    credential.auth.fluxcd.io/provider: kubernetes   # or spiffe
+    credential.auth.fluxcd.io/provider: kubernetes # or spiffe
     credential.auth.fluxcd.io/type: jwt
     credential.auth.fluxcd.io/audiences: https://openbao.example.com
     transit-engine.auth.fluxcd.io/login-path: auth/jwt/login
@@ -265,19 +269,21 @@ If a Kustomization applies a ResourceSet, always add the above healthCheckExprs.
 Two authentication methods for deploying to remote clusters:
 
 **Secret-based** (static kubeconfig in a Secret):
+
 ```yaml
 spec:
   kubeConfig:
     secretRef:
-      name: remote-cluster-kubeconfig  # Secret key defaults to 'value' or 'value.yaml'
+      name: remote-cluster-kubeconfig # Secret key defaults to 'value' or 'value.yaml'
 ```
 
 **ConfigMap-based** (recommended, secret-less via workload identity):
+
 ```yaml
 spec:
   kubeConfig:
     configMapRef:
-      name: remote-cluster-config  # ConfigMap with provider, cluster, address fields
+      name: remote-cluster-config # ConfigMap with provider, cluster, address fields
 ```
 
 The ConfigMap supports `provider` (`aws`, `azure`, `gcp`, `generic`), `cluster` (cloud resource name),
@@ -302,7 +308,7 @@ spec:
           value: 3
     - target:
         kind: Service
-        labelSelector: "app=my-app"
+        labelSelector: 'app=my-app'
       patch: |
         - op: add
           path: /metadata/annotations/example.com~1key
@@ -330,11 +336,11 @@ current build are deleted when `prune: true`.
 
 Kustomization uses Kubernetes server-side apply (SSA). Per-resource annotations control behavior:
 
-| Annotation | Default | Values | Purpose |
-|-----------|---------|--------|---------|
-| `kustomize.toolkit.fluxcd.io/ssa` | `Override` | `Override`, `Merge`, `IfNotPresent`, `Ignore` | Apply policy |
-| `kustomize.toolkit.fluxcd.io/force` | `Disabled` | `Enabled`, `Disabled` | Recreate on immutable field changes |
-| `kustomize.toolkit.fluxcd.io/prune` | `Enabled` | `Enabled`, `Disabled` | Garbage collection policy |
+| Annotation                          | Default    | Values                                        | Purpose                             |
+| ----------------------------------- | ---------- | --------------------------------------------- | ----------------------------------- |
+| `kustomize.toolkit.fluxcd.io/ssa`   | `Override` | `Override`, `Merge`, `IfNotPresent`, `Ignore` | Apply policy                        |
+| `kustomize.toolkit.fluxcd.io/force` | `Disabled` | `Enabled`, `Disabled`                         | Recreate on immutable field changes |
+| `kustomize.toolkit.fluxcd.io/prune` | `Enabled`  | `Enabled`, `Disabled`                         | Garbage collection policy           |
 
 - `ssa: Override` — Flux owns all fields, reverts `kubectl` edits (default)
 - `ssa: Merge` — preserve fields added by other tools (only for non-overlapping fields)
@@ -346,13 +352,15 @@ Kustomization uses Kubernetes server-side apply (SSA). Per-resource annotations 
 ## Triggering Reconciliation
 
 Force immediate reconciliation:
+
 ```yaml
 metadata:
   annotations:
-    reconcile.fluxcd.io/requestedAt: "2024-01-01T00:00:00Z"  # any unique value
+    reconcile.fluxcd.io/requestedAt: '2024-01-01T00:00:00Z' # any unique value
 ```
 
 Or use the Flux CLI:
+
 ```bash
 flux reconcile kustomization my-app --with-source
 ```

@@ -1,7 +1,7 @@
 ---
 title: Batch Inserts Appropriately (10K-100K rows)
 impact: CRITICAL
-impactDescription: "Each INSERT creates a part; single-row inserts overwhelm merge process"
+impactDescription: 'Each INSERT creates a part; single-row inserts overwhelm merge process'
 tags: [insert, batching, parts, performance]
 ---
 
@@ -34,10 +34,10 @@ for batch in chunks(events, BATCH_SIZE):
 
 **Recommended batch sizes:**
 
-| Threshold | Value |
-|-----------|-------|
-| Minimum | 1,000 rows |
-| Ideal range | 10,000-100,000 rows |
+| Threshold          | Value                |
+| ------------------ | -------------------- |
+| Minimum            | 1,000 rows           |
+| Ideal range        | 10,000-100,000 rows  |
 | Insert rate (sync) | ~1 insert per second |
 
 **Validation:**

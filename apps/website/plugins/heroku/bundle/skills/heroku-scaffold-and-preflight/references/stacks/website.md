@@ -12,10 +12,10 @@ appropriate language stack.
 
 ## Required Files
 
-| App type | Required files |
-|----------|----------------|
-| Basic website | `project.toml` + `public/index.html` |
-| Node-built website | `project.toml` + `package.json` + lockfile; build must produce a document root |
+| App type               | Required files                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| Basic website          | `project.toml` + `public/index.html`                                                       |
+| Node-built website     | `project.toml` + `package.json` + lockfile; build must produce a document root             |
 | Other static generator | `project.toml` + the language buildpack's marker files; build must produce a document root |
 
 The static web server defines the default `web` process and listens on Heroku's assigned
@@ -79,13 +79,13 @@ Optional framework buildpacks detect common source layouts and configure the sta
 server. List the language buildpack first, the static web server second, and the framework
 buildpack last.
 
-| Framework or layout | Buildpack | Detection or requirement | Delivery model |
-|---------------------|-----------|--------------------------|----------------|
-| Vite | `heroku/website-vite` | `vite` in `package.json` | SPA from Vite output |
-| Next.js | `heroku/website-nextjs` | `next` in `package.json`; `output: 'export'` | Clean-URL, multi-page static export |
-| Ember.js | `heroku/website-ember` | `ember-cli` in `package.json` | SPA from Ember output |
-| Create React App | `heroku/website-cra` | `react-scripts` in `package.json` | SPA from CRA output |
-| Public HTML | `heroku/website-public-html` | `public/index.html` | Website from `public/` |
+| Framework or layout | Buildpack                    | Detection or requirement                     | Delivery model                      |
+| ------------------- | ---------------------------- | -------------------------------------------- | ----------------------------------- |
+| Vite                | `heroku/website-vite`        | `vite` in `package.json`                     | SPA from Vite output                |
+| Next.js             | `heroku/website-nextjs`      | `next` in `package.json`; `output: 'export'` | Clean-URL, multi-page static export |
+| Ember.js            | `heroku/website-ember`       | `ember-cli` in `package.json`                | SPA from Ember output               |
+| Create React App    | `heroku/website-cra`         | `react-scripts` in `package.json`            | SPA from CRA output                 |
+| Public HTML         | `heroku/website-public-html` | `public/index.html`                          | Website from `public/`              |
 
 Example for Vite:
 
@@ -240,8 +240,7 @@ configured HTML document's `<head>`. JavaScript reads the lowercased keys throug
 `document.head.dataset`:
 
 ```javascript
-const apiUrl =
-  document.head.dataset.public_web_api_url || 'https://api.example.com';
+const apiUrl = document.head.dataset.public_web_api_url || 'https://api.example.com';
 ```
 
 Only `PUBLIC_WEB_*` variables are exposed. They are still public browser data: never put

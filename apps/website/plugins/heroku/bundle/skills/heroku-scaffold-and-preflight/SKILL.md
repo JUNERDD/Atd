@@ -3,7 +3,6 @@ name: heroku-scaffold-and-preflight
 description: "Run Heroku environment preflight checks and scaffold deploy-ready Python, Node, Rails, Go, or static apps matching Heroku's deploy contract."
 ---
 
-
 # Scaffold App
 
 Read `references/heroku/build-standards.md` before starting.
@@ -104,6 +103,7 @@ Before committing, work through every item in:
 `references/heroku/pre-commit-checklist.md`
 
 All items must pass:
+
 - Tests pass at 90%+ coverage
 - No lint errors
 - Code formatted
@@ -151,6 +151,7 @@ Next: deploy with /heroku-plugin:deploy-anonymous or run locally with:
 ```
 
 Return JSON for use by orchestrator skills:
+
 ```json
 {
   "app_name": "...",

@@ -1,10 +1,16 @@
 ---
 lanes: [runpod-mcp]
 mcp: partial
-concepts: [pod, serverless-endpoint, container-image, exposed-port, gpu-availability, worker, hub-repo]
+concepts:
+  [pod, serverless-endpoint, container-image, exposed-port, gpu-availability, worker, hub-repo]
 status: live-verified
-verified: "2026-11-06"
-evals: [runpod-vllm/evals/pod-api-key, runpod-vllm/evals/lb-endpoint-contract, runpod-vllm/evals/pick-the-product]
+verified: '2026-11-06'
+evals:
+  [
+    runpod-vllm/evals/pod-api-key,
+    runpod-vllm/evals/lb-endpoint-contract,
+    runpod-vllm/evals/pick-the-product,
+  ]
 ---
 
 # Golden path 27 — serve a model with vLLM: Pod first, then a load-balancing endpoint
@@ -48,6 +54,7 @@ When the Hub worker-vllm release already supports the model, the queue endpoint 
    ```
 
    Observed: `status: RUNNING`, `cudaVersion: "13.2"`, `dataCenterId: "CA-MTL-1"`, `cost: 0.59`, and `cmd` split from `args`.
+
 4. **Watch the boot** with `stream-pod-logs`. Observed in order: `non-default args: {'model_tag': 'Qwen/Qwen3-8B', 'enable_auto_tool_choice': True, 'tool_call_parser': 'hermes', ... 'reasoning_parser': 'qwen3', 'gpu_memory_utilization': 0.9, 'enable_prefix_caching': True}`, `Resolved architecture: Qwen3ForCausalLM`, `Using max model len 8192`, the weight fetch, then the engine init. The API answered about 2.5 minutes after the create.
 5. **Verify the Pod.**
 
@@ -57,6 +64,7 @@ When the Hub worker-vllm release already supports the model, the queue endpoint 
    ```
 
    Observed: `chat` 33.3 tok/s, `stream` TTFT 0.28 s, `tool_call` `get_weather({"city": "Reykjavik"})`, `thinking_off` answered `391`.
+
 6. **Create the load-balancing endpoint** with the same image and arguments, plus the health contract. `workers.min: 1` keeps one worker running until the endpoint is deleted, so the plan names it with its hourly and monthly price:
 
    ```json
@@ -77,6 +85,7 @@ When the Hub worker-vllm release already supports the model, the queue endpoint 
    ```
 
    Observed: `requestUrls.health` = `https://<endpoint-id>.api.runpod.ai/health`; the first worker (RTX A5000, EU-SE-1) started 7 s after the create, and the API answered about 2.5 minutes after the create. No vLLM API key: the gateway checks the Runpod API key.
+
 7. **Verify the endpoint** with the Runpod API key:
 
    ```bash

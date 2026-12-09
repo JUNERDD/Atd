@@ -6,14 +6,14 @@ Check `pulumi version` and `pulumi api --help`. Confirm the backend and account 
 
 Use `pulumi api list` to discover operations and `pulumi api describe OPERATION --output=json` to inspect their parameters and response fields. Refresh the catalog once with `--refresh-spec` if an operation is missing.
 
-| Operation | Purpose |
-| --- | --- |
-| `ListAgentDefinitions` | Find existing names and verify active roster membership |
-| `CreateAgentDefinition` | Create the saved agent |
-| `GetAgentDefinition` | Read the returned ID and verify saved settings |
-| `ListRolesByOrgIDAndUXPurpose` | Read organization roles with `uxPurpose=role` |
-| `GetRole` | Check the selected role's grants using `roleID` |
-| `ListAgentIntegrations` | Find connected MCP integrations |
+| Operation                      | Purpose                                                 |
+| ------------------------------ | ------------------------------------------------------- |
+| `ListAgentDefinitions`         | Find existing names and verify active roster membership |
+| `CreateAgentDefinition`        | Create the saved agent                                  |
+| `GetAgentDefinition`           | Read the returned ID and verify saved settings          |
+| `ListRolesByOrgIDAndUXPurpose` | Read organization roles with `uxPurpose=role`           |
+| `GetRole`                      | Check the selected role's grants using `roleID`         |
+| `ListAgentIntegrations`        | Find connected MCP integrations                         |
 
 Use explicit `orgName` parameters. Follow pagination where present. Exclude built-in Admin and Billing Manager roles and verify the caller may assign the selected role; holding a role alone does not establish assignment authority.
 

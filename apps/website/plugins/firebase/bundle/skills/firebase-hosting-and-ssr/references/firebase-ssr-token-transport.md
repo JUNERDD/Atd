@@ -40,16 +40,14 @@ subresource requests are never promoted to authenticated `same-origin` requests
 ```typescript
 // auth-service-worker.ts (bundled to public/auth-service-worker.js)
 /// <reference lib="webworker" />
-import { initializeApp } from "firebase/app";
-import { getAuth, getIdToken } from "firebase/auth";
+import { initializeApp } from 'firebase/app';
+import { getAuth, getIdToken } from 'firebase/auth';
 
 declare const self: ServiceWorkerGlobalScope;
 
-const serializedConfig = new URL(self.location.href).searchParams.get(
-  "firebaseConfig"
-);
+const serializedConfig = new URL(self.location.href).searchParams.get('firebaseConfig');
 if (!serializedConfig) {
-  throw new Error("Missing firebaseConfig query parameter.");
+  throw new Error('Missing firebaseConfig query parameter.');
 }
 
 const app = initializeApp(JSON.parse(serializedConfig));
@@ -58,15 +56,12 @@ const auth = getAuth(app);
 // Optional: cached App Check token forwarded from the main thread via postMessage
 let latestAppCheckToken: string | undefined;
 
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-self.addEventListener("message", (event) => {
-  if (
-    event.data?.type === "SET_APP_CHECK_TOKEN" &&
-    typeof event.data.token === "string"
-  ) {
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SET_APP_CHECK_TOKEN' && typeof event.data.token === 'string') {
     latestAppCheckToken = event.data.token;
   }
 });
@@ -81,13 +76,10 @@ async function getFreshIdToken(): Promise<string | null> {
   }
 }
 
-async function fetchWithFirebaseTokens(
-  req: Request,
-  clientId: string
-): Promise<Response> {
+async function fetchWithFirebaseTokens(req: Request, clientId: string): Promise<Response> {
   // For non-navigation requests, verify the initiator is a controlled
   // same-origin client before attaching credentials.
-  if (req.mode !== "navigate") {
+  if (req.mode !== 'navigate') {
     const client = clientId ? await self.clients.get(clientId) : undefined;
     if (!client) {
       return fetch(req);
@@ -101,10 +93,10 @@ async function fetchWithFirebaseTokens(
 
   const headers = new Headers(req.headers);
   if (idToken) {
-    headers.set("Authorization", `Bearer ${idToken}`);
+    headers.set('Authorization', `Bearer ${idToken}`);
   }
   if (latestAppCheckToken) {
-    headers.set("x-firebase-appcheck", latestAppCheckToken);
+    headers.set('x-firebase-appcheck', latestAppCheckToken);
   }
 
   // Clone before reading req.arrayBuffer() so fallbackReq stays unconsumed if
@@ -113,18 +105,16 @@ async function fetchWithFirebaseTokens(
   let authedRequest: Request;
   try {
     const body =
-      req.method !== "GET" && req.method !== "HEAD"
-        ? await req.arrayBuffer()
-        : undefined;
+      req.method !== 'GET' && req.method !== 'HEAD' ? await req.arrayBuffer() : undefined;
 
     // Construct from req.url with mode: "same-origin" because browsers reject
     // cloning mode: "navigate" Requests directly into new Request(req, ...).
     authedRequest = new Request(req.url, {
       method: req.method,
       headers,
-      mode: "same-origin",
+      mode: 'same-origin',
       credentials: req.credentials,
-      cache: req.cache === "only-if-cached" ? "default" : req.cache,
+      cache: req.cache === 'only-if-cached' ? 'default' : req.cache,
       redirect: req.redirect,
       referrer: req.referrer,
       ...(body !== undefined ? { body } : {}),
@@ -136,13 +126,12 @@ async function fetchWithFirebaseTokens(
   return fetch(authedRequest);
 }
 
-self.addEventListener("fetch", (event) => {
+self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   const isSameOrigin = url.origin === self.location.origin;
   const isSecureContext =
-    self.location.protocol === "https:" ||
-    self.location.hostname === "localhost";
+    self.location.protocol === 'https:' || self.location.hostname === 'localhost';
 
   if (!isSameOrigin || !isSecureContext) {
     return;
@@ -150,11 +139,11 @@ self.addEventListener("fetch", (event) => {
 
   // Never attach tokens to cross-site-triggerable POST navigations or no-cors
   // subresource requests; non-navigation requests must originate from a client.
-  if (req.mode === "navigate") {
-    if (req.method !== "GET" && req.method !== "HEAD") {
+  if (req.mode === 'navigate') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
       return;
     }
-  } else if (req.mode === "no-cors" || !event.clientId) {
+  } else if (req.mode === 'no-cors' || !event.clientId) {
     return;
   }
 
@@ -174,31 +163,31 @@ Angular, use `isPlatformBrowser(platformId)`):
 
 ```tsx
 // AppCheckForwarder.tsx (render inside <Suspense fallback={null}>)
-"use client";
-import { use, useEffect } from "react";
-import { browser } from "react-dom";
+'use client';
+import { use, useEffect } from 'react';
+import { browser } from 'react-dom';
 import {
   initializeAppCheck,
   onTokenChanged,
   ReCaptchaV3Provider,
   type AppCheck,
-} from "firebase/app-check";
-import { app } from "./firebaseClient";
+} from 'firebase/app-check';
+import { app } from './firebaseClient';
 
 let appCheck: AppCheck | undefined;
 
 export function AppCheckForwarder() {
-  use(browser("App Check requires browser APIs."));
+  use(browser('App Check requires browser APIs.'));
 
   useEffect(() => {
     appCheck ??= initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider("RECAPTCHA_SITE_KEY"),
+      provider: new ReCaptchaV3Provider('RECAPTCHA_SITE_KEY'),
       isTokenAutoRefreshEnabled: true,
     });
 
     return onTokenChanged(appCheck, ({ token }) => {
       navigator.serviceWorker?.controller?.postMessage({
-        type: "SET_APP_CHECK_TOKEN",
+        type: 'SET_APP_CHECK_TOKEN',
         token,
       });
     });
@@ -215,7 +204,7 @@ Service Worker needs no hardcoded config:
 
 ```typescript
 const swUrl = `/auth-service-worker.js?firebaseConfig=${encodeURIComponent(
-  JSON.stringify(firebaseConfig)
+  JSON.stringify(firebaseConfig),
 )}`;
 navigator.serviceWorker?.register(swUrl);
 ```
@@ -238,8 +227,8 @@ in client code and sync the fresh **Firebase Auth ID token** into a cookie that
 the browser sends automatically on every SSR request:
 
 ```typescript
-import { getAuth, onIdTokenChanged } from "firebase/auth";
-import { app } from "./firebaseClient";
+import { getAuth, onIdTokenChanged } from 'firebase/auth';
+import { app } from './firebaseClient';
 
 export function syncAuthTokenCookie() {
   const auth = getAuth(app);
@@ -248,7 +237,7 @@ export function syncAuthTokenCookie() {
       const idToken = await user.getIdToken();
       document.cookie = `__session=${encodeURIComponent(idToken)}; Path=/; SameSite=Lax; Secure`;
     } else {
-      document.cookie = "__session=; Path=/; Max-Age=0; SameSite=Lax; Secure";
+      document.cookie = '__session=; Path=/; Max-Age=0; SameSite=Lax; Secure';
     }
   });
 }

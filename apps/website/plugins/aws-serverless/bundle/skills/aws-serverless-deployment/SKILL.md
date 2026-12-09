@@ -1,8 +1,7 @@
 ---
 name: aws-serverless-deployment
-description: "Deploy and verify AWS serverless applications using AWS SAM and AWS CDK templates, local testing, and CI/CD pipelines."
+description: 'Deploy and verify AWS serverless applications using AWS SAM and AWS CDK templates, local testing, and CI/CD pipelines.'
 ---
-
 
 # AWS Serverless Deployment
 

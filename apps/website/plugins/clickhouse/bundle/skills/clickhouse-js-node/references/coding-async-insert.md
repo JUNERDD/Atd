@@ -17,7 +17,7 @@
 Enable on the client level or per-request via `clickhouse_settings`:
 
 ```ts
-import { createClient, ClickHouseError } from "@clickhouse/client";
+import { createClient, ClickHouseError } from '@clickhouse/client';
 
 const client = createClient({
   url: process.env.CLICKHOUSE_URL,
@@ -26,7 +26,7 @@ const client = createClient({
   clickhouse_settings: {
     async_insert: 1,
     wait_for_async_insert: 1, // wait for ack from server
-    async_insert_max_data_size: "1000000",
+    async_insert_max_data_size: '1000000',
     async_insert_busy_timeout_ms: 1000,
   },
 });
@@ -45,14 +45,14 @@ const promises = [...new Array(10)].map(async () => {
   }));
 
   await client
-    .insert({ table: "async_insert_example", values, format: "JSONEachRow" })
+    .insert({ table: 'async_insert_example', values, format: 'JSONEachRow' })
     .catch((err) => {
       if (err instanceof ClickHouseError) {
         // err.code matches a row in system.errors
         console.error(`ClickHouse error ${err.code}:`, err);
         return;
       }
-      console.error("Insert failed:", err);
+      console.error('Insert failed:', err);
     });
 });
 

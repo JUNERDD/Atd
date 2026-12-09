@@ -15,7 +15,7 @@ service in your Firebase Project using the Firebase CLI:
 npx -y firebase-tools@latest init ailogic
 ```
 
-______________________________________________________________________
+---
 
 ### 1. Add Dependencies
 
@@ -58,7 +58,7 @@ dependencies {
 > generate new code against the old library. See the
 > [migration guide](https://firebase.google.com/docs/ai-logic/migrate-to-latest-sdk.md.txt).
 
-______________________________________________________________________
+---
 
 ### 2. Initialize and Generate Content
 
@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
         )
         // [AGENT] Replace "<latest_supported_model>" with the latest model applicable for the use case from https://firebase.google.com/docs/ai-logic/models.md.txt (do not use deprecated models)
         val model = ai.generativeModel("<latest_supported_model>")
-        
+
         lifecycleScope.launch {
             val response = model.generateContent("Hello Gemini!")
             setContent {
@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
 }
 ```
 
-______________________________________________________________________
+---
 
 ### 3. App Check Debug Provider
 

@@ -6,20 +6,20 @@ When choosing between a Workflow, cron job, and background worker, read [referen
 
 Use Render SDK 1.x APIs (`render` for Python or `@renderinc/sdk` for TypeScript; Python SDK **1.9.0+** requires Python 3.11+). Prefer the latest compatible SDK and CLI releases. Key version gates:
 
-| Feature | Minimum SDK | Minimum CLI |
-| --- | --- | --- |
-| Tasks, local dev (`render workflows dev`) | `1.0.1` (Py) / `1.0.0` (TS) | `2.12.0` |
-| `render workflows create` | `1.0.1` (Py) / `1.0.0` (TS) | `2.16.0` |
-| `ctx.metadata` run IDs & idempotency keys | `1.2.0` | `2.29.0` (local `ctx.metadata` IDs) |
-| Durable flows (`@app.flow` / `flow()`, `ctx.step`, `run_flow` / `runFlow`) | `1.7.0` (`1.8.0` Py catchable `StepError`; `1.10.0` TS structured `StepError`) | `2.35.0` (`render workflows flows` CLI) |
-| Local durable flows & crash replay in `render workflows dev`, `flows list --local` | `1.7.0` (`1.8.0+` Py recommended) | `2.37.0` |
-| Inspect inline step retry attempts (`flows runs steps attempts list/show`) | `1.7.0` | `2.38.0` |
+| Feature                                                                            | Minimum SDK                                                                    | Minimum CLI                             |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------- |
+| Tasks, local dev (`render workflows dev`)                                          | `1.0.1` (Py) / `1.0.0` (TS)                                                    | `2.12.0`                                |
+| `render workflows create`                                                          | `1.0.1` (Py) / `1.0.0` (TS)                                                    | `2.16.0`                                |
+| `ctx.metadata` run IDs & idempotency keys                                          | `1.2.0`                                                                        | `2.29.0` (local `ctx.metadata` IDs)     |
+| Durable flows (`@app.flow` / `flow()`, `ctx.step`, `run_flow` / `runFlow`)         | `1.7.0` (`1.8.0` Py catchable `StepError`; `1.10.0` TS structured `StepError`) | `2.35.0` (`render workflows flows` CLI) |
+| Local durable flows & crash replay in `render workflows dev`, `flows list --local` | `1.7.0` (`1.8.0+` Py recommended)                                              | `2.37.0`                                |
+| Inspect inline step retry attempts (`flows runs steps attempts list/show`)         | `1.7.0`                                                                        | `2.38.0`                                |
 
 Render Workflows and its SDKs evolve quickly. Treat the installed SDK and CLI versions as authoritative for an existing project, and verify actual exports and signatures against the installed package before generating code. For new projects, install the latest 1.x SDK and current CLI.
 
 ## First-Time Onboarding Fast Path
 
-When the user gives an open-ended getting-started prompt — such as *"Read https://github.com/render-oss/skills/blob/main/skills/render-workflows/SKILL.md to set up and deploy a workflow."*, *"Read github.com/render-oss/skills/tree/main/skills/render-workflows to set up and run a workflow"*, *"Read github.com/render-oss/skills to set up and run a workflow"*, or *"build and deploy my first workflow"* — follow [references/render-workflows/onboarding-quickstart.md](references/render-workflows/onboarding-quickstart.md):
+When the user gives an open-ended getting-started prompt — such as _"Read https://github.com/render-oss/skills/blob/main/skills/render-workflows/SKILL.md to set up and deploy a workflow."_, _"Read github.com/render-oss/skills/tree/main/skills/render-workflows to set up and run a workflow"_, _"Read github.com/render-oss/skills to set up and run a workflow"_, or _"build and deploy my first workflow"_ — follow [references/render-workflows/onboarding-quickstart.md](references/render-workflows/onboarding-quickstart.md):
 
 1. **Preflight silently first**: inspect workspace language, Python/Node runtime versions (Python 3.11+ for SDK 1.9.0+), Git remote, existing `render.yaml`, `render --version`, `render whoami --output json`, and `render workspace current --output json` before asking questions.
 2. **Match the user's language and start with a zero-key Durable Flow**: pick the language using the 4-step priority order in the onboarding guide (explicit choice → detected repo/parent-repo language → sole installed local runtime → TypeScript tie-breaker in an empty workspace when both runtimes are installed, without asking a language-selection question). Offer at most one brief choice—recommended `researchAgent` default (`ctx.step` → `ctx.sleep` → `ctx.invoke` → final step, with retries and fallback), another starter demo, or a custom workflow—and proceed straight to the recommended default if the user asks to build right away. Follow [references/render-workflows/onboarding-quickstart.md](references/render-workflows/onboarding-quickstart.md) for starter code and local verification.
@@ -29,16 +29,16 @@ When the user gives an open-ended getting-started prompt — such as *"Read http
 
 ## Mental Model: Workflow, Flow, Step, and Task
 
-| Concept | What it is | Lives where |
-| --- | --- | --- |
-| **Workflow** | The deployed Render service (one repo can back multiple workflow services via `rootDir` or start commands, each with its own registered flows and tasks) | `render.yaml` / Render Dashboard |
-| **Flow** (`@app.flow` / `flow()`) | Durable orchestrator: coordinates sequential steps, checkpoints results, supports timed waits, and replays from recorded step results after infrastructure interruptions (at-least-once semantics; external writes still need idempotency) | Registered in your workflow service |
-| **Step** (`ctx.step`) | One checkpointed unit of work inside a flow; runs a plain function inline in the flow's process (`ctx.step` defaults to 0 retries and flows have no retry policy; an OOM inside an inline step terminates the flow) | Called inside a flow |
-| **Task** (`@app.task` / `task()`) | Isolated compute job with its own container, compute `plan`, and retry policy (up to 3 retries by default); stateless (no replay) | Registered in your workflow service; triggered directly, fanned out with `ctx.run`, or called from a flow via `ctx.invoke` |
+| Concept                           | What it is                                                                                                                                                                                                                                 | Lives where                                                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| **Workflow**                      | The deployed Render service (one repo can back multiple workflow services via `rootDir` or start commands, each with its own registered flows and tasks)                                                                                   | `render.yaml` / Render Dashboard                                                                                           |
+| **Flow** (`@app.flow` / `flow()`) | Durable orchestrator: coordinates sequential steps, checkpoints results, supports timed waits, and replays from recorded step results after infrastructure interruptions (at-least-once semantics; external writes still need idempotency) | Registered in your workflow service                                                                                        |
+| **Step** (`ctx.step`)             | One checkpointed unit of work inside a flow; runs a plain function inline in the flow's process (`ctx.step` defaults to 0 retries and flows have no retry policy; an OOM inside an inline step terminates the flow)                        | Called inside a flow                                                                                                       |
+| **Task** (`@app.task` / `task()`) | Isolated compute job with its own container, compute `plan`, and retry policy (up to 3 retries by default); stateless (no replay)                                                                                                          | Registered in your workflow service; triggered directly, fanned out with `ctx.run`, or called from a flow via `ctx.invoke` |
 
 ### Choosing Between Flows and Tasks
 
-Choose the primitive from the shape of the work before writing code—do not quiz the user with an abstract *"do you want a task or a flow?"* question.
+Choose the primitive from the shape of the work before writing code—do not quiz the user with an abstract _"do you want a task or a flow?"_ question.
 
 - **Default to a Flow (`flow()` / `@app.flow`) with `ctx.step`** for multi-step processes—such as AI agents, onboarding pipelines, ETL, or timed waits (`ctx.sleep`)—where you want checkpointed progress, explicit per-step retries (`ctx.step` defaults to 0 retries; flows have no retry policy), or catchable `StepError` fallbacks. External signals/webhooks are not yet live.
 - **Use a Task (`task()` / `@app.task`, retrying up to 3 times by default)** when:
@@ -49,7 +49,7 @@ Choose the primitive from the shape of the work before writing code—do not qui
 - **Durable agents & large payloads**: keep the agent/orchestration loop in `flow()`, wrap model/tool calls in `ctx.step` (or `ctx.invoke` for heavy/isolated tools), and externalize large or growing payloads (transcripts, blobs) to a database or object storage—passing references/render-workflows/IDs between steps to avoid step payload spills (>250 KB) and terminal `WorkflowLimitError` limits.
 - **Composition boundaries**: no nested flows (`flow` cannot invoke `flow`; `task` cannot run a `flow`), no `ctx.step` inside a task (`TaskContext` only has `ctx.run`), and no nested `ctx.*` calls inside a step body.
 
-**Explaining the choice to users:** Lead with what they are building, not SDK taxonomy. State why you chose a flow, a task, or both in one plain sentence (for example, *"I made this a Flow so each step checkpoints and retries independently"* or *"I made this a Task so each item fans out in parallel on its own compute"*).
+**Explaining the choice to users:** Lead with what they are building, not SDK taxonomy. State why you chose a flow, a task, or both in one plain sentence (for example, _"I made this a Flow so each step checkpoints and retries independently"_ or _"I made this a Task so each item fans out in parallel on its own compute"_).
 
 Follow **Tasks** below for task setup, local validation, and clients. For flow code, adoption from tasks, durable sleep, task invocation, or recovery testing, follow **Flows** below. Deployment and workspace configuration are shared.
 
@@ -81,11 +81,11 @@ Use the source that matches the question:
 
 Before generating task or client code, fetch the relevant SDK example to verify current API patterns:
 
-| What | Python | TypeScript |
-|------|--------|------------|
-| Task definitions (subtasks, retry, fan-out) | [example/task/main.py](https://raw.githubusercontent.com/render-oss/sdk/main/python/example/task/main.py) | [examples/task/](https://github.com/render-oss/sdk/tree/main/typescript/examples/task) |
-| Client (run, start, cancel, stream, list runs) | [example/client/main.py](https://raw.githubusercontent.com/render-oss/sdk/main/python/example/client/main.py) | [examples/client/](https://github.com/render-oss/sdk/tree/main/typescript/examples/client) |
-| Async client | [example/client/async_main.py](https://raw.githubusercontent.com/render-oss/sdk/main/python/example/client/async_main.py) | — |
+| What                                           | Python                                                                                                                    | TypeScript                                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Task definitions (subtasks, retry, fan-out)    | [example/task/main.py](https://raw.githubusercontent.com/render-oss/sdk/main/python/example/task/main.py)                 | [examples/task/](https://github.com/render-oss/sdk/tree/main/typescript/examples/task)     |
+| Client (run, start, cancel, stream, list runs) | [example/client/main.py](https://raw.githubusercontent.com/render-oss/sdk/main/python/example/client/main.py)             | [examples/client/](https://github.com/render-oss/sdk/tree/main/typescript/examples/client) |
+| Async client                                   | [example/client/async_main.py](https://raw.githubusercontent.com/render-oss/sdk/main/python/example/client/async_main.py) | —                                                                                          |
 
 Do not silently upgrade an existing project's SDK major version. If an upgrade is part of the request, read the relevant SDK changelog and migrate all task definitions and callers together.
 
@@ -169,10 +169,10 @@ print(finished.results)
 TypeScript:
 
 ```typescript
-import { Render } from "@renderinc/sdk";
+import { Render } from '@renderinc/sdk';
 
 const render = new Render();
-const started = await render.workflows.startTask("my-workflow/hello", ["world"]);
+const started = await render.workflows.startTask('my-workflow/hello', ['world']);
 const finished = await started.get();
 console.log(finished.results);
 ```
@@ -186,7 +186,9 @@ render.workflows.start_task("my-workflow/charge", [order_id], idempotency_key=f"
 ```
 
 ```typescript
-await render.workflows.startTask("my-workflow/charge", [orderId], { idempotencyKey: `charge-${orderId}` });
+await render.workflows.startTask('my-workflow/charge', [orderId], {
+  idempotencyKey: `charge-${orderId}`,
+});
 ```
 
 An idempotency key deduplicates starting a run. It does not make the task's own side effects safe to retry.
@@ -201,7 +203,7 @@ For replay errors or recovery testing, read [references/render-workflows/durabil
 
 ## Deploy the Workflow
 
-Creating or releasing a workflow changes the user's Render account. For targeted local-development or code-editing requests, only deploy when deployment is part of the request. For open-ended onboarding requests (such as *"set up and run a workflow"*), complete local validation first and then proactively ask one concise confirmation to deploy to Render and trigger a first live run (see [references/render-workflows/onboarding-quickstart.md](references/render-workflows/onboarding-quickstart.md)). Always validate the selected primitive before deploying.
+Creating or releasing a workflow changes the user's Render account. For targeted local-development or code-editing requests, only deploy when deployment is part of the request. For open-ended onboarding requests (such as _"set up and run a workflow"_), complete local validation first and then proactively ask one concise confirmation to deploy to Render and trigger a first live run (see [references/render-workflows/onboarding-quickstart.md](references/render-workflows/onboarding-quickstart.md)). Always validate the selected primitive before deploying.
 
 Before deploying or interpreting deploy status, read [references/render-workflows/deployments.md](references/render-workflows/deployments.md), including its Workflow-specific task-registration behavior.
 
@@ -211,10 +213,10 @@ Confirm the intended branch and region, and ensure the exact code to deploy is c
 
 Creation paths (Render's hosted MCP server supports Workflows—including `create_workflow` for `node`/`python`, versions, and flow runs/inspection—when available; see [references/render-workflows/render-access.md](references/render-workflows/render-access.md)):
 
-| Path | Use when | Runtimes |
-|------|----------|----------|
-| Blueprint (`render.yaml`) | The repo uses IaC, or the workflow ships beside other Render services | `python`, `node` |
-| Render MCP (`create_workflow`) | Standalone workflow when the hosted MCP server is available | `python`, `node` |
+| Path                                   | Use when                                                                                       | Runtimes                                                                    |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Blueprint (`render.yaml`)              | The repo uses IaC, or the workflow ships beside other Render services                          | `python`, `node`                                                            |
+| Render MCP (`create_workflow`)         | Standalone workflow when the hosted MCP server is available                                    | `python`, `node`                                                            |
 | `render workflows create` or Dashboard | Standalone workflow with no Blueprint (or when MCP is unavailable / another runtime is needed) | `python`, `node`, `go`, `ruby`, `elixir`, plus Docker in the Dashboard only |
 
 ### Deploy with a Blueprint (preferred)
@@ -335,6 +337,7 @@ Before setting a task's `plan`, estimating cost, or advising on capacity, consul
 - `render-monitor`: inspect service health and performance
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

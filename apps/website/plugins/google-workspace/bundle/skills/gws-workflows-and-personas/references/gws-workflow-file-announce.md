@@ -12,12 +12,12 @@ gws workflow +file-announce --file-id <ID> --space <SPACE>
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--file-id` | ✓ | — | Drive file ID to announce |
-| `--space` | ✓ | — | Chat space name (e.g. spaces/SPACE_ID) |
-| `--message` | — | — | Custom announcement message |
-| `--format` | — | — | Output format: json (default), table, yaml, csv |
+| Flag        | Required | Default | Description                                     |
+| ----------- | -------- | ------- | ----------------------------------------------- |
+| `--file-id` | ✓        | —       | Drive file ID to announce                       |
+| `--space`   | ✓        | —       | Chat space name (e.g. spaces/SPACE_ID)          |
+| `--message` | —        | —       | Custom announcement message                     |
+| `--format`  | —        | —       | Output format: json (default), table, yaml, csv |
 
 ## Examples
 

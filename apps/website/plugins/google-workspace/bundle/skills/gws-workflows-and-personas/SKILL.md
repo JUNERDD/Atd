@@ -1,6 +1,6 @@
 ---
 name: gws-workflows-and-personas
-description: "Cross-app Google Workspace automation workflows (meeting prep, standups, digests, email-to-task) and 10 role playbooks."
+description: 'Cross-app Google Workspace automation workflows (meeting prep, standups, digests, email-to-task) and 10 role playbooks.'
 ---
 
 # workflow (v1)
@@ -13,13 +13,13 @@ gws workflow <resource> <method> [flags]
 
 ## Helper Commands
 
-| Command | Description |
-|---------|-------------|
-| [`+standup-report`](../gws-workflow-standup-report/SKILL.md) | Today's meetings + open tasks as a standup summary |
-| [`+meeting-prep`](../gws-workflow-meeting-prep/SKILL.md) | Prepare for your next meeting: agenda, attendees, and linked docs |
-| [`+email-to-task`](../gws-workflow-email-to-task/SKILL.md) | Convert a Gmail message into a Google Tasks entry |
-| [`+weekly-digest`](../gws-workflow-weekly-digest/SKILL.md) | Weekly summary: this week's meetings + unread email count |
-| [`+file-announce`](../gws-workflow-file-announce/SKILL.md) | Announce a Drive file in a Chat space |
+| Command                                                        | Description                                                       |
+| -------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [`+standup-report`](references/gws-workflow-standup-report.md) | Today's meetings + open tasks as a standup summary                |
+| [`+meeting-prep`](references/gws-workflow-meeting-prep.md)     | Prepare for your next meeting: agenda, attendees, and linked docs |
+| [`+email-to-task`](references/gws-workflow-email-to-task.md)   | Convert a Gmail message into a Google Tasks entry                 |
+| [`+weekly-digest`](references/gws-workflow-weekly-digest.md)   | Weekly summary: this week's meetings + unread email count         |
+| [`+file-announce`](references/gws-workflow-file-announce.md)   | Announce a Drive file in a Chat space                             |
 
 ## Discovering Commands
 
@@ -34,7 +34,6 @@ gws schema workflow.<resource>.<method>
 ```
 
 Use `gws schema` output to build your `--params` and `--json` flags.
-
 
 ## Bundled References
 
@@ -58,4 +57,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from googleworkspace/cli (Apache-2.0 License).*
+_Adapted from googleworkspace/cli (Apache-2.0 License)._

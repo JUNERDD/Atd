@@ -4,13 +4,13 @@ Build full AI agents with knowledge bases, RAG, guardrails, or multi-agent routi
 
 ## When to Use ADK
 
-| Use Case | ADK Required? |
-|----------|---------------|
-| Simple LLM API calls | No — use Serverless Inference |
-| Ground responses in custom data (knowledge bases) | Yes |
-| Content filtering / guardrails | Yes |
-| Multi-agent workflows | Yes |
-| Agent observability (traces, logs, evaluations) | Yes |
+| Use Case                                          | ADK Required?                 |
+| ------------------------------------------------- | ----------------------------- |
+| Simple LLM API calls                              | No — use Serverless Inference |
+| Ground responses in custom data (knowledge bases) | Yes                           |
+| Content filtering / guardrails                    | Yes                           |
+| Multi-agent workflows                             | Yes                           |
+| Agent observability (traces, logs, evaluations)   | Yes                           |
 
 ---
 
@@ -61,6 +61,7 @@ gradient agent logs
 ## Agent Endpoint
 
 Deployed agents available at:
+
 ```
 https://agents.do-ai.run/v1/{workspace-id}/{deployment-name}/run
 ```

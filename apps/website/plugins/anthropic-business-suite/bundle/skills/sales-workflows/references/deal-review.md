@@ -1,6 +1,7 @@
 # Deal Review
 
 **Rules (apply to every step of this skill):**
+
 - Work silently between tool calls and batch independent reads. When the user asks for an action (update a record, send an email, post to chat, book a meeting), take it through the connector. When the skill suggests a change the user did not ask for, show the change and its evidence and let the user decide. Permissions live in each connector's own settings (allow, ask or block per tool): never add a restriction the connector does not impose, and never refuse an action the user asked for on the plugin's own authority.
 - Ground field, stage and picklist names on the live CRM's own schema. Never assume one vendor's shapes on another.
 - Cite every value as read, link the record, show human labels not API names, and say "blank" versus "not queried".
@@ -17,12 +18,12 @@ next.
 
 ## Tools used
 
-| Tool type | Used for | Required? |
-|---|---|---|
-| crm | the opp, contact roles, activity history | no (files fallback: book row + stated details) |
-| email | last exchange per deal contact, 60 days | no |
-| transcripts | decisions, objections, commitments from recent calls | no (files fallback: pasted transcript) |
-| chat | internal mentions - deal desk, exec asks, concerns | no |
+| Tool type   | Used for                                             | Required?                                      |
+| ----------- | ---------------------------------------------------- | ---------------------------------------------- |
+| crm         | the opp, contact roles, activity history             | no (files fallback: book row + stated details) |
+| email       | last exchange per deal contact, 60 days              | no                                             |
+| transcripts | decisions, objections, commitments from recent calls | no (files fallback: pasted transcript)         |
+| chat        | internal mentions - deal desk, exec asks, concerns   | no                                             |
 
 ## Step 1 - Ground
 
@@ -53,20 +54,20 @@ not "budget seems fine") citing the field, transcript line, or email.
 
 Start from the crm probability (or stage default). Adjust:
 
-| Signal | Adjustment |
-|---|---|
-| Champion actively engaged (recent email/meeting) | +10% |
-| Multi-threaded (3+ contacts with activity) | +5% |
-| Exec sponsor identified and met | +10% |
-| Mutual close plan agreed | +10% |
-| No activity 14+ days | -10% |
-| Champion gone quiet 14+ days | -15% |
-| New stakeholder introduced late | -5% |
-| Competitor actively in deal | -10% |
-| Close date slipped 2+ times | -10% |
-| Single-threaded | -10% |
-| Open pricing gap between the customer's ask and our stated position (email, transcript or doc evidence) | -10% |
-| Open dispute, held invoice or SLA breach on the account | -10% |
+| Signal                                                                                                  | Adjustment |
+| ------------------------------------------------------------------------------------------------------- | ---------- |
+| Champion actively engaged (recent email/meeting)                                                        | +10%       |
+| Multi-threaded (3+ contacts with activity)                                                              | +5%        |
+| Exec sponsor identified and met                                                                         | +10%       |
+| Mutual close plan agreed                                                                                | +10%       |
+| No activity 14+ days                                                                                    | -10%       |
+| Champion gone quiet 14+ days                                                                            | -15%       |
+| New stakeholder introduced late                                                                         | -5%        |
+| Competitor actively in deal                                                                             | -10%       |
+| Close date slipped 2+ times                                                                             | -10%       |
+| Single-threaded                                                                                         | -10%       |
+| Open pricing gap between the customer's ask and our stated position (email, transcript or doc evidence) | -10%       |
+| Open dispute, held invoice or SLA breach on the account                                                 | -10%       |
 
 Floor 5%, ceiling 95%. Show the math. Flag a binding contract date (notice or renewal deadline) inside 45 days even when the close date is later. Weights flex to the org's
 historical win patterns when win-loss data exists.

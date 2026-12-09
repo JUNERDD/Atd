@@ -12,9 +12,9 @@ gws workflow +standup-report
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--format` | — | — | Output format: json (default), table, yaml, csv |
+| Flag       | Required | Default | Description                                     |
+| ---------- | -------- | ------- | ----------------------------------------------- |
+| `--format` | —        | —       | Output format: json (default), table, yaml, csv |
 
 ## Examples
 

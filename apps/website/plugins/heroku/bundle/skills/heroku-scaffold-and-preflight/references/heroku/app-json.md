@@ -89,10 +89,10 @@ Default is `heroku-24`. Also available: `heroku-26`.
 
 ## Addon Slugs (Plugin Supported)
 
-| Addon | Slug | Config Var |
-|-------|------|------------|
-| Postgres | `heroku-postgresql` | `DATABASE_URL` |
-| Redis / Key-Value | `heroku-redis` | `REDIS_URL` |
+| Addon             | Slug                | Config Var     |
+| ----------------- | ------------------- | -------------- |
+| Postgres          | `heroku-postgresql` | `DATABASE_URL` |
+| Redis / Key-Value | `heroku-redis`      | `REDIS_URL`    |
 
 ## Determinism Rules (Layer 2)
 

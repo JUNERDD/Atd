@@ -10,12 +10,12 @@ DigitalOcean Managed Databases use a **Private Certificate Authority (CA)** — 
 
 **Common error messages:**
 
-| Environment | Error Message |
-|-------------|---------------|
-| Node.js (`pg`, `mysql2`) | `Error: self signed certificate in certificate chain` |
-| Python (`psycopg2`, `sqlalchemy`) | `SSL: CERTIFICATE_VERIFY_FAILED` |
-| Go (`lib/pq`) | `x509: certificate signed by unknown authority` |
-| CLI (`psql`) | `root certificate file "root.crt" does not exist` |
+| Environment                       | Error Message                                         |
+| --------------------------------- | ----------------------------------------------------- |
+| Node.js (`pg`, `mysql2`)          | `Error: self signed certificate in certificate chain` |
+| Python (`psycopg2`, `sqlalchemy`) | `SSL: CERTIFICATE_VERIFY_FAILED`                      |
+| Go (`lib/pq`)                     | `x509: certificate signed by unknown authority`       |
+| CLI (`psql`)                      | `root certificate file "root.crt" does not exist`     |
 
 **Symptom**: Connection works locally (no SSL) but fails on App Platform (SSL required).
 
@@ -46,6 +46,7 @@ For local development or quick testing, you can skip certificate verification. *
 ### Node.js (pg library)
 
 **With CA Certificate (Production):**
+
 ```javascript
 import { Pool } from 'pg';
 import fs from 'fs';
@@ -54,20 +55,21 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: {
     ca: fs.readFileSync('./ca-certificate.crt').toString(),
-    rejectUnauthorized: true  // Verify certificate against CA
-  }
+    rejectUnauthorized: true, // Verify certificate against CA
+  },
 });
 ```
 
 **Skip Verification (Development Only):**
+
 ```javascript
 import { Pool } from 'pg';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: {
-    rejectUnauthorized: false  // Skip verification - DEV ONLY
-  }
+    rejectUnauthorized: false, // Skip verification - DEV ONLY
+  },
 });
 ```
 
@@ -76,6 +78,7 @@ const pool = new Pool({
 ### Python (psycopg2)
 
 **With CA Certificate (Production):**
+
 ```python
 import psycopg2
 
@@ -87,6 +90,7 @@ conn = psycopg2.connect(
 ```
 
 **Skip Verification (Development Only):**
+
 ```python
 import psycopg2
 
@@ -99,6 +103,7 @@ conn = psycopg2.connect(
 ### Python (asyncpg)
 
 **With CA Certificate (Production):**
+
 ```python
 import asyncpg
 import ssl
@@ -112,6 +117,7 @@ conn = await asyncpg.connect(
 ```
 
 **Skip Verification (Development Only):**
+
 ```python
 import asyncpg
 import ssl
@@ -129,6 +135,7 @@ conn = await asyncpg.connect(
 ### Go (lib/pq)
 
 **With CA Certificate (Production):**
+
 ```go
 // Connection string with sslrootcert
 dsn := os.Getenv("DATABASE_URL") + "&sslmode=verify-full&sslrootcert=./ca-certificate.crt"
@@ -136,6 +143,7 @@ db, err := sql.Open("postgres", dsn)
 ```
 
 **Skip Verification (Development Only):**
+
 ```go
 dsn := os.Getenv("DATABASE_URL")
 if !strings.Contains(dsn, "sslmode=") {
@@ -147,6 +155,7 @@ db, err := sql.Open("postgres", dsn)
 ### Go (pgx)
 
 **With CA Certificate (Production):**
+
 ```go
 import (
     "context"
@@ -169,6 +178,7 @@ conn, err := pgx.ConnectConfig(context.Background(), config)
 ```
 
 **Skip Verification (Development Only):**
+
 ```go
 config.TLSConfig = &tls.Config{
     InsecureSkipVerify: true,  // DEV ONLY
@@ -178,6 +188,7 @@ config.TLSConfig = &tls.Config{
 ### Ruby (pg gem)
 
 **With CA Certificate (Production):**
+
 ```ruby
 require 'pg'
 
@@ -189,6 +200,7 @@ conn = PG.connect(
 ```
 
 **Skip Verification (Development Only):**
+
 ```ruby
 conn = PG.connect(ENV['DATABASE_URL'], sslmode: 'require')
 ```
@@ -196,6 +208,7 @@ conn = PG.connect(ENV['DATABASE_URL'], sslmode: 'require')
 ### Rust (tokio-postgres)
 
 **With CA Certificate (Production):**
+
 ```rust
 use native_tls::{Certificate, TlsConnector};
 use postgres_native_tls::MakeTlsConnector;
@@ -213,6 +226,7 @@ let (client, connection) = config.connect(connector).await?;
 ```
 
 **Skip Verification (Development Only):**
+
 ```rust
 let connector = TlsConnector::builder()
     .danger_accept_invalid_certs(true)  // DEV ONLY
@@ -225,13 +239,13 @@ let connector = TlsConnector::builder()
 
 These parameters go in the connection string:
 
-| Parameter | Effect | When to Use |
-|-----------|--------|-------------|
-| `sslmode=disable` | No SSL | Never in production |
-| `sslmode=require` | Encrypt, don't verify cert | Development only |
-| `sslmode=verify-ca` | Verify cert against CA | Production (need CA file) |
-| `sslmode=verify-full` | Verify cert + hostname | Production (most secure) |
-| `sslrootcert=path` | Path to CA certificate | Required for verify-ca/verify-full |
+| Parameter             | Effect                     | When to Use                        |
+| --------------------- | -------------------------- | ---------------------------------- |
+| `sslmode=disable`     | No SSL                     | Never in production                |
+| `sslmode=require`     | Encrypt, don't verify cert | Development only                   |
+| `sslmode=verify-ca`   | Verify cert against CA     | Production (need CA file)          |
+| `sslmode=verify-full` | Verify cert + hostname     | Production (most secure)           |
+| `sslrootcert=path`    | Path to CA certificate     | Required for verify-ca/verify-full |
 
 **For Production**: Use `sslmode=verify-full` with `sslrootcert` pointing to DO's CA certificate.
 
@@ -242,6 +256,7 @@ These parameters go in the connection string:
 When deploying to App Platform, bundle the CA certificate with your app:
 
 **Option A: Include in repo**
+
 ```
 your-app/
 ├── ca-certificate.crt  # Downloaded from DO Console
@@ -250,6 +265,7 @@ your-app/
 ```
 
 **Option B: Environment variable**
+
 ```yaml
 # In app spec
 envs:
@@ -262,13 +278,14 @@ envs:
 ```
 
 Then in code:
+
 ```javascript
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: {
     ca: process.env.DATABASE_CA_CERT,
-    rejectUnauthorized: true
-  }
+    rejectUnauthorized: true,
+  },
 });
 ```
 
@@ -280,8 +297,8 @@ const pool = new Pool({
 
 ```javascript
 // This does NOT prevent certificate rejection in Node.js!
-const url = "postgresql://user:pass@host:25060/db?sslmode=require";
-const pool = new Pool({ connectionString: url });  // Still rejects cert!
+const url = 'postgresql://user:pass@host:25060/db?sslmode=require';
+const pool = new Pool({ connectionString: url }); // Still rejects cert!
 ```
 
 **Fix**: Set `ssl` options in Pool config.
@@ -292,7 +309,7 @@ const pool = new Pool({ connectionString: url });  // Still rejects cert!
 // DON'T do this in production!
 const pool = new Pool({
   connectionString: url,
-  ssl: false  // No encryption - data sent in plaintext
+  ssl: false, // No encryption - data sent in plaintext
 });
 ```
 
@@ -302,7 +319,9 @@ const pool = new Pool({
 
 ```javascript
 // Works but is INSECURE in production
-ssl: { rejectUnauthorized: false }
+ssl: {
+  rejectUnauthorized: false;
+}
 ```
 
 **Fix**: Download and use the CA certificate for production.

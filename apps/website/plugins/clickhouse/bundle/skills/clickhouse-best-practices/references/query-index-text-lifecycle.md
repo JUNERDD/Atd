@@ -1,7 +1,7 @@
 ---
 title: Materialize Text Indexes and Verify Existing-Part Coverage
 impact: HIGH
-impactDescription: "Avoid assuming newly declared indexes accelerate historical data"
+impactDescription: 'Avoid assuming newly declared indexes accelerate historical data'
 tags: [query, index, text, materialize, migration]
 ---
 

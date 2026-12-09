@@ -12,19 +12,19 @@ gws gmail +reply-all --message-id <ID> --body <TEXT>
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--message-id` | ✓ | — | Gmail message ID to reply to |
-| `--body` | ✓ | — | Reply body (plain text, or HTML with --html) |
-| `--from` | — | — | Sender address (for send-as/alias; omit to use account default) |
-| `--to` | — | — | Additional To email address(es), comma-separated |
-| `--attach` | — | — | Attach a file (can be specified multiple times) |
-| `--cc` | — | — | CC email address(es), comma-separated |
-| `--bcc` | — | — | BCC email address(es), comma-separated |
-| `--html` | — | — | Treat --body as HTML content (default is plain text) |
-| `--dry-run` | — | — | Show the request that would be sent without executing it |
-| `--draft` | — | — | Save as draft instead of sending |
-| `--remove` | — | — | Exclude recipients from the outgoing reply (comma-separated emails) |
+| Flag           | Required | Default | Description                                                         |
+| -------------- | -------- | ------- | ------------------------------------------------------------------- |
+| `--message-id` | ✓        | —       | Gmail message ID to reply to                                        |
+| `--body`       | ✓        | —       | Reply body (plain text, or HTML with --html)                        |
+| `--from`       | —        | —       | Sender address (for send-as/alias; omit to use account default)     |
+| `--to`         | —        | —       | Additional To email address(es), comma-separated                    |
+| `--attach`     | —        | —       | Attach a file (can be specified multiple times)                     |
+| `--cc`         | —        | —       | CC email address(es), comma-separated                               |
+| `--bcc`        | —        | —       | BCC email address(es), comma-separated                              |
+| `--html`       | —        | —       | Treat --body as HTML content (default is plain text)                |
+| `--dry-run`    | —        | —       | Show the request that would be sent without executing it            |
+| `--draft`      | —        | —       | Save as draft instead of sending                                    |
+| `--remove`     | —        | —       | Exclude recipients from the outgoing reply (comma-separated emails) |
 
 ## Examples
 

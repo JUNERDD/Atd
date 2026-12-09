@@ -1,8 +1,7 @@
 ---
 name: render-debug-and-monitor
-description: "Debug failed Render deployments and monitor live service health, metrics, OOM restarts, logs, and database performance."
+description: 'Debug failed Render deployments and monitor live service health, metrics, OOM restarts, logs, and database performance.'
 ---
-
 
 # Debug Render Deployments
 
@@ -11,6 +10,7 @@ Analyze deployment failures using logs, metrics, and database queries. Identify 
 ## When to Use This Skill
 
 Activate this skill when:
+
 - Deployment fails on Render
 - Service won't start or keeps crashing
 - User mentions errors, logs, or debugging
@@ -47,21 +47,25 @@ get_service(serviceId: "<id>")
 ### Step 2: Retrieve Logs
 
 **Build/Deploy Logs (most failures):**
+
 ```
 list_logs(resource: ["<service-id>"], type: ["build"], limit: 200)
 ```
 
 **Runtime Error Logs:**
+
 ```
 list_logs(resource: ["<service-id>"], level: ["error"], limit: 100)
 ```
 
 **Search for Specific Errors:**
+
 ```
 list_logs(resource: ["<service-id>"], text: ["KeyError", "ECONNREFUSED"], limit: 50)
 ```
 
 **HTTP Error Logs:**
+
 ```
 list_logs(resource: ["<service-id>"], statusCode: ["500", "502", "503"], limit: 50)
 ```
@@ -70,15 +74,15 @@ list_logs(resource: ["<service-id>"], statusCode: ["500", "502", "503"], limit: 
 
 Match log errors against known patterns:
 
-| Error | Log Pattern | Common Fix |
-|-------|-------------|------------|
-| **MISSING_ENV_VAR** | `KeyError`, `not defined` | Add to render.yaml or `update_environment_variables` |
-| **PORT_BINDING** | `EADDRINUSE` | Use `0.0.0.0:$PORT` |
-| **MISSING_DEPENDENCY** | `Cannot find module` | Add to package.json/requirements.txt |
-| **DATABASE_CONNECTION** | `ECONNREFUSED :5432` | Check DATABASE_URL, DB status |
-| **HEALTH_CHECK** | `Health check timeout` | Add /health endpoint, check port binding |
-| **OUT_OF_MEMORY** | `heap out of memory`, exit 137 | Optimize memory or upgrade plan |
-| **BUILD_FAILURE** | `Command failed` | Fix build command or dependencies |
+| Error                   | Log Pattern                    | Common Fix                                           |
+| ----------------------- | ------------------------------ | ---------------------------------------------------- |
+| **MISSING_ENV_VAR**     | `KeyError`, `not defined`      | Add to render.yaml or `update_environment_variables` |
+| **PORT_BINDING**        | `EADDRINUSE`                   | Use `0.0.0.0:$PORT`                                  |
+| **MISSING_DEPENDENCY**  | `Cannot find module`           | Add to package.json/requirements.txt                 |
+| **DATABASE_CONNECTION** | `ECONNREFUSED :5432`           | Check DATABASE_URL, DB status                        |
+| **HEALTH_CHECK**        | `Health check timeout`         | Add /health endpoint, check port binding             |
+| **OUT_OF_MEMORY**       | `heap out of memory`, exit 137 | Optimize memory or upgrade plan                      |
+| **BUILD_FAILURE**       | `Command failed`               | Fix build command or dependencies                    |
 
 Full error catalog: [references/error-patterns.md](references/error-patterns.md)
 
@@ -128,6 +132,7 @@ Detailed database guide: [references/database-debugging.md](references/database-
 ### Step 6: Apply Fix
 
 **For environment variables:**
+
 ```
 update_environment_variables(
   serviceId: "<service-id>",
@@ -136,6 +141,7 @@ update_environment_variables(
 ```
 
 **For code changes:**
+
 1. Edit the source file
 2. Commit and push
 3. Deploy triggers automatically (if auto-deploy enabled)
@@ -159,13 +165,13 @@ get_metrics(resourceId: "<service-id>", metricTypes: ["http_request_count"])
 
 Pre-built debugging sequences for common scenarios:
 
-| Scenario | Workflow |
-|----------|----------|
-| Deploy failed | `list_deploys` → `list_logs(type: build)` → fix → redeploy |
-| App crashing | `list_logs(level: error)` → `get_metrics(memory)` → fix |
-| App slow | `get_metrics(http_latency)` → `get_metrics(cpu)` → `query_postgres` |
-| DB connection | `list_postgres` → `get_metrics(connections)` → `query_postgres` |
-| Post-deploy check | `list_deploys` → `list_logs(error)` → `get_metrics` |
+| Scenario          | Workflow                                                            |
+| ----------------- | ------------------------------------------------------------------- |
+| Deploy failed     | `list_deploys` → `list_logs(type: build)` → fix → redeploy          |
+| App crashing      | `list_logs(level: error)` → `get_metrics(memory)` → fix             |
+| App slow          | `get_metrics(http_latency)` → `get_metrics(cpu)` → `query_postgres` |
+| DB connection     | `list_postgres` → `get_metrics(connections)` → `query_postgres`     |
+| Post-deploy check | `list_deploys` → `list_logs(error)` → `get_metrics`                 |
 
 Detailed workflows: [references/quick-workflows.md](references/quick-workflows.md)
 
@@ -231,6 +237,7 @@ render deploys create <service-id> --wait
 - **render-mcp** — MCP server setup and capability discovery
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

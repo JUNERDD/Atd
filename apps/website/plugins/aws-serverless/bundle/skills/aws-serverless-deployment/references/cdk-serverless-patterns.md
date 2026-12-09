@@ -33,8 +33,8 @@ Exposes a Lambda function directly via HTTPS with optional IAM auth and streamin
 
 ```typescript
 const fnUrl = myFunction.addFunctionUrl({
-  authType: lambda.FunctionUrlAuthType.NONE,   // or AWS_IAM
-  invokeMode: lambda.InvokeMode.RESPONSE_STREAM,  // for streaming
+  authType: lambda.FunctionUrlAuthType.NONE, // or AWS_IAM
+  invokeMode: lambda.InvokeMode.RESPONSE_STREAM, // for streaming
   cors: {
     allowedOrigins: ['https://myapp.example.com'],
     allowedMethods: [lambda.HttpMethod.POST],
@@ -101,7 +101,7 @@ const ordersTable = new dynamodb.Table(this, 'OrdersTable', {
   partitionKey: { name: 'orderId', type: dynamodb.AttributeType.STRING },
   sortKey: { name: 'createdAt', type: dynamodb.AttributeType.STRING },
   billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
-  removalPolicy: cdk.RemovalPolicy.RETAIN,   // never delete in production
+  removalPolicy: cdk.RemovalPolicy.RETAIN, // never delete in production
   pointInTimeRecoverySpecification: {
     pointInTimeRecoveryEnabled: true,
   },
@@ -129,7 +129,7 @@ import * as sqs from 'aws-cdk-lib/aws-sqs';
 import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
 
 const orderQueue = new sqs.Queue(this, 'OrderQueue', {
-  visibilityTimeout: cdk.Duration.seconds(90),  // >= function timeout
+  visibilityTimeout: cdk.Duration.seconds(90), // >= function timeout
 });
 
 const dlq = new sqs.Queue(this, 'OrderDLQ', {
@@ -141,13 +141,15 @@ orderQueue.addDeadLetterQueue({
   maxReceiveCount: 3,
 });
 
-orderHandler.addEventSource(new SqsEventSource(orderQueue, {
-  batchSize: 10,
-  reportBatchItemFailures: true,  // partial batch success
-  filters: [
-    lambda.FilterCriteria.filter({
-      body: { eventType: lambda.FilterRule.isEqual('ORDER_CREATED') },
-    }),
-  ],
-}));
+orderHandler.addEventSource(
+  new SqsEventSource(orderQueue, {
+    batchSize: 10,
+    reportBatchItemFailures: true, // partial batch success
+    filters: [
+      lambda.FilterCriteria.filter({
+        body: { eventType: lambda.FilterRule.isEqual('ORDER_CREATED') },
+      }),
+    ],
+  }),
+);
 ```

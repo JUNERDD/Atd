@@ -78,7 +78,7 @@ MyApi:
       ResourcePolicy:
         CustomStatements:
           - Effect: Allow
-            Principal: "*"
+            Principal: '*'
             Action: execute-api:Invoke
             Resource: execute-api:/*
             Condition:
@@ -131,14 +131,14 @@ MyApi:
   Properties:
     StageName: Prod
     DefinitionBody:
-      openapi: "3.0"
+      openapi: '3.0'
       paths:
         /stream:
           get:
             x-amazon-apigateway-integration:
               type: aws_proxy
               httpMethod: POST
-              uri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${MyFunction.Arn}/invocations"
+              uri: !Sub 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${MyFunction.Arn}/invocations'
               responseTransferMode: STREAM
 ```
 
@@ -149,13 +149,13 @@ MyApi:
 MyRoutingRule:
   Type: AWS::ApiGatewayV2::RoutingRule
   Properties:
-    DomainNameArn: !Sub "arn:aws:apigateway:${AWS::Region}::/domainnames/${MyDomain}"
+    DomainNameArn: !Sub 'arn:aws:apigateway:${AWS::Region}::/domainnames/${MyDomain}'
     Priority: 100
     Conditions:
       - MatchHeaders:
           AnyOf:
             - Header: X-API-Version
-              ValueGlob: "v2*"
+              ValueGlob: 'v2*'
     Actions:
       - InvokeApi:
           ApiId: !Ref MyV2Api

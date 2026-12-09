@@ -1,8 +1,7 @@
 ---
 name: render-networking-and-scaling
-description: "Configure Render private networking, custom domains, TLS, and horizontal or vertical autoscaling policies."
+description: 'Configure Render private networking, custom domains, TLS, and horizontal or vertical autoscaling policies.'
 ---
-
 
 # Render private networking
 
@@ -41,10 +40,10 @@ Short summaries; full diagrams and Blueprint notes live in `references/communica
 
 ## References
 
-| Document | Purpose |
-|----------|---------|
-| `references/private-networking.md` | Current private-network capabilities, addressing, discovery, ports, isolation, and troubleshooting |
-| `references/communication-patterns.md` | Gateway, worker→DB, mesh, URL construction, and Blueprint `fromService` patterns |
+| Document                               | Purpose                                                                                            |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `references/private-networking.md`     | Current private-network capabilities, addressing, discovery, ports, isolation, and troubleshooting |
+| `references/communication-patterns.md` | Gateway, worker→DB, mesh, URL construction, and Blueprint `fromService` patterns                   |
 
 ## Related Skills
 
@@ -53,6 +52,7 @@ Short summaries; full diagrams and Blueprint notes live in `references/communica
 - **render-blueprints** — `render.yaml`, `fromService`, and multi-service wiring
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

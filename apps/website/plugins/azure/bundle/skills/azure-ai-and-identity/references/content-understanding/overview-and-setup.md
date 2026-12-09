@@ -11,11 +11,11 @@ uses CU belongs to `foundry-iq`.
 
 ## Surfaces and versions
 
-| Surface | Use for |
-|---|---|
-| Content Understanding Studio (`https://contentunderstanding.ai.azure.com`) | GA and preview; custom analyzer authoring, labeling, testing |
-| Microsoft Foundry (new) portal CU playground | Preview API only, partial analyzer catalog; no custom analyzer authoring or labeling |
-| Foundry (classic) | No longer a CU experience (deprecated July 15, 2026) |
+| Surface                                                                    | Use for                                                                              |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Content Understanding Studio (`https://contentunderstanding.ai.azure.com`) | GA and preview; custom analyzer authoring, labeling, testing                         |
+| Microsoft Foundry (new) portal CU playground                               | Preview API only, partial analyzer catalog; no custom analyzer authoring or labeling |
+| Foundry (classic)                                                          | No longer a CU experience (deprecated July 15, 2026)                                 |
 
 - GA REST API `2025-11-01` is the default for production. Use
   `2026-06-01-preview` only for preview features: agentic mode
@@ -58,11 +58,11 @@ uses CU belongs to `foundry-iq`.
 
 ## Read-only checks
 
-| Check | Azure MCP (if enabled) | Without MCP |
-|---|---|---|
-| Resource kind, region, endpoint | `foundryextensions_resource_get` | `az cognitiveservices account show -n <name> -g <rg> --query "{kind:kind, location:location, endpoint:properties.endpoint}"` |
-| Model deployments | `foundryextensions_openai_models-list` | `az cognitiveservices account deployment list -n <name> -g <rg> --query "[].{name:name, model:properties.model.name, sku:sku.name}" -o table` |
-| CU defaults | none | `GET {endpoint}/contentunderstanding/defaults?api-version=2025-11-01` with an Entra token |
+| Check                           | Azure MCP (if enabled)                 | Without MCP                                                                                                                                   |
+| ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resource kind, region, endpoint | `foundryextensions_resource_get`       | `az cognitiveservices account show -n <name> -g <rg> --query "{kind:kind, location:location, endpoint:properties.endpoint}"`                  |
+| Model deployments               | `foundryextensions_openai_models-list` | `az cognitiveservices account deployment list -n <name> -g <rg> --query "[].{name:name, model:properties.model.name, sku:sku.name}" -o table` |
+| CU defaults                     | none                                   | `GET {endpoint}/contentunderstanding/defaults?api-version=2025-11-01` with an Entra token                                                     |
 
 Choosing between Document Intelligence and CU: see [choose the right tool](https://learn.microsoft.com/azure/ai-services/content-understanding/choosing-right-ai-tool).
 

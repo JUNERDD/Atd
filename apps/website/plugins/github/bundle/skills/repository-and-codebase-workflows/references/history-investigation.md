@@ -52,14 +52,14 @@ is a real finding; a guess dressed as a conclusion is not.
 
 ## What each source is good for
 
-| Question | Where the answer is |
-| --- | --- |
-| What changed here, in order? | Commits filtered to the file's `path` |
-| Who has been working on this? | The same list, filtered by `author` |
-| Which change mentioned this ticket or symbol? | Commit message search, scoped to the repository |
-| What shipped between two versions? | The tags, resolved to commits, then the range between them |
-| What did this file look like then? | File contents pinned to a `sha` |
-| Was it a rename or a rewrite? | The commit's per-file stats |
+| Question                                      | Where the answer is                                        |
+| --------------------------------------------- | ---------------------------------------------------------- |
+| What changed here, in order?                  | Commits filtered to the file's `path`                      |
+| Who has been working on this?                 | The same list, filtered by `author`                        |
+| Which change mentioned this ticket or symbol? | Commit message search, scoped to the repository            |
+| What shipped between two versions?            | The tags, resolved to commits, then the range between them |
+| What did this file look like then?            | File contents pinned to a `sha`                            |
+| Was it a rename or a rewrite?                 | The commit's per-file stats                                |
 
 ## Cautions
 

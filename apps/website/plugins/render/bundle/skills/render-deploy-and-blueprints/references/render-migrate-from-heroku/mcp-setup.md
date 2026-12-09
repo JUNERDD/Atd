@@ -13,6 +13,7 @@ If a Heroku MCP server is already connected (its `list_apps` tool is available),
 ## Verification
 
 Test the connections that are available:
+
 - Ask: "List my Render services" — should return services via Render MCP (required)
 - Ask: "List my Heroku apps" — only if a Heroku MCP server is already connected
 

@@ -1,6 +1,6 @@
 ---
 name: sales-workflows
-description: "Execute structured sales workflows: account research, call prep and summaries, deal reviews, objection handling, outreach drafting, and close plans."
+description: 'Execute structured sales workflows: account research, call prep and summaries, deal reviews, objection handling, outreach drafting, and close plans.'
 ---
 
 # Sales Workflows

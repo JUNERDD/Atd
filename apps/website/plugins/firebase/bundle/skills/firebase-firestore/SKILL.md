@@ -1,6 +1,6 @@
 ---
 name: firebase-firestore
-description: "Cloud Firestore data modeling, queries, indexes, offline sync, and Firebase Data Connect (PostgreSQL + GraphQL)."
+description: 'Cloud Firestore data modeling, queries, indexes, offline sync, and Firebase Data Connect (PostgreSQL + GraphQL).'
 ---
 
 # Cloud Firestore Database and Operations
@@ -64,7 +64,7 @@ npx -y firebase-tools@latest firestore:databases:create <database-id> --edition=
 
 Proceed with using the guides under `references/enterprise/`.
 
-______________________________________________________________________
+---
 
 ## 2. Specialized Guides
 
@@ -147,4 +147,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from firebase/agent-skills (Apache-2.0 License).*
+_Adapted from firebase/agent-skills (Apache-2.0 License)._

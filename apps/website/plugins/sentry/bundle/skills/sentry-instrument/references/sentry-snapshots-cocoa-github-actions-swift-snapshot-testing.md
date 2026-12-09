@@ -103,8 +103,8 @@ If using Fastlane, replace the install/upload steps with the project’s existin
 for example:
 
 ```yaml
-      - name: Upload snapshots to Sentry
-        run: bundle exec fastlane ios upload_sentry_snapshots_swift_snapshot_testing
+- name: Upload snapshots to Sentry
+  run: bundle exec fastlane ios upload_sentry_snapshots_swift_snapshot_testing
 ```
 
 Rules:

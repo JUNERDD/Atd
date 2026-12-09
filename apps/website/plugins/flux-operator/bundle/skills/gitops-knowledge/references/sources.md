@@ -30,21 +30,21 @@ spec:
 
 **Key spec fields:**
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `url` | string | Git URL — HTTPS (`https://`) or SSH (`ssh://user@host:22/repo.git`). SSH scp-style syntax (`git@host:repo`) is NOT supported. |
-| `interval` | duration | How often to poll for changes (e.g., `5m`, `1h`) |
-| `ref.branch` | string | Branch name |
-| `ref.tag` | string | Tag name |
-| `ref.semver` | string | Semver constraint (e.g., `>=1.0.0 <2.0.0`) |
-| `ref.commit` | string | Exact commit SHA |
-| `ref.name` | string | Arbitrary Git reference (e.g., `refs/pull/420/head`, `refs/heads/main`) |
-| `secretRef.name` | string | Secret with credentials |
-| `provider` | string | Keyless auth provider: `generic` (default), `aws` (CodeCommit IAM), `azure` (Azure DevOps Workload Identity), `github` (GitHub App) |
-| `sparseCheckout` | []string | List of directories to checkout when cloning; only the contents of the listed directories appear in the produced artifact |
-| `recurseSubmodules` | bool | Include Git submodules (default: false) |
-| `verify.mode` | string | Which Git object(s) to verify: `HEAD` (default), `Tag`, or `TagAndHEAD` |
-| `verify.secretRef.name` | string | Secret with public keys of trusted authors — PGP keys under `.asc` keys and/or SSH keys under `.sshpub` keys (Flux verifies both PGP- and SSH-signed commits/tags) |
+| Field                   | Type     | Description                                                                                                                                                        |
+| ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `url`                   | string   | Git URL — HTTPS (`https://`) or SSH (`ssh://user@host:22/repo.git`). SSH scp-style syntax (`git@host:repo`) is NOT supported.                                      |
+| `interval`              | duration | How often to poll for changes (e.g., `5m`, `1h`)                                                                                                                   |
+| `ref.branch`            | string   | Branch name                                                                                                                                                        |
+| `ref.tag`               | string   | Tag name                                                                                                                                                           |
+| `ref.semver`            | string   | Semver constraint (e.g., `>=1.0.0 <2.0.0`)                                                                                                                         |
+| `ref.commit`            | string   | Exact commit SHA                                                                                                                                                   |
+| `ref.name`              | string   | Arbitrary Git reference (e.g., `refs/pull/420/head`, `refs/heads/main`)                                                                                            |
+| `secretRef.name`        | string   | Secret with credentials                                                                                                                                            |
+| `provider`              | string   | Keyless auth provider: `generic` (default), `aws` (CodeCommit IAM), `azure` (Azure DevOps Workload Identity), `github` (GitHub App)                                |
+| `sparseCheckout`        | []string | List of directories to checkout when cloning; only the contents of the listed directories appear in the produced artifact                                          |
+| `recurseSubmodules`     | bool     | Include Git submodules (default: false)                                                                                                                            |
+| `verify.mode`           | string   | Which Git object(s) to verify: `HEAD` (default), `Tag`, or `TagAndHEAD`                                                                                            |
+| `verify.secretRef.name` | string   | Secret with public keys of trusted authors — PGP keys under `.asc` keys and/or SSH keys under `.sshpub` keys (Flux verifies both PGP- and SSH-signed commits/tags) |
 
 When no `ref` field is set, source-controller checks out the `master` branch. Ref precedence
 when multiple are set: `commit` > `name` > `semver` > `tag` > `branch`. There is no
@@ -55,6 +55,7 @@ Secret (`ca.crt` for a custom CA, `tls.crt`/`tls.key` for mTLS).
 
 For HTTPS — Secret with `username` and `password` (or token) fields. HTTP bearer-token auth
 is also supported via a `bearerToken` data key (instead of `username`/`password`):
+
 ```yaml
 stringData:
   username: git
@@ -66,6 +67,7 @@ stringData:
 ```
 
 For SSH — Secret with `identity` (private key) and `known_hosts` fields:
+
 ```yaml
 stringData:
   identity: |
@@ -77,14 +79,16 @@ stringData:
 For GitHub App (`spec.provider: github`) — Secret with `githubAppPrivateKey`, exactly one of
 `githubAppID` or `githubAppClientID` (Flux 2.10+), and exactly one of `githubAppInstallationID` or
 `githubAppInstallationOwner` (optional `githubAppBaseURL` for GitHub Enterprise):
+
 ```yaml
 stringData:
-  githubAppClientID: "<client-id>"     # or githubAppID: "<app-id>", never both
+  githubAppClientID: '<client-id>' # or githubAppID: "<app-id>", never both
   githubAppInstallationOwner: my-org
   githubAppPrivateKey: |
     -----BEGIN RSA PRIVATE KEY-----
     ...
 ```
+
 CLI: `flux create secret githubapp <name> --app-client-id=<id> --app-installation-owner=<org> --app-private-key=./key.pem --export`
 (or `--app-id` for the numeric App ID).
 
@@ -115,23 +119,23 @@ spec:
 
 **Key spec fields:**
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `url` | string | OCI URL with `oci://` prefix (e.g., `oci://ghcr.io/org/repo`) |
-| `interval` | duration | Poll interval |
-| `ref.tag` | string | Image tag |
-| `ref.semver` | string | Semver constraint for tag selection |
-| `ref.digest` | string | Exact digest (`sha256:...`) |
-| `secretRef.name` | string | Secret of type `kubernetes.io/dockerconfigjson` |
-| `certSecretRef.name` | string | Secret with TLS CA and client certs for mTLS auth |
-| `provider` | string | `generic` (default), or cloud OIDC provider for keyless auth: `aws`, `azure`, `gcp` |
-| `layerSelector.mediaType` | string | Filter OCI layers by media type |
-| `layerSelector.operation` | string | `extract` (default) or `copy` |
-| `verify.provider` | string | Signature verification: `cosign` or `notation` |
-| `verify.matchOIDCIdentity` | array | OIDC issuer/subject patterns for keyless verification |
-| `verify.trustedRootSecretRef.name` | string | Secret with a custom Sigstore `trusted_root.json` — verify against self-hosted Fulcio CA / Rekor (air-gapped keyless) |
-| `serviceAccountName` | string | Service account for image pull: object identity for cloud providers, its `imagePullSecrets`, or a ServiceAccount token with `generic` (see below) |
-| `insecure` | bool | Allow HTTP (non-TLS) connections |
+| Field                              | Type     | Description                                                                                                                                       |
+| ---------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`                              | string   | OCI URL with `oci://` prefix (e.g., `oci://ghcr.io/org/repo`)                                                                                     |
+| `interval`                         | duration | Poll interval                                                                                                                                     |
+| `ref.tag`                          | string   | Image tag                                                                                                                                         |
+| `ref.semver`                       | string   | Semver constraint for tag selection                                                                                                               |
+| `ref.digest`                       | string   | Exact digest (`sha256:...`)                                                                                                                       |
+| `secretRef.name`                   | string   | Secret of type `kubernetes.io/dockerconfigjson`                                                                                                   |
+| `certSecretRef.name`               | string   | Secret with TLS CA and client certs for mTLS auth                                                                                                 |
+| `provider`                         | string   | `generic` (default), or cloud OIDC provider for keyless auth: `aws`, `azure`, `gcp`                                                               |
+| `layerSelector.mediaType`          | string   | Filter OCI layers by media type                                                                                                                   |
+| `layerSelector.operation`          | string   | `extract` (default) or `copy`                                                                                                                     |
+| `verify.provider`                  | string   | Signature verification: `cosign` or `notation`                                                                                                    |
+| `verify.matchOIDCIdentity`         | array    | OIDC issuer/subject patterns for keyless verification                                                                                             |
+| `verify.trustedRootSecretRef.name` | string   | Secret with a custom Sigstore `trusted_root.json` — verify against self-hosted Fulcio CA / Rekor (air-gapped keyless)                             |
+| `serviceAccountName`               | string   | Service account for image pull: object identity for cloud providers, its `imagePullSecrets`, or a ServiceAccount token with `generic` (see below) |
+| `insecure`                         | bool     | Allow HTTP (non-TLS) connections                                                                                                                  |
 
 **ServiceAccount token auth for `generic` registries (Flux 2.10+):** for registries that trust
 the cluster's OIDC issuer, the controller sends a short-lived Kubernetes ServiceAccount token
@@ -148,11 +152,11 @@ metadata:
   name: registry-puller
   namespace: apps
   annotations:
-    credential.auth.fluxcd.io/provider: kubernetes   # required together with type
+    credential.auth.fluxcd.io/provider: kubernetes # required together with type
     credential.auth.fluxcd.io/type: jwt
-    credential.auth.fluxcd.io/audiences: registry.example.com  # optional, defaults to the registry host
-    credential.auth.fluxcd.io/username: flux         # optional, token sent as Basic password instead of Bearer
-    credential.auth.fluxcd.io/expiration: 10m        # optional
+    credential.auth.fluxcd.io/audiences: registry.example.com # optional, defaults to the registry host
+    credential.auth.fluxcd.io/username: flux # optional, token sent as Basic password instead of Bearer
+    credential.auth.fluxcd.io/expiration: 10m # optional
 ```
 
 Setting only one of `provider`/`type` is an error, and the annotations can't be combined with
@@ -169,10 +173,10 @@ When an OCI registry stores Helm charts, use `layerSelector` to extract the char
 spec:
   url: oci://quay.io/jetstack/charts/cert-manager
   layerSelector:
-    mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+    mediaType: 'application/vnd.cncf.helm.chart.content.v1.tar+gzip'
     operation: copy
   ref:
-    semver: "1.x"
+    semver: '1.x'
 ```
 
 Without `layerSelector`, the full OCI manifest is fetched (suitable for plain YAML artifacts).
@@ -205,16 +209,16 @@ spec:
 
 **Key spec fields:**
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `url` | string | Helm repository HTTPS URL |
-| `interval` | duration | How often to fetch the index |
-| `secretRef.name` | string | Secret with `username`/`password` for auth |
-| `certSecretRef.name` | string | Secret with TLS CA and client certs for mTLS auth |
-| `provider` | string | Cloud OIDC provider for keyless auth |
-| `passCredentials` | bool | Pass credentials to chart download URLs |
-| `type` | string | `default` (HTTPS) or `oci` — but prefer `OCIRepository` for OCI registries |
-| `insecure` | bool | Skip TLS verification |
+| Field                | Type     | Description                                                                |
+| -------------------- | -------- | -------------------------------------------------------------------------- |
+| `url`                | string   | Helm repository HTTPS URL                                                  |
+| `interval`           | duration | How often to fetch the index                                               |
+| `secretRef.name`     | string   | Secret with `username`/`password` for auth                                 |
+| `certSecretRef.name` | string   | Secret with TLS CA and client certs for mTLS auth                          |
+| `provider`           | string   | Cloud OIDC provider for keyless auth                                       |
+| `passCredentials`    | bool     | Pass credentials to chart download URLs                                    |
+| `type`               | string   | `default` (HTTPS) or `oci` — but prefer `OCIRepository` for OCI registries |
+| `insecure`           | bool     | Skip TLS verification                                                      |
 
 **Important:** For OCI registries, use `OCIRepository` with `layerSelector` instead of
 `HelmRepository` with `type: oci`. The OCIRepository approach is more flexible and supports
@@ -234,7 +238,7 @@ metadata:
 spec:
   interval: 10m
   chart: metrics-server
-  version: "3.x"
+  version: '3.x'
   sourceRef:
     kind: HelmRepository
     name: metrics-server
@@ -243,14 +247,14 @@ spec:
 
 **Key spec fields:**
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `chart` | string | Chart name (from HelmRepository) or path (from GitRepository/Bucket) |
-| `version` | string | Semver constraint (e.g., `18.x`, `>=1.0.0 <2.0.0`) |
-| `sourceRef.kind` | string | `HelmRepository`, `GitRepository`, or `Bucket` |
-| `sourceRef.name` | string | Source name |
-| `reconcileStrategy` | string | `ChartVersion` (default) or `Revision` |
-| `valuesFiles` | array | Values files to merge during packaging |
+| Field               | Type   | Description                                                          |
+| ------------------- | ------ | -------------------------------------------------------------------- |
+| `chart`             | string | Chart name (from HelmRepository) or path (from GitRepository/Bucket) |
+| `version`           | string | Semver constraint (e.g., `18.x`, `>=1.0.0 <2.0.0`)                   |
+| `sourceRef.kind`    | string | `HelmRepository`, `GitRepository`, or `Bucket`                       |
+| `sourceRef.name`    | string | Source name                                                          |
+| `reconcileStrategy` | string | `ChartVersion` (default) or `Revision`                               |
+| `valuesFiles`       | array  | Values files to merge during packaging                               |
 
 ## Bucket
 
@@ -274,18 +278,18 @@ spec:
 
 **Key spec fields:**
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `bucketName` | string | Bucket name |
-| `endpoint` | string | S3 endpoint (e.g., `s3.amazonaws.com`, `minio.example.com`) |
-| `region` | string | Object storage region (optional, no default; some endpoints require it) |
-| `provider` | string | `generic` (default), `aws`, `azure`, `gcp` |
-| `secretRef.name` | string | Secret with credentials. Keys are provider-dependent: `generic`/`aws` use `accesskey`+`secretkey`; `gcp` uses `serviceaccount` (JSON key); `azure` uses Entra ID / `accountKey` / `sasKey` credentials |
-| `serviceAccountName` | string | Workload identity for `aws`/`azure`/`gcp` (keyless). Mutually exclusive with `secretRef` |
-| `certSecretRef.name` | string | Secret with TLS CA and client certs for mTLS auth |
-| `insecure` | bool | Use HTTP instead of HTTPS |
-| `prefix` | string | S3 key prefix filter |
-| `ignore` | string | `.gitignore`-style patterns to exclude |
+| Field                | Type   | Description                                                                                                                                                                                            |
+| -------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bucketName`         | string | Bucket name                                                                                                                                                                                            |
+| `endpoint`           | string | S3 endpoint (e.g., `s3.amazonaws.com`, `minio.example.com`)                                                                                                                                            |
+| `region`             | string | Object storage region (optional, no default; some endpoints require it)                                                                                                                                |
+| `provider`           | string | `generic` (default), `aws`, `azure`, `gcp`                                                                                                                                                             |
+| `secretRef.name`     | string | Secret with credentials. Keys are provider-dependent: `generic`/`aws` use `accesskey`+`secretkey`; `gcp` uses `serviceaccount` (JSON key); `azure` uses Entra ID / `accountKey` / `sasKey` credentials |
+| `serviceAccountName` | string | Workload identity for `aws`/`azure`/`gcp` (keyless). Mutually exclusive with `secretRef`                                                                                                               |
+| `certSecretRef.name` | string | Secret with TLS CA and client certs for mTLS auth                                                                                                                                                      |
+| `insecure`           | bool   | Use HTTP instead of HTTPS                                                                                                                                                                              |
+| `prefix`             | string | S3 key prefix filter                                                                                                                                                                                   |
+| `ignore`             | string | `.gitignore`-style patterns to exclude                                                                                                                                                                 |
 
 ## ExternalArtifact
 
@@ -311,6 +315,7 @@ ExternalArtifact via `sourceRef`.
 `apiVersion: source.extensions.fluxcd.io/v1beta1` — managed by `source-watcher` controller.
 
 Composes or decomposes artifacts from multiple sources. Two main use cases:
+
 - **Decomposition** — split a monorepo into multiple ExternalArtifacts, one per component
 - **Helm chart composition** — combine an OCI chart with environment-specific values from Git
 
@@ -329,23 +334,24 @@ spec:
       name: monorepo
   artifacts:
     - name: frontend
-      revision: "@mono"
+      revision: '@mono'
       copy:
-        - from: "@mono/apps/frontend/**"
-          to: "@artifact/"
+        - from: '@mono/apps/frontend/**'
+          to: '@artifact/'
     - name: backend
-      revision: "@mono"
+      revision: '@mono'
       copy:
-        - from: "@mono/apps/backend/**"
-          to: "@artifact/"
+        - from: '@mono/apps/backend/**'
+          to: '@artifact/'
     - name: infra
-      revision: "@mono"
+      revision: '@mono'
       copy:
-        - from: "@mono/infrastructure/**"
-          to: "@artifact/"
+        - from: '@mono/infrastructure/**'
+          to: '@artifact/'
 ```
 
 Each ExternalArtifact can be referenced by a separate Kustomization:
+
 ```yaml
 sourceRef:
   kind: ExternalArtifact
@@ -375,12 +381,12 @@ spec:
       name: podinfo-values
   artifacts:
     - name: podinfo-composite
-      originRevision: "@chart"
+      originRevision: '@chart'
       copy:
-        - from: "@chart/"
-          to: "@artifact/"
-        - from: "@repo/charts/podinfo/values-prod.yaml"
-          to: "@artifact/podinfo/values.yaml"
+        - from: '@chart/'
+          to: '@artifact/'
+        - from: '@repo/charts/podinfo/values-prod.yaml'
+          to: '@artifact/podinfo/values.yaml'
           strategy: Merge
 ```
 
@@ -410,13 +416,13 @@ spec:
     - alias: mono
       kind: GitRepository
       name: monorepo
-  pathPattern: "@mono/apps/{app}/kustomize"   # matches apps/frontend/kustomize, apps/backend/kustomize, ...
+  pathPattern: '@mono/apps/{app}/kustomize' # matches apps/frontend/kustomize, apps/backend/kustomize, ...
   artifacts:
-    - name: "{app}"                             # one ExternalArtifact per discovered app
-      revision: "@mono"
+    - name: '{app}' # one ExternalArtifact per discovered app
+      revision: '@mono'
       copy:
-        - from: "@mono/apps/{app}/kustomize/**"
-          to: "@artifact/"
+        - from: '@mono/apps/{app}/kustomize/**'
+          to: '@artifact/'
 ```
 
 This keeps the ArtifactGenerator stable as teams add or remove components — no edit needed
@@ -429,14 +435,14 @@ When overlays reference a base with a relative path (`resources: [../../base]`),
 on the missing base:
 
 ```yaml
-  pathPattern: "@mono/apps/{app}/envs/{env}"
-  artifacts:
-    - name: "{app}-{env}"
-      copy:
-        - from: "@mono/apps/{app}/base/**"
-          to: "@artifact/base/"
-        - from: "@mono/apps/{app}/envs/{env}/**"
-          to: "@artifact/envs/{env}/"       # Kustomization path: ./envs/<env>
+pathPattern: '@mono/apps/{app}/envs/{env}'
+artifacts:
+  - name: '{app}-{env}'
+    copy:
+      - from: '@mono/apps/{app}/base/**'
+        to: '@artifact/base/'
+      - from: '@mono/apps/{app}/envs/{env}/**'
+        to: '@artifact/envs/{env}/' # Kustomization path: ./envs/<env>
 ```
 
 To generate the per-artifact Kustomizations automatically instead of writing one per app,
@@ -445,27 +451,29 @@ pair the generator with a `ResourceSetInputProvider` of `type: ExternalArtifact`
 
 **Key spec fields:**
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `pathPattern` | string | `@<alias>/<pattern>` directory-discovery pattern with named captures (e.g. `{app}`) for monorepos; captures become labels on the generated ExternalArtifacts |
-| `commonMetadata.labels` / `.annotations` | map | Applied to every generated ExternalArtifact (useful as provider selector keys) |
-| `sources[].alias` | string | Unique alias for referencing in copy operations |
-| `sources[].kind` | string | `GitRepository`, `OCIRepository`, `Bucket`, `HelmChart`, or `ExternalArtifact` |
-| `sources[].name` | string | Source name |
-| `artifacts[].name` | string | Name of the ExternalArtifact to create |
-| `artifacts[].revision` | string | Revision tracking (e.g., `@alias`) |
-| `artifacts[].copy[].from` | string | Source path (`@alias/pattern`) |
-| `artifacts[].copy[].to` | string | Destination path (`@artifact/path`) |
-| `artifacts[].copy[].exclude` | array | Glob patterns to exclude |
-| `artifacts[].copy[].strategy` | string | `Overwrite` (default), `Merge`, or `Extract` |
+| Field                                    | Type   | Description                                                                                                                                                  |
+| ---------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pathPattern`                            | string | `@<alias>/<pattern>` directory-discovery pattern with named captures (e.g. `{app}`) for monorepos; captures become labels on the generated ExternalArtifacts |
+| `commonMetadata.labels` / `.annotations` | map    | Applied to every generated ExternalArtifact (useful as provider selector keys)                                                                               |
+| `sources[].alias`                        | string | Unique alias for referencing in copy operations                                                                                                              |
+| `sources[].kind`                         | string | `GitRepository`, `OCIRepository`, `Bucket`, `HelmChart`, or `ExternalArtifact`                                                                               |
+| `sources[].name`                         | string | Source name                                                                                                                                                  |
+| `artifacts[].name`                       | string | Name of the ExternalArtifact to create                                                                                                                       |
+| `artifacts[].revision`                   | string | Revision tracking (e.g., `@alias`)                                                                                                                           |
+| `artifacts[].copy[].from`                | string | Source path (`@alias/pattern`)                                                                                                                               |
+| `artifacts[].copy[].to`                  | string | Destination path (`@artifact/path`)                                                                                                                          |
+| `artifacts[].copy[].exclude`             | array  | Glob patterns to exclude                                                                                                                                     |
+| `artifacts[].copy[].strategy`            | string | `Overwrite` (default), `Merge`, or `Extract`                                                                                                                 |
 
 **Copy strategies:**
+
 - `Overwrite` (default) — later copies overwrite earlier files at the same path
 - `Merge` — for YAML files only; merges arrays entirely (like `helm --values`)
 - `Extract` — extracts tarball archives (`.tar.gz`, `.tgz`) preserving internal directory
   structure; useful for charts built with `helm package` or `flux build artifact`
 
 **Copy semantics:**
+
 - `@source/file.yaml` → `@artifact/dest/` copies the file to `dest/file.yaml`
 - `@source/dir/` copies the directory as a subdirectory
 - `@source/dir/**` copies contents recursively (flattened)

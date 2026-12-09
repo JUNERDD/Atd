@@ -26,8 +26,8 @@ you’ll eventually capture something you didn’t anticipate.
 
 **Prompt and completion attributes (`gen_ai.input.messages`, `gen_ai.output.messages`,
 `gen_ai.tool.call.*`, …) are not scrubbed by the default server-side rules.** Their
-capture is itself opt-in (only when PII capture is enabled), but *once captured they
-aren’t redacted* — so if you instrument an LLM app, explicitly scrub them with an
+capture is itself opt-in (only when PII capture is enabled), but _once captured they
+aren’t redacted_ — so if you instrument an LLM app, explicitly scrub them with an
 advanced rule (`$span.data.'<attribute>'`) or disable their capture.
 
 ## Verify, don’t assume

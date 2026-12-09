@@ -17,8 +17,8 @@ Lead with what changes a reader's decision to upgrade:
 
 ## Writing each entry
 
-- Say what changed for the reader, not what the author did. *Tags with a leading `v`
-  now resolve* beats *refactor tag parsing*.
+- Say what changed for the reader, not what the author did. _Tags with a leading `v`
+  now resolve_ beats _refactor tag parsing_.
 - One line each. If an entry needs a paragraph, it belongs in Highlights.
 - Reference the pull request number so a reader can reach the detail.
 - Attribute first-time contributors by handle if the project does that elsewhere.

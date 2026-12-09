@@ -2,8 +2,8 @@
 
 ## Quick Reference
 
-| Use | Requires | Safety |
-| --- | --- | --- |
+| Use               | Requires                           | Safety                           |
+| ----------------- | ---------------------------------- | -------------------------------- |
 | AKS pcap evidence | `kubectl`; `az` for Azure evidence | Bounded, pinned, least privilege |
 
 ## When to Use This Skill
@@ -47,8 +47,8 @@ The ConfigMap runs [run-capture.sh](scripts/run-capture.sh) inside its pinned Li
 
 ## Error Handling
 
-| Error | Action |
-| --- | --- |
-| Invalid input | Correct it before retrying. |
-| Missing/stale ConfigMap | Run setup again. |
+| Error                     | Action                                             |
+| ------------------------- | -------------------------------------------------- |
+| Invalid input             | Correct it before retrying.                        |
+| Missing/stale ConfigMap   | Run setup again.                                   |
 | Capture/retrieval failure | Inspect Job logs; missing evidence is not success. |

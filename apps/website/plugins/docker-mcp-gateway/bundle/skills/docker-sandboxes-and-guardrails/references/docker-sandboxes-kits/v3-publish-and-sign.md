@@ -62,7 +62,7 @@ names the tag, and the tag says exactly what the image contains.
 ## Several kits in one repository
 
 A repository per kit is the simple case; a repository holding a family of
-them distinguishes kits *by tag*, which leaves `<kit>:<version>` nowhere to
+them distinguishes kits _by tag_, which leaves `<kit>:<version>` nowhere to
 put the version. Join them and keep the bare name as the moving tag:
 
 ```sh
@@ -74,7 +74,7 @@ docker buildx build --builder kit-builder . -f <kit>.yaml \
 
 Publishing only the bare name leaves consumers no way to ask for a particular
 build, or to notice they were moved onto a different one. Reference the
-immutable tag from anything that has to keep working. A version-shaped *tag*
+immutable tag from anything that has to keep working. A version-shaped _tag_
 is also one of the inputs that answers an unversioned `provides` entry, which
 `<kit>-<version>` is not; that is a reason to state `version:` in the
 descriptor rather than leaning on how you tagged.
@@ -115,8 +115,8 @@ cosign verify <registry>/<kit>@"$digest" \
 ```
 
 **Name the whole identity, not a prefix of it.** An identity regexp like
-`^https://github\.com/<org>/` accepts a certificate from *any* workflow in
-*any* repository in the organization, so any job anywhere in the org with
+`^https://github\.com/<org>/` accepts a certificate from _any_ workflow in
+_any_ repository in the organization, so any job anywhere in the org with
 `id-token: write` can mint something that passes, and verification then
 proves only that the signature came from somebody in your org, which is not
 the question being asked. The signature is only evidence of provenance when

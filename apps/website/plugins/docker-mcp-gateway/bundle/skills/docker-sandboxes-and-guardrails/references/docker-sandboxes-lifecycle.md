@@ -12,6 +12,7 @@ kit authoring — see Related skills.
 ## When to use this skill
 
 Activate this skill when:
+
 - The user wants to start, reattach to, stop, or remove a local `sbx` sandbox.
 - The user wants an agent to work on a repository without giving it a
   writable bind mount of the host working tree (`--clone`).
@@ -25,6 +26,7 @@ Activate this skill when:
 ## Do not use this skill when
 
 Do not use this skill when:
+
 - The task is running `docker agent run --sandbox` or managing its
   `docker agent sandbox` allowlist — use `docker-agent-run`. If the CLI
   is unclear, establish whether the user runs Docker Agent or standalone
@@ -164,7 +166,7 @@ Do not use this skill when:
   - **Current source flag is `--filter until=VALUE`**, not `since=`. `VALUE`
     may be an RFC 3339 timestamp, a Unix timestamp, or a Go duration
     relative to now (e.g. `until=168h` keeps anything stopped within the
-    last week — i.e. prunes what stopped *before* that point). **This is a
+    last week — i.e. prunes what stopped _before_ that point). **This is a
     source-only behavior at the pinned commit that differs from some
     installed builds**: an older installed `sbx` may still advertise
     `--filter since=DURATION` as a legacy alias; prefer `until=` and treat

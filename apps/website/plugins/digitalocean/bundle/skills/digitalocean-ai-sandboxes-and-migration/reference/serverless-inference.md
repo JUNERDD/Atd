@@ -4,10 +4,10 @@ Send API requests directly to foundation models without creating or managing age
 
 ## Endpoints
 
-| Endpoint | Verb | Description |
-|----------|------|-------------|
-| `https://inference.do-ai.run/v1/models` | GET | List available models and IDs |
-| `https://inference.do-ai.run/v1/chat/completions` | POST | Send prompts, get responses |
+| Endpoint                                          | Verb | Description                   |
+| ------------------------------------------------- | ---- | ----------------------------- |
+| `https://inference.do-ai.run/v1/models`           | GET  | List available models and IDs |
+| `https://inference.do-ai.run/v1/chat/completions` | POST | Send prompts, get responses   |
 
 ## Model Access Keys
 
@@ -33,7 +33,7 @@ services:
       - key: MODEL_ACCESS_KEY
         scope: RUN_TIME
         type: SECRET
-        value: ${MODEL_ACCESS_KEY}   # From GitHub Secrets
+        value: ${MODEL_ACCESS_KEY} # From GitHub Secrets
       - key: INFERENCE_ENDPOINT
         value: https://inference.do-ai.run
 ```
@@ -107,20 +107,22 @@ curl -X GET "https://inference.do-ai.run/v1/models" \
 
 ## API Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `model` | string | Model ID (get from `/v1/models`) |
-| `messages` | array | Conversation history with `role` and `content` |
-| `temperature` | float | 0.0-1.0, controls randomness |
-| `max_tokens` | int | Maximum tokens in response |
+| Parameter     | Type   | Description                                    |
+| ------------- | ------ | ---------------------------------------------- |
+| `model`       | string | Model ID (get from `/v1/models`)               |
+| `messages`    | array  | Conversation history with `role` and `content` |
+| `temperature` | float  | 0.0-1.0, controls randomness                   |
+| `max_tokens`  | int    | Maximum tokens in response                     |
 
 ### Response Format
 
 ```json
 {
-  "choices": [{
-    "message": { "content": "The capital of France is Paris." }
-  }],
+  "choices": [
+    {
+      "message": { "content": "The capital of France is Paris." }
+    }
+  ],
   "usage": {
     "prompt_tokens": 43,
     "completion_tokens": 8,
@@ -138,6 +140,7 @@ Billing is per input/output token.
 Check [Gradient AI Models](https://docs.digitalocean.com/products/gradient-ai-platform/details/models/) for current availability.
 
 Common models:
+
 - `llama3.3-70b-instruct`
 - `llama3-8b`
 - `mistral-7b`

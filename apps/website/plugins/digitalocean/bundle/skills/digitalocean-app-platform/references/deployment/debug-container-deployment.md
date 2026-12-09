@@ -25,6 +25,7 @@ If fails → Fix infrastructure, not code
 ## When to Use This Pattern
 
 **Use debug container when:**
+
 - App has 3+ external integrations
 - Deployment keeps failing with connection errors
 - Setting up new managed databases for the first time
@@ -32,6 +33,7 @@ If fails → Fix infrastructure, not code
 - Verifying VPC + trusted sources configuration
 
 **Skip this when:**
+
 - Simple app with 1-2 services
 - Issue is clearly application code (syntax errors, etc.)
 - Already verified infrastructure works
@@ -77,6 +79,7 @@ workers:
 The debug container includes **all diagnostic tools pre-installed**:
 
 ### Database Clients
+
 - `psql` - PostgreSQL
 - `mysql` - MySQL
 - `mongosh` - MongoDB
@@ -84,6 +87,7 @@ The debug container includes **all diagnostic tools pre-installed**:
 - `kcat` - Kafka
 
 ### Network Tools
+
 - `curl` - HTTP requests
 - `dig` - DNS lookups
 - `nmap` - Port scanning
@@ -91,12 +95,14 @@ The debug container includes **all diagnostic tools pre-installed**:
 - `netcat` - Raw TCP/UDP
 
 ### Diagnostic Scripts
+
 - `diagnose.sh` - Comprehensive diagnostics
 - `test-db.sh` - Database connectivity tests
 - `test-connectivity.sh` - Network reachability tests
 - `test-spaces.sh` - DO Spaces connectivity
 
 ### Other
+
 - `doctl` - Pre-installed and auto-updated
 
 ---
@@ -167,10 +173,10 @@ Remove the debug worker from your app spec and redeploy, or delete standalone de
 
 ## Available Debug Container Images
 
-| Language | Image |
-|----------|-------|
-| Python | `ghcr.io/bikramkgupta/do-app-debug-container-python:latest` |
-| Node.js | `ghcr.io/bikramkgupta/do-app-debug-container-node:latest` |
+| Language | Image                                                       |
+| -------- | ----------------------------------------------------------- |
+| Python   | `ghcr.io/bikramkgupta/do-app-debug-container-python:latest` |
+| Node.js  | `ghcr.io/bikramkgupta/do-app-debug-container-node:latest`   |
 
 ---
 
@@ -197,12 +203,12 @@ doctl apps console $APP_ID debug
 
 ## Troubleshooting Debug Container
 
-| Issue | Fix |
-|-------|-----|
-| Container won't start | Check instance size (needs at least 1vCPU-2GB) |
-| Can't connect with console | App must be deployed and running |
-| Scripts not found | Ensure using correct image (python or node) |
-| Database test fails | Verify env vars match bindable variable names |
+| Issue                      | Fix                                            |
+| -------------------------- | ---------------------------------------------- |
+| Container won't start      | Check instance size (needs at least 1vCPU-2GB) |
+| Can't connect with console | App must be deployed and running               |
+| Scripts not found          | Ensure using correct image (python or node)    |
+| Database test fails        | Verify env vars match bindable variable names  |
 
 ---
 

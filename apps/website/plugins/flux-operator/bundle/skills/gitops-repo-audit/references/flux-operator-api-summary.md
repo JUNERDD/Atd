@@ -9,6 +9,7 @@ Field index: assets/schemas/fluxinstance-fluxcd-v1.fields.txt
 Manages the Flux controllers installation and configuration.
 
 **Key fields:**
+
 - `.spec.distribution.version` — Flux version semver range (e.g., `"2.x"`)
 - `.spec.distribution.registry` — Container registry for Flux images
 - `.spec.distribution.artifact` — OCI artifact URL for automated updates
@@ -23,9 +24,11 @@ Manages the Flux controllers installation and configuration.
 - `.spec.kustomize.patches[]` — Strategic merge patches for controller deployments, used for custom configuration (affinity, tolerations, extra env vars)
 
 **Patterns:**
+
 - Should use `.spec.sync` to point at the cluster's config directory in the fleet repo.
 
 **Gotchas:**
+
 - Only one FluxInstance allowed per cluster. Name must be `flux`.
 - Network policies are enabled by default — omitting `networkPolicy` means policies ARE deployed.
 
@@ -36,6 +39,7 @@ Field index: assets/schemas/resourceset-fluxcd-v1.fields.txt
 Generates groups of Kubernetes resources from a matrix of input values with templated resources.
 
 **Key fields:**
+
 - `.spec.inputs[]` — Array of inline input objects (each becomes a template iteration)
 - `.spec.inputsFrom[]` — References to ResourceSetInputProvider objects that supply dynamic inputs
 - `.spec.resources[]` — Templated Kubernetes resources using `<< inputs.field >>` syntax
@@ -48,18 +52,19 @@ Generates groups of Kubernetes resources from a matrix of input values with temp
 
 **Reconciliation annotations** (`fluxcd.controlplane.io/*`) — set on the ResourceSet object; `force`, `recreateOnFailure` and `prune` also work on individual generated resources:
 
-| Annotation | Default | Meaning |
-|---|---|---|
-| `reconcile` | `enabled` | `disabled` pauses reconciliation |
-| `reconcileEvery` | `1h` | Drift detection/correction interval |
-| `reconcileTimeout` | `5m` | Timeout including health checks; also the default per-step `timeout` |
-| `force` | — | `enabled`: delete and recreate resources whose immutable fields changed (Job specs, some Service/PVC fields) instead of failing the apply |
-| `recreateOnFailure` | — | `enabled` on a Job: delete it when `Failed=True` and recreate it on the next reconciliation — only safe for idempotent Jobs |
-| `prune` | `enabled` | `disabled` excludes a generated resource from garbage collection |
-| `copyFrom` | — | On a generated ConfigMap/Secret: `namespace/name` of a source object whose data is copied in and kept in sync (Secrets also need `type`). Resolved before the first step runs — not step-aware |
-| `checksumFrom` | — | On a **pod template**: comma-separated `Kind/namespace/name` list of ConfigMaps/Secrets; the operator writes a SHA256 of their data to `fluxcd.controlplane.io/checksum` so the workload rolls when the data changes |
+| Annotation          | Default   | Meaning                                                                                                                                                                                                              |
+| ------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reconcile`         | `enabled` | `disabled` pauses reconciliation                                                                                                                                                                                     |
+| `reconcileEvery`    | `1h`      | Drift detection/correction interval                                                                                                                                                                                  |
+| `reconcileTimeout`  | `5m`      | Timeout including health checks; also the default per-step `timeout`                                                                                                                                                 |
+| `force`             | —         | `enabled`: delete and recreate resources whose immutable fields changed (Job specs, some Service/PVC fields) instead of failing the apply                                                                            |
+| `recreateOnFailure` | —         | `enabled` on a Job: delete it when `Failed=True` and recreate it on the next reconciliation — only safe for idempotent Jobs                                                                                          |
+| `prune`             | `enabled` | `disabled` excludes a generated resource from garbage collection                                                                                                                                                     |
+| `copyFrom`          | —         | On a generated ConfigMap/Secret: `namespace/name` of a source object whose data is copied in and kept in sync (Secrets also need `type`). Resolved before the first step runs — not step-aware                       |
+| `checksumFrom`      | —         | On a **pod template**: comma-separated `Kind/namespace/name` list of ConfigMaps/Secrets; the operator writes a SHA256 of their data to `fluxcd.controlplane.io/checksum` so the workload rolls when the data changes |
 
 **Patterns:**
+
 - Application definitions — group Flux and Kubernetes resources into a single templated unit deployed across environments.
 - Multi-tenant app deployment — one input per tenant generates namespace, RBAC, source, and Kustomization.
 - Namespace-as-a-Service — auto-provision namespaces for feature/long-lived branches, giving developers self-service infrastructure in a GitOps manner.
@@ -68,6 +73,7 @@ Generates groups of Kubernetes resources from a matrix of input values with temp
 - Directory-driven monorepo delivery — `inputsFrom` an `ExternalArtifact` provider and template one `Kustomization` (`sourceRef.kind: ExternalArtifact`) per generated artifact; see [repo-patterns.md](repo-patterns.md).
 
 **Gotchas:**
+
 - Template syntax uses `<< >>` delimiters (not `{{ }}`).
 - `<< inputs.provider.name >>` and `<< inputs.provider.namespace >>` resolve to the ResourceSet's metadata when using inline `inputs`, or to the ResourceSetInputProvider's metadata when using `inputsFrom`.
 - Supports slim-sprig functions (`quote`, `int`, `toYaml`, `nindent`, `get`, `default`, `sha256sum`, etc.) plus a custom `slugify` function.
@@ -83,6 +89,7 @@ Field index: assets/schemas/resourcesetinputprovider-fluxcd-v1.fields.txt
 Fetches input values from external services (or from in-cluster objects) for ResourceSet consumption.
 
 **Key fields:**
+
 - `.spec.type` — Provider type. Full list: `Static` (inline inputs), `GitHubBranch`/`GitHubTag`/`GitHubPullRequest`, `GitLabBranch`/`GitLabTag`/`GitLabMergeRequest`/`GitLabEnvironment`, `AzureDevOpsBranch`/`AzureDevOpsTag`/`AzureDevOpsPullRequest`, `AWSCodeCommitBranch`/`AWSCodeCommitTag`/`AWSCodeCommitPullRequest`, `GiteaBranch`/`GiteaTag`/`GiteaPullRequest`, `OCIArtifactTag`/`ACRArtifactTag`/`ECRArtifactTag`/`GARArtifactTag`, `ExternalArtifact` (in-cluster `ExternalArtifact` objects matched by label selectors), `ExternalService` — do not flag a type as invalid without checking this list or the schema
 - `.spec.url` — Repository or registry URL. Required for external types; must **not** be set for `Static` or `ExternalArtifact`
 - `.spec.selectors[]` — `ExternalArtifact` only (required for it, forbidden otherwise). Each entry: `matchLabels`/`matchExpressions`, or `name` (mutually exclusive with the label selectors), plus optional `namespace` — empty = the provider's namespace, `"*"` = all namespaces, else that namespace. Entries are OR-ed. Exported inputs per artifact: `id`, `name`, `namespace`, `revision` plus **every label** on the artifact (e.g. the `{app}`/`{env}` captures from an ArtifactGenerator `pathPattern`)
@@ -95,11 +102,13 @@ Fetches input values from external services (or from in-cluster objects) for Res
 - `.spec.serviceAccountName` — Service account for workload identity (AzureDevOps*, AWSCodeCommit*, *ArtifactTag types) and for impersonation when listing `ExternalArtifact` objects; with `namespace: "*"` selectors that account needs cluster-wide `list` on ExternalArtifacts
 
 **Patterns:**
+
 - Change request preview environments — Provider (`GitHubPullRequest`, `GitLabMergeRequest`, `AzureDevOpsPullRequest`, `GiteaPullRequest`) fetches open PRs, ResourceSet creates ephemeral environments per PR.
 - Gitless image automation — Instead of pushing image tags to Git (Flux image-automation-controller), use `OCIArtifactTag`/`ACRArtifactTag`/`ECRArtifactTag`/`GARArtifactTag` providers to scan registries for new versions. The provider exports `tag` and `digest` per image, and a ResourceSet injects them into HelmRelease values or Kustomization image overrides using `<< inputs.name.tag >>@<< inputs.name.digest >>` (or `spec.images[].newTag` + `digest`). Updates apply directly to the cluster without Git commits.
 - Directory-driven monorepo delivery — `ArtifactGenerator` with `pathPattern` labels one `ExternalArtifact` per matching directory, an `ExternalArtifact` provider exports one input per artifact, and a ResourceSet templates a `Kustomization` per input. Requires the `source-watcher` component on the FluxInstance and Flux >= 2.9.
 
 **Gotchas:**
+
 - Reconciliation interval is the `fluxcd.controlplane.io/reconcileEvery` annotation (default 10m), not a spec field.
 - When `filter.semver` is fed through Flux post-build substitution (`semver: "${app_semver}"`) the value must not start with a YAML indicator (`>`, `|`, `*`, `&`, `%`, `@`, `[`, `{`) — kustomize drops the quotes and `>=1.0.0` yields invalid YAML. Use `x`, `1.x`, `~1.2.0`, `^1.2.0`, or `x || >=0.0.0-0` for prereleases.
 

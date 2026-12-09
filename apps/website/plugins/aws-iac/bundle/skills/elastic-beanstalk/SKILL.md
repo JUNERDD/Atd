@@ -1,8 +1,7 @@
 ---
 name: elastic-beanstalk
-description: "Deploy and configure applications on AWS Elastic Beanstalk in Standard (EC2) or Cluster (managed EKS) mode."
+description: 'Deploy and configure applications on AWS Elastic Beanstalk in Standard (EC2) or Cluster (managed EKS) mode.'
 ---
-
 
 # Elastic Beanstalk
 
@@ -205,7 +204,7 @@ Apply these automatically:
 - Managed platform updates enabled
 - Security groups: ALB accepts 443, instances accept only from ALB
 
-See the deploy skill's [security defaults](../deploy/references/security.md)
+See the deploy skill's [security defaults](../deploy-on-aws/references/security.md)
 for encryption, VPC placement, and IAM patterns.
 
 ## Cost

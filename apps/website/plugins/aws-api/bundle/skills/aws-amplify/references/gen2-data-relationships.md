@@ -6,22 +6,36 @@
 
 ```typescript
 const schema = a.schema({
-  Team: a.model({
-    name: a.string().required(),
-    members: a.hasMany('Member', 'teamId'),   // parent side
-  }).authorization(allow => [allow.owner()]),
-  Member: a.model({
-    name: a.string().required(),
-    teamId: a.id().required(),                // reference field: the parent identifier's type
-    team: a.belongsTo('Team', 'teamId'),      // child side, REQUIRED
-    profile: a.hasOne('Profile', 'memberId'),
-  }).authorization(allow => [allow.owner()]),
-  Profile: a.model({ bio: a.string(), memberId: a.id().required(), member: a.belongsTo('Member', 'memberId') })
-    .authorization(allow => [allow.owner()]),
-  Category: a.model({                         // self-referential tree
-    name: a.string(), parentId: a.id(),
-    parent: a.belongsTo('Category', 'parentId'), children: a.hasMany('Category', 'parentId'),
-  }).authorization(allow => [allow.owner()]),
+  Team: a
+    .model({
+      name: a.string().required(),
+      members: a.hasMany('Member', 'teamId'), // parent side
+    })
+    .authorization((allow) => [allow.owner()]),
+  Member: a
+    .model({
+      name: a.string().required(),
+      teamId: a.id().required(), // reference field: the parent identifier's type
+      team: a.belongsTo('Team', 'teamId'), // child side, REQUIRED
+      profile: a.hasOne('Profile', 'memberId'),
+    })
+    .authorization((allow) => [allow.owner()]),
+  Profile: a
+    .model({
+      bio: a.string(),
+      memberId: a.id().required(),
+      member: a.belongsTo('Member', 'memberId'),
+    })
+    .authorization((allow) => [allow.owner()]),
+  Category: a
+    .model({
+      // self-referential tree
+      name: a.string(),
+      parentId: a.id(),
+      parent: a.belongsTo('Category', 'parentId'),
+      children: a.hasMany('Category', 'parentId'),
+    })
+    .authorization((allow) => [allow.owner()]),
 });
 ```
 
@@ -33,17 +47,20 @@ const schema = a.schema({
 
 ```typescript
 const schema = a.schema({
-  Priority: a.enum(['low', 'medium', 'high']),               // top-level enum
+  Priority: a.enum(['low', 'medium', 'high']), // top-level enum
   Location: a.customType({ lat: a.float(), lng: a.float() }), // reusable field group
-  Task: a.model({
-    title: a.string().required(),
-    status: a.string(),
-    createdAt: a.datetime(),
-    priority: a.ref('Priority').required(),
-    location: a.ref('Location'),
-  })
-  .secondaryIndexes(index => [index('status').sortKeys(['createdAt']).queryField('listByStatus')])
-  .authorization(allow => [allow.owner()]),
+  Task: a
+    .model({
+      title: a.string().required(),
+      status: a.string(),
+      createdAt: a.datetime(),
+      priority: a.ref('Priority').required(),
+      location: a.ref('Location'),
+    })
+    .secondaryIndexes((index) => [
+      index('status').sortKeys(['createdAt']).queryField('listByStatus'),
+    ])
+    .authorization((allow) => [allow.owner()]),
 });
 // client.models.Task.listByStatus({ status: 'active' })
 // with a sort-key condition: client.models.Vote.votesByPollAndVoter({ pollId, voterId: { eq: voterId } })

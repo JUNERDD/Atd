@@ -1,8 +1,7 @@
 ---
 name: docker-sandboxes-and-guardrails
-description: "Guard against destructive Docker commands and manage Docker Sandboxes (sbx) lifecycle, networking, credentials, and kits."
+description: 'Guard against destructive Docker commands and manage Docker Sandboxes (sbx) lifecycle, networking, credentials, and kits.'
 ---
-
 
 # Docker Destructive Command Guardrails
 
@@ -44,13 +43,13 @@ Applies only to `docker rm <name>` on an already-stopped container and `docker r
 
 `docker stop` doesn't remove anything — the container still exists and can be restarted with `docker start` — so it sits outside the Tier 1/Tier 2 removal model above. It's still in scope for this skill because it interrupts a running process (SIGTERM, then SIGKILL after the timeout) and discards any unpersisted in-container state. On the agent's own test/debug container from this session, treat it like Tier 1: stop it and state what happened, no blocking confirmation required. On any other container, state that it will stop running and any unsaved in-memory state will be lost, then get confirmation first.
 
-- **`docker system prune`** — deletes stopped containers, unused networks, dangling images, and build cache; `-a` also deletes unused tagged images, and `--volumes` also deletes unused *anonymous* volumes (named volumes are untouched — deleting those needs a separate `docker volume rm`).
+- **`docker system prune`** — deletes stopped containers, unused networks, dangling images, and build cache; `-a` also deletes unused tagged images, and `--volumes` also deletes unused _anonymous_ volumes (named volumes are untouched — deleting those needs a separate `docker volume rm`).
 - **`docker rmi` / `docker image rm`** — deletes a specific image; see the reference for `-f`'s exact (partly unverified) override behavior on multi-tag/referenced images.
 - **`docker image prune -a`** — deletes every image not referenced by any container, running or stopped, not just dangling ones.
 - **`docker network rm`** — deletes the specifically named network(s) passed as arguments; see the reference for how its `-f` flag differs from `docker context rm -f` below.
 - **`docker network prune`** — deletes every custom network not attached to a container.
 - **`docker builder prune`** — clears the BuildKit cache; `-a`/`--all` also removes internal helper/frontend images and cache shared with other build outputs, forcing a cold rebuild for anyone using that cache.
-- **`docker buildx rm`** — removes a builder *instance*, distinct from the cache `docker builder prune` clears — see the reference for flag details.
+- **`docker buildx rm`** — removes a builder _instance_, distinct from the cache `docker builder prune` clears — see the reference for flag details.
 - **`docker context rm`** — deletes a context's local connection config; doesn't affect remote resources but may not be trivially reconstructable. Unlike `docker network rm -f` above, `docker context rm -f` genuinely forces removal even if the context is currently in use.
 - **`docker volume rm` / `docker volume prune`** (standalone, no Compose project in play) — deletes volume data directly and irreversibly; `docker volume prune -a`/`--all` widens the default anonymous-only scope to named volumes too. For a Compose project's own volumes, use `docker-compose-patterns` instead (see Related skills); for a volume declared `external: true` in a compose.yaml but not managed by that Compose project, this skill's guidance applies since Compose won't touch it via `down -v`.
 

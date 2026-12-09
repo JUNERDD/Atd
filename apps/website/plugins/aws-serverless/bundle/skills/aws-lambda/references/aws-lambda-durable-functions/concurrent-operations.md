@@ -15,17 +15,15 @@ const results = await context.map(
   'process-items',
   items,
   async (ctx, item, index) => {
-    return await ctx.step(`process-${index}`, async () => 
-      processItem(item)
-    );
+    return await ctx.step(`process-${index}`, async () => processItem(item));
   },
   {
     maxConcurrency: 3,
     completionConfig: {
       minSuccessful: 4,
-      toleratedFailureCount: 1
-    }
-  }
+      toleratedFailureCount: 1,
+    },
+  },
 );
 
 results.throwIfError();
@@ -72,18 +70,18 @@ const results = await context.parallel(
   [
     {
       name: 'fetch-user',
-      func: async (ctx) => ctx.step(async () => fetchUser(userId))
+      func: async (ctx) => ctx.step(async () => fetchUser(userId)),
     },
     {
       name: 'fetch-orders',
-      func: async (ctx) => ctx.step(async () => fetchOrders(userId))
+      func: async (ctx) => ctx.step(async () => fetchOrders(userId)),
     },
     {
       name: 'fetch-preferences',
-      func: async (ctx) => ctx.step(async () => fetchPreferences(userId))
-    }
+      func: async (ctx) => ctx.step(async () => fetchPreferences(userId)),
+    },
   ],
-  { maxConcurrency: 3 }
+  { maxConcurrency: 3 },
 );
 
 const [user, orders, preferences] = results.getResults();
@@ -128,9 +126,9 @@ const results = await context.map(
   async (ctx, item, index) => ctx.step(async () => process(item)),
   {
     completionConfig: {
-      minSuccessful: 8  // Need at least 8 successes
-    }
-  }
+      minSuccessful: 8, // Need at least 8 successes
+    },
+  },
 );
 ```
 
@@ -147,9 +145,9 @@ const results = await context.map(
   async (ctx, item, index) => ctx.step(async () => process(item)),
   {
     completionConfig: {
-      toleratedFailureCount: 2  // Allow up to 2 failures
-    }
-  }
+      toleratedFailureCount: 2, // Allow up to 2 failures
+    },
+  },
 );
 ```
 
@@ -166,9 +164,9 @@ const results = await context.map(
   async (ctx, item, index) => ctx.step(async () => process(item)),
   {
     completionConfig: {
-      toleratedFailurePercentage: 10  // Allow up to 10% failures
-    }
-  }
+      toleratedFailurePercentage: 10, // Allow up to 10% failures
+    },
+  },
 );
 ```
 
@@ -196,12 +194,12 @@ results = context.map(
 ```typescript
 const results = await context.map('process', items, processFunc);
 
-console.log(results.status);           // 'COMPLETED' | 'FAILED'
-console.log(results.totalCount);       // Total items
-console.log(results.startedCount);     // Items started
-console.log(results.successCount);     // Successful items
-console.log(results.failureCount);     // Failed items
-console.log(results.hasFailure());     // Boolean
+console.log(results.status); // 'COMPLETED' | 'FAILED'
+console.log(results.totalCount); // Total items
+console.log(results.startedCount); // Items started
+console.log(results.successCount); // Successful items
+console.log(results.failureCount); // Failed items
+console.log(results.hasFailure()); // Boolean
 ```
 
 ### Get Results
@@ -213,20 +211,20 @@ console.log(results.hasFailure());     // Boolean
 const allResults = results.getResults();
 
 // Get successful results only
-const successful = results.succeeded.map(item => item.result);
+const successful = results.succeeded.map((item) => item.result);
 
 // Get failed items
-const failed = results.failed.map(item => ({
+const failed = results.failed.map((item) => ({
   index: item.index,
-  error: item.error
+  error: item.error,
 }));
 
 // Get all items with status
-const all = results.all.map(item => ({
+const all = results.all.map((item) => ({
   index: item.index,
   status: item.status,
   result: item.result,
-  error: item.error
+  error: item.error,
 }));
 ```
 
@@ -240,11 +238,11 @@ const results = await context.map('process', items, processFunc);
 if (results.hasFailure()) {
   context.logger.error('Some items failed', {
     failureCount: results.failureCount,
-    failures: results.failed.map(f => f.index)
+    failures: results.failed.map((f) => f.index),
   });
-  
+
   // Retry failed items
-  const failedItems = results.failed.map(f => items[f.index]);
+  const failedItems = results.failed.map((f) => items[f.index]);
   await context.map('retry-failed', failedItems, processFunc);
 }
 ```
@@ -260,7 +258,7 @@ const results = await context.map(
   'process',
   items,
   processFunc,
-  { maxConcurrency: 5 }  // Process 5 items at a time
+  { maxConcurrency: 5 }, // Process 5 items at a time
 );
 ```
 
@@ -277,17 +275,13 @@ const results = await context.map(
   async (ctx, item, index) => {
     // Heavy items get their own processing
     if (item.size > 1000) {
-      return await ctx.step(`heavy-${index}`, async () => 
-        processHeavy(item)
-      );
+      return await ctx.step(`heavy-${index}`, async () => processHeavy(item));
     }
-    
+
     // Light items can be batched
-    return await ctx.step(`light-${index}`, async () => 
-      processLight(item)
-    );
+    return await ctx.step(`light-${index}`, async () => processLight(item));
   },
-  { maxConcurrency: 10 }
+  { maxConcurrency: 10 },
 );
 ```
 
@@ -302,19 +296,17 @@ const results = await context.map(
   'process-with-approval',
   items,
   async (ctx, item, index) => {
-    const processed = await ctx.step('process', async () => 
-      process(item)
-    );
-    
+    const processed = await ctx.step('process', async () => process(item));
+
     const approved = await ctx.waitForCallback(
       'approval',
       async (callbackId) => sendApproval(item, callbackId),
-      { timeout: { hours: 24 } }
+      { timeout: { hours: 24 } },
     );
-    
+
     return { processed, approved };
   },
-  { maxConcurrency: 3 }
+  { maxConcurrency: 3 },
 );
 ```
 
@@ -323,19 +315,11 @@ const results = await context.map(
 **TypeScript:**
 
 ```typescript
-const results = await context.map(
-  'process-batches',
-  batches,
-  async (ctx, batch, batchIndex) => {
-    return await ctx.map(
-      `batch-${batchIndex}`,
-      batch.items,
-      async (itemCtx, item, itemIndex) => {
-        return await itemCtx.step(async () => process(item));
-      }
-    );
-  }
-);
+const results = await context.map('process-batches', batches, async (ctx, batch, batchIndex) => {
+  return await ctx.map(`batch-${batchIndex}`, batch.items, async (itemCtx, item, itemIndex) => {
+    return await itemCtx.step(async () => process(item));
+  });
+});
 ```
 
 ### Map with Child Contexts
@@ -348,20 +332,16 @@ const results = await context.map(
   items,
   async (ctx, item, index) => {
     return await ctx.runInChildContext(`item-${index}`, async (childCtx) => {
-      const validated = await childCtx.step('validate', async () => 
-        validate(item)
-      );
-      
+      const validated = await childCtx.step('validate', async () => validate(item));
+
       await childCtx.wait({ seconds: 1 });
-      
-      const processed = await childCtx.step('process', async () => 
-        process(validated)
-      );
-      
+
+      const processed = await childCtx.step('process', async () => process(validated));
+
       return processed;
     });
   },
-  { maxConcurrency: 5 }
+  { maxConcurrency: 5 },
 );
 ```
 
@@ -371,20 +351,10 @@ const results = await context.map(
 
 ```typescript
 // Small items: Higher concurrency
-const results = await context.map(
-  'small-items',
-  smallItems,
-  processFunc,
-  { maxConcurrency: 20 }
-);
+const results = await context.map('small-items', smallItems, processFunc, { maxConcurrency: 20 });
 
 // Large items: Lower concurrency
-const results = await context.map(
-  'large-items',
-  largeItems,
-  processFunc,
-  { maxConcurrency: 3 }
-);
+const results = await context.map('large-items', largeItems, processFunc, { maxConcurrency: 3 });
 ```
 
 ### Early Termination
@@ -400,9 +370,9 @@ const results = await context.map(
   },
   {
     completionConfig: {
-      minSuccessful: 1  // Stop after first success
-    }
-  }
+      minSuccessful: 1, // Stop after first success
+    },
+  },
 );
 ```
 

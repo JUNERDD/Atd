@@ -3,7 +3,7 @@ lanes: [ssh]
 mcp: none
 concepts: [pod, exposed-port, container-disk, pod-command-exec]
 status: live-verified
-verified: "2026-11-09"
+verified: '2026-11-09'
 evals: [runpod/evals/comfyui-pinned-api]
 ---
 
@@ -114,13 +114,13 @@ The Pod bills while it exists; stopping ComfyUI does not stop billing. Stop the 
 
 Live run on 2026-11-05: an A40 Pod on the PyTorch 2.8 / CUDA 12.8 template, no volume.
 
-| Item | Value |
-|---|---|
-| ComfyUI | v0.3.67, commit `f2bb3230b796f6a486894fc3b597db2c0b9538c9`, archive SHA-256 `c2a65dc160a398ee8b2fea0a09a68ab4132a0619da62fa81e78eee7fef38539b` |
-| Torch constraints | `torch==2.8.0`, `torchvision==0.23.0`, `torchaudio==2.8.0` |
-| Checkpoint | `Comfy-Org/stable-diffusion-v1-5-archive` at `9cfd069101959ca3828bf9c04a4419870832b74f`, `v1-5-pruned-emaonly-fp16.safetensors`, 2,132,696,762 bytes, SHA-256 `e9476a13728cd75d8279f6ec8bad753a66a1957ca375a1464dc63b37db6e3916` |
-| Workflow | `CheckpointLoaderSimple` → two `CLIPTextEncode` → `EmptyLatentImage` 256 × 256 → `KSampler` (seed 41235, 4 steps, cfg 5, euler) → `VAEDecode` → `SaveImage` (prefix `workspace_qa`) |
-| Result | `/history` `success`, output `workspace_qa_00001_.png`, 5.2 s generation; PNG 256 × 256, 112,808 bytes |
+| Item              | Value                                                                                                                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ComfyUI           | v0.3.67, commit `f2bb3230b796f6a486894fc3b597db2c0b9538c9`, archive SHA-256 `c2a65dc160a398ee8b2fea0a09a68ab4132a0619da62fa81e78eee7fef38539b`                                                                                   |
+| Torch constraints | `torch==2.8.0`, `torchvision==0.23.0`, `torchaudio==2.8.0`                                                                                                                                                                       |
+| Checkpoint        | `Comfy-Org/stable-diffusion-v1-5-archive` at `9cfd069101959ca3828bf9c04a4419870832b74f`, `v1-5-pruned-emaonly-fp16.safetensors`, 2,132,696,762 bytes, SHA-256 `e9476a13728cd75d8279f6ec8bad753a66a1957ca375a1464dc63b37db6e3916` |
+| Workflow          | `CheckpointLoaderSimple` → two `CLIPTextEncode` → `EmptyLatentImage` 256 × 256 → `KSampler` (seed 41235, 4 steps, cfg 5, euler) → `VAEDecode` → `SaveImage` (prefix `workspace_qa`)                                              |
+| Result            | `/history` `success`, output `workspace_qa_00001_.png`, 5.2 s generation; PNG 256 × 256, 112,808 bytes                                                                                                                           |
 
 Step 2b was live-verified on 2026-11-09 on an A40 Pod with the official ComfyUI image (`runpod/comfyui`), on the same pinned source, checkpoint and workflow:
 

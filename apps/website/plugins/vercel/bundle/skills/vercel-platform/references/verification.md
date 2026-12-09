@@ -25,12 +25,12 @@ Before checking anything, determine **what is being built**:
 
 Gather the current state across all layers:
 
-| Layer | How to check | What to capture |
-|-------|-------------|-----------------|
-| **Browser** | Open the relevant page, check console, take screenshots | Visual state, console errors, network failures |
-| **Server terminal** | Read the terminal output from the dev server process | Startup errors, request logs, compilation warnings |
-| **Runtime logs** | Run `vercel logs` (if deployed) or check server stdout | API response codes, error traces, timing |
-| **Environment** | Check `.env.local`, `vercel env ls`, compare expected vs actual | Missing vars, wrong values, production vs development mismatch |
+| Layer               | How to check                                                    | What to capture                                                |
+| ------------------- | --------------------------------------------------------------- | -------------------------------------------------------------- |
+| **Browser**         | Open the relevant page, check console, take screenshots         | Visual state, console errors, network failures                 |
+| **Server terminal** | Read the terminal output from the dev server process            | Startup errors, request logs, compilation warnings             |
+| **Runtime logs**    | Run `vercel logs` (if deployed) or check server stdout          | API response codes, error traces, timing                       |
+| **Environment**     | Check `.env.local`, `vercel env ls`, compare expected vs actual | Missing vars, wrong values, production vs development mismatch |
 
 Report what you find at each layer before proceeding. Use this reporting contract:
 
@@ -49,6 +49,7 @@ Trace the feature's data path from trigger to completion:
 5. **Response → UI** — Does the response format match what the client expects? Is error handling present on both sides?
 
 At each boundary, check for these common breaks:
+
 - **Missing `await`** on async operations
 - **Wrong HTTP method** (GET handler but POST fetch)
 - **Env var absent** in runtime but present in `.env.local`
@@ -84,11 +85,13 @@ Summarize findings in a structured report:
 ## Stop Conditions
 
 **Stop verifying when**:
+
 - All boundaries in the flow are confirmed working with evidence — report success
 - You find the **first broken boundary** — report it with evidence and a specific fix, do not continue past the break
 - Two consecutive layers return no useful signal (e.g., no logs, no errors, no output) — flag the observability gap and recommend adding logging before continuing
 
 **Do not**:
+
 - Run the same check more than twice
 - Continue past a confirmed broken boundary
 - Verify unrelated features — stay on the inferred story

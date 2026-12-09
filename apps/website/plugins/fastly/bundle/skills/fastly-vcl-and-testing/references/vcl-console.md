@@ -40,6 +40,7 @@ falco console -s fetch
 ## Usage examples
 
 **Evaluate expressions:**
+
 ```
 recv> req.url
 (STRING) /
@@ -52,6 +53,7 @@ recv> 1 + 2
 ```
 
 **Test string operations:**
+
 ```
 recv> set req.http.Test = "hello"
 recv> req.http.Test + " world"
@@ -59,12 +61,14 @@ recv> req.http.Test + " world"
 ```
 
 **Test conditionals:**
+
 ```
 recv> if (req.url ~ "^/api") { "api" } else { "web" }
 (STRING) web
 ```
 
 **Change scope:**
+
 ```
 recv> \s fetch
 fetch> beresp.status
@@ -81,6 +85,7 @@ fetch> beresp.status
 ## Common patterns
 
 **Test regex patterns:**
+
 ```
 recv> "test-string" ~ "test"
 (BOOL) true
@@ -90,6 +95,7 @@ recv> "test-string" ~ "^test-"
 ```
 
 **Explore available variables:**
+
 ```
 recv> req.
 # Tab completion shows available req.* variables

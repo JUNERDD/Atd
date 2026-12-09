@@ -3,7 +3,7 @@ lanes: [runpodctl, ssh]
 mcp: partial
 concepts: [pod, template, network-volume, pod-ssh-access, exposed-port]
 status: live-verified
-verified: "2026-07-07"
+verified: '2026-07-07'
 evals: [runpod-usage/evals/pod-service-loop]
 ---
 
@@ -33,7 +33,7 @@ you just want ComfyUI up fast and reliably, use
 
 ## Walkthrough
 
-Real commands; one line each on *why*. Fill in the `<...>` from the discovery
+Real commands; one line each on _why_. Fill in the `<...>` from the discovery
 steps.
 
 ```bash

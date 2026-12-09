@@ -12,10 +12,10 @@ gws workflow +email-to-task --message-id <ID>
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--message-id` | ✓ | — | Gmail message ID to convert |
-| `--tasklist` | — | @default | Task list ID (default: @default) |
+| Flag           | Required | Default  | Description                      |
+| -------------- | -------- | -------- | -------------------------------- |
+| `--message-id` | ✓        | —        | Gmail message ID to convert      |
+| `--tasklist`   | —        | @default | Task list ID (default: @default) |
 
 ## Examples
 

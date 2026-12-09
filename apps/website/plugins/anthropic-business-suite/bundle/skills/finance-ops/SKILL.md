@@ -1,6 +1,6 @@
 ---
 name: finance-ops
-description: "Perform variance analysis, financial statement reviews, account reconciliations, close checklists, journal entry prep, and audit/SOX support."
+description: 'Perform variance analysis, financial statement reviews, account reconciliations, close checklists, journal entry prep, and audit/SOX support.'
 ---
 
 # Finance Ops

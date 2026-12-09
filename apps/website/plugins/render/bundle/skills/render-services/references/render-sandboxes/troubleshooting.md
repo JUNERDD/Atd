@@ -2,20 +2,20 @@
 
 Use the exact installed version, selected workspace, resource ID, returned state, and sanitized error. Distinguish a client-side rejection, a control-plane response, guest execution failure, and an uncertain transport outcome. Do not report a fix as verified without exercising the affected operation.
 
-| Symptom | Check and next action |
-| --- | --- |
-| Missing group or resource not found | Check the workspace and access, then the resource state. Listing groups doesn't create one, but first sandbox creation can create the default group automatically. |
-| Created ID but first call fails | Wait for `running` with bounded status requests. Retry only status checks or harmless readiness probes with backoff; a 404 or 409 alone doesn't prove that a submitted workload never started. |
-| Command returns nonzero | Read stderr and the exit code. It's a workload failure, not an API failure. |
-| Stream drops or lacks final exit | Outcome is unknown. Check artifacts or side effects before retrying; cancelling doesn't kill the remote process. |
-| Create request times out | A sandbox may exist. Check the workspace before retrying, and don't delete unrelated sandboxes. |
-| HTML 403 from an API request | Check the response source and request ID. A gateway or WAF block isn't a filesystem permission error inside the guest. Escalate with sanitized details. |
-| File transfer fails | Check the absolute path, that the source exists, destination permissions, and file versus tar format. Inspect any partial local extraction before retrying. |
-| TypeScript upload with trailing slash fails | Check the installed version; TypeScript 1.5.0 normalizes transfer paths. Use an explicit absolute destination and inspect file versus directory semantics. |
-| No Python output until completion | Output is buffered; use `python -u`. |
-| Snapshot unavailable or restore fails | Check capture status, group, expiry, name or ID, and plan match for runtime snapshots; see [snapshots](snapshots.md). |
-| Restored files exist but network access differs | Set the restore's network policy explicitly and verify it. New commands use new env values; runtime-resumed processes retain their original environment. |
-| HTTP 429 or concurrency errors | Operations have separate rate limits per user, shared across that user's API keys. Bound concurrency, back off, and leave capacity for cleanup. |
+| Symptom                                         | Check and next action                                                                                                                                                                          |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Missing group or resource not found             | Check the workspace and access, then the resource state. Listing groups doesn't create one, but first sandbox creation can create the default group automatically.                             |
+| Created ID but first call fails                 | Wait for `running` with bounded status requests. Retry only status checks or harmless readiness probes with backoff; a 404 or 409 alone doesn't prove that a submitted workload never started. |
+| Command returns nonzero                         | Read stderr and the exit code. It's a workload failure, not an API failure.                                                                                                                    |
+| Stream drops or lacks final exit                | Outcome is unknown. Check artifacts or side effects before retrying; cancelling doesn't kill the remote process.                                                                               |
+| Create request times out                        | A sandbox may exist. Check the workspace before retrying, and don't delete unrelated sandboxes.                                                                                                |
+| HTML 403 from an API request                    | Check the response source and request ID. A gateway or WAF block isn't a filesystem permission error inside the guest. Escalate with sanitized details.                                        |
+| File transfer fails                             | Check the absolute path, that the source exists, destination permissions, and file versus tar format. Inspect any partial local extraction before retrying.                                    |
+| TypeScript upload with trailing slash fails     | Check the installed version; TypeScript 1.5.0 normalizes transfer paths. Use an explicit absolute destination and inspect file versus directory semantics.                                     |
+| No Python output until completion               | Output is buffered; use `python -u`.                                                                                                                                                           |
+| Snapshot unavailable or restore fails           | Check capture status, group, expiry, name or ID, and plan match for runtime snapshots; see [snapshots](snapshots.md).                                                                          |
+| Restored files exist but network access differs | Set the restore's network policy explicitly and verify it. New commands use new env values; runtime-resumed processes retain their original environment.                                       |
+| HTTP 429 or concurrency errors                  | Operations have separate rate limits per user, shared across that user's API keys. Bound concurrency, back off, and leave capacity for cleanup.                                                |
 
 ## Lifetime is not idle timeout
 

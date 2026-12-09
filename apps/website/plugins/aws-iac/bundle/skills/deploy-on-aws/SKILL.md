@@ -1,8 +1,7 @@
 ---
 name: deploy-on-aws
-description: "Select AWS architectures, estimate costs, generate IaC, and plan end-to-end application deployments to AWS."
+description: 'Select AWS architectures, estimate costs, generate IaC, and plan end-to-end application deployments to AWS.'
 ---
-
 
 # Deploy on AWS
 

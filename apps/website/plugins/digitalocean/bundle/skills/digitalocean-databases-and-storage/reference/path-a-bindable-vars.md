@@ -76,6 +76,7 @@ EOF
 ```
 
 **Permission SQL template** (`db-permissions-path-a.sql`):
+
 ```sql
 -- Run as doadmin after creating user via doctl
 GRANT CONNECT ON DATABASE {db_name} TO {username};
@@ -96,8 +97,8 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 databases:
   - name: db
     engine: PG
-    production: true            # REQUIRED for managed databases
-    cluster_name: my-app-db     # Must match existing cluster name
+    production: true # REQUIRED for managed databases
+    cluster_name: my-app-db # Must match existing cluster name
     db_name: myappdb
     db_user: myappuser
 
@@ -121,13 +122,13 @@ echo $DATABASE_URL
 
 ## Critical Requirements
 
-| Requirement | Why |
-|-------------|-----|
-| User created via DO interface | DO must have the password stored internally |
-| `production: true` in app spec | Tells App Platform this is a managed database |
-| `cluster_name` matches exactly | App Platform looks up the cluster by name |
-| Cluster must exist before deploy | Unlike dev DBs, managed DBs aren't auto-created |
-| **Permissions granted via doadmin** | Users have no access by default! |
+| Requirement                         | Why                                             |
+| ----------------------------------- | ----------------------------------------------- |
+| User created via DO interface       | DO must have the password stored internally     |
+| `production: true` in app spec      | Tells App Platform this is a managed database   |
+| `cluster_name` matches exactly      | App Platform looks up the cluster by name       |
+| Cluster must exist before deploy    | Unlike dev DBs, managed DBs aren't auto-created |
+| **Permissions granted via doadmin** | Users have no access by default!                |
 
 ## What Does NOT Work
 
@@ -144,6 +145,7 @@ envs:
 ```
 
 Create pool via:
+
 ```bash
 doctl databases pool create $CLUSTER_ID my-pool-name \
   --db myappdb \
@@ -166,6 +168,7 @@ doctl databases user create $CLUSTER_ID app2user
 ```
 
 App spec:
+
 ```yaml
 databases:
   - name: app1
@@ -199,6 +202,7 @@ doctl databases user create $CLUSTER_ID myappreader
 ```
 
 Permissions:
+
 ```sql
 GRANT CONNECT ON DATABASE myappdb TO myappreader;
 \c myappdb
@@ -209,6 +213,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 ```
 
 App spec:
+
 ```yaml
 databases:
   - name: readonly

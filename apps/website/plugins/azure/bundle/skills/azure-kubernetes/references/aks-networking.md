@@ -210,13 +210,13 @@ show the same client source IP and port repeatedly reaching one replica.
 
 **DNS failure patterns:**
 
-| Symptom | Evidence boundary |
-|---|---|
-| `NXDOMAIN` for `svc.cluster.local` | Confirm search domains, kube-dns endpoints, and the CoreDNS `kubernetes` plugin before changing CoreDNS |
-| Internal names resolve; external names return `NXDOMAIN` | Compare CoreDNS forwarding configuration and direct queries to each configured upstream |
-| `SERVFAIL` | Correlate CoreDNS logs with upstream reachability and forwarder responses |
-| Private endpoint FQDN resolves publicly | Inspect the `privatelink.*` private DNS zone, record set, virtual network links, and conditional forwarders |
-| `i/o timeout` | Inspect NetworkPolicy plus effective node-NIC NSG, route, and present firewall rules for both UDP and TCP 53 |
+| Symptom                                                  | Evidence boundary                                                                                            |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `NXDOMAIN` for `svc.cluster.local`                       | Confirm search domains, kube-dns endpoints, and the CoreDNS `kubernetes` plugin before changing CoreDNS      |
+| Internal names resolve; external names return `NXDOMAIN` | Compare CoreDNS forwarding configuration and direct queries to each configured upstream                      |
+| `SERVFAIL`                                               | Correlate CoreDNS logs with upstream reachability and forwarder responses                                    |
+| Private endpoint FQDN resolves publicly                  | Inspect the `privatelink.*` private DNS zone, record set, virtual network links, and conditional forwarders  |
+| `i/o timeout`                                            | Inspect NetworkPolicy plus effective node-NIC NSG, route, and present firewall rules for both UDP and TCP 53 |
 
 Changing CoreDNS replicas/configuration, custom forwarders, NetworkPolicy, NSGs, routes, or firewall rules is remediation and requires explicit approval.
 

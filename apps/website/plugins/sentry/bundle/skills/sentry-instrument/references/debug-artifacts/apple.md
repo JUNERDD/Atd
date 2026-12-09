@@ -87,11 +87,11 @@ arrived.
 
 ## Traps
 
-| Symptom | Cause | Fix |
-| --- | --- | --- |
-| No dSYM anywhere in the build output | Debug configuration, or `DEBUG_INFORMATION_FORMAT` set to DWARF-only | Set `DWARF with dSYM File`; symbolicate release builds |
-| Build phase fails reading the dSYM dir | User script sandboxing on | `ENABLE_USER_SCRIPT_SANDBOXING = NO` |
-| Uploads succeed, crash still unsymbolicated | UUID mismatch — a rebuild produced a new binary after the upload | Upload from the archive that shipped; don’t rebuild between |
-| Frames symbolicated, no source lines | `--include-sources` not used | Add it, re-upload, check a new event |
-| Works locally, not on CI/Xcode Cloud | Token or org/project env missing in the CI build environment | Add them as CI secrets |
-| Only your code is unsymbolicated; system frames fine | Sentry symbolicates OS frames itself; yours need your dSYM | Nothing about system symbols to fix — chase your own upload |
+| Symptom                                              | Cause                                                                | Fix                                                         |
+| ---------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| No dSYM anywhere in the build output                 | Debug configuration, or `DEBUG_INFORMATION_FORMAT` set to DWARF-only | Set `DWARF with dSYM File`; symbolicate release builds      |
+| Build phase fails reading the dSYM dir               | User script sandboxing on                                            | `ENABLE_USER_SCRIPT_SANDBOXING = NO`                        |
+| Uploads succeed, crash still unsymbolicated          | UUID mismatch — a rebuild produced a new binary after the upload     | Upload from the archive that shipped; don’t rebuild between |
+| Frames symbolicated, no source lines                 | `--include-sources` not used                                         | Add it, re-upload, check a new event                        |
+| Works locally, not on CI/Xcode Cloud                 | Token or org/project env missing in the CI build environment         | Add them as CI secrets                                      |
+| Only your code is unsymbolicated; system frames fine | Sentry symbolicates OS frames itself; yours need your dSYM           | Nothing about system symbols to fix — chase your own upload |

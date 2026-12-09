@@ -7,6 +7,7 @@ Base: `https://api.fastly.com` | Auth: `Fastly-Key: $FASTLY_API_TOKEN` | Docs: h
 **Surrogate keys** are tags attached to cached objects by setting the `Surrogate-Key` response header at your origin. Multiple space-separated keys can be assigned to a single object, and one key can span many objects. This enables fine-grained purge control (e.g., purge all images for a product without purging the product page itself).
 
 **Origin sets the keys, the purge API references them:**
+
 - Origin response header: `Surrogate-Key: product-123 category-shoes image` (space-separated)
 - Purge API request body: `{"surrogate_keys": ["product-123"]}` (JSON array)
 

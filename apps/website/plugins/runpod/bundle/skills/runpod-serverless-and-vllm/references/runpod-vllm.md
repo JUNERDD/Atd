@@ -8,17 +8,17 @@ Creating a Pod or an endpoint bills. State the hourly price from the catalog rea
 
 If a tool named here is missing from the session's tool list, say so and use the nearest read. Never invent a result. Parameter names follow the live tool schema (`describe-tool`); the examples in the references show the settings to send, not a schema.
 
-| Capability | Tool |
-|---|---|
-| Hub worker-vllm release: listed tag, image, CUDA pin, GPU pools, env schema | `list-hub-repos` (`repoOwner:"runpod-workers"`, `searchTerm:"worker-vllm"`, `includeConfig:true`) |
+| Capability                                                                         | Tool                                                                                                                              |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Hub worker-vllm release: listed tag, image, CUDA pin, GPU pools, env schema        | `list-hub-repos` (`repoOwner:"runpod-workers"`, `searchTerm:"worker-vllm"`, `includeConfig:true`)                                 |
 | GPU price and stock per product; stock at an exact GPU count and host CUDA version | `list-gpu-types` (`include:["AVAILABILITY"]`, `product:["POD"]` or `["SERVERLESS"]`); `get-capacity` (`gpuCount`, `cudaVersions`) |
-| Queue endpoint from the Hub release | `deploy-hub-repo` |
-| Load-balancing endpoint on a vLLM image | `create-endpoint` (`type:"LOAD_BALANCER"`) |
-| Pod running `vllm serve` | `create-pod` (`args` carries the `vllm serve` arguments, `gpu.minCudaVersion` the floor) |
-| CUDA floor or GPU change on an endpoint | `set-endpoint-gpus` or `update-endpoint` (`gpu`) |
-| Boot progress and failures | `stream-pod-logs`; `list-endpoint-workers` + `stream-worker-logs` |
-| Read back what you set | `get-pod`, `get-endpoint` |
-| Teardown | `delete-pod`, `delete-endpoint` (and the template a Hub deploy created, `delete-template`) |
+| Queue endpoint from the Hub release                                                | `deploy-hub-repo`                                                                                                                 |
+| Load-balancing endpoint on a vLLM image                                            | `create-endpoint` (`type:"LOAD_BALANCER"`)                                                                                        |
+| Pod running `vllm serve`                                                           | `create-pod` (`args` carries the `vllm serve` arguments, `gpu.minCudaVersion` the floor)                                          |
+| CUDA floor or GPU change on an endpoint                                            | `set-endpoint-gpus` or `update-endpoint` (`gpu`)                                                                                  |
+| Boot progress and failures                                                         | `stream-pod-logs`; `list-endpoint-workers` + `stream-worker-logs`                                                                 |
+| Read back what you set                                                             | `get-pod`, `get-endpoint`                                                                                                         |
+| Teardown                                                                           | `delete-pod`, `delete-endpoint` (and the template a Hub deploy created, `delete-template`)                                        |
 
 ## Step 1: read the facts
 
@@ -40,12 +40,12 @@ Does the Hub worker's vLLM support the model?
           └── very large or slow to boot → Pod first; move to an endpoint after it passes
 ```
 
-| Product | URL | Auth | Choose it when |
-|---|---|---|---|
-| Queue endpoint (Hub worker-vllm) | `https://api.runpod.ai/v2/<endpoint-id>/openai/v1` | Runpod API key | the Hub vLLM supports the model; scale-to-zero; no image to manage |
-| Load-balancing endpoint (`vllm/vllm-openai:<tag>`) | `https://<endpoint-id>.api.runpod.ai/v1` | Runpod API key at the gateway | the model needs a vLLM version the Hub worker does not have; direct HTTP, no queue |
-| Pod (`vllm/vllm-openai:<tag>`) | `https://<pod-id>-8000.proxy.runpod.net/v1` | vLLM's own API key (`VLLM_API_KEY`) | a long-running server, debugging a boot, or a model too large or slow for the endpoint health window |
-| Pod the user already runs (pip install, loopback) | `http://127.0.0.1:<port>/v1`, from a shell on the Pod | vLLM's own API key (`VLLM_API_KEY`) | the user names an existing Pod (for example a PyTorch template) and wants vLLM on it, private, with no new Pod |
+| Product                                            | URL                                                   | Auth                                | Choose it when                                                                                                 |
+| -------------------------------------------------- | ----------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Queue endpoint (Hub worker-vllm)                   | `https://api.runpod.ai/v2/<endpoint-id>/openai/v1`    | Runpod API key                      | the Hub vLLM supports the model; scale-to-zero; no image to manage                                             |
+| Load-balancing endpoint (`vllm/vllm-openai:<tag>`) | `https://<endpoint-id>.api.runpod.ai/v1`              | Runpod API key at the gateway       | the model needs a vLLM version the Hub worker does not have; direct HTTP, no queue                             |
+| Pod (`vllm/vllm-openai:<tag>`)                     | `https://<pod-id>-8000.proxy.runpod.net/v1`           | vLLM's own API key (`VLLM_API_KEY`) | a long-running server, debugging a boot, or a model too large or slow for the endpoint health window           |
+| Pod the user already runs (pip install, loopback)  | `http://127.0.0.1:<port>/v1`, from a shell on the Pod | vLLM's own API key (`VLLM_API_KEY`) | the user names an existing Pod (for example a PyTorch template) and wants vLLM on it, private, with no new Pod |
 
 For a new or very large model, prove the config on a Pod first: a Pod has no health watchdog, so a long first boot (download plus compile) is fine and the logs stay readable. Then move the same image and arguments to an endpoint.
 

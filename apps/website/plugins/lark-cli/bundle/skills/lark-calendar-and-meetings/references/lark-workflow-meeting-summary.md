@@ -23,7 +23,7 @@ lark-cli auth login --domain vc,drive,minutes  # 含无 note_id 时的妙记备�
 {时间范围} ─► vc +search ──► 会议列表 (meeting_ids)
                    │
                    ▼
-               vc +detail ──► 获取 note_id 
+               vc +detail ──► 获取 note_id
                    │
                    ▼
                note +detail ──► 纪要文档 tokens
@@ -57,6 +57,7 @@ lark-cli vc +search --start "<YYYY-MM-DD>" --end "<YYYY-MM-DD>" --format json --
 ### Step 3: 获取纪要元数据
 
 1. 查询会议关联的纪要信息
+
 ```bash
 # 首先获取 note_id 和 minute_token
 lark-cli vc +detail --meeting-ids "id1,id2,...,idN"
@@ -64,6 +65,7 @@ lark-cli vc +detail --meeting-ids "id1,id2,...,idN"
 # 然后用 note_id 获取文档 tokens（如有多个需分别获取）
 lark-cli note +detail --note-id "note_id"
 ```
+
 - 根据上一步搜集到的 `meeting-id` 查询。
 - 单次最多查询 50 个，超过 50 个需分批调用。
 - 部分会议没有 `note_id` 或报错 `no notes available`，**不要直接标注"无纪要"**：先看 `vc +detail` 是否返回了 `minute_token`，有则走下面的妙记备选路径；`note_id` 和 `minute_token` 都没有时才标注"无纪要"。
@@ -79,10 +81,12 @@ lark-cli note +detail --note-id "note_id"
 > 逐字稿会落盘，供 Step 4 基于原始发言独立提炼（不要照搬 AI 总结）。若返回 `No read permission`（`2091005`），先把无权限事实告知用户，用户明确同意后再用单数 flag 申请：`lark-cli minutes +apply-permission --minute-token "<minute_token>" --perm view --as user`；申请需 owner 在客户端批准后才可重试。详见 [基于 minute_token 查询妙记及关联产物](../lark-meeting/scenes/query-minutes-and-artifacts.md)。
 
 > **逐字稿路由按 `note_display_type` 决定**（详见 [基于 note_id 查询智能纪要及关联产物](../lark-meeting/scenes/query-note-and-artifacts.md)）：
+>
 > - `normal`：逐字稿是独立文档，链接/正文走 `verbatim_doc_token`。
 > - `unified`：逐字稿**不是独立文档**，没有可分享的逐字稿文档链接；需要逐字稿内容时用 `note +transcript --note-id <note_id>`（[lark-meeting](../lark-meeting/SKILL.md)）拉取到本地，报告中标注"unified 纪要"即可。
 
 2. 获取纪要文档和逐字稿文档链接
+
 ```bash
 # 学习命令使用方式
 lark-cli schema drive.metas.batch_query

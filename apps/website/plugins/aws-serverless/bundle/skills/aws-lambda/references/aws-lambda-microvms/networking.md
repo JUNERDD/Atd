@@ -85,11 +85,11 @@ Browsers can't set arbitrary headers on WebSocket connections, so all proxy meta
 
 ```js
 const protocols = [
-  "lambda-microvms",                                   // required base
-  `lambda-microvms.authentication.${authToken}`,        // auth
-  "lambda-microvms.port.9000",                          // target port
+  'lambda-microvms', // required base
+  `lambda-microvms.authentication.${authToken}`, // auth
+  'lambda-microvms.port.9000', // target port
 ];
-const ws = new WebSocket("wss://<microvm-endpoint>/path", protocols);
+const ws = new WebSocket('wss://<microvm-endpoint>/path', protocols);
 ```
 
 The `lambda-microvms.*` subprotocols are **stripped before forwarding** to your application; your server should not see them on the upgrade request.
@@ -134,6 +134,7 @@ Steps:
    ```
 
    States: `PENDING` (provisioning ENIs, up to ~10 min) → `ACTIVE` → `DELETING`. Failure → `FAILED` with `StateReason`.
+
 3. Pass the connector ARN returned by `create-network-connector` at run time:
 
    ```bash

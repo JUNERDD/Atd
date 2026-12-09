@@ -1,8 +1,7 @@
 ---
 name: digitalocean-core-and-safety
-description: "Operate DigitalOcean via MCP/doctl safely: connect accounts, enforce safety guardrails, audit inventory, costs, and monitoring."
+description: 'Operate DigitalOcean via MCP/doctl safely: connect accounts, enforce safety guardrails, audit inventory, costs, and monitoring.'
 ---
-
 
 # DigitalOcean root router
 

@@ -19,17 +19,23 @@ const s3 = new S3Client({
 });
 
 // Upload file
-await s3.send(new PutObjectCommand({
-  Bucket: process.env.SPACES_BUCKET,
-  Key: 'uploads/file.txt',
-  Body: fileBuffer,
-}));
+await s3.send(
+  new PutObjectCommand({
+    Bucket: process.env.SPACES_BUCKET,
+    Key: 'uploads/file.txt',
+    Body: fileBuffer,
+  }),
+);
 
 // Generate presigned download URL (1 hour expiry)
-const url = await getSignedUrl(s3, new GetObjectCommand({
-  Bucket: process.env.SPACES_BUCKET,
-  Key: 'uploads/file.txt',
-}), { expiresIn: 3600 });
+const url = await getSignedUrl(
+  s3,
+  new GetObjectCommand({
+    Bucket: process.env.SPACES_BUCKET,
+    Key: 'uploads/file.txt',
+  }),
+  { expiresIn: 3600 },
+);
 ```
 
 ## Python (boto3)
@@ -92,9 +98,9 @@ _, err := client.PutObject(&s3.PutObjectInput{
 
 All SDKs expect these environment variables:
 
-| Variable | Example |
-|----------|---------|
-| `SPACES_ENDPOINT` | `https://nyc3.digitaloceanspaces.com` |
-| `SPACES_BUCKET` | `myapp-uploads` |
-| `SPACES_ACCESS_KEY` | (from DO Console) |
-| `SPACES_SECRET_KEY` | (from DO Console) |
+| Variable            | Example                               |
+| ------------------- | ------------------------------------- |
+| `SPACES_ENDPOINT`   | `https://nyc3.digitaloceanspaces.com` |
+| `SPACES_BUCKET`     | `myapp-uploads`                       |
+| `SPACES_ACCESS_KEY` | (from DO Console)                     |
+| `SPACES_SECRET_KEY` | (from DO Console)                     |

@@ -1,8 +1,7 @@
 ---
 name: pull-request-workflows
-description: "Author pull requests, perform structured code reviews, and work through unresolved review threads using GitHub MCP tools."
+description: 'Author pull requests, perform structured code reviews, and work through unresolved review threads using GitHub MCP tools.'
 ---
-
 
 # Proposing a change and seeing it land
 

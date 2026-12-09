@@ -1,6 +1,6 @@
 ---
 name: vercel-optimize
-description: "Observability-first Vercel cost and performance audit for Function Invocations, Fast Data Transfer, caching, Fluid Compute, and Core Web Vitals."
+description: 'Observability-first Vercel cost and performance audit for Function Invocations, Fast Data Transfer, caching, Fluid Compute, and Core Web Vitals.'
 ---
 
 # Vercel Optimize
@@ -29,14 +29,14 @@ Never put auth tokens in shell commands. Do not type `VERCEL_TOKEN=...`, `--toke
 
 The preflight reads `package.json` and sets expectations before metric fan-out.
 
-| Framework | Status | Notes |
-|---|---|---|
-| Next.js App Router | supported | strongest route mapping, scanners, playbooks, citations |
-| Next.js Pages Router | supported | scoped to Pages Router idioms when detected |
-| SvelteKit | supported | route mapping for `src/routes` files and SvelteKit scanner |
-| Nuxt | supported | route mapping plus generic/platform checks; fewer framework-specific recs |
-| Astro | limited | route mapping plus generic checks; fewer framework-specific recs |
-| Hono / Remix / unknown | blocked by default | continue only if the user accepts a limited platform/code-only audit |
+| Framework              | Status             | Notes                                                                     |
+| ---------------------- | ------------------ | ------------------------------------------------------------------------- |
+| Next.js App Router     | supported          | strongest route mapping, scanners, playbooks, citations                   |
+| Next.js Pages Router   | supported          | scoped to Pages Router idioms when detected                               |
+| SvelteKit              | supported          | route mapping for `src/routes` files and SvelteKit scanner                |
+| Nuxt                   | supported          | route mapping plus generic/platform checks; fewer framework-specific recs |
+| Astro                  | limited            | route mapping plus generic checks; fewer framework-specific recs          |
+| Hono / Remix / unknown | blocked by default | continue only if the user accepts a limited platform/code-only audit      |
 
 If unsupported, stop and ask before scanning or gating:
 
@@ -70,7 +70,7 @@ node scripts/scan-codebase.mjs <repo-root> > "$RUN_DIR/codebase.json"
 node scripts/merge-signals.mjs "$RUN_DIR/vercel-signals.json" "$RUN_DIR/codebase.json" --out "$RUN_DIR/signals.json"
 ```
 
-Collection details, schemas, metric IDs, and degradation behavior live in [references/data-collection.md](references/data-collection.md). The metric registry is [lib/queries.mjs](lib/queries.mjs); keep all queries on the shared 14-day window.
+Collection details, schemas, metric IDs, and degradation behavior live in [references/data-collection.md](references/data-collection.md). The metric registry is `lib/queries.mjs`; keep all queries on the shared 14-day window.
 
 `collect-signals.mjs` resolves the linked project owner to `commandScope.cliScope` and verifies that the resolved account can read the resolved project before it checks Observability Plus. Downstream scripts reuse that scope for every Vercel CLI command that accepts `--scope`. Do not run `vercel usage`, `vercel metrics`, or `vercel contract` manually without the same scope; unscoped usage can report the user's personal organization while route metrics come from the team project.
 
@@ -386,4 +386,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from vercel-labs/agent-skills (MIT License).*
+_Adapted from vercel-labs/agent-skills (MIT License)._

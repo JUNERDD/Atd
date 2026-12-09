@@ -52,14 +52,11 @@ All examples in this guide use the Amazon Location authentication helper to conf
 **Quick setup:**
 
 ```javascript
-import {
-  GeoRoutesClient,
-  CalculateRoutesCommand,
-} from "@aws-sdk/client-geo-routes";
-import { withAPIKey } from "@aws/amazon-location-utilities-auth-helper";
+import { GeoRoutesClient, CalculateRoutesCommand } from '@aws-sdk/client-geo-routes';
+import { withAPIKey } from '@aws/amazon-location-utilities-auth-helper';
 
 // Create authentication helper and client
-const authHelper = withAPIKey("your-api-key", "us-west-2");
+const authHelper = withAPIKey('your-api-key', 'us-west-2');
 const client = new GeoRoutesClient(authHelper.getClientConfig());
 
 // Make requests (no Key parameter needed)
@@ -67,7 +64,7 @@ const response = await client.send(
   new CalculateRoutesCommand({
     Origin: [-97.7431, 30.2672],
     Destination: [-97.7723, 30.2672],
-    TravelMode: "Car",
+    TravelMode: 'Car',
   }),
 );
 ```
@@ -89,14 +86,11 @@ const response = await client.send(
 The simplest route calculation requires only origin and destination coordinates:
 
 ```javascript
-import {
-  GeoRoutesClient,
-  CalculateRoutesCommand,
-} from "@aws-sdk/client-geo-routes";
-import { withAPIKey } from "@aws/amazon-location-utilities-auth-helper";
+import { GeoRoutesClient, CalculateRoutesCommand } from '@aws-sdk/client-geo-routes';
+import { withAPIKey } from '@aws/amazon-location-utilities-auth-helper';
 
 // Create an authentication helper instance using an API key
-const authHelper = withAPIKey("your-api-key", "us-west-2");
+const authHelper = withAPIKey('your-api-key', 'us-west-2');
 
 // Configure the client to use API keys when making supported requests
 const client = new GeoRoutesClient(authHelper.getClientConfig());
@@ -104,7 +98,7 @@ const client = new GeoRoutesClient(authHelper.getClientConfig());
 const params = {
   Origin: [-97.7431, 30.2672], // [longitude, latitude] - Downtown Austin
   Destination: [-97.7723, 30.2672], // [longitude, latitude] - Zilker Park
-  TravelMode: "Car", // Required: Car, Truck, Scooter, Pedestrian
+  TravelMode: 'Car', // Required: Car, Truck, Scooter, Pedestrian
 };
 
 const command = new CalculateRoutesCommand(params);
@@ -147,14 +141,11 @@ This example calculates a route and draws it on a MapLibre map with styled lines
 // <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet">
 // <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5"></script>
 
-import {
-  GeoRoutesClient,
-  CalculateRoutesCommand,
-} from "@aws-sdk/client-geo-routes";
-import { withAPIKey } from "@aws/amazon-location-utilities-auth-helper";
+import { GeoRoutesClient, CalculateRoutesCommand } from '@aws-sdk/client-geo-routes';
+import { withAPIKey } from '@aws/amazon-location-utilities-auth-helper';
 
-const API_KEY = "your-api-key";
-const REGION = "us-west-2";
+const API_KEY = 'your-api-key';
+const REGION = 'us-west-2';
 
 // Create an authentication helper instance
 const authHelper = withAPIKey(API_KEY, REGION);
@@ -163,7 +154,7 @@ const authHelper = withAPIKey(API_KEY, REGION);
 const styleUrl = `https://maps.geo.${REGION}.amazonaws.com/v2/styles/Standard/descriptor?key=${API_KEY}`;
 
 const map = new maplibregl.Map({
-  container: "map",
+  container: 'map',
   style: styleUrl,
   center: [-97.7431, 30.2672],
   zoom: 12,
@@ -177,8 +168,8 @@ async function calculateAndDisplayRoute(origin, destination) {
   const params = {
     Origin: origin,
     Destination: destination,
-    TravelMode: "Car",
-    LegGeometryFormat: "Simple", // Returns coordinate arrays for mapping
+    TravelMode: 'Car',
+    LegGeometryFormat: 'Simple', // Returns coordinate arrays for mapping
   };
 
   const command = new CalculateRoutesCommand(params);
@@ -191,14 +182,14 @@ async function calculateAndDisplayRoute(origin, destination) {
   const routeCoordinates = leg.Geometry.LineString;
 
   // Wait for map to load
-  map.on("load", () => {
+  map.on('load', () => {
     // Add route line to map
-    map.addSource("route", {
-      type: "geojson",
+    map.addSource('route', {
+      type: 'geojson',
       data: {
-        type: "Feature",
+        type: 'Feature',
         geometry: {
-          type: "LineString",
+          type: 'LineString',
           coordinates: routeCoordinates,
         },
       },
@@ -206,30 +197,30 @@ async function calculateAndDisplayRoute(origin, destination) {
 
     // Style the route line
     map.addLayer({
-      id: "route-line",
-      type: "line",
-      source: "route",
+      id: 'route-line',
+      type: 'line',
+      source: 'route',
       layout: {
-        "line-join": "round",
-        "line-cap": "round",
+        'line-join': 'round',
+        'line-cap': 'round',
       },
       paint: {
-        "line-color": "#3b82f6", // Blue route line
-        "line-width": 5,
-        "line-opacity": 0.8,
+        'line-color': '#3b82f6', // Blue route line
+        'line-width': 5,
+        'line-opacity': 0.8,
       },
     });
 
     // Add start marker (green)
-    new maplibregl.Marker({ color: "#22c55e" })
+    new maplibregl.Marker({ color: '#22c55e' })
       .setLngLat(origin)
-      .setPopup(new maplibregl.Popup().setHTML("<strong>Start</strong>"))
+      .setPopup(new maplibregl.Popup().setHTML('<strong>Start</strong>'))
       .addTo(map);
 
     // Add end marker (red)
-    new maplibregl.Marker({ color: "#ef4444" })
+    new maplibregl.Marker({ color: '#ef4444' })
       .setLngLat(destination)
-      .setPopup(new maplibregl.Popup().setHTML("<strong>Destination</strong>"))
+      .setPopup(new maplibregl.Popup().setHTML('<strong>Destination</strong>'))
       .addTo(map);
 
     // Fit map to show entire route
@@ -283,7 +274,7 @@ Geometry: {
 
 ```javascript
 Geometry: {
-  LineString: "BFoz5xJ67i1BU1B7PzIhaxL7Y"; // Requires decoding
+  LineString: 'BFoz5xJ67i1BU1B7PzIhaxL7Y'; // Requires decoding
 }
 ```
 
@@ -309,8 +300,8 @@ Use `Simple` format when convenience and development speed matter more than band
 const params = {
   Origin: [-97.7431, 30.2672],
   Destination: [-97.7723, 30.2672],
-  TravelMode: "Car",
-  LegGeometryFormat: "Simple", // No decoder needed, works immediately
+  TravelMode: 'Car',
+  LegGeometryFormat: 'Simple', // No decoder needed, works immediately
 };
 ```
 
@@ -328,7 +319,7 @@ Desktop and laptop users typically have reliable high-speed connections where a 
 ```javascript
 // Calculating one route per session - minimal data transfer
 async function showDirections(origin, destination) {
-  const response = await calculateRoute(origin, destination, "Simple");
+  const response = await calculateRoute(origin, destination, 'Simple');
   displayOnMap(response.Routes[0].Legs[0].Geometry.LineString);
 }
 ```
@@ -339,11 +330,11 @@ When users request only occasional routes (e.g., "Get directions" button), the o
 
 ```javascript
 // Backend service calculating routes for internal use
-app.post("/api/calculate-route", async (req, res) => {
+app.post('/api/calculate-route', async (req, res) => {
   const route = await calculateRoute(
     req.body.origin,
     req.body.destination,
-    "Simple", // Fast AWS network, immediate coordinate access
+    'Simple', // Fast AWS network, immediate coordinate access
   );
 
   // Process coordinates directly without decoding
@@ -393,8 +384,8 @@ Use `FlexiblePolyline` format when bandwidth efficiency matters for user experie
 const params = {
   Origin: origin,
   Destination: destination,
-  TravelMode: "Car",
-  LegGeometryFormat: "FlexiblePolyline", // 5-10x smaller responses
+  TravelMode: 'Car',
+  LegGeometryFormat: 'FlexiblePolyline', // 5-10x smaller responses
 };
 ```
 
@@ -414,15 +405,13 @@ setInterval(async () => {
     new CalculateRoutesCommand({
       Origin: currentLocation,
       Destination: destination,
-      TravelMode: "Car",
-      LegGeometryFormat: "FlexiblePolyline", // Fast updates with minimal data
+      TravelMode: 'Car',
+      LegGeometryFormat: 'FlexiblePolyline', // Fast updates with minimal data
     }),
   );
 
   updateMapRoute(
-    polyline.decodeToLineStringFeature(
-      updatedRoute.Routes[0].Legs[0].Geometry.LineString,
-    ),
+    polyline.decodeToLineStringFeature(updatedRoute.Routes[0].Legs[0].Geometry.LineString),
   );
 }, 120000);
 ```
@@ -437,11 +426,11 @@ Frequent route updates multiply bandwidth costs - FlexiblePolyline keeps data tr
 // FlexiblePolyline: 10-20 KB total (10x savings)
 
 const alternativeRoutes = await Promise.all([
-  calculateRoute(origin, destination, { avoid: "Tolls" }),
-  calculateRoute(origin, destination, { optimize: "ShortestRoute" }),
-  calculateRoute(origin, destination, { avoid: "Ferries" }),
-  calculateRoute(origin, destination, { travelMode: "Pedestrian" }),
-  calculateRoute(origin, destination, { travelMode: "Scooter" }),
+  calculateRoute(origin, destination, { avoid: 'Tolls' }),
+  calculateRoute(origin, destination, { optimize: 'ShortestRoute' }),
+  calculateRoute(origin, destination, { avoid: 'Ferries' }),
+  calculateRoute(origin, destination, { travelMode: 'Pedestrian' }),
+  calculateRoute(origin, destination, { travelMode: 'Scooter' }),
 ]);
 
 // Decode all routes for display
@@ -461,8 +450,8 @@ async function cacheRoute(routeId, origin, destination) {
     new CalculateRoutesCommand({
       Origin: origin,
       Destination: destination,
-      TravelMode: "Car",
-      LegGeometryFormat: "FlexiblePolyline", // Efficient storage
+      TravelMode: 'Car',
+      LegGeometryFormat: 'FlexiblePolyline', // Efficient storage
     }),
   );
 
@@ -490,8 +479,8 @@ async function loadCachedRoute(routeId) {
 // Offline-capable apps that sync route data
 // Smaller payloads = faster sync, less storage
 
-self.addEventListener("sync", async (event) => {
-  if (event.tag === "sync-routes") {
+self.addEventListener('sync', async (event) => {
+  if (event.tag === 'sync-routes') {
     event.waitUntil(syncRoutes());
   }
 });
@@ -503,7 +492,7 @@ async function syncRoutes() {
   const results = await Promise.all(
     pendingRoutes.map((r) =>
       calculateRoute(r.origin, r.destination, {
-        LegGeometryFormat: "FlexiblePolyline", // Efficient sync
+        LegGeometryFormat: 'FlexiblePolyline', // Efficient sync
       }),
     ),
   );
@@ -527,7 +516,7 @@ async function analyzeDeliveryRoutes(stops) {
       new CalculateRoutesCommand({
         Origin: stops[i],
         Destination: stops[i + 1],
-        LegGeometryFormat: "FlexiblePolyline", // Keep total data manageable
+        LegGeometryFormat: 'FlexiblePolyline', // Keep total data manageable
       }),
     );
 
@@ -562,15 +551,12 @@ Or use CDN for browser applications:
 **Decoding routes for MapLibre:**
 
 ```javascript
-import {
-  GeoRoutesClient,
-  CalculateRoutesCommand,
-} from "@aws-sdk/client-geo-routes";
-import { withAPIKey } from "@aws/amazon-location-utilities-auth-helper";
-import * as polyline from "@aws/polyline";
+import { GeoRoutesClient, CalculateRoutesCommand } from '@aws-sdk/client-geo-routes';
+import { withAPIKey } from '@aws/amazon-location-utilities-auth-helper';
+import * as polyline from '@aws/polyline';
 
 // Create an authentication helper instance
-const authHelper = withAPIKey("your-api-key", "us-west-2");
+const authHelper = withAPIKey('your-api-key', 'us-west-2');
 const client = new GeoRoutesClient(authHelper.getClientConfig());
 
 async function calculateAndDisplayRoute(origin, destination) {
@@ -579,8 +565,8 @@ async function calculateAndDisplayRoute(origin, destination) {
     new CalculateRoutesCommand({
       Origin: origin,
       Destination: destination,
-      TravelMode: "Car",
-      LegGeometryFormat: "FlexiblePolyline",
+      TravelMode: 'Car',
+      LegGeometryFormat: 'FlexiblePolyline',
     }),
   );
 
@@ -590,19 +576,19 @@ async function calculateAndDisplayRoute(origin, destination) {
   const geoJsonFeature = polyline.decodeToLineStringFeature(encodedGeometry);
 
   // Add directly to map
-  map.addSource("route", {
-    type: "geojson",
+  map.addSource('route', {
+    type: 'geojson',
     data: geoJsonFeature, // Feature with LineString geometry
   });
 
   map.addLayer({
-    id: "route-line",
-    type: "line",
-    source: "route",
+    id: 'route-line',
+    type: 'line',
+    source: 'route',
     paint: {
-      "line-color": "#3b82f6",
-      "line-width": 5,
-      "line-opacity": 0.8,
+      'line-color': '#3b82f6',
+      'line-width': 5,
+      'line-opacity': 0.8,
     },
   });
 
@@ -660,30 +646,26 @@ class RouteService {
 
   async calculateRoute(origin, destination, forDisplay = true) {
     // Choose format based on context
-    const format = this.shouldUseCompression(forDisplay)
-      ? "FlexiblePolyline"
-      : "Simple";
+    const format = this.shouldUseCompression(forDisplay) ? 'FlexiblePolyline' : 'Simple';
 
     const response = await client.send(
       new CalculateRoutesCommand({
         Origin: origin,
         Destination: destination,
-        TravelMode: "Car",
+        TravelMode: 'Car',
         LegGeometryFormat: format,
       }),
     );
 
     // Cache compressed version if offline mode enabled
-    if (this.hasOfflineMode && format === "FlexiblePolyline") {
+    if (this.hasOfflineMode && format === 'FlexiblePolyline') {
       await this.cacheRoute(origin, destination, response);
     }
 
     // Decode if necessary
     const geometry =
-      format === "FlexiblePolyline"
-        ? polyline.decodeToLineStringFeature(
-            response.Routes[0].Legs[0].Geometry.LineString,
-          )
+      format === 'FlexiblePolyline'
+        ? polyline.decodeToLineStringFeature(response.Routes[0].Legs[0].Geometry.LineString)
         : this.convertToGeoJSON(response.Routes[0].Legs[0].Geometry.LineString);
 
     return { route: response.Routes[0], geometry };
@@ -702,9 +684,9 @@ class RouteService {
 
   convertToGeoJSON(coordinates) {
     return {
-      type: "Feature",
+      type: 'Feature',
       geometry: {
-        type: "LineString",
+        type: 'LineString',
         coordinates,
       },
     };
@@ -714,10 +696,7 @@ class RouteService {
 // Usage
 const routeService = new RouteService(isMobileDevice(), hasOfflineFeature());
 
-const { route, geometry } = await routeService.calculateRoute(
-  origin,
-  destination,
-);
+const { route, geometry } = await routeService.calculateRoute(origin, destination);
 displayOnMap(geometry);
 ```
 
@@ -748,14 +727,14 @@ Customize route appearance using MapLibre paint properties:
 
 ```javascript
 map.addLayer({
-  id: "route-line",
-  type: "line",
-  source: "route",
+  id: 'route-line',
+  type: 'line',
+  source: 'route',
   paint: {
-    "line-color": "#3b82f6", // Route color
-    "line-width": 5, // Line thickness (pixels)
-    "line-opacity": 0.8, // Transparency (0-1)
-    "line-dasharray": [2, 2], // Optional: dashed line pattern
+    'line-color': '#3b82f6', // Route color
+    'line-width': 5, // Line thickness (pixels)
+    'line-opacity': 0.8, // Transparency (0-1)
+    'line-dasharray': [2, 2], // Optional: dashed line pattern
   },
 });
 ```
@@ -804,7 +783,7 @@ The `Avoid` parameter lets you exclude specific route features:
 const params = {
   Origin: [-97.7431, 30.2672],
   Destination: [-97.7723, 30.2672],
-  TravelMode: "Car",
+  TravelMode: 'Car',
   Avoid: {
     Tolls: true, // Avoid toll roads
     Ferries: true, // Avoid ferries
@@ -822,8 +801,8 @@ Request extra data in the response:
 ```javascript
 const params = {
   // ... other params
-  LegAdditionalFeatures: ["Summary", "Tolls", "TravelStepInstructions"],
-  SpanAdditionalFeatures: ["SpeedLimit", "RoadName"],
+  LegAdditionalFeatures: ['Summary', 'Tolls', 'TravelStepInstructions'],
+  SpanAdditionalFeatures: ['SpeedLimit', 'RoadName'],
 };
 ```
 
@@ -911,15 +890,15 @@ When `TravelStepInstructions` is requested:
 ```javascript
 TravelSteps: [
   {
-    Type: "Turn",
-    Instruction: "Turn right onto Pine St",
+    Type: 'Turn',
+    Instruction: 'Turn right onto Pine St',
     Distance: 150, // Distance to next instruction (meters)
     Duration: 30, // Time to next instruction (seconds)
     GeometryOffset: 0, // Index in LineString where step begins
   },
   {
-    Type: "Continue",
-    Instruction: "Continue on Pine St for 0.5 miles",
+    Type: 'Continue',
+    Instruction: 'Continue on Pine St for 0.5 miles',
     Distance: 804,
     Duration: 120,
     GeometryOffset: 12,
@@ -1027,7 +1006,7 @@ const params = {
     { Position: [-97.7453, 30.2639] }, // Lady Bird Lake Trail
     { Position: [-97.7494, 30.2515] }, // South Congress
   ],
-  TravelMode: "Car",
+  TravelMode: 'Car',
 };
 ```
 
@@ -1068,56 +1047,54 @@ async function displayMultiStopRoute(origin, waypoints, destination) {
     Origin: origin,
     Destination: destination,
     Waypoints: waypoints.map((pos) => ({ Position: pos })),
-    TravelMode: "Car",
-    LegGeometryFormat: "Simple",
+    TravelMode: 'Car',
+    LegGeometryFormat: 'Simple',
   };
 
   const response = await client.send(new CalculateRoutesCommand(params));
   const route = response.Routes[0];
 
-  map.on("load", () => {
+  map.on('load', () => {
     // Combine all leg geometries into single line
     const allCoordinates = route.Legs.flatMap((leg) => leg.Geometry.LineString);
 
-    map.addSource("route", {
-      type: "geojson",
+    map.addSource('route', {
+      type: 'geojson',
       data: {
-        type: "Feature",
+        type: 'Feature',
         geometry: {
-          type: "LineString",
+          type: 'LineString',
           coordinates: allCoordinates,
         },
       },
     });
 
     map.addLayer({
-      id: "route-line",
-      type: "line",
-      source: "route",
+      id: 'route-line',
+      type: 'line',
+      source: 'route',
       paint: {
-        "line-color": "#3b82f6",
-        "line-width": 5,
+        'line-color': '#3b82f6',
+        'line-width': 5,
       },
     });
 
     // Add markers for all points
-    new maplibregl.Marker({ color: "#22c55e" })
+    new maplibregl.Marker({ color: '#22c55e' })
       .setLngLat(origin)
-      .setPopup(new maplibregl.Popup().setHTML("<strong>Start</strong>"))
+      .setPopup(new maplibregl.Popup().setHTML('<strong>Start</strong>'))
       .addTo(map);
 
     waypoints.forEach((wp, i) => {
-      new maplibregl.Marker({ color: "#f59e0b" })
+      new maplibregl.Marker({ color: '#f59e0b' })
         .setLngLat(wp)
-        .setPopup(
-          new maplibregl.Popup().setHTML(`<strong>Stop ${i + 1}</strong>`),
-        )
+        .setPopup(new maplibregl.Popup().setHTML(`<strong>Stop ${i + 1}</strong>`))
         .addTo(map);
     });
 
-    new maplibregl.Marker({ color: "#ef4444" })
+    new maplibregl.Marker({ color: '#ef4444' })
       .setLngLat(destination)
-      .setPopup(new maplibregl.Popup().setHTML("<strong>Destination</strong>"))
+      .setPopup(new maplibregl.Popup().setHTML('<strong>Destination</strong>'))
       .addTo(map);
   });
 }
@@ -1128,21 +1105,18 @@ async function displayMultiStopRoute(origin, waypoints, destination) {
 ### Example 1: Basic Navigation with Turn-by-Turn
 
 ```javascript
-import {
-  GeoRoutesClient,
-  CalculateRoutesCommand,
-} from "@aws-sdk/client-geo-routes";
-import { withAPIKey } from "@aws/amazon-location-utilities-auth-helper";
+import { GeoRoutesClient, CalculateRoutesCommand } from '@aws-sdk/client-geo-routes';
+import { withAPIKey } from '@aws/amazon-location-utilities-auth-helper';
 
 // Create an authentication helper instance
-const authHelper = withAPIKey("your-api-key", "us-west-2");
+const authHelper = withAPIKey('your-api-key', 'us-west-2');
 const client = new GeoRoutesClient(authHelper.getClientConfig());
 
 const params = {
   Origin: [-97.7431, 30.2672],
   Destination: [-97.7723, 30.2672],
-  TravelMode: "Car",
-  LegAdditionalFeatures: ["TravelStepInstructions"],
+  TravelMode: 'Car',
+  LegAdditionalFeatures: ['TravelStepInstructions'],
 };
 
 const response = await client.send(new CalculateRoutesCommand(params));
@@ -1161,20 +1135,18 @@ leg.VehicleLegDetails.TravelSteps.forEach((step, i) => {
 const params = {
   Origin: [-97.7431, 30.2672],
   Destination: [-97.6789, 30.4383],
-  TravelMode: "Car",
+  TravelMode: 'Car',
   Avoid: {
     Tolls: true,
     Ferries: true,
   },
-  OptimizeRoutingFor: "FastestRoute",
+  OptimizeRoutingFor: 'FastestRoute',
 };
 
 const response = await client.send(new CalculateRoutesCommand(params));
 const route = response.Routes[0];
 
-console.log(
-  `Toll-free route: ${route.Summary.Distance}m, ${route.Summary.Duration}s`,
-);
+console.log(`Toll-free route: ${route.Summary.Distance}m, ${route.Summary.Duration}s`);
 ```
 
 ### Example 3: Truck Route with Restrictions
@@ -1183,7 +1155,7 @@ console.log(
 const params = {
   Origin: [-97.7431, 30.2672],
   Destination: [-97.6889, 30.2244],
-  TravelMode: "Truck",
+  TravelMode: 'Truck',
   TravelModeOptions: {
     Truck: {
       GrossWeight: 15000, // 15 metric tons
@@ -1191,15 +1163,15 @@ const params = {
       Length: 1200, // 12 meters
       Width: 250, // 2.5 meters
       AxleCount: 4,
-      TruckType: "StraightTruck",
-      HazardousCargos: ["Flammable"],
+      TruckType: 'StraightTruck',
+      HazardousCargos: ['Flammable'],
     },
   },
-  LegAdditionalFeatures: ["Summary"],
+  LegAdditionalFeatures: ['Summary'],
 };
 
 const response = await client.send(new CalculateRoutesCommand(params));
-console.log("Truck-safe route calculated with weight and size restrictions");
+console.log('Truck-safe route calculated with weight and size restrictions');
 ```
 
 ### Example 4: Walking Route with Map Display
@@ -1212,9 +1184,9 @@ async function calculateWalkingRoute() {
   const params = {
     Origin: origin,
     Destination: destination,
-    TravelMode: "Pedestrian",
-    LegGeometryFormat: "Simple",
-    LegAdditionalFeatures: ["Summary"],
+    TravelMode: 'Pedestrian',
+    LegGeometryFormat: 'Simple',
+    LegAdditionalFeatures: ['Summary'],
   };
 
   const response = await client.send(new CalculateRoutesCommand(params));
@@ -1222,13 +1194,13 @@ async function calculateWalkingRoute() {
   const leg = route.Legs[0];
 
   // Display on map
-  map.on("load", () => {
-    map.addSource("walking-route", {
-      type: "geojson",
+  map.on('load', () => {
+    map.addSource('walking-route', {
+      type: 'geojson',
       data: {
-        type: "Feature",
+        type: 'Feature',
         geometry: {
-          type: "LineString",
+          type: 'LineString',
           coordinates: leg.Geometry.LineString,
         },
       },
@@ -1236,22 +1208,20 @@ async function calculateWalkingRoute() {
 
     // Dashed line for walking route
     map.addLayer({
-      id: "walking-route-line",
-      type: "line",
-      source: "walking-route",
+      id: 'walking-route-line',
+      type: 'line',
+      source: 'walking-route',
       paint: {
-        "line-color": "#10b981",
-        "line-width": 4,
-        "line-dasharray": [2, 2],
+        'line-color': '#10b981',
+        'line-width': 4,
+        'line-dasharray': [2, 2],
       },
     });
 
     // Add walking markers
-    new maplibregl.Marker({ color: "#10b981" }).setLngLat(origin).addTo(map);
+    new maplibregl.Marker({ color: '#10b981' }).setLngLat(origin).addTo(map);
 
-    new maplibregl.Marker({ color: "#10b981" })
-      .setLngLat(destination)
-      .addTo(map);
+    new maplibregl.Marker({ color: '#10b981' }).setLngLat(destination).addTo(map);
   });
 
   const distanceKm = (route.Summary.Distance / 1000).toFixed(2);
@@ -1280,12 +1250,12 @@ try {
   const response = await client.send(new CalculateRoutesCommand(params));
   displayRoute(response.Routes[0]);
 } catch (error) {
-  if (error.name === "ResourceNotFoundException") {
-    console.error("Invalid API key or insufficient permissions");
-  } else if (error.name === "ValidationException") {
-    console.error("Invalid request parameters:", error.message);
+  if (error.name === 'ResourceNotFoundException') {
+    console.error('Invalid API key or insufficient permissions');
+  } else if (error.name === 'ValidationException') {
+    console.error('Invalid request parameters:', error.message);
   } else {
-    console.error("Route calculation failed:", error.message);
+    console.error('Route calculation failed:', error.message);
   }
   // Show fallback UI or alternative route options
 }
@@ -1314,7 +1284,7 @@ Route responses can be cached for short periods to improve performance:
 const routeCache = new Map();
 
 async function getCachedRoute(origin, destination) {
-  const cacheKey = `${origin.join(",")}-${destination.join(",")}`;
+  const cacheKey = `${origin.join(',')}-${destination.join(',')}`;
 
   // Cache routes for 5 minutes (routes can change with traffic)
   if (routeCache.has(cacheKey)) {
@@ -1346,14 +1316,14 @@ async function getAlternativeRoutes() {
   const baseParams = {
     Origin: [-97.7431, 30.2672],
     Destination: [-97.7723, 30.2672],
-    TravelMode: "Car",
+    TravelMode: 'Car',
   };
 
   // Route 1: Fastest
   const fastest = await client.send(
     new CalculateRoutesCommand({
       ...baseParams,
-      OptimizeRoutingFor: "FastestRoute",
+      OptimizeRoutingFor: 'FastestRoute',
     }),
   );
 
@@ -1361,7 +1331,7 @@ async function getAlternativeRoutes() {
   const noTolls = await client.send(
     new CalculateRoutesCommand({
       ...baseParams,
-      OptimizeRoutingFor: "FastestRoute",
+      OptimizeRoutingFor: 'FastestRoute',
       Avoid: { Tolls: true },
     }),
   );
@@ -1370,7 +1340,7 @@ async function getAlternativeRoutes() {
   const shortest = await client.send(
     new CalculateRoutesCommand({
       ...baseParams,
-      OptimizeRoutingFor: "ShortestRoute",
+      OptimizeRoutingFor: 'ShortestRoute',
     }),
   );
 

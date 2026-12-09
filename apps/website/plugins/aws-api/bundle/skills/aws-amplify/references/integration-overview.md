@@ -18,12 +18,12 @@ The `integration` subcommand (alias: `integ`) manages integration resources. Bot
 
 ## Supported Services
 
-| Service | Type | Environment Variables |
-|---|---|---|
-| Amazon Aurora DSQL | `dsql` | `PGHOST`, `PGPORT`, `PGSSLMODE`, `DSQL_REGION`, `PGDATABASE`, `PGUSER`, `DSQL_ADMIN_USER` |
-| Amazon S3 | `s3` | `BUCKET_NAME`, `BUCKET_REGION` |
-| Amazon Bedrock | `bedrock` | `BEDROCK_REGION`, `BEDROCK_MODEL_ID` (only when created with `--arn`) |
-| Any other AWS resource, or a third-party service | `custom` | Customer-supplied — see [integration-custom.md](integration-custom.md) |
+| Service                                          | Type      | Environment Variables                                                                     |
+| ------------------------------------------------ | --------- | ----------------------------------------------------------------------------------------- |
+| Amazon Aurora DSQL                               | `dsql`    | `PGHOST`, `PGPORT`, `PGSSLMODE`, `DSQL_REGION`, `PGDATABASE`, `PGUSER`, `DSQL_ADMIN_USER` |
+| Amazon S3                                        | `s3`      | `BUCKET_NAME`, `BUCKET_REGION`                                                            |
+| Amazon Bedrock                                   | `bedrock` | `BEDROCK_REGION`, `BEDROCK_MODEL_ID` (only when created with `--arn`)                     |
+| Any other AWS resource, or a third-party service | `custom`  | Customer-supplied — see [integration-custom.md](integration-custom.md)                    |
 
 `dsql`, `s3`, and `bedrock` are the first-party integrations — see [integration-aws.md](integration-aws.md) for per-service configuration and code, including AI text generation and [streaming a response to the browser](integration-aws.md#streaming-responses) with the AI SDK's `streamText`. The `custom` type covers everything else (any other AWS resource, or a third-party service) — see [integration-custom.md](integration-custom.md). There is no `backend` type, so the CLI can't connect one app to another app's backend; [backend-available.md](backend-available.md) says what to offer instead.
 

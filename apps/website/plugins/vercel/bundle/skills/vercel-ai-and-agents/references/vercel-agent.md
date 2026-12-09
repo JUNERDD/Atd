@@ -18,20 +18,24 @@ Dashboard chat, Slack chat, Investigations, Code Review, and Security Review are
 - Vercel Agent can make a supported change directly or open a pull request, depending on the task.
 
 ### Code Review
+
 - Automatic PR analysis triggered on push or via `@vercel` mention in PR comments
 - Multi-step reasoning: identifies security vulnerabilities, logic errors, performance issues
 - Generates and validates patches in **Vercel Sandbox** (secure execution)
 - Supports inline suggestions and full patch proposals
 
 ### Security Review
+
 - Reviews code for security vulnerabilities and reports findings to the team's **Vulnerabilities** dashboard, as a GitHub check, and as pull request comments on private and internal repositories
 - Read and triage findings with `vercel security vulnerabilities` (see the vercel-cli skill's `references/security.md`). When a check or pull request comment reports a finding, fetch it this way before fixing it
 
 ### Investigation
+
 - Analyzes anomaly alerts, failed deployments, runtime errors, cost issues, and performance issues using project logs and metrics.
 - Observability Plus includes 10 investigations per billing cycle. Additional investigations are billed by token use.
 
 ### Installation
+
 - Auto-installs Web Analytics and Speed Insights SDKs
 - Analyzes repo structure, installs dependencies, writes integration code
 - Creates PRs with the changes

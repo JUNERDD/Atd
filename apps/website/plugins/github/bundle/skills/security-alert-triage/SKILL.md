@@ -1,8 +1,7 @@
 ---
 name: security-alert-triage
-description: "Investigate GitHub code scanning, Dependabot, secret scanning alerts, and security advisories with structured remediation plans."
+description: 'Investigate GitHub code scanning, Dependabot, secret scanning alerts, and security advisories with structured remediation plans.'
 ---
-
 
 # Triaging security alerts
 

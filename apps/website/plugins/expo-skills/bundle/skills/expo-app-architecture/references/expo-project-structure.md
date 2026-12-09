@@ -60,7 +60,7 @@ Generic, reused UI (button, card, table) with one named export each. Name files 
 Because `app/` files must be routes, complex screen UI that isn't reused has no home there. Once a screen grows big enough to need breaking out to separate components, put it in `screens/` and let each route just render its screen:
 
 ```tsx
-import { Feed } from "@/screens/feed";
+import { Feed } from '@/screens/feed';
 
 export default function FeedScreen() {
   // route-specific concerns only — e.g. read url params here
@@ -100,5 +100,6 @@ Agent instructions live at the repo root — `AGENTS.md` / `CLAUDE.md`, with pro
 Based on [Expo app folder structure best practices](https://expo.dev/blog/expo-app-folder-structure-best-practices) by Kadi Kraman. For `src/` precedence and alias mechanics, see the [Expo docs](https://docs.expo.dev/router/reference/src-directory/).
 
 ## Submitting Feedback
+
 If this skill has an error, or misleading or outdated information, tell the user and offer to report it to Expo. A report is optional, and the user decides. Do not send a report before the user agrees.
 The `feedback` command of the agent CLI sends a report. Its `--help` lists the categories (`skills` with the subject "expo-project-structure", `agent-cli` for a problem with the agent CLI, `evals` when an agent repeatedly fails at an Expo task) and the data that a report sends. Show the user the message, and tell the user that the report also carries project and environment details. If you cannot ask the user, put the command with your message in your final summary, so the user can send it. Do not include secrets or personal data.

@@ -1,6 +1,6 @@
 ---
 name: fastly-platform
-description: "Core Fastly CDN and edge platform workflows: service versions, backends, caching, surrogate-key purges, CLI, and reference architectures."
+description: 'Core Fastly CDN and edge platform workflows: service versions, backends, caching, surrogate-key purges, CLI, and reference architectures.'
 ---
 
 # Fastly Platform
@@ -217,4 +217,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from fastly/fastly-agent-toolkit (MIT License).*
+_Adapted from fastly/fastly-agent-toolkit (MIT License)._

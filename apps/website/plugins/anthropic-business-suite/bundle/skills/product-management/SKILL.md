@@ -1,6 +1,6 @@
 ---
 name: product-management
-description: "Run standalone PM workflows: write feature specs, update roadmaps, plan sprints, synthesize user research, and brief stakeholders."
+description: 'Run standalone PM workflows: write feature specs, update roadmaps, plan sprints, synthesize user research, and brief stakeholders.'
 ---
 
 # Product Management

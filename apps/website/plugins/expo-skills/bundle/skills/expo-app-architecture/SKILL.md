@@ -1,6 +1,6 @@
 ---
 name: expo-app-architecture
-description: "Structure Expo & React Native apps with Expo Router navigation, data fetching, SDK upgrades, and clean monorepo/project architecture."
+description: 'Structure Expo & React Native apps with Expo Router navigation, data fetching, SDK upgrades, and clean monorepo/project architecture.'
 ---
 
 # `expo-overview` — router & shared rules for Expo / EAS
@@ -24,6 +24,7 @@ the filesystem but need different skills.
 Match the goal to a category, then the skill, then load that leaf's `SKILL.md`.
 
 **Build the app**
+
 - `expo-project-structure` — folder layout for a **new** Expo Router project: where screens, components, and config live (never restructure an existing app to match)
 - `expo-native-ui` — screens, styling, semantic colors, native controls, SF Symbols, media, layout
 - `expo-router` — navigation: file-based routes, tabs / stacks / modals / sheets, links, headers
@@ -37,6 +38,7 @@ Match the goal to a category, then the skill, then load that leaf's `SKILL.md`.
 > **Component selection rule:** whenever you need a UI component (list rows, bottom sheets, pickers, sliders, menus, buttons, segmented controls, toggles), **consult `expo-ui` first** to check whether `@expo/ui` has a native equivalent before reaching for a React Native built-in or a community library. Native `@expo/ui` components give the best platform fit, and on SDK 56+ the universal ones run in Expo Go with no custom build. Load `expo-ui` alongside `expo-native-ui` for any app that renders lists, detail sheets, or form controls. One exception: `@expo/ui` `List` renders native grouped rows (an iOS Settings screen), **not** a virtualized list — use `FlatList` / `FlashList` for large datasets.
 
 **Ship & operate**
+
 - `eas-app-stores` — build and submit iOS/Android apps (Expo and other React Native projects, plus existing native apps), TestFlight, versions, and store metadata
 - `eas-hosting` — deploy the web bundle to EAS Hosting; also author Expo Router API routes (`+api.ts` handlers) and their environments / domains
 - `eas-workflows` — EAS Workflow YAML and CI/CD pipelines
@@ -47,11 +49,13 @@ Match the goal to a category, then the skill, then load that leaf's `SKILL.md`.
 - `eas-observe` — startup / launch / TTI performance with EAS Observe
 
 **Extend natively**
+
 - `expo-module` — native modules and views (Swift / Kotlin) with the Expo Modules API
 - `expo-brownfield` — embed Expo / React Native screens in native SwiftUI/UIKit or Android apps; isolated artifacts and integrated builds
 - `expo-app-clip` — iOS App Clip target (AASA, smart app banner)
 
 **Maintain & learn**
+
 - `expo-upgrade` — upgrade the Expo SDK and fix dependency conflicts
 - `expo-examples` — canonical, version-matched integration examples (Stripe, Clerk, Supabase, …)
 
@@ -83,6 +87,7 @@ Apply the rules that match the project and the requested task.
   EAS commands (`eas build`, `eas update`, `eas submit`) stay on `eas-cli`. The agent CLI is
   experimental: if a command fails because of the CLI itself, run the underlying command
   directly. Then tell the user and offer to report the failure with `--category agent-cli` (see Submitting Feedback).
+
 - **Native app using EAS for delivery?** Route to `eas-app-stores`; its
   `references/native-ios.md` covers SwiftUI/UIKit on iOS. Keep the existing native
   project. Apply EAS auth/linking below; Expo scaffolding, SDK, and package-install
@@ -131,6 +136,7 @@ Apply the rules that match the project and the requested task.
   to the matching leaf skill.
 
 ## Submitting Feedback
+
 If this skill has an error, or misleading or outdated information, tell the user and offer to report it to Expo. A report is optional, and the user decides. Do not send a report before the user agrees.
 The `feedback` command of the agent CLI sends a report. Its `--help` lists the categories (`skills` with the subject "expo-overview", `agent-cli` for a problem with the agent CLI, `evals` when an agent repeatedly fails at an Expo task) and the data that a report sends. Show the user the message, and tell the user that the report also carries project and environment details. If you cannot ask the user, put the command with your message in your final summary, so the user can send it. Do not include secrets or personal data.
 

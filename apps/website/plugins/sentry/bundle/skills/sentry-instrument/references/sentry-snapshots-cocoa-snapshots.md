@@ -69,14 +69,14 @@ sentry snapshots upload "$PWD/snapshot-images" \
   --app-id com.example.MyApp
 ```
 
-| Flag | Purpose |
-| --- | --- |
-| `--app-id <APP_ID>` | Required stable application identifier; usually bundle id. |
-| `--diff-threshold <0.0-1.0>` | Global changed-pixel threshold; prefer per-image sidecar values when available. |
-| `--selective` | Marks upload as a subset. Use a manifest when removals/renames must be detected. |
-| `--all-image-file-names-file <PATH>` | Full suite image-name manifest; implies `--selective`. |
-| `--all-image-file-names <NAMES>` | Inline comma-separated manifest; conflicts with file variant. |
-| `--base-sha <SHA>` | Base commit when CI cannot expose a merge base. |
+| Flag                                 | Purpose                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| `--app-id <APP_ID>`                  | Required stable application identifier; usually bundle id.                       |
+| `--diff-threshold <0.0-1.0>`         | Global changed-pixel threshold; prefer per-image sidecar values when available.  |
+| `--selective`                        | Marks upload as a subset. Use a manifest when removals/renames must be detected. |
+| `--all-image-file-names-file <PATH>` | Full suite image-name manifest; implies `--selective`.                           |
+| `--all-image-file-names <NAMES>`     | Inline comma-separated manifest; conflicts with file variant.                    |
+| `--base-sha <SHA>`                   | Base commit when CI cannot expose a merge base.                                  |
 
 Rules:
 
@@ -96,12 +96,12 @@ Rules:
 
 Do not duplicate workflow templates here.
 
-| CI shape | Read |
-| --- | --- |
-| SnapshotPreviews with one simulator destination | `github-actions-simple.md` |
-| SnapshotPreviews with multiple simulators/device families, parallel rendering, large suites | `github-actions-fanout.md` |
-| Point-Free `swift-snapshot-testing` | `github-actions-swift-snapshot-testing.md` |
-| Other existing generator | Adapt the project’s existing CI and upload the generated image directory. |
+| CI shape                                                                                    | Read                                                                      |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| SnapshotPreviews with one simulator destination                                             | `github-actions-simple.md`                                                |
+| SnapshotPreviews with multiple simulators/device families, parallel rendering, large suites | `github-actions-fanout.md`                                                |
+| Point-Free `swift-snapshot-testing`                                                         | `github-actions-swift-snapshot-testing.md`                                |
+| Other existing generator                                                                    | Adapt the project’s existing CI and upload the generated image directory. |
 
 Before writing workflows:
 
@@ -112,12 +112,12 @@ Before writing workflows:
 
 ## Troubleshooting
 
-| Issue | Fix |
-| --- | --- |
-| Upload says no images found | Point upload at the directory containing PNGs; hidden files/directories are skipped. |
-| Auth failure | Set `SENTRY_AUTH_TOKEN`; confirm `--org` and `--project`. |
-| PR upload needs base SHA | Check out full history or pass `--base-sha`. |
-| Manifest mismatch | Regenerate manifest and subset from same commit; merge shard manifests. |
-| Image too large | Keep images below 40M pixels; constrain snapshot layout or renderer output. |
-| Flaky snapshots | Remove nondeterminism first; then use generator-specific diff tolerance or Sentry sidecar thresholds. |
-| Wrong comparisons in Sentry | Use stable `--app-id`, usually bundle id, not project slug. |
+| Issue                       | Fix                                                                                                   |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Upload says no images found | Point upload at the directory containing PNGs; hidden files/directories are skipped.                  |
+| Auth failure                | Set `SENTRY_AUTH_TOKEN`; confirm `--org` and `--project`.                                             |
+| PR upload needs base SHA    | Check out full history or pass `--base-sha`.                                                          |
+| Manifest mismatch           | Regenerate manifest and subset from same commit; merge shard manifests.                               |
+| Image too large             | Keep images below 40M pixels; constrain snapshot layout or renderer output.                           |
+| Flaky snapshots             | Remove nondeterminism first; then use generator-specific diff tolerance or Sentry sidecar thresholds. |
+| Wrong comparisons in Sentry | Use stable `--app-id`, usually bundle id, not project slug.                                           |

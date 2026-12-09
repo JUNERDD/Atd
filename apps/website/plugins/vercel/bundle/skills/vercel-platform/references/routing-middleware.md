@@ -14,11 +14,11 @@ Routing Middleware runs **before the cache** on every request matching its confi
 
 There are THREE "middleware" concepts in the Vercel ecosystem:
 
-| Concept | File | Runtime | Scope | When to Use |
-|---------|------|---------|-------|-------------|
-| **Vercel Routing Middleware** | `proxy.entrypoint` or `middleware.ts` | Node/Edge/Bun/Python | Any framework, platform-level | Request interception before cache: rewrites, redirects, geo, A/B |
-| **Next.js 16 Proxy** | `proxy.ts` (root, or `src/proxy.ts` if using `--src-dir`) | Node.js only | Next.js 16+ only | Network-boundary proxy needing full Node APIs. NOT for auth. |
-| **Vercel Functions** | Route or function file | Node/Bun/Python/Rust | General-purpose | Request handlers and backend compute, not an interception layer |
+| Concept                       | File                                                      | Runtime              | Scope                         | When to Use                                                      |
+| ----------------------------- | --------------------------------------------------------- | -------------------- | ----------------------------- | ---------------------------------------------------------------- |
+| **Vercel Routing Middleware** | `proxy.entrypoint` or `middleware.ts`                     | Node/Edge/Bun/Python | Any framework, platform-level | Request interception before cache: rewrites, redirects, geo, A/B |
+| **Next.js 16 Proxy**          | `proxy.ts` (root, or `src/proxy.ts` if using `--src-dir`) | Node.js only         | Next.js 16+ only              | Network-boundary proxy needing full Node APIs. NOT for auth.     |
+| **Vercel Functions**          | Route or function file                                    | Node/Bun/Python/Rust | General-purpose               | Request handlers and backend compute, not an interception layer  |
 
 **Why the rename in Next.js 16** (`middleware.ts` → `proxy.ts`): "middleware" was often confused with Express.js middleware, and Next.js recommends the feature only as a last resort while it builds better APIs; "proxy" says what it is, a network boundary in front of the app. The exported function must also be renamed from `middleware` to `proxy`. Migration codemod: `npx @next/codemod@latest middleware-to-proxy .`
 
@@ -74,13 +74,13 @@ export default function proxy(request: Request) {
 
 For non-Next.js frameworks, import from `@vercel/functions`:
 
-| Helper | Purpose |
-|--------|---------|
-| `next()` | Continue middleware chain (optionally modify headers) |
-| `rewrite(url)` | Transparently serve content from a different URL |
+| Helper                 | Purpose                                                  |
+| ---------------------- | -------------------------------------------------------- |
+| `next()`               | Continue middleware chain (optionally modify headers)    |
+| `rewrite(url)`         | Transparently serve content from a different URL         |
 | `geolocation(request)` | Get `city`, `country`, `latitude`, `longitude`, `region` |
-| `ipAddress(request)` | Get client IP address |
-| `waitUntil(promise)` | Keep function running after response is sent |
+| `ipAddress(request)`   | Get client IP address                                    |
+| `waitUntil(promise)`   | Keep function running after response is sent             |
 
 For Next.js, `NextResponse` provides `next()`, `rewrite()`, and `redirect()`. Use `geolocation(request)` and `ipAddress(request)` from `@vercel/functions`; `NextRequest.geo` and `NextRequest.ip` were removed in Next.js 15.
 
@@ -135,30 +135,28 @@ export default async function middleware(request: Request) {
 import { waitUntil } from '@vercel/functions';
 
 export default function middleware(request: Request) {
-  waitUntil(
-    fetch('https://analytics.example.com/log', { method: 'POST', body: request.url })
-  );
+  waitUntil(fetch('https://analytics.example.com/log', { method: 'POST', body: request.url }));
   return new Response('OK');
 }
 ```
 
 ## Request Limits
 
-| Limit | Value |
-|-------|-------|
-| Max URL length | 14 KB |
-| Max request body | 4 MB |
+| Limit               | Value                                        |
+| ------------------- | -------------------------------------------- |
+| Max URL length      | 14 KB                                        |
+| Max request body    | 4 MB                                         |
 | Max request headers | 64 headers; 32 KB per header (name included) |
 
 ## Three CDN Routing Mechanisms
 
 Vercel's CDN supports three routing mechanisms, evaluated in this order:
 
-| Order | Mechanism | Scope | Deploy Required | How to Configure |
-|-------|-----------|-------|-----------------|------------------|
-| 1 | **Bulk Redirects** | Up to 1M static path→path redirects | No (runtime via Dashboard/API/CLI) | Dashboard, CSV upload, REST API |
-| 2 | **Project-Level Routes** | Headers, rewrites, redirects | No (instant publish) | Dashboard, REST API, `vercel routes` CLI |
-| 3 | **Deployment Config Routes** | Full routing rules | Yes (deploy) | `vercel.json`, `vercel.ts`, `next.config.ts` |
+| Order | Mechanism                    | Scope                               | Deploy Required                    | How to Configure                             |
+| ----- | ---------------------------- | ----------------------------------- | ---------------------------------- | -------------------------------------------- |
+| 1     | **Bulk Redirects**           | Up to 1M static path→path redirects | No (runtime via Dashboard/API/CLI) | Dashboard, CSV upload, REST API              |
+| 2     | **Project-Level Routes**     | Headers, rewrites, redirects        | No (instant publish)               | Dashboard, REST API, `vercel routes` CLI     |
+| 3     | **Deployment Config Routes** | Full routing rules                  | Yes (deploy)                       | `vercel.json`, `vercel.ts`, `next.config.ts` |
 
 **Project-level routes** (added March 2026) let you update routing rules — response headers, rewrites to external APIs — without triggering a new deployment. They run after bulk redirects and before deployment config routes. Available on all plans.
 
@@ -166,11 +164,11 @@ Vercel's CDN supports three routing mechanisms, evaluated in this order:
 
 Project-level routes take effect instantly (no deploy required). Three ways to manage them:
 
-| Method | How |
-|--------|-----|
-| **Dashboard** | Project → CDN → Routing tab. Live map of global traffic, cache management, and route editor in one view. |
-| **REST API** | `GET/POST/PATCH/DELETE /v1/projects/{projectId}/routes` — 8 dedicated endpoints for CRUD on project routes. |
-| **Vercel CLI** | Use `vercel routes` to stage, inspect, publish, restore, and export project-level rules. |
+| Method         | How                                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Dashboard**  | Project → CDN → Routing tab. Live map of global traffic, cache management, and route editor in one view.    |
+| **REST API**   | `GET/POST/PATCH/DELETE /v1/projects/{projectId}/routes` — 8 dedicated endpoints for CRUD on project routes. |
+| **Vercel CLI** | Use `vercel routes` to stage, inspect, publish, restore, and export project-level rules.                    |
 
 Deployment-level routes in `vercel.json`, `vercel.ts`, or framework config are a separate mechanism (row 3 above) and require a deploy.
 
@@ -185,12 +183,8 @@ Instead of static `vercel.json`, you can use `vercel.ts` (or `.js`, `.mjs`, `.cj
 import { routes, type VercelConfig } from '@vercel/config/v1';
 
 export const config: VercelConfig = {
-  rewrites: [
-    routes.rewrite('/api/(.*)', 'https://backend.example.com/$1'),
-  ],
-  headers: [
-    routes.header('/(.*)', [{ key: 'X-Frame-Options', value: 'DENY' }]),
-  ],
+  rewrites: [routes.rewrite('/api/(.*)', 'https://backend.example.com/$1')],
+  headers: [routes.header('/(.*)', [{ key: 'X-Frame-Options', value: 'DENY' }])],
 };
 ```
 

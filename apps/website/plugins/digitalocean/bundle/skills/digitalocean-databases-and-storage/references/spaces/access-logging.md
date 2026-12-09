@@ -7,12 +7,14 @@ Complete guide for enabling and analyzing DigitalOcean Spaces access logs.
 Access logging records all requests made to your Spaces bucket. Logs are delivered to a target bucket asynchronously.
 
 **Use cases:**
+
 - Security auditing
 - Usage analytics
 - Debugging access issues
 - Compliance requirements
 
 **Characteristics:**
+
 - Logs delivered asynchronously (may take minutes)
 - One log file per time period
 - Standard S3 access log format
@@ -69,6 +71,7 @@ aws $EP s3api get-bucket-logging --bucket myapp-uploads
 ```
 
 Expected output:
+
 ```json
 {
   "LoggingEnabled": {
@@ -184,16 +187,16 @@ bucket_owner bucket time remote_ip requester request_id operation key request_ur
 
 ### Key Fields
 
-| Field | Description |
-|-------|-------------|
-| `bucket` | Bucket name |
-| `time` | Request timestamp `[DD/Mon/YYYY:HH:MM:SS +0000]` |
-| `remote_ip` | Client IP address |
-| `operation` | S3 operation (GET, PUT, DELETE, etc.) |
-| `key` | Object key |
-| `http_status` | HTTP response code |
-| `bytes_sent` | Response size |
-| `user_agent` | Client user agent |
+| Field         | Description                                      |
+| ------------- | ------------------------------------------------ |
+| `bucket`      | Bucket name                                      |
+| `time`        | Request timestamp `[DD/Mon/YYYY:HH:MM:SS +0000]` |
+| `remote_ip`   | Client IP address                                |
+| `operation`   | S3 operation (GET, PUT, DELETE, etc.)            |
+| `key`         | Object key                                       |
+| `http_status` | HTTP response code                               |
+| `bytes_sent`  | Response size                                    |
+| `user_agent`  | Client user agent                                |
 
 ### Example Log Entry
 

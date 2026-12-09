@@ -55,6 +55,7 @@ falco simulate -debug /path/to/main.vcl
 ```
 
 Debugger commands:
+
 - Set breakpoints
 - Step through VCL execution
 - Inspect variables
@@ -72,12 +73,12 @@ simulator:
 
 edge_dictionary:
   config:
-    environment: "development"
-    feature_x: "enabled"
+    environment: 'development'
+    feature_x: 'enabled'
 
 override_backends:
   origin:
-    host: "localhost:8000"
+    host: 'localhost:8000'
     ssl: false
 ```
 
@@ -87,12 +88,12 @@ Create a request config file (JSON or YAML):
 
 ```yaml
 # request.yaml
-remote_ip: "192.168.1.100"
-path: "/api/v1/users"
+remote_ip: '192.168.1.100'
+path: '/api/v1/users'
 headers:
-  Host: "api.example.com"
-  Authorization: "Bearer token"
-  User-Agent: "TestClient/1.0"
+  Host: 'api.example.com'
+  Authorization: 'Bearer token'
+  User-Agent: 'TestClient/1.0'
 ```
 
 Use with: `falco simulate -request request.yaml main.vcl`
@@ -106,6 +107,7 @@ falco simulate --proxy /path/to/main.vcl
 ```
 
 This is essential for:
+
 - Testing dynamic backends that require health check probes
 - End-to-end testing with real origin servers
 - Validating backend response handling
@@ -115,14 +117,15 @@ Override backend addresses for local testing in `.falco.yaml`:
 ```yaml
 override_backends:
   origin:
-    host: "localhost:8000"
+    host: 'localhost:8000'
     ssl: false
   api:
-    host: "localhost:3000"
+    host: 'localhost:3000'
     ssl: false
 ```
 
 Then run with proxy mode:
+
 ```bash
 falco simulate --proxy -I ./vcl ./vcl/main.vcl
 ```
@@ -130,11 +133,13 @@ falco simulate --proxy -I ./vcl ./vcl/main.vcl
 ## Common patterns
 
 **Development server:**
+
 ```bash
 falco simulate -I ./vcl ./vcl/main.vcl
 ```
 
 **End-to-end with real backends:**
+
 ```bash
 falco simulate --proxy -I ./vcl ./vcl/main.vcl
 ```

@@ -25,13 +25,13 @@ For other platforms, follow the current [CLI installation guide](https://render.
 
 ### Local task server does not start
 
-| Cause | Resolution |
-|---|---|
-| Start command is wrong | Run the same entrypoint used by the workflow service, such as `python main.py` or `npm start`. |
-| Python dependencies are in a virtual environment | Use its interpreter, such as `.venv/bin/python main.py`. |
-| Python entrypoint does not call `app.start()` | Add the call to the executed entrypoint. |
-| Port is occupied | Start with `--port <port>` and pass the same port to every local CLI or SDK call. |
-| Docker-based workflow | Use a native local entrypoint or test after deployment; Docker workflows do not currently support the local task server. |
+| Cause                                            | Resolution                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Start command is wrong                           | Run the same entrypoint used by the workflow service, such as `python main.py` or `npm start`.                           |
+| Python dependencies are in a virtual environment | Use its interpreter, such as `.venv/bin/python main.py`.                                                                 |
+| Python entrypoint does not call `app.start()`    | Add the call to the executed entrypoint.                                                                                 |
+| Port is occupied                                 | Start with `--port <port>` and pass the same port to every local CLI or SDK call.                                        |
+| Docker-based workflow                            | Use a native local entrypoint or test after deployment; Docker workflows do not currently support the local task server. |
 
 Do not run a Python workflow entrypoint directly when it expects Render runtime variables. Start it through:
 
@@ -77,7 +77,7 @@ def ping(_ctx: TaskContext) -> str:
 ```
 
 ```typescript
-task({ name: "ping" }, (_ctx: TaskContext) => "pong");
+task({ name: 'ping' }, (_ctx: TaskContext) => 'pong');
 ```
 
 The context is supplied by Render and is not included in CLI, SDK, or API task input.
@@ -104,15 +104,15 @@ When tasks work locally but are missing remotely or fail with `"Task not found"`
 
 ### Local task list is empty or missing tasks
 
-| Cause | Resolution |
-|---|---|
-| Missing `--local` | Use `render workflows tasks list --local` for tasks, or `render workflows flows list --local` for flows (CLI 2.37.0+). |
-| Flow missing from `tasks list --local` | Starting in CLI 2.37.0, `render workflows tasks list --local` lists only tasks; run `render workflows flows list --local` to list local flows. |
-| Server is not running | Start `render workflows dev` in another terminal first. |
-| Python module is not incorporated | Import its `Workflows` object and combine apps with `Workflows.from_workflows(...)`. |
-| TypeScript module is not imported | Add a synchronous module import to the entrypoint. |
-| TypeScript task registered after auto-start | Define and import tasks synchronously at module scope; avoid dynamic imports for registration. |
-| Duplicate task name | Give every task a unique registered name. |
+| Cause                                       | Resolution                                                                                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Missing `--local`                           | Use `render workflows tasks list --local` for tasks, or `render workflows flows list --local` for flows (CLI 2.37.0+).                         |
+| Flow missing from `tasks list --local`      | Starting in CLI 2.37.0, `render workflows tasks list --local` lists only tasks; run `render workflows flows list --local` to list local flows. |
+| Server is not running                       | Start `render workflows dev` in another terminal first.                                                                                        |
+| Python module is not incorporated           | Import its `Workflows` object and combine apps with `Workflows.from_workflows(...)`.                                                           |
+| TypeScript module is not imported           | Add a synchronous module import to the entrypoint.                                                                                             |
+| TypeScript task registered after auto-start | Define and import tasks synchronously at module scope; avoid dynamic imports for registration.                                                 |
+| Duplicate task name                         | Give every task a unique registered name.                                                                                                      |
 
 TypeScript's registry can replace a previous task with the same name, so detect duplicates during review rather than relying on a runtime error.
 
@@ -247,31 +247,30 @@ render workflows versions release <workflow-id> --wait
 
 Workflows are valid Blueprint services (`type: workflow`). Common failures:
 
-| Symptom | Cause | Fix |
-|---------|-------|-----|
-| Schema / validate error on `plan` | Service-level `plan` is not allowed on workflows | Remove `plan`. Set compute on the task in code. |
+| Symptom                                                          | Cause                                                                                                                                                                                                                                   | Fix                                                                                                                                               |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Schema / validate error on `plan`                                | Service-level `plan` is not allowed on workflows                                                                                                                                                                                        | Remove `plan`. Set compute on the task in code.                                                                                                   |
 | Workflow deploys but behaves unexpectedly with `runtime: docker` | Workflow runtimes are `python` and `node` only. `render blueprints validate` currently accepts `runtime: docker` on a workflow even though the published schema rejects it, so a passing validate is not proof the runtime is supported | Use `runtime: python` or `runtime: node`. Validate against `https://render.com/schema/render.yaml.json` rather than trusting the CLI result alone |
-| Preview stack has no workflow | Preview environments skip workflows | Expected. Other services still replicate. Trigger tasks against the non-preview workflow or deploy the workflow separately. |
-| Blueprint rejected for duplicate name | A Blueprint-managed workflow with that `name` already exists in the workspace | Rename the service, or adopt the existing resource instead of creating a second one |
+| Preview stack has no workflow                                    | Preview environments skip workflows                                                                                                                                                                                                     | Expected. Other services still replicate. Trigger tasks against the non-preview workflow or deploy the workflow separately.                       |
+| Blueprint rejected for duplicate name                            | A Blueprint-managed workflow with that `name` already exists in the workspace                                                                                                                                                           | Rename the service, or adopt the existing resource instead of creating a second one                                                               |
 
 Do not copy the stale Workflows FAQ bullet that says Blueprints cannot manage workflows. Confirm against the [changelog](https://render.com/changelog/added-blueprint-support-for-render-workflows) and `https://render.com/schema/render.yaml.json`.
 
 ## Durable Workflow Failures
 
-
 Read [flows.md](flows.md) for the execution contract and [durability.md](durability.md) for replay diagnosis and recovery checks.
 
-| Symptom | Investigation and action |
-| --- | --- |
-| Missing `flow` / `step`, or unknown-method error | Upgrade to a current 1.x SDK release and check the exact `FlowContext` method signatures for your language |
-| Async Python definition rejected | Use synchronous Python workflow definitions and step functions; verify the installed SDK signature |
-| Registered task passed to `ctx.step` | Extract a plain helper for inline `ctx.step` work, or call the registered task from the flow via `ctx.invoke` |
-| Parallel or nested context calls rejected | Sequence durable steps and keep context calls outside step bodies |
-| Replay mismatch | Inspect the identified step, inputs, name, and call order; move nondeterminism into steps and preserve stable input ordering |
-| External effect happened twice | Check for a crash after the effect but before the completion record; use business-level idempotency |
-| Interrupted step fails after recovery | Inspect persisted attempt counts and retry budget; infrastructure interruptions consume it |
-| OOM in inline work | The workflow process shares the memory limit; reduce memory use or resize before starting a new run; OOM is terminal |
-| Failure caught but run still fails | Determinism and other terminal runtime errors are not business errors to swallow; inspect the actual error type/reason |
-| Local helpers pass but recovery is unknown | Run against a supported durable backend; ordinary local task execution does not prove history persistence or replay |
+| Symptom                                          | Investigation and action                                                                                                     |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Missing `flow` / `step`, or unknown-method error | Upgrade to a current 1.x SDK release and check the exact `FlowContext` method signatures for your language                   |
+| Async Python definition rejected                 | Use synchronous Python workflow definitions and step functions; verify the installed SDK signature                           |
+| Registered task passed to `ctx.step`             | Extract a plain helper for inline `ctx.step` work, or call the registered task from the flow via `ctx.invoke`                |
+| Parallel or nested context calls rejected        | Sequence durable steps and keep context calls outside step bodies                                                            |
+| Replay mismatch                                  | Inspect the identified step, inputs, name, and call order; move nondeterminism into steps and preserve stable input ordering |
+| External effect happened twice                   | Check for a crash after the effect but before the completion record; use business-level idempotency                          |
+| Interrupted step fails after recovery            | Inspect persisted attempt counts and retry budget; infrastructure interruptions consume it                                   |
+| OOM in inline work                               | The workflow process shares the memory limit; reduce memory use or resize before starting a new run; OOM is terminal         |
+| Failure caught but run still fails               | Determinism and other terminal runtime errors are not business errors to swallow; inspect the actual error type/reason       |
+| Local helpers pass but recovery is unknown       | Run against a supported durable backend; ordinary local task execution does not prove history persistence or replay          |
 
 Never repair a replay mismatch by discarding recorded history automatically. Use a fresh development run with corrected code to validate the fix. Existing runs are intended to retain their original code version.

@@ -5,7 +5,26 @@ What `local run` prints (`endpoint`, `publishable_key` `hpk_v1.local`, `gui_url`
 Success output:
 
 ```json
-{"ok": true, "data": {"endpoint": "http://localhost:3001", "db_url": "postgresql://amplify_admin@localhost:5432/amplify", "gui_url": "http://localhost:54323", "container": "amplify_<name>", "mailpit_ui": "http://localhost:8025", "mail": {"status": "running", "ui": "http://localhost:8025"}, "migrations_applied": 1, "publishable_key": "hpk_v1.local"}, "next_steps": ["open http://localhost:54323  # local console", "curl -H \"apikey: hpk_v1.local\" \"http://localhost:3001/rest/<table>\"  # anon (RLS applies)", "curl --aws-sigv4 \"aws:amz:us-east-1:local\" --user $LOCAL_CREDS \"http://localhost:3001/rest/<table>\"  # service_role (bypasses RLS); any credentials sign locally", "aws amplifygen3 local status", "..."]}
+{
+  "ok": true,
+  "data": {
+    "endpoint": "http://localhost:3001",
+    "db_url": "postgresql://amplify_admin@localhost:5432/amplify",
+    "gui_url": "http://localhost:54323",
+    "container": "amplify_<name>",
+    "mailpit_ui": "http://localhost:8025",
+    "mail": { "status": "running", "ui": "http://localhost:8025" },
+    "migrations_applied": 1,
+    "publishable_key": "hpk_v1.local"
+  },
+  "next_steps": [
+    "open http://localhost:54323  # local console",
+    "curl -H \"apikey: hpk_v1.local\" \"http://localhost:3001/rest/<table>\"  # anon (RLS applies)",
+    "curl --aws-sigv4 \"aws:amz:us-east-1:local\" --user $LOCAL_CREDS \"http://localhost:3001/rest/<table>\"  # service_role (bypasses RLS); any credentials sign locally",
+    "aws amplifygen3 local status",
+    "..."
+  ]
+}
 ```
 
 `local status` on a healthy stack shows the same `publishable_key`, and its JSON `next_steps` the two curls; on a terminal neither command prints the curls or the local console line, only what to run next. The curls are for checking the Data API by hand; app code uses the SDK ([backend-sdk-client.md](backend-sdk-client.md)).

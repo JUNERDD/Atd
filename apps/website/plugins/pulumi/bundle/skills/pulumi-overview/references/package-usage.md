@@ -19,6 +19,7 @@ pulumi api /api/orgs/{orgName}/packages/usage -F packageName={package_name}
 Replace `{orgName}` with the org name from context, `PULUMI_ORG`, or ask the user. `packageName` is required; query one package at a time.
 
 Response fields:
+
 - `packageName`: The queried package
 - `stacks`: Array of `{stackName, projectName, version, lastUpdate}`
 - `totalStacks`: Total count

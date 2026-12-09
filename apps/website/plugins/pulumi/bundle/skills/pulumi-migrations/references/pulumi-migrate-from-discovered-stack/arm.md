@@ -54,6 +54,7 @@ npm install @pulumi/azure-native @pulumi/azure
 These help during Phase 5 (NotFound / NoMatch triage) when you need to verify a resource exists or look up an ID our API didn't already capture, and during Phase 7 (optional refactor) to fetch the original template as a structural reference.
 
 ### Export the ARM template for a resource group
+
 ```bash
 az group export --name <rg> --output json > .migration/template.json
 ```
@@ -61,11 +62,13 @@ az group export --name <rg> --output json > .migration/template.json
 Used in Phase 7 as a refactor reference (component grouping, parameters, conditional logic). Azure reconstructs the template from live resource state, so `skipAllParameterization: false` is the default — you get parameterized output. For Bicep source when the user has it, ask for the repo instead; Bicep is richer than the exported template.
 
 ### List all resources in a resource group
+
 ```bash
 az resource list --resource-group <rg> --output json
 ```
 
 ### Show a single resource by ID
+
 ```bash
 az resource show --ids <resource-id> --output json
 az resource show --ids <resource-id> --query "{name:name, location:location, properties:properties}" --output json
@@ -94,6 +97,7 @@ Child resources extend it:
 Our API returns the full ID at `resource.inputs.providerId` — use that verbatim in the import file; don't reconstruct it by hand. `resource.inputs.arm.properties.targetResource.id` carries the same ID, but only when the resource currently has deployment metadata (`resource.inputs.deploymentName` non-empty); a placeholder resource (deployment history aged out of Azure's retention) has a different `arm` shape with no `properties.targetResource` — see SKILL.md's "For ARM" section. `providerId` works for both, so prefer it.
 
 ### Listing by type
+
 ```bash
 az resource list --resource-type "Microsoft.Storage/storageAccounts" --output json
 ```
@@ -107,6 +111,7 @@ Useful when our API returns `NoMatch` and you want to see what else in the subsc
 **Default to `azure-native`.** It maps 1:1 with ARM resource types (e.g. `Microsoft.Storage/storageAccounts` → `azure-native:storage:StorageAccount`), which is what our discovery service uses.
 
 **Use `azure` (classic) when:**
+
 - `azure-native` doesn't expose a feature you need.
 - The classic resource is significantly simpler for a one-off (e.g. classic has some convenience abstractions for App Service + Plan).
 - The user has existing classic-based code in the target stack and you're matching conventions.
@@ -135,14 +140,14 @@ connectionString: account.primaryConnectionString.apply(s => s || ""),
 
 Many ARM resources decompose into multiple Pulumi resources:
 
-| ARM | Pulumi |
-|---|---|
-| `Microsoft.Web/sites` | `azure-native:web:WebApp` |
-| `Microsoft.Web/sites/config` (appsettings) | `azure-native:web:WebAppApplicationSettings` with ID ending `/config/appsettings` |
-| `Microsoft.Web/sites/config` (auth) | `azure-native:web:WebAppAuthSettings` |
-| `Microsoft.Web/sites/config` (connectionStrings) | `azure-native:web:WebAppConnectionStrings` |
-| `Microsoft.Network/networkSecurityGroups/securityRules` | `azure-native:network:SecurityRule` (separate from the NSG) |
-| `Microsoft.ApiManagement/service/apis/operations/policies` | `azure-native:apimanagement:ApiOperationPolicy` |
+| ARM                                                        | Pulumi                                                                            |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `Microsoft.Web/sites`                                      | `azure-native:web:WebApp`                                                         |
+| `Microsoft.Web/sites/config` (appsettings)                 | `azure-native:web:WebAppApplicationSettings` with ID ending `/config/appsettings` |
+| `Microsoft.Web/sites/config` (auth)                        | `azure-native:web:WebAppAuthSettings`                                             |
+| `Microsoft.Web/sites/config` (connectionStrings)           | `azure-native:web:WebAppConnectionStrings`                                        |
+| `Microsoft.Network/networkSecurityGroups/securityRules`    | `azure-native:network:SecurityRule` (separate from the NSG)                       |
+| `Microsoft.ApiManagement/service/apis/operations/policies` | `azure-native:apimanagement:ApiOperationPolicy`                                   |
 
 The discovered API surfaces these as separate `Ready` / `NotFound` entries. The agent must expect them and import each as a standalone resource with its full child-resource ID.
 
@@ -163,15 +168,15 @@ Example import entries:
 
 The generic removed/added/changed diagnostic workflow is in SKILL.md Phase 6. Below are Azure-specific patterns:
 
-| Resource | Property | Resolution |
-|---|---|---|
-| `StorageAccount` | `networkRuleSet` | Add to code with values from `az storage account show` |
-| `StorageAccount` | `encryption.services` | Cloud default; explicit add |
-| `StorageAccount` | `primaryEndpoints` | Computed/read-only → `ignoreChanges` |
-| `WebApp` | `siteConfig.appSettings` | Often lives in a separate `WebAppApplicationSettings` child resource |
-| `WebApp` | `kind` | Must match exact cloud value ("app", "functionapp", "linux", etc.) |
-| `VirtualNetwork` | `subnets` | Usually better as separate `Subnet` resources than inline |
-| `NetworkSecurityGroup` | `securityRules` | Prefer separate `SecurityRule` resources; inline rules cause diffs |
+| Resource               | Property                 | Resolution                                                           |
+| ---------------------- | ------------------------ | -------------------------------------------------------------------- |
+| `StorageAccount`       | `networkRuleSet`         | Add to code with values from `az storage account show`               |
+| `StorageAccount`       | `encryption.services`    | Cloud default; explicit add                                          |
+| `StorageAccount`       | `primaryEndpoints`       | Computed/read-only → `ignoreChanges`                                 |
+| `WebApp`               | `siteConfig.appSettings` | Often lives in a separate `WebAppApplicationSettings` child resource |
+| `WebApp`               | `kind`                   | Must match exact cloud value ("app", "functionapp", "linux", etc.)   |
+| `VirtualNetwork`       | `subnets`                | Usually better as separate `Subnet` resources than inline            |
+| `NetworkSecurityGroup` | `securityRules`          | Prefer separate `SecurityRule` resources; inline rules cause diffs   |
 
 ### Debug command
 
@@ -183,27 +188,27 @@ pulumi preview --diff --show-config --show-secrets
 
 ## 7. Reading an ARM template (refactor phase only)
 
-After Phase 6 (zero-diff achieved, PR created), if the user wants the imported program to *look* like the original ARM/Bicep (parameterization, variables, copy loops, conditionals, components), the template is the reference. **This is optional polish, not part of the migration itself.** Re-run `pulumi preview` after each refactor change; any new diff means the refactor introduced drift.
+After Phase 6 (zero-diff achieved, PR created), if the user wants the imported program to _look_ like the original ARM/Bicep (parameterization, variables, copy loops, conditionals, components), the template is the reference. **This is optional polish, not part of the migration itself.** Re-run `pulumi preview` after each refactor change; any new diff means the refactor introduced drift.
 
 ### ARM Parameters → Pulumi config
 
 ```ts
 // ARM: "parameters": {"location": {"type": "string", "defaultValue": "eastus"}}
 const config = new pulumi.Config();
-const location = config.get("location") || "eastus";
-const replicas = config.getNumber("replicas") || 3;
-const enabled = config.getBoolean("enabled") ?? true;
-const password = config.requireSecret("adminPassword");
+const location = config.get('location') || 'eastus';
+const replicas = config.getNumber('replicas') || 3;
+const enabled = config.getBoolean('enabled') ?? true;
+const password = config.requireSecret('adminPassword');
 ```
 
 ### ARM Variables → Pulumi constants
 
 ```ts
 // ARM: "variables": {"storageSku": "Standard_LRS"}
-const storageSku = "Standard_LRS";
+const storageSku = 'Standard_LRS';
 ```
 
-ARM's `uniqueString()` is *not* cryptographically equivalent to anything in Pulumi. If you need a deterministic suffix, use a truncated hash of the stack name or a `random.RandomString` resource with a fixed seed.
+ARM's `uniqueString()` is _not_ cryptographically equivalent to anything in Pulumi. If you need a deterministic suffix, use a truncated hash of the stack name or a `random.RandomString` resource with a fixed seed.
 
 ### ARM `copy` loops → JS loops
 
@@ -230,18 +235,18 @@ if (env === "prod") {
 
 ### ARM intrinsic functions → Pulumi equivalents
 
-| ARM | Pulumi |
-|---|---|
-| `resourceId('Microsoft.Storage/...', name)` | resource output (`account.id`) |
-| `reference(resource)` | resource output object |
-| `concat(a, '/', b)` | template literal or `pulumi.interpolate` |
-| `format('{0}-{1}', a, b)` | template literal |
-| `parameters('x')` | `config.get("x")` |
-| `variables('x')` | local const |
-| `resourceGroup().location` | `resourceGroup.location` |
-| `subscription().subscriptionId` | `azure.core.getClientConfig().subscriptionId` |
-| `uniqueString(...)` | deterministic hash, or accept non-determinism |
-| `if(cond, a, b)` | `cond ? a : b` |
+| ARM                                         | Pulumi                                        |
+| ------------------------------------------- | --------------------------------------------- |
+| `resourceId('Microsoft.Storage/...', name)` | resource output (`account.id`)                |
+| `reference(resource)`                       | resource output object                        |
+| `concat(a, '/', b)`                         | template literal or `pulumi.interpolate`      |
+| `format('{0}-{1}', a, b)`                   | template literal                              |
+| `parameters('x')`                           | `config.get("x")`                             |
+| `variables('x')`                            | local const                                   |
+| `resourceGroup().location`                  | `resourceGroup.location`                      |
+| `subscription().subscriptionId`             | `azure.core.getClientConfig().subscriptionId` |
+| `uniqueString(...)`                         | deterministic hash, or accept non-determinism |
+| `if(cond, a, b)`                            | `cond ? a : b`                                |
 
 ### Nested templates → Pulumi Component Resources
 
@@ -272,7 +277,7 @@ export const vnetId = vnet.id;
 ### Common pitfalls
 
 - Missing `.apply()` on Output types — TypeScript errors or string-vs-Output confusion.
-- Confusing Pulumi resource *name* (logical) with ARM resource `name` (the storage account's actual name, the VM's hostname, etc.). Both are required and different.
+- Confusing Pulumi resource _name_ (logical) with ARM resource `name` (the storage account's actual name, the VM's hostname, etc.). Both are required and different.
 - Assuming ARM property names match Pulumi (`accountName` vs `name`, `skuName` vs `sku.name`, etc.) — always check the Pulumi schema.
 - Forgetting to translate `concat()` / `format()` / `uniqueString()` — these are runtime ARM functions, not constants.
 

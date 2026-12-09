@@ -88,6 +88,7 @@ cluster's metrics live.)
    single statement (it rejects multiple statements and comments). See
    [scripts/README.md](../../../../scripts/README.md) for the full flag set (`--user`, `--admin`,
    `--command`) and IAM prerequisites (`dsql:DbConnect` / `dsql:DbConnectAdmin`).
+
 3. **You cannot confirm which cluster the MCP targets** → confirm first, or default to the
    CLI/psql path. Running against the wrong cluster is worse than the cost of checking.
 

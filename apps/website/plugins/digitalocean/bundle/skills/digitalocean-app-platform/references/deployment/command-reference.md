@@ -137,12 +137,12 @@ doctl apps update $APP_ID --spec .do/app.yaml --wait
 
 ## Quick Reference Table
 
-| Task | Command |
-|------|---------|
-| Validate spec | `doctl apps spec validate .do/app.yaml` |
+| Task           | Command                                                          |
+| -------------- | ---------------------------------------------------------------- |
+| Validate spec  | `doctl apps spec validate .do/app.yaml`                          |
 | Deploy new app | `doctl apps create --spec .do/app.yaml --project-id $PROJECT_ID` |
-| Update app | `doctl apps update $APP_ID --spec .do/app.yaml` |
-| Redeploy code | `doctl apps create-deployment $APP_ID` |
-| View logs | `doctl apps logs $APP_ID --type run` |
-| Set secret | `gh secret set NAME --env staging` |
-| List secrets | `gh secret list --env staging` |
+| Update app     | `doctl apps update $APP_ID --spec .do/app.yaml`                  |
+| Redeploy code  | `doctl apps create-deployment $APP_ID`                           |
+| View logs      | `doctl apps logs $APP_ID --type run`                             |
+| Set secret     | `gh secret set NAME --env staging`                               |
+| List secrets   | `gh secret list --env staging`                                   |

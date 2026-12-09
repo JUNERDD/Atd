@@ -1,8 +1,7 @@
 ---
 name: aws-lambda
-description: "Design, build, test, and debug AWS Lambda functions, including durable functions, Lambda Managed Instances, and microVMs."
+description: 'Design, build, test, and debug AWS Lambda functions, including durable functions, Lambda Managed Instances, and microVMs.'
 ---
-
 
 # AWS Lambda Serverless Development
 
@@ -15,8 +14,8 @@ Use SAM CLI for project initialization and deployment, Lambda Web Adapter for we
 - **SAM CLI Integration**: Initialize, build, deploy, and test serverless applications
 - **Web Application Deployment**: Deploy full-stack applications with Lambda Web Adapter
 - **Event Source Mappings**: Configure Lambda triggers for DynamoDB, Kinesis, SQS, Kafka
-- **Lambda durable functions**: Resilient multi-step applications with checkpointing — see the [durable-functions skill](../aws-lambda-durable-functions/) for guidance
-- **Lambda Managed Instances**: Run Lambda on dedicated EC2 instances with managed lifecycle — see the [managed-instances skill](../aws-lambda-managed-instances/) for evaluation, configuration, and migration guidance
+- **Lambda durable functions**: Resilient multi-step applications with checkpointing — see the [durable-functions skill](references/aws-lambda-durable-functions.md) for guidance
+- **Lambda Managed Instances**: Run Lambda on dedicated EC2 instances with managed lifecycle — see the [managed-instances skill](references/aws-lambda-managed-instances.md) for evaluation, configuration, and migration guidance
 - **Schema Management**: Type-safe EventBridge integration with schema registry
 - **Observability**: CloudWatch logs, metrics, and X-Ray tracing
 - **Performance Optimization**: Right-sizing, cost optimization, and troubleshooting
@@ -30,8 +29,8 @@ Load the appropriate reference file based on what the user is working on:
 - **Web app deployment**, **Lambda Web Adapter**, **API endpoints**, **CORS**, **authentication**, **custom domains**, or **sam local start-api** -> see [references/web-app-deployment.md](references/web-app-deployment.md)
 - **Event sources**, **DynamoDB Streams**, **Kinesis**, **SQS**, **Kafka**, **S3 notifications**, or **SNS** -> see [references/event-sources.md](references/event-sources.md)
 - **EventBridge**, **event bus**, **event patterns**, **event design**, **Pipes**, or **schema registry** -> see [references/event-driven-architecture.md](references/event-driven-architecture.md)
-- **Durable functions**, **checkpointing**, **replay model**, **saga pattern**, or **long-running Lambda workflows** -> see the [durable-functions skill](../aws-lambda-durable-functions/) (separate skill in this plugin with full SDK reference, testing, and deployment guides)
-- **Lambda Managed Instances**, **LMI**, **capacity providers**, **multi-concurrency**, **EC2-backed Lambda**, **cold start elimination**, or **Lambda cost optimization with Reserved Instances** -> see the [managed-instances skill](../aws-lambda-managed-instances/) (separate skill in this plugin for evaluation, configuration, and migration)
+- **Durable functions**, **checkpointing**, **replay model**, **saga pattern**, or **long-running Lambda workflows** -> see the [durable-functions skill](references/aws-lambda-durable-functions.md) (separate skill in this plugin with full SDK reference, testing, and deployment guides)
+- **Lambda Managed Instances**, **LMI**, **capacity providers**, **multi-concurrency**, **EC2-backed Lambda**, **cold start elimination**, or **Lambda cost optimization with Reserved Instances** -> see the [managed-instances skill](references/aws-lambda-managed-instances.md) (separate skill in this plugin for evaluation, configuration, and migration)
 - **Orchestration**, **workflows**, or **Durable Functions vs Step Functions** -> see [references/orchestration-and-workflows.md](references/orchestration-and-workflows.md)
 - **Step Functions**, **ASL**, **state machines**, **JSONata**, **Distributed Map**, **SDK integrations**, **TestState API**, **mocking service integrations**, or **state machine unit tests** -> see the [aws-step-functions skill](../aws-step-functions/) for comprehensive guidance
 - **Observability**, **logging**, **tracing**, **metrics**, **alarms**, or **dashboards** -> see [references/observability.md](references/observability.md)
@@ -94,14 +93,14 @@ Check Service Quotas for your account limits: `aws lambda get-account-settings`
 
 ## Troubleshooting Quick Reference
 
-| Error                               | Cause                          | Solution                                                                                                                                        |
-| ----------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Build Failed`                      | Missing dependencies           | Run `sam_build` with `use_container: true`                                                                                                      |
-| `Stack is in ROLLBACK_COMPLETE`     | Previous deploy failed         | Delete stack with `aws cloudformation delete-stack`, redeploy                                                                                   |
-| `IteratorAge` increasing            | Stream consumer falling behind | Increase `ParallelizationFactor` and `BatchSize`. Use `esm_optimize`                                                                            |
-| EventBridge events silently dropped | No DLQ, retries exhausted      | Add `RetryPolicy` + `DeadLetterConfig` to rule target                                                                                           |
-| Step Functions failing silently     | No retry on Task state         | Add `Retry` with `Lambda.ServiceException`, `Lambda.AWSLambdaException`                                                                         |
-| Durable Function not resuming       | Missing IAM permissions        | Add `lambda:CheckpointDurableExecution` and `lambda:GetDurableExecutionState` — see [durable-functions skill](../aws-lambda-durable-functions/) |
+| Error                               | Cause                          | Solution                                                                                                                                                  |
+| ----------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Build Failed`                      | Missing dependencies           | Run `sam_build` with `use_container: true`                                                                                                                |
+| `Stack is in ROLLBACK_COMPLETE`     | Previous deploy failed         | Delete stack with `aws cloudformation delete-stack`, redeploy                                                                                             |
+| `IteratorAge` increasing            | Stream consumer falling behind | Increase `ParallelizationFactor` and `BatchSize`. Use `esm_optimize`                                                                                      |
+| EventBridge events silently dropped | No DLQ, retries exhausted      | Add `RetryPolicy` + `DeadLetterConfig` to rule target                                                                                                     |
+| Step Functions failing silently     | No retry on Task state         | Add `Retry` with `Lambda.ServiceException`, `Lambda.AWSLambdaException`                                                                                   |
+| Durable Function not resuming       | Missing IAM permissions        | Add `lambda:CheckpointDurableExecution` and `lambda:GetDurableExecutionState` — see [durable-functions skill](references/aws-lambda-durable-functions.md) |
 
 For detailed troubleshooting, see [references/troubleshooting.md](references/troubleshooting.md).
 

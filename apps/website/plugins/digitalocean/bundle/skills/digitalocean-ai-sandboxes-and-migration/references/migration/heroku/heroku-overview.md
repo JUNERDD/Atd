@@ -27,15 +27,15 @@ Read this chapter when ANY of these are true:
 
 Determine which mode the user needs:
 
-| Signal | Mode | Action |
-|--------|------|--------|
-| "How does X map to App Platform?" | Q&A | Answer using mapping references |
-| "What's the equivalent of Heroku pipelines?" | Q&A | Answer using mapping references |
-| "Help me migrate this app" + provides repo | Guided | Analyze, present plan, user executes |
-| "Walk me through moving to App Platform" | Guided | Step-by-step with user in control |
-| "Migrate this to App Platform" + provides repo | Auto-Migrate | Full automated migration |
-| "Convert my Heroku app and test it" | Auto-Migrate | Branch, refactor, generate spec, validate |
-| Mixed signals | Ask user | "Would you like me to guide you or handle the migration?" |
+| Signal                                         | Mode         | Action                                                    |
+| ---------------------------------------------- | ------------ | --------------------------------------------------------- |
+| "How does X map to App Platform?"              | Q&A          | Answer using mapping references                           |
+| "What's the equivalent of Heroku pipelines?"   | Q&A          | Answer using mapping references                           |
+| "Help me migrate this app" + provides repo     | Guided       | Analyze, present plan, user executes                      |
+| "Walk me through moving to App Platform"       | Guided       | Step-by-step with user in control                         |
+| "Migrate this to App Platform" + provides repo | Auto-Migrate | Full automated migration                                  |
+| "Convert my Heroku app and test it"            | Auto-Migrate | Branch, refactor, generate spec, validate                 |
+| Mixed signals                                  | Ask user     | "Would you like me to guide you or handle the migration?" |
 
 ---
 
@@ -74,12 +74,12 @@ Q&A   GUIDED      AUTO-MIGRATE
 
 Read ONLY the files relevant to the current task:
 
-| File | Read When | Content |
-|------|-----------|---------|
-| **[heroku-concepts.md](heroku-concepts.md)** | Parsing Heroku config files (Procfile, app.json, heroku.yml) | Config file schemas, CLI commands, buildpack detection, pipeline structure |
-| **[heroku-mapping.md](heroku-mapping.md)** | Mapping Heroku features to App Platform equivalents | Component types, build config, env vars, instance sizes, networking, regions |
-| **[heroku-addons.md](heroku-addons.md)** | Migrating Heroku add-ons to DO services or external alternatives | Add-on detection from app.json, DO managed service equivalents, external alternatives |
-| **[heroku-workflows.md](heroku-workflows.md)** | Executing any of the 3 migration modes | Step-by-step procedures for Q&A, Guided, and Auto-Migrate modes |
+| File                                           | Read When                                                        | Content                                                                               |
+| ---------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **[heroku-concepts.md](heroku-concepts.md)**   | Parsing Heroku config files (Procfile, app.json, heroku.yml)     | Config file schemas, CLI commands, buildpack detection, pipeline structure            |
+| **[heroku-mapping.md](heroku-mapping.md)**     | Mapping Heroku features to App Platform equivalents              | Component types, build config, env vars, instance sizes, networking, regions          |
+| **[heroku-addons.md](heroku-addons.md)**       | Migrating Heroku add-ons to DO services or external alternatives | Add-on detection from app.json, DO managed service equivalents, external alternatives |
+| **[heroku-workflows.md](heroku-workflows.md)** | Executing any of the 3 migration modes                           | Step-by-step procedures for Q&A, Guided, and Auto-Migrate modes                       |
 
 ### Typical reading order by mode
 

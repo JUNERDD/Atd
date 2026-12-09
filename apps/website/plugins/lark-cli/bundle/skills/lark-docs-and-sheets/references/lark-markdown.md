@@ -46,13 +46,13 @@ lark-cli markdown +patch --file-token boxcnxxxx --regex --pattern "version \\(1\
 
 Shortcut 是对常用操作的高级封装（`lark-cli markdown +<verb> [flags]`）。有 Shortcut 的操作优先使用。
 
-| Shortcut | 说明 |
-|----------|------|
-| [`+create`](references/lark-markdown-create.md) | Create a Markdown file in Drive |
-| [`+diff`](references/lark-markdown-diff.md) | Compare two remote Markdown versions, or compare remote Markdown against a local file |
-| [`+fetch`](references/lark-markdown-fetch.md) | Fetch a Markdown file from Drive |
-| [`+patch`](references/lark-markdown-patch.md) | Patch a Markdown file in Drive via fetch-local-replace-overwrite |
-| [`+overwrite`](references/lark-markdown-overwrite.md) | Overwrite an existing Markdown file in Drive |
+| Shortcut                                              | 说明                                                                                  |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [`+create`](references/lark-markdown-create.md)       | Create a Markdown file in Drive                                                       |
+| [`+diff`](references/lark-markdown-diff.md)           | Compare two remote Markdown versions, or compare remote Markdown against a local file |
+| [`+fetch`](references/lark-markdown-fetch.md)         | Fetch a Markdown file from Drive                                                      |
+| [`+patch`](references/lark-markdown-patch.md)         | Patch a Markdown file in Drive via fetch-local-replace-overwrite                      |
+| [`+overwrite`](references/lark-markdown-overwrite.md) | Overwrite an existing Markdown file in Drive                                          |
 
 ## 参考
 

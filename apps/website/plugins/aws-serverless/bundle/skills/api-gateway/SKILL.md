@@ -1,8 +1,7 @@
 ---
 name: api-gateway
-description: "Design, secure, deploy, and troubleshoot Amazon API Gateway REST, HTTP, and WebSocket APIs with Lambda integrations."
+description: 'Design, secure, deploy, and troubleshoot Amazon API Gateway REST, HTTP, and WebSocket APIs with Lambda integrations.'
 ---
-
 
 # Amazon API Gateway Development
 

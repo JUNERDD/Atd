@@ -1,6 +1,6 @@
 ---
 name: vercel-ai-and-agents
-description: "Build AI applications on Vercel with the AI SDK, AI Gateway, durable Workflows, Chat SDK, and agentic tool architectures."
+description: 'Build AI applications on Vercel with the AI SDK, AI Gateway, durable Workflows, Chat SDK, and agentic tool architectures.'
 ---
 
 ## What the AI SDK Is
@@ -91,4 +91,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from vercel/vercel-plugin (Apache-2.0 License).*
+_Adapted from vercel/vercel-plugin (Apache-2.0 License)._

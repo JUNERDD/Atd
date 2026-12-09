@@ -6,21 +6,21 @@ Tracing only covers server code: requests to dynamic routes, API routes, functio
 
 ## Reference index
 
-| Reference | Read when |
-| --- | --- |
-| [Collection](references/collection.md) | Deciding which spans need application setup, or choosing always-on tracing, request capture, or a browser session |
-| [Instrumentation](references/instrumentation.md) | Discovering a framework's startup hook, wiring and verifying SDK setup, or using Sentry |
-| [Next.js](references/nextjs.md) | Checking Next.js 16.5+ default tracing, setting up Next.js instrumentation, or enabling verbose spans |
-| [SvelteKit](references/sveltekit.md) | Enabling server tracing and the instrumentation hook on SvelteKit 2 or 3 |
-| [Library spans](references/library-spans.md) | Turning on spans from the AI SDK, Flags SDK, Workflow, or database and cache clients |
-| [Custom spans](references/custom-spans.md) | Measuring an application operation and recording failures |
-| [Context propagation](references/context-propagation.md) | Connecting traces across services: outbound URL matching, non-fetch clients and queues, incoming requests |
-| [Configuration](references/configuration.md) | Inspecting or changing always-on tracing sampling rules |
-| [Capture](references/capture.md) | Reproducing a request or tracing a browser flow |
-| [Search](references/search.md) | Finding slow or failed spans, choosing filters, or parsing results |
-| [Inspection](references/inspection.md) | Retrieving a request trace and choosing timeline, tree, or waterfall |
-| [Performance](references/performance.md) | Making a route, API, function, or server-rendered page faster: wrapping operations in custom spans, reading exact durations, comparing before and after |
-| [Troubleshooting](references/troubleshooting.md) | Investigating empty results, failed lookups, missing spans, or truncated attributes |
+| Reference                                                | Read when                                                                                                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Collection](references/collection.md)                   | Deciding which spans need application setup, or choosing always-on tracing, request capture, or a browser session                                       |
+| [Instrumentation](references/instrumentation.md)         | Discovering a framework's startup hook, wiring and verifying SDK setup, or using Sentry                                                                 |
+| [Next.js](references/nextjs.md)                          | Checking Next.js 16.5+ default tracing, setting up Next.js instrumentation, or enabling verbose spans                                                   |
+| [SvelteKit](references/sveltekit.md)                     | Enabling server tracing and the instrumentation hook on SvelteKit 2 or 3                                                                                |
+| [Library spans](references/library-spans.md)             | Turning on spans from the AI SDK, Flags SDK, Workflow, or database and cache clients                                                                    |
+| [Custom spans](references/custom-spans.md)               | Measuring an application operation and recording failures                                                                                               |
+| [Context propagation](references/context-propagation.md) | Connecting traces across services: outbound URL matching, non-fetch clients and queues, incoming requests                                               |
+| [Configuration](references/configuration.md)             | Inspecting or changing always-on tracing sampling rules                                                                                                 |
+| [Capture](references/capture.md)                         | Reproducing a request or tracing a browser flow                                                                                                         |
+| [Search](references/search.md)                           | Finding slow or failed spans, choosing filters, or parsing results                                                                                      |
+| [Inspection](references/inspection.md)                   | Retrieving a request trace and choosing timeline, tree, or waterfall                                                                                    |
+| [Performance](references/performance.md)                 | Making a route, API, function, or server-rendered page faster: wrapping operations in custom spans, reading exact durations, comparing before and after |
+| [Troubleshooting](references/troubleshooting.md)         | Investigating empty results, failed lookups, missing spans, or truncated attributes                                                                     |
 
 ## Setup workflow
 
@@ -37,6 +37,7 @@ Tracing only covers server code: requests to dynamic routes, API routes, functio
    ```
 
    Under default tracing, Vercel stops adding `@vercel/otel` once this file exists, and `VERCEL_PROJECT_NAME` keeps the service name unchanged. For other frameworks, follow [SvelteKit](references/sveltekit.md) or [another framework](references/instrumentation.md#integrate-another-framework); see [Next.js](references/nextjs.md) for default tracing, verbose spans, and prerendering. Next.js and SvelteKit join the incoming request trace automatically; other frameworks may need [incoming-context extraction](references/context-propagation.md#incoming-requests). Add [custom spans](references/custom-spans.md) and [context propagation](references/context-propagation.md) where needed.
+
 4. Turn on [library spans](references/library-spans.md) for the libraries in the application's `package.json`, such as the AI SDK, the Flags SDK, or a database client.
 5. Build, deploy to preview or production, exercise a server-executed route, and [inspect its trace](references/inspection.md). Confirm span names and parent relationships with `inspect`, and `service.name` with search JSON. A local exporter check does not prove Vercel collection.
 

@@ -25,14 +25,14 @@ Git source -> CI build -> OCI registry -> Flux clusters
 
 Motivation:
 
-| Concern | Git-based runtime | Gitless runtime |
-|---|---|---|
-| Cluster network access | Git server and registry | Registry only |
-| Credentials in cluster | Git credentials or SSH keys | Registry pull identity |
-| Air-gapped operation | Mirror Git or expose Git | Mirror OCI artifacts |
-| Integrity | Git commit history | Immutable digest + signature verification |
-| Monorepo scale | Cluster clones large repo | CI publishes per-component artifacts |
-| Sync speed | Clone/fetch Git | Pull pre-packaged artifact |
+| Concern                | Git-based runtime           | Gitless runtime                           |
+| ---------------------- | --------------------------- | ----------------------------------------- |
+| Cluster network access | Git server and registry     | Registry only                             |
+| Credentials in cluster | Git credentials or SSH keys | Registry pull identity                    |
+| Air-gapped operation   | Mirror Git or expose Git    | Mirror OCI artifacts                      |
+| Integrity              | Git commit history          | Immutable digest + signature verification |
+| Monorepo scale         | Cluster clones large repo   | CI publishes per-component artifacts      |
+| Sync speed             | Clone/fetch Git             | Pull pre-packaged artifact                |
 
 Git still matters: it remains where humans review and merge source changes. The
 container registry becomes the deployment source of truth for clusters.
@@ -41,10 +41,10 @@ container registry becomes the deployment source of truth for clusters.
 
 Flux supports two common OCI artifact shapes:
 
-| Artifact | Producer | Consumer |
-|---|---|---|
-| Kubernetes manifests | `flux push artifact` | `OCIRepository` + `Kustomization` |
-| Helm charts | Helm chart push or chart CI | `OCIRepository` + `HelmRelease.chartRef` |
+| Artifact             | Producer                    | Consumer                                 |
+| -------------------- | --------------------------- | ---------------------------------------- |
+| Kubernetes manifests | `flux push artifact`        | `OCIRepository` + `Kustomization`        |
+| Helm charts          | Helm chart push or chart CI | `OCIRepository` + `HelmRelease.chartRef` |
 
 For plain Kubernetes YAML, `flux push artifact` creates OCI artifacts with Flux media
 types and stores Git source/revision metadata when `--source` and `--revision` are set.
@@ -60,7 +60,7 @@ For Helm charts stored in OCI registries, use `OCIRepository` with `layerSelecto
 ```yaml
 spec:
   layerSelector:
-    mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+    mediaType: 'application/vnd.cncf.helm.chart.content.v1.tar+gzip'
     operation: copy
 ```
 
@@ -82,7 +82,7 @@ kustomize build ./deploy/production | flux schema validate
 Important flags:
 
 | Flag                     | Purpose                                                                                                                                                                            |
-|--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--schema-location`      | Add a schema source (repeatable); `default` keeps the built-in catalog, then append a URL e.g. `https://raw.githubusercontent.com/datreeio/CRDs-catalog/main` for out-of-tree CRDs |
 | `--skip-missing-schemas` | Skip documents whose schema isn't in the catalog instead of failing (tolerates third-party CRDs without wiring up a schema source)                                                 |
 | `--skip-json-path`       | Strip a field before validation, e.g. `--skip-json-path v1/Secret:/sops` for SOPS metadata Flux removes at apply time                                                              |
@@ -104,15 +104,15 @@ flux push artifact oci://ghcr.io/org/fleet/apps/podinfo:$(git rev-parse --short 
 
 Important flags:
 
-| Flag | Purpose |
-|---|---|
-| `--path` | Directory or single YAML file to package |
-| `--source` | Original Git URL, stored as OCI metadata |
-| `--revision` | Origin revision in `<branch-or-tag>@sha1:<commit>` format |
-| `--output json` | Prints repository/digest for signing or provenance steps |
-| `--provider aws/azure/gcp` | Uses cloud registry authentication |
-| `--creds user:password` | Passes generic registry credentials directly |
-| `--reproducible` | Produces deterministic digests by fixing the created timestamp |
+| Flag                       | Purpose                                                        |
+| -------------------------- | -------------------------------------------------------------- |
+| `--path`                   | Directory or single YAML file to package                       |
+| `--source`                 | Original Git URL, stored as OCI metadata                       |
+| `--revision`               | Origin revision in `<branch-or-tag>@sha1:<commit>` format      |
+| `--output json`            | Prints repository/digest for signing or provenance steps       |
+| `--provider aws/azure/gcp` | Uses cloud registry authentication                             |
+| `--creds user:password`    | Passes generic registry credentials directly                   |
+| `--reproducible`           | Produces deterministic digests by fixing the created timestamp |
 
 Always set `--source` and `--revision`. Flux exposes this metadata in
 `OCIRepository.status.artifact.metadata`, `flux trace`, events, notifications, and commit
@@ -149,13 +149,13 @@ flux tag artifact oci://ghcr.io/org/fleet/apps/podinfo:${TAG} --tag latest-stabl
 
 Prefer these conventions:
 
-| Tag | Use |
-|---|---|
-| Git SHA | Immutable CI build identity |
-| Semver tag (`v1.2.3`) | Release identity |
-| `latest` | Staging or development channel |
-| `latest-stable` | Production channel if promotion is tag-based |
-| Semver selector | Production channel if promotion follows version ranges |
+| Tag                   | Use                                                    |
+| --------------------- | ------------------------------------------------------ |
+| Git SHA               | Immutable CI build identity                            |
+| Semver tag (`v1.2.3`) | Release identity                                       |
+| `latest`              | Staging or development channel                         |
+| `latest-stable`       | Production channel if promotion is tag-based           |
+| Semver selector       | Production channel if promotion follows version ranges |
 
 ## GitHub Actions Publisher
 
@@ -193,7 +193,7 @@ jobs:
       - name: Validate manifests
         uses: fluxcd/flux-schema/actions/validate@main
         with:
-          path: "."
+          path: '.'
       - name: Prepare tags
         id: prep
         run: |
@@ -216,7 +216,7 @@ jobs:
         id: push
         with:
           repository: ghcr.io/${{ github.repository }}
-          path: "./"
+          path: './'
           diff-tag: ${{ steps.prep.outputs.tag }}
           tags: ${{ steps.prep.outputs.version }}
       - name: Sign artifact
@@ -277,7 +277,7 @@ For production releases, use a semver selector or the promoted channel tag:
 ```yaml
 spec:
   ref:
-    semver: ">=1.0.0 <2.0.0"
+    semver: '>=1.0.0 <2.0.0'
 ```
 
 ```yaml
@@ -365,12 +365,12 @@ not make the artifact available to downstream `Kustomization` or `HelmRelease` r
 
 ## Promotion Patterns
 
-| Pattern                  | How it works                                                 | Best for                       |
-|--------------------------|--------------------------------------------------------------|--------------------------------|
-| Moving channel tag       | CI retags immutable build as `latest` or `latest-stable`     | Simple staging/prod channels   |
-| Semver selector          | Production `OCIRepository.ref.semver` selects latest release | Release-driven production      |
-| Digest pin               | `ref.digest` points to exact digest                          | Maximum reproducibility        |
-| ResourceSetInputProvider | Scans registry tags and templates selected tag/digest        | Gitless image/chart automation |
+| Pattern                   | How it works                                                                                                                                   | Best for                                |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Moving channel tag        | CI retags immutable build as `latest` or `latest-stable`                                                                                       | Simple staging/prod channels            |
+| Semver selector           | Production `OCIRepository.ref.semver` selects latest release                                                                                   | Release-driven production               |
+| Digest pin                | `ref.digest` points to exact digest                                                                                                            | Maximum reproducibility                 |
+| ResourceSetInputProvider  | Scans registry tags and templates selected tag/digest                                                                                          | Gitless image/chart automation          |
 | Registry-to-registry copy | `flux mirror sync` copies an image by digest from the dev registry to the prod registry; the prod cluster provider scans only its own registry | Per-cluster registries, air-gapped prod |
 
 Do not mutate cluster manifests in Git just to promote OCI artifacts unless a Git audit trail of
@@ -384,16 +384,16 @@ The config holds the two registries and takes the app and version from the envir
 ```yaml
 apiVersion: mirror.plugin.fluxcd.io/v1beta2
 kind: Config
-hosts:                                     # optional: cloud auth via ambient identity
+hosts: # optional: cloud auth via ambient identity
   - host: 111111111111.dkr.ecr.eu-west-1.amazonaws.com
-    provider: ecr                          # also: acr, gar
+    provider: ecr # also: acr, gar
   - host: 222222222222.dkr.ecr.eu-west-1.amazonaws.com
     provider: ecr
 artifacts:
   - source: 111111111111.dkr.ecr.eu-west-1.amazonaws.com/${APP}
     destination: 222222222222.dkr.ecr.eu-west-1.amazonaws.com/${APP}
     selector:
-      semver: "${VERSION}"                 # exact version, or a range with limit: 1
+      semver: '${VERSION}' # exact version, or a range with limit: 1
       limit: 1
 ```
 
@@ -404,7 +404,7 @@ APP=frontend VERSION=6.14.0 flux mirror sync promote.yaml
 
 The same config format (`charts:` for HTTPS Helm repo → OCI, `artifacts:` for OCI → OCI) mirrors
 upstream Helm charts and images into a cluster's registry so reconciliation has no external
-dependencies. Because a provider selects the *newest* matching tag, copying an older image does
+dependencies. Because a provider selects the _newest_ matching tag, copying an older image does
 not roll back — pin the provider's semver range instead.
 
 ## Observability and Tracing

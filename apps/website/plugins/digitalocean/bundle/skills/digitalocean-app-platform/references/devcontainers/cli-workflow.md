@@ -34,6 +34,7 @@ docker run -d --rm --name port-forward-3001 \
 ```
 
 **Cleanup:** Port forwarders auto-remove on stop (`--rm` flag), or manually:
+
 ```bash
 docker rm -f port-forward-3000 port-forward-3001
 ```
@@ -47,6 +48,7 @@ docker rm -f port-forward-3000 port-forward-3001
 **Symptom:** Errors like `Error: The platform "linux" is incompatible with this module`
 
 **Solution:** Always reinstall inside the container:
+
 ```bash
 docker exec -w /workspaces/app $APP_CONTAINER bash -c "rm -rf node_modules && npm install"
 ```
@@ -60,6 +62,7 @@ docker exec -w /workspaces/app $APP_CONTAINER bash -c "rm -rf node_modules && np
 **Problem:** `.env` files aren't auto-loaded when running npm scripts via `docker exec`.
 
 **Solution:** Export variables before running commands:
+
 ```bash
 # Pattern: source .env then run command
 docker exec -w /workspaces/app $APP_CONTAINER bash -c \
@@ -67,6 +70,7 @@ docker exec -w /workspaces/app $APP_CONTAINER bash -c \
 ```
 
 **Alternative:** Create a wrapper script in the project:
+
 ```bash
 # scripts/with-env.sh
 #!/bin/bash
@@ -85,6 +89,7 @@ Then use: `docker exec ... bash -c "bash scripts/with-env.sh npm run dev"`
 **Problem:** `devcontainer up` only starts infrastructure services (postgres, kafka, etc.). Application services must be started manually.
 
 **Solution:** Discover and start services from `package.json` scripts:
+
 ```bash
 # List available dev scripts
 docker exec -w /workspaces/app $APP_CONTAINER bash -c "npm run 2>&1 | grep 'dev:'"
@@ -111,13 +116,16 @@ docker exec $APP_CONTAINER cat /tmp/api.log
 **Solutions:**
 
 1. **Environment-aware connection:** Check `PG_SSLMODE` or detect local endpoints:
+
 ```typescript
-const isLocal = process.env.DATABASE_URL?.includes('localhost') ||
-                process.env.DATABASE_URL?.includes('postgres:');
+const isLocal =
+  process.env.DATABASE_URL?.includes('localhost') ||
+  process.env.DATABASE_URL?.includes('postgres:');
 const ssl = isLocal ? false : { rejectUnauthorized: false };
 ```
 
 2. **Use psql directly for local migrations:**
+
 ```bash
 # Run SQL directly against local postgres
 docker exec -i $(docker compose -f .devcontainer/docker-compose.yml ps postgres --format "{{.Name}}") \

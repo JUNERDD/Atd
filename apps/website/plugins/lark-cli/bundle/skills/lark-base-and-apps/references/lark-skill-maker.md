@@ -35,16 +35,15 @@ lark-cli api POST /open-apis/vc/v1/rooms/search --data '{"query":"5F"}'
 
 文件放在 `skills/lark-<name>/SKILL.md`：
 
-```markdown
+````markdown
 ---
 name: lark-<name>
 version: 1.0.0
-description: "<功能描述>。当用户需要<触发场景>时使用。"
+description: '<功能描述>。当用户需要<触发场景>时使用。'
 metadata:
   requires:
-    bins: ["lark-cli"]
+    bins: ['lark-cli']
 ---
-
 
 # <标题>
 
@@ -53,20 +52,25 @@ metadata:
 ## 命令
 
 \```bash
+
 # 单步操作
+
 lark-cli api POST /open-apis/xxx --data '{...}'
 
 # 多步编排：说明步骤间数据传递
+
 # Step 1: ...（记录返回的 xxx_id）
+
 # Step 2: 使用 Step 1 的 xxx_id
+
 \```
 
 ## 权限
 
-| 操作 | 所需 scope |
-|------|-----------|
-| xxx | `scope:name` |
-```
+| 操作 | 所需 scope   |
+| ---- | ------------ |
+| xxx  | `scope:name` |
+````
 
 ## 关键原则
 

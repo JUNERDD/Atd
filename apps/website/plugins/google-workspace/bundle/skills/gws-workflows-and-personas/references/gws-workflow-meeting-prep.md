@@ -12,10 +12,10 @@ gws workflow +meeting-prep
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--calendar` | — | primary | Calendar ID (default: primary) |
-| `--format` | — | — | Output format: json (default), table, yaml, csv |
+| Flag         | Required | Default | Description                                     |
+| ------------ | -------- | ------- | ----------------------------------------------- |
+| `--calendar` | —        | primary | Calendar ID (default: primary)                  |
+| `--format`   | —        | —       | Output format: json (default), table, yaml, csv |
 
 ## Examples
 

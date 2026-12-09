@@ -1,6 +1,6 @@
 ---
 name: marketing-ops
-description: "Plan campaigns, draft channel content, build email sequences, audit SEO, review brand alignment, and compile marketing performance reports."
+description: 'Plan campaigns, draft channel content, build email sequences, audit SEO, review brand alignment, and compile marketing performance reports.'
 ---
 
 # Marketing Ops

@@ -8,7 +8,7 @@ Comprehensive project health check. Diagnoses deployment state, environment conf
    - **If found**: read `projectId` and `orgId` to confirm linkage. Print project name.
    - **If not found**: print a clear message:
      > This project is not linked to Vercel. Run `vercel link` to connect it, then re-run `/status`.
-     Stop here — remaining steps require a linked project. **Do NOT fall back to GitHub Actions (`gh run list`) or any other CI system.** The Vercel CLI is the only authoritative source for this command.
+     > Stop here — remaining steps require a linked project. **Do NOT fall back to GitHub Actions (`gh run list`) or any other CI system.** The Vercel CLI is the only authoritative source for this command.
 2. Verify `vercel` CLI is available on PATH. If missing, suggest `npm i -g vercel`.
 3. Detect monorepo markers (`turbo.json`, `pnpm-workspace.yaml`). If present, note which package scope is active.
 
@@ -57,7 +57,7 @@ Count variables per environment (Production, Preview, Development). **Never echo
 Present as:
 
 | Environment | Count |
-|-------------|-------|
+| ----------- | ----- |
 | Production  | N     |
 | Preview     | N     |
 | Development | N     |
@@ -127,13 +127,13 @@ Vercel signs every drain payload with an HMAC-SHA1 signature in the `x-vercel-si
 > **Critical:** You must verify against the **raw request body** (not a parsed/re-serialized version). JSON parsing and re-stringifying can change key order or whitespace, breaking the signature match.
 
 ```ts
-import { createHmac, timingSafeEqual } from 'crypto'
+import { createHmac, timingSafeEqual } from 'crypto';
 
 function verifyDrainSignature(rawBody: string, signature: string, secret: string): boolean {
-  const expected = createHmac('sha1', secret).update(rawBody).digest('hex')
+  const expected = createHmac('sha1', secret).update(rawBody).digest('hex');
   // Use timing-safe comparison to prevent timing attacks
-  if (expected.length !== signature.length) return false
-  return timingSafeEqual(Buffer.from(expected), Buffer.from(signature))
+  if (expected.length !== signature.length) return false;
+  return timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
 }
 ```
 
@@ -142,17 +142,17 @@ Usage in a drain endpoint:
 ```ts
 // app/api/drain/route.ts
 export async function POST(req: Request) {
-  const rawBody = await req.text()
-  const signature = req.headers.get('x-vercel-signature')
-  const secret = process.env.DRAIN_SECRET!
+  const rawBody = await req.text();
+  const signature = req.headers.get('x-vercel-signature');
+  const secret = process.env.DRAIN_SECRET!;
 
   if (!signature || !verifyDrainSignature(rawBody, signature, secret)) {
-    return new Response('Unauthorized', { status: 401 })
+    return new Response('Unauthorized', { status: 401 });
   }
 
-  const events = JSON.parse(rawBody)
+  const events = JSON.parse(rawBody);
   // Process verified events...
-  return new Response('OK', { status: 200 })
+  return new Response('OK', { status: 200 });
 }
 ```
 
@@ -164,33 +164,33 @@ Check whether the project has a `DRAIN_SECRET` env var set via `vercel env ls`. 
 
 If drains are unavailable (Hobby plan or not yet configured), use these alternatives:
 
-| Need | Alternative | How |
-|------|-------------|-----|
-| View runtime logs | **Vercel Dashboard** | `https://vercel.com/{team}/{project}/deployments` → select deployment → Logs tab |
-| Query logs from terminal | **Vercel CLI** | `vercel logs --deployment <deployment-url>` (runtime) or `vercel logs requests --deployment <deployment-url>` (CDN requests) |
-| Query logs programmatically | **MCP / REST API** | `get_runtime_logs` tool or `/v3/deployments/:id/events` |
-| Monitor errors post-deploy | **CLI** | `vercel logs --deployment <url> --query 'level:error' --since 1h` |
-| Web Analytics data | **Dashboard only** | `https://vercel.com/{team}/{project}/analytics` |
-| Observability metrics | **Vercel CLI** | `vercel metrics schema`, then `vercel metrics <metric-id> --json` (CLI 58.1+; older CLIs use `--format=json`) |
-| Speed Insights dashboard | **Dashboard** | `https://vercel.com/{team}/{project}/speed-insights` |
+| Need                        | Alternative          | How                                                                                                                          |
+| --------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| View runtime logs           | **Vercel Dashboard** | `https://vercel.com/{team}/{project}/deployments` → select deployment → Logs tab                                             |
+| Query logs from terminal    | **Vercel CLI**       | `vercel logs --deployment <deployment-url>` (runtime) or `vercel logs requests --deployment <deployment-url>` (CDN requests) |
+| Query logs programmatically | **MCP / REST API**   | `get_runtime_logs` tool or `/v3/deployments/:id/events`                                                                      |
+| Monitor errors post-deploy  | **CLI**              | `vercel logs --deployment <url> --query 'level:error' --since 1h`                                                            |
+| Web Analytics data          | **Dashboard only**   | `https://vercel.com/{team}/{project}/analytics`                                                                              |
+| Observability metrics       | **Vercel CLI**       | `vercel metrics schema`, then `vercel metrics <metric-id> --json` (CLI 58.1+; older CLIs use `--format=json`)                |
+| Speed Insights dashboard    | **Dashboard**        | `https://vercel.com/{team}/{project}/speed-insights`                                                                         |
 
 > **Upgrade path:** When ready for centralized observability, upgrade to Pro and configure drains at `https://vercel.com/dashboard/{team}/~/settings/log-drains` or via REST API. The drain setup is typically < 5 minutes.
 
 #### Observability Decision Matrix
 
-| Need | Use | Why |
-|------|-----|-----|
-| Page views, traffic sources | Web Analytics | First-party, privacy-friendly |
-| Business event tracking | Web Analytics custom events | Track conversions, feature usage |
-| Core Web Vitals monitoring | Speed Insights + `vercel metrics vercel.speed_insights.lcp_ms --aggregation p75 --group-by route --since 7d` | Real user data per route |
-| Query platform metrics | `vercel metrics` / `vc metrics` | Function invocations, request counts, AI Gateway spend, Speed Insights, grouped by schema dimensions |
-| Function debugging | Runtime Logs (CLI `vercel logs` / Dashboard (`https://vercel.com/{team}/{project}/logs`) / REST) | Per-invocation runtime logs |
-| Export logs to external platform | Drains (JSON/NDJSON/Syslog) | Centralize observability (Pro+) |
-| Export analytics data | Drains (Web Analytics type) | Warehouse pageviews + custom events (Pro+) |
-| OpenTelemetry traces | Drains (OTel-compatible endpoint) | Standards-based distributed tracing (Pro+) |
-| Post-response telemetry | `waitUntil` + custom reporting | Non-blocking metrics |
-| Server-side event tracking | `@vercel/analytics/server` | Track API-triggered events |
-| Hobby plan log access | CLI `vercel logs` + Dashboard (`https://vercel.com/{team}/{project}/logs`) | No drains needed |
+| Need                             | Use                                                                                                          | Why                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Page views, traffic sources      | Web Analytics                                                                                                | First-party, privacy-friendly                                                                        |
+| Business event tracking          | Web Analytics custom events                                                                                  | Track conversions, feature usage                                                                     |
+| Core Web Vitals monitoring       | Speed Insights + `vercel metrics vercel.speed_insights.lcp_ms --aggregation p75 --group-by route --since 7d` | Real user data per route                                                                             |
+| Query platform metrics           | `vercel metrics` / `vc metrics`                                                                              | Function invocations, request counts, AI Gateway spend, Speed Insights, grouped by schema dimensions |
+| Function debugging               | Runtime Logs (CLI `vercel logs` / Dashboard (`https://vercel.com/{team}/{project}/logs`) / REST)             | Per-invocation runtime logs                                                                          |
+| Export logs to external platform | Drains (JSON/NDJSON/Syslog)                                                                                  | Centralize observability (Pro+)                                                                      |
+| Export analytics data            | Drains (Web Analytics type)                                                                                  | Warehouse pageviews + custom events (Pro+)                                                           |
+| OpenTelemetry traces             | Drains (OTel-compatible endpoint)                                                                            | Standards-based distributed tracing (Pro+)                                                           |
+| Post-response telemetry          | `waitUntil` + custom reporting                                                                               | Non-blocking metrics                                                                                 |
+| Server-side event tracking       | `@vercel/analytics/server`                                                                                   | Track API-triggered events                                                                           |
+| Hobby plan log access            | CLI `vercel logs` + Dashboard (`https://vercel.com/{team}/{project}/logs`)                                   | No drains needed                                                                                     |
 
 ## Verification
 

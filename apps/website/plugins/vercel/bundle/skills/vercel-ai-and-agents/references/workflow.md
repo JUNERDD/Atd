@@ -1,4 +1,4 @@
-## *Critical*: Always use correct `workflow` documentation
+## _Critical_: Always use correct `workflow` documentation
 
 Your knowledge of `workflow` is outdated.
 
@@ -41,32 +41,37 @@ Related packages also include bundled docs:
 **Directives:**
 
 ```typescript
-"use workflow";  // First line - makes async function durable
-"use step";      // First line - makes function a cached, retryable unit
+'use workflow'; // First line - makes async function durable
+'use step'; // First line - makes function a cached, retryable unit
 ```
 
 **Essential imports:**
 
 ```typescript
 // Workflow primitives
-import { sleep, fetch, createHook, createWebhook, getWritable } from "workflow";
-import { FatalError, RetryableError } from "workflow";
-import { getWorkflowMetadata, getStepMetadata } from "workflow";
+import { sleep, fetch, createHook, createWebhook, getWritable } from 'workflow';
+import { FatalError, RetryableError } from 'workflow';
+import { getWorkflowMetadata, getStepMetadata } from 'workflow';
 
 // API operations
-import { start, getRun, resumeHook, resumeWebhook } from "workflow/api";
+import { start, getRun, resumeHook, resumeWebhook } from 'workflow/api';
 
 // Observability & data hydration
-import { hydrateResourceIO, observabilityRevivers, parseStepName, parseWorkflowName } from "workflow/observability";
+import {
+  hydrateResourceIO,
+  observabilityRevivers,
+  parseStepName,
+  parseWorkflowName,
+} from 'workflow/observability';
 
 // Framework integrations
-import { withWorkflow } from "workflow/next";
-import { workflow } from "workflow/vite";
-import { workflow } from "workflow/astro";
+import { withWorkflow } from 'workflow/next';
+import { workflow } from 'workflow/vite';
+import { workflow } from 'workflow/astro';
 // Or use modules: ["workflow/nitro"] for Nitro/Nuxt
 
 // AI agent (Workflow 5)
-import { WorkflowAgent, type ModelCallStreamPart } from "@ai-sdk/workflow";
+import { WorkflowAgent, type ModelCallStreamPart } from '@ai-sdk/workflow';
 ```
 
 ## Prefer step functions to avoid sandbox errors
@@ -76,23 +81,23 @@ import { WorkflowAgent, type ModelCallStreamPart } from "@ai-sdk/workflow";
 ```typescript
 // Steps have full Node.js and npm access
 async function fetchUserData(userId: string) {
-  "use step";
+  'use step';
   const response = await fetch(`https://api.example.com/users/${userId}`);
   return response.json();
 }
 
 async function processWithAI(data: any) {
-  "use step";
+  'use step';
   // AI SDK works in steps without workarounds
   return await generateText({
-    model: "spacexai/grok-4.6",
+    model: 'spacexai/grok-4.6',
     prompt: `Process: ${JSON.stringify(data)}`,
   });
 }
 
 // Workflow orchestrates steps - no sandbox issues
 export async function dataProcessingWorkflow(userId: string) {
-  "use workflow";
+  'use workflow';
   const data = await fetchUserData(userId);
   const processed = await processWithAI(data);
   return { success: true, processed };
@@ -105,28 +110,28 @@ export async function dataProcessingWorkflow(userId: string) {
 
 When you need logic directly in a workflow function (not in a step), these restrictions apply:
 
-| Limitation | Workaround |
-|------------|------------|
-| No `fetch()` | Make the request (and AI SDK calls) in a step function |
-| No `setTimeout`/`setInterval` | Use `sleep("5s")` from `"workflow"` |
-| No Node.js modules (fs, crypto, etc.) | Move to a step function |
+| Limitation                            | Workaround                                             |
+| ------------------------------------- | ------------------------------------------------------ |
+| No `fetch()`                          | Make the request (and AI SDK calls) in a step function |
+| No `setTimeout`/`setInterval`         | Use `sleep("5s")` from `"workflow"`                    |
+| No Node.js modules (fs, crypto, etc.) | Move to a step function                                |
 
 **Example - AI SDK call in a workflow:**
 
 ```typescript
-import { generateText } from "ai";
+import { generateText } from 'ai';
 
 async function summarize(text: string) {
-  "use step";
+  'use step';
   const { text: summary } = await generateText({
-    model: "spacexai/grok-4.6",
+    model: 'spacexai/grok-4.6',
     prompt: `Summarize: ${text}`,
   });
   return summary;
 }
 
 export async function myWorkflow(text: string) {
-  "use workflow";
+  'use workflow';
   return await summarize(text);
 }
 ```
@@ -140,26 +145,26 @@ For agents, use `WorkflowAgent` (below).
 Use AI SDK's `WorkflowAgent` for durable agents on Workflow 5. It replaces the deprecated `DurableAgent` API from `@workflow/ai` and checkpoints model calls and step-backed tools.
 
 ```typescript
-import { WorkflowAgent, type ModelCallStreamPart } from "@ai-sdk/workflow";
-import { isStepCount, tool } from "ai";
-import { getWritable } from "workflow";
-import { z } from "zod";
+import { WorkflowAgent, type ModelCallStreamPart } from '@ai-sdk/workflow';
+import { isStepCount, tool } from 'ai';
+import { getWritable } from 'workflow';
+import { z } from 'zod';
 
 async function lookupData({ query }: { query: string }) {
-  "use step";
+  'use step';
   // Step functions have full Node.js access
   return `Results for "${query}"`;
 }
 
 export async function myAgentWorkflow(userMessage: string) {
-  "use workflow";
+  'use workflow';
 
   const agent = new WorkflowAgent({
-    model: "spacexai/grok-4.6",
-    instructions: "You are a helpful assistant.",
+    model: 'spacexai/grok-4.6',
+    instructions: 'You are a helpful assistant.',
     tools: {
       lookupData: tool({
-        description: "Search for information",
+        description: 'Search for information',
         inputSchema: z.object({ query: z.string() }),
         execute: lookupData,
       }),
@@ -167,7 +172,7 @@ export async function myAgentWorkflow(userMessage: string) {
   });
 
   const result = await agent.stream({
-    messages: [{ role: "user", content: userMessage }],
+    messages: [{ role: 'user', content: userMessage }],
     writable: getWritable<ModelCallStreamPart>(),
     stopWhen: isStepCount(10),
   });
@@ -177,6 +182,7 @@ export async function myAgentWorkflow(userMessage: string) {
 ```
 
 **Key points:**
+
 - A plain `"provider/model"` string routes through Vercel AI Gateway; `spacexai/grok-4.6` is the default model in Workflow examples
 - `getWritable<ModelCallStreamPart>()` streams durable model-call output; convert it with `createModelCallToUIChunkTransform()` in an HTTP route
 - Tool `execute` functions that need Node.js/npm access should use `"use step"`
@@ -191,7 +197,7 @@ export async function myAgentWorkflow(userMessage: string) {
 Use `start()` to launch workflows from API routes. In Workflow 5, `start()` can also be called directly from a workflow function to spawn a child run; it is step-backed and records a deterministic boundary in the parent's event log.
 
 ```typescript
-import { start } from "workflow/api";
+import { start } from 'workflow/api';
 
 // From an API route; works directly
 export async function POST() {
@@ -206,12 +212,12 @@ const run = await start(noArgWorkflow);
 **Starting child workflows from inside a Workflow 5 workflow:**
 
 ```typescript
-import { start } from "workflow/api";
+import { start } from 'workflow/api';
 
 export async function parentWorkflow() {
-  "use workflow";
-  const childRun = await start(childWorkflow, ["some data"]);
-  await sleep("1h");
+  'use workflow';
+  const childRun = await start(childWorkflow, ['some data']);
+  await sleep('1h');
   return { childRunId: childRun.runId };
 }
 ```
@@ -226,29 +232,29 @@ Three things to size, and all three are capped. Do NOT treat any number you reme
 
 **For long-running workflows, set `WORKFLOW_VM=quickjs`.** Agents, chat sessions, loops over hooks or sleeps, and anything with many steps should run on the QuickJS engine. Snapshotting is on by default on the Vercel World: a resume restores the VM from a snapshot and replays only the events recorded since, so replay cost stays flat as the log grows, and the run is exempt from the default per-run event limit on the Vercel and Local Worlds. Set it in the environment that starts runs (on Vercel, the project's env vars); only runs started after the change use it. On the Local and Postgres Worlds, also set `WORKFLOW_SNAPSHOT_ALLOW_UNENCRYPTED=1` on the workflow handler: those Worlds have no run encryption keys, and unencrypted runs are not snapshotted without it. Workflow code runs unchanged unless the workflow function itself uses an `Intl.*` constructor, a `toLocaleString()`-style method with a locale, `crypto.subtle`, or `WebAssembly`; move those calls into a step, as you would any non-deterministic work. See `advanced/quickjs-runtime.mdx` for how it works and how to tune it; `configuration/runtime-tuning.mdx` (`WORKFLOW_VM`, `WORKFLOW_SNAPSHOT_THRESHOLD`) lists the settings. Child workflows are still the right split when units of work are independent and deserve their own history and failure boundary.
 
-**Steps per run.** Capped separately from events, so a long sequential chain *is* bounded even though it stays narrow. Bundle several items into one step when a chain would otherwise reach five figures.
+**Steps per run.** Capped separately from events, so a long sequential chain _is_ bounded even though it stays narrow. Bundle several items into one step when a chain would otherwise reach five figures.
 
 **Concurrency.** A wide fan-out is throttled rather than rejected: event creation is rate-limited per run per second, so a flat `Promise.all` over a few thousand items spends much of its time backing off. Batch or bundle instead — process the list in chunks, or handle several items per step, so fewer and larger units run concurrently. Spawning one child run per item does not by itself narrow the fan-out; it bounds each child's log and isolates failures, which is worth doing for those reasons, but it is not a substitute for chunking.
 
-Apart from running on QuickJS, you cannot raise any of these yourself — `WORKFLOW_MAX_EVENTS_OVERRIDE` only clamps *down*, and on the Vercel World the ceilings are service-owned — but Vercel raises the per-run event and step limits on request, so a genuinely large run is a support question as well as a design one.
+Apart from running on QuickJS, you cannot raise any of these yourself — `WORKFLOW_MAX_EVENTS_OVERRIDE` only clamps _down_, and on the Vercel World the ceilings are service-owned — but Vercel raises the per-run event and step limits on request, so a genuinely large run is a support question as well as a design one.
 
 ```typescript
 const BATCH = 100;
 
 async function processItem(item: string) {
-  "use step";
+  'use step';
   return item.toUpperCase();
 }
 
 // One step per item, all in flight at once, all in one log
 export async function processAll(items: string[]) {
-  "use workflow";
+  'use workflow';
   await Promise.all(items.map((item) => processItem(item)));
 }
 
 // Chunked, so only BATCH steps are in flight at a time
 export async function processBatched(items: string[]) {
-  "use workflow";
+  'use workflow';
   for (let i = 0; i < items.length; i += BATCH) {
     await Promise.allSettled(items.slice(i, i + BATCH).map((item) => processItem(item)));
   }
@@ -256,12 +262,12 @@ export async function processBatched(items: string[]) {
 
 // Bundled, so one step covers many items and the log stays short
 async function processChunk(chunk: string[]) {
-  "use step";
+  'use step';
   return chunk.map((item) => item.toUpperCase());
 }
 
 export async function processBundled(items: string[]) {
-  "use workflow";
+  'use workflow';
   for (let i = 0; i < items.length; i += BATCH) {
     await processChunk(items.slice(i, i + BATCH));
   }
@@ -277,16 +283,16 @@ Hooks let workflows wait for external data. Use `createHook()` inside a workflow
 ### Single event
 
 ```typescript
-import { createHook } from "workflow";
+import { createHook } from 'workflow';
 
 export async function approvalWorkflow() {
-  "use workflow";
+  'use workflow';
 
   const hook = createHook<{ approved: boolean }>({
-    token: "approval-123",  // deterministic token for external systems
+    token: 'approval-123', // deterministic token for external systems
   });
 
-  const result = await hook;  // Workflow suspends here
+  const result = await hook; // Workflow suspends here
   return result.approved;
 }
 ```
@@ -296,10 +302,10 @@ export async function approvalWorkflow() {
 Hooks implement `AsyncIterable`. Use `for await...of` to receive multiple events:
 
 ```typescript
-import { createHook } from "workflow";
+import { createHook } from 'workflow';
 
 export async function chatWorkflow(channelId: string) {
-  "use workflow";
+  'use workflow';
 
   const hook = createHook<{ text: string; done?: boolean }>({
     token: `chat-${channelId}`,
@@ -317,12 +323,12 @@ Each `resumeHook(token, payload)` call delivers the next value to the loop.
 ### Resuming from API routes
 
 ```typescript
-import { resumeHook } from "workflow/api";
+import { resumeHook } from 'workflow/api';
 
 export async function POST(req: Request) {
   const { token, data } = await req.json();
   await resumeHook(token, data);
-  return new Response("ok");
+  return new Response('ok');
 }
 ```
 
@@ -331,10 +337,10 @@ export async function POST(req: Request) {
 Use `FatalError` for permanent failures (no retry), `RetryableError` for transient failures:
 
 ```typescript
-import { FatalError, RetryableError } from "workflow";
+import { FatalError, RetryableError } from 'workflow';
 
 if (res.status === 429) {
-  throw new RetryableError("Rate limited", { retryAfter: "5m" });
+  throw new RetryableError('Rate limited', { retryAfter: '5m' });
 }
 if (res.status >= 400 && res.status < 500) {
   throw new FatalError(`Client error: ${res.status}`);
@@ -358,7 +364,7 @@ Class instances **can** be serialized across workflow/step boundaries by impleme
 **Pattern:** Add two static methods inside the class body using computed property syntax:
 
 ```typescript
-import { WORKFLOW_SERIALIZE, WORKFLOW_DESERIALIZE } from "@workflow/serde";
+import { WORKFLOW_SERIALIZE, WORKFLOW_DESERIALIZE } from '@workflow/serde';
 
 export class Point {
   x: number;
@@ -380,13 +386,14 @@ export class Point {
   }
 
   async computeDistance(other: Point) {
-    "use step";
+    'use step';
     return Math.sqrt((this.x - other.x) ** 2 + (this.y - other.y) ** 2);
   }
 }
 ```
 
 **Critical rules:**
+
 1. **Define serde methods INSIDE the class body** as static methods with computed property syntax (`static [WORKFLOW_SERIALIZE](...)`). The SWC plugin detects them by scanning the class. Do NOT assign them externally (e.g., `(MyClass as any)[WORKFLOW_SERIALIZE] = ...`) -- the compiler will not detect this.
 2. **Serde methods must return only devalue-compatible types** (plain objects, arrays, primitives, Date, Map, Set, Uint8Array, etc.). No functions, no class instances, no Node.js-specific objects.
 3. **Add `"use step"` to Node.js-dependent instance methods.** The SWC plugin strips `"use step"` method bodies from the workflow bundle. This is how you keep Node.js imports (fs, crypto, child_process, etc.) out of the workflow sandbox. The class shell with its serde methods remains in the workflow bundle; only the step method bodies are removed.
@@ -411,17 +418,18 @@ Use these tools to verify classes are correctly set up:
 Use `getWritable()` to stream data from workflows. `getWritable()` can be called in **both** workflow and step contexts, but you **cannot interact with the stream** (call `getWriter()`, `write()`, `close()`) directly in a workflow function. The stream must be passed to step functions for actual I/O, or steps can call `getWritable()` themselves.
 
 **Get the stream in a workflow, pass it to a step:**
+
 ```typescript
-import { getWritable } from "workflow";
+import { getWritable } from 'workflow';
 
 export async function myWorkflow() {
-  "use workflow";
+  'use workflow';
   const writable = getWritable();
-  await writeData(writable, "hello world");
+  await writeData(writable, 'hello world');
 }
 
 async function writeData(writable: WritableStream, chunk: string) {
-  "use step";
+  'use step';
   const writer = writable.getWriter();
   try {
     await writer.write(chunk);
@@ -432,11 +440,12 @@ async function writeData(writable: WritableStream, chunk: string) {
 ```
 
 **Call `getWritable()` directly inside a step (no need to pass it):**
+
 ```typescript
-import { getWritable } from "workflow";
+import { getWritable } from 'workflow';
 
 async function streamData(chunk: string) {
-  "use step";
+  'use step';
   const writer = getWritable().getWriter();
   try {
     await writer.write(chunk);
@@ -451,95 +460,97 @@ async function streamData(chunk: string) {
 Use `getWritable({ namespace: 'name' })` to create multiple independent streams for different types of data. This is useful for separating logs from primary output, different log levels, agent outputs, metrics, or any distinct data channels. Long-running workflows benefit from namespaced streams because you can replay only the important events (e.g., final results) while keeping verbose logs in a separate stream.
 
 **Example: Log levels and agent output separation:**
-```typescript
-import { getWritable } from "workflow";
 
-type LogEntry = { level: "debug" | "info" | "warn" | "error"; message: string; timestamp: number };
-type AgentOutput = { type: "thought" | "action" | "result"; content: string };
+```typescript
+import { getWritable } from 'workflow';
+
+type LogEntry = { level: 'debug' | 'info' | 'warn' | 'error'; message: string; timestamp: number };
+type AgentOutput = { type: 'thought' | 'action' | 'result'; content: string };
 
 async function logDebug(message: string) {
-  "use step";
-  const writer = getWritable<LogEntry>({ namespace: "logs:debug" }).getWriter();
+  'use step';
+  const writer = getWritable<LogEntry>({ namespace: 'logs:debug' }).getWriter();
   try {
-    await writer.write({ level: "debug", message, timestamp: Date.now() });
+    await writer.write({ level: 'debug', message, timestamp: Date.now() });
   } finally {
     writer.releaseLock();
   }
 }
 
 async function logInfo(message: string) {
-  "use step";
-  const writer = getWritable<LogEntry>({ namespace: "logs:info" }).getWriter();
+  'use step';
+  const writer = getWritable<LogEntry>({ namespace: 'logs:info' }).getWriter();
   try {
-    await writer.write({ level: "info", message, timestamp: Date.now() });
+    await writer.write({ level: 'info', message, timestamp: Date.now() });
   } finally {
     writer.releaseLock();
   }
 }
 
 async function emitAgentThought(thought: string) {
-  "use step";
-  const writer = getWritable<AgentOutput>({ namespace: "agent:thoughts" }).getWriter();
+  'use step';
+  const writer = getWritable<AgentOutput>({ namespace: 'agent:thoughts' }).getWriter();
   try {
-    await writer.write({ type: "thought", content: thought });
+    await writer.write({ type: 'thought', content: thought });
   } finally {
     writer.releaseLock();
   }
 }
 
 async function emitAgentResult(result: string) {
-  "use step";
+  'use step';
   // Important results go to the default stream for replay
   const writer = getWritable<AgentOutput>().getWriter();
   try {
-    await writer.write({ type: "result", content: result });
+    await writer.write({ type: 'result', content: result });
   } finally {
     writer.releaseLock();
   }
 }
 
 export async function agentWorkflow(task: string) {
-  "use workflow";
-  
+  'use workflow';
+
   await logInfo(`Starting task: ${task}`);
-  await logDebug("Initializing agent context");
-  await emitAgentThought("Analyzing the task requirements...");
-  
+  await logDebug('Initializing agent context');
+  await emitAgentThought('Analyzing the task requirements...');
+
   // ... agent processing ...
-  
-  await emitAgentResult("Task completed successfully");
-  await logInfo("Workflow finished");
+
+  await emitAgentResult('Task completed successfully');
+  await logInfo('Workflow finished');
 }
 ```
 
 **Consuming namespaced streams:**
+
 ```typescript
-import { start, getRun } from "workflow/api";
-import { agentWorkflow } from "./workflows/agent";
+import { start, getRun } from 'workflow/api';
+import { agentWorkflow } from './workflows/agent';
 
 export async function POST(request: Request) {
-  const run = await start(agentWorkflow, ["process data"]);
+  const run = await start(agentWorkflow, ['process data']);
 
   // Access specific streams by namespace
   const results = run.getReadable({ namespace: undefined }); // Default stream (important results)
-  const infoLogs = run.getReadable({ namespace: "logs:info" });
-  const debugLogs = run.getReadable({ namespace: "logs:debug" });
-  const thoughts = run.getReadable({ namespace: "agent:thoughts" });
+  const infoLogs = run.getReadable({ namespace: 'logs:info' });
+  const debugLogs = run.getReadable({ namespace: 'logs:debug' });
+  const thoughts = run.getReadable({ namespace: 'agent:thoughts' });
 
   // Return only important results for most clients
-  return new Response(results, { headers: { "Content-Type": "application/json" } });
+  return new Response(results, { headers: { 'Content-Type': 'application/json' } });
 }
 
 // Resume from a specific point (useful for long sessions)
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const runId = searchParams.get("runId")!;
-  const startIndex = parseInt(searchParams.get("startIndex") || "0", 10);
-  
+  const runId = searchParams.get('runId')!;
+  const startIndex = parseInt(searchParams.get('startIndex') || '0', 10);
+
   const run = getRun(runId);
   // Resume only the important stream, skip verbose debug logs
   const stream = run.getReadable({ startIndex });
-  
+
   return new Response(stream);
 }
 ```
@@ -607,6 +618,7 @@ stdout contains **only** the URL (or the JSON object). All other output goes to
 stderr, so you can capture it directly, for example, `URL=$(npx workflow web <run_id> --backend vercel --url)`.
 
 **Debugging tips:**
+
 - Use `--json` (`-j`) on any command for machine-readable output
 - Use `--web` to open the Vercel Observability dashboard in your browser or `--url` to print the deep link
 - Use `--help` on any command for full usage details
@@ -619,13 +631,13 @@ Workflow SDK provides a Vitest plugin for testing workflows in-process without a
 **Unit testing steps:** Steps are functions; without the compiler, `"use step"` is a no-op. Test them directly:
 
 ```typescript
-import { describe, it, expect } from "vitest";
-import { createUser } from "./user-signup";
+import { describe, it, expect } from 'vitest';
+import { createUser } from './user-signup';
 
-describe("createUser step", () => {
-  it("should create a user", async () => {
-    const user = await createUser("test@example.com");
-    expect(user.email).toBe("test@example.com");
+describe('createUser step', () => {
+  it('should create a user', async () => {
+    const user = await createUser('test@example.com');
+    expect(user.email).toBe('test@example.com');
   });
 });
 ```
@@ -634,13 +646,13 @@ describe("createUser step", () => {
 
 ```typescript
 // vitest.integration.config.ts
-import { defineConfig } from "vitest/config";
-import { workflow } from "@workflow/vitest";
+import { defineConfig } from 'vitest/config';
+import { workflow } from '@workflow/vitest';
 
 export default defineConfig({
   plugins: [workflow()],
   test: {
-    include: ["**/*.integration.test.ts"],
+    include: ['**/*.integration.test.ts'],
     testTimeout: 60_000,
   },
 });
@@ -648,25 +660,25 @@ export default defineConfig({
 
 ```typescript
 // approval.integration.test.ts
-import { describe, it, expect } from "vitest";
-import { start, getRun, resumeHook } from "workflow/api";
-import { waitForHook, waitForSleep } from "@workflow/vitest";
-import { approvalWorkflow } from "./approval";
+import { describe, it, expect } from 'vitest';
+import { start, getRun, resumeHook } from 'workflow/api';
+import { waitForHook, waitForSleep } from '@workflow/vitest';
+import { approvalWorkflow } from './approval';
 
-describe("approvalWorkflow", () => {
-  it("should publish when approved", async () => {
-    const run = await start(approvalWorkflow, ["doc-123"]);
+describe('approvalWorkflow', () => {
+  it('should publish when approved', async () => {
+    const run = await start(approvalWorkflow, ['doc-123']);
 
     // Wait for the hook, then resume it
-    await waitForHook(run, { token: "approval:doc-123" });
-    await resumeHook("approval:doc-123", { approved: true, reviewer: "alice" });
+    await waitForHook(run, { token: 'approval:doc-123' });
+    await resumeHook('approval:doc-123', { approved: true, reviewer: 'alice' });
 
     // Wait for sleep, then wake it up
     const sleepId = await waitForSleep(run);
     await getRun(run.runId).wakeUp({ correlationIds: [sleepId] });
 
     const result = await run.returnValue;
-    expect(result).toEqual({ status: "published", reviewer: "alice" });
+    expect(result).toEqual({ status: 'published', reviewer: 'alice' });
   });
 });
 ```
@@ -674,18 +686,22 @@ describe("approvalWorkflow", () => {
 **Testing webhooks:** Use `resumeWebhook()` with a `Request` object. No HTTP server is needed:
 
 ```typescript
-import { start, resumeWebhook } from "workflow/api";
-import { waitForHook } from "@workflow/vitest";
+import { start, resumeWebhook } from 'workflow/api';
+import { waitForHook } from '@workflow/vitest';
 
-const run = await start(ingestWorkflow, ["ep-1"]);
-const hook = await waitForHook(run);  // Discovers the random webhook token
-await resumeWebhook(hook.token, new Request("https://example.com/webhook", {
-  method: "POST",
-  body: JSON.stringify({ event: "order.created" }),
-}));
+const run = await start(ingestWorkflow, ['ep-1']);
+const hook = await waitForHook(run); // Discovers the random webhook token
+await resumeWebhook(
+  hook.token,
+  new Request('https://example.com/webhook', {
+    method: 'POST',
+    body: JSON.stringify({ event: 'order.created' }),
+  }),
+);
 ```
 
 **Key APIs:**
+
 - `start()`: Trigger a workflow
 - `run.returnValue`: Await workflow completion
 - `waitForHook(run, { token? })` / `waitForSleep(run)`: Wait for workflow to reach a pause point
@@ -694,6 +710,7 @@ await resumeWebhook(hook.token, new Request("https://example.com/webhook", {
 - `getWorkflowRef(name)` / `listWorkflowRefs()`: Look a workflow up in the test build's manifest when the test cannot import the function (never hand-write `workflow//...` ids)
 
 **Best practices:**
+
 - Keep unit tests (no plugin) and integration tests (`workflow()` plugin) in separate configs
 - Install `@workflow/vitest` on the same major as `workflow` and upgrade them together
 - Use deterministic hook tokens based on test data for easier resumption
@@ -705,12 +722,19 @@ await resumeWebhook(hook.token, new Request("https://example.com/webhook", {
 Use `await getWorld()` to build observability dashboards, admin panels, and inspect workflow state. `getWorld()` is asynchronous and returns `Promise<World>` (dynamic import / env-based setup).
 
 **Key imports:**
+
 ```typescript
-import { getWorld } from "workflow/runtime";
-import { hydrateResourceIO, observabilityRevivers, parseStepName, parseWorkflowName } from "workflow/observability";
+import { getWorld } from 'workflow/runtime';
+import {
+  hydrateResourceIO,
+  observabilityRevivers,
+  parseStepName,
+  parseWorkflowName,
+} from 'workflow/observability';
 ```
 
 **Key docs** (grep `node_modules/workflow/docs/` for full details):
+
 - `api-reference/workflow-runtime/world/storage.mdx`: Events, runs, steps, and hooks (events are the source of truth; others are materialized views)
 - `api-reference/workflow-observability/`: Hydration and name parsing
 
@@ -722,13 +746,20 @@ import { hydrateResourceIO, observabilityRevivers, parseStepName, parseWorkflowN
 const world = await getWorld();
 
 // Runs
-const { data, cursor } = await world.runs.list({ pagination: { cursor }, resolveData: 'all' | 'none' });
+const { data, cursor } = await world.runs.list({
+  pagination: { cursor },
+  resolveData: 'all' | 'none',
+});
 const run = await world.runs.get(runId, { resolveData: 'all' | 'none' });
 // Cancel via event creation (no cancel() method on runs)
 await world.events.create(runId, { eventType: 'run_cancelled' });
 
 // Steps: runId is top-level, NOT inside pagination
-const { data, cursor } = await world.steps.list({ runId, pagination: { cursor }, resolveData: 'all' | 'none' });
+const { data, cursor } = await world.steps.list({
+  runId,
+  pagination: { cursor },
+  resolveData: 'all' | 'none',
+});
 const step = await world.steps.get(runId, stepId, { resolveData: 'all' | 'none' });
 
 // Events
@@ -783,10 +814,10 @@ Step I/O is serialized via [devalue](https://github.com/Rich-Harris/devalue) wit
 **Always hydrate before using I/O data:**
 
 ```typescript
-import { hydrateResourceIO, observabilityRevivers } from "workflow/observability";
+import { hydrateResourceIO, observabilityRevivers } from 'workflow/observability';
 
 const { data: steps } = await world.steps.list({ runId, resolveData: 'all' });
-const hydrated = steps.map(s => hydrateResourceIO(s, observabilityRevivers));
+const hydrated = steps.map((s) => hydrateResourceIO(s, observabilityRevivers));
 // hydrated[0].input → [123, 2] (actual function arguments)
 // hydrated[0].output → 125 (actual return value)
 ```
@@ -798,7 +829,7 @@ const hydrated = steps.map(s => hydrateResourceIO(s, observabilityRevivers));
 `parseWorkflowName()`, `parseStepName()`, and `parseClassName()` return `{ shortName: string, moduleSpecifier: string } | null`. Always use optional chaining:
 
 ```typescript
-const parsed = parseWorkflowName("workflow//./src/workflows/order//processOrder");
+const parsed = parseWorkflowName('workflow//./src/workflows/order//processOrder');
 // parsed?.shortName → "processOrder"
 // parsed?.moduleSpecifier → "./src/workflows/order"
 // ⚠️ Returns null if format doesn't match
@@ -808,38 +839,38 @@ const parsed = parseWorkflowName("workflow//./src/workflows/order//processOrder"
 
 Events are the append-only source of truth. Runs/Steps/Hooks are materialized views.
 
-| Category | Types |
-|----------|-------|
-| Run | `run_created`, `run_started`, `run_completed`, `run_failed`, `run_cancelled` |
-| Step | `step_created`, `step_started`, `step_completed`, `step_failed`, `step_retrying` |
-| Hook | `hook_created`, `hook_received`, `hook_disposed`, `hook_conflict` |
-| Wait | `wait_created`, `wait_completed` |
+| Category | Types                                                                            |
+| -------- | -------------------------------------------------------------------------------- |
+| Run      | `run_created`, `run_started`, `run_completed`, `run_failed`, `run_cancelled`     |
+| Step     | `step_created`, `step_started`, `step_completed`, `step_failed`, `step_retrying` |
+| Hook     | `hook_created`, `hook_received`, `hook_disposed`, `hook_conflict`                |
+| Wait     | `wait_created`, `wait_completed`                                                 |
 
 ## Error handling patterns
 
 Three error strategies for different failure modes:
 
-| Error Type | Use When | Behavior |
-|------------|----------|----------|
-| `FatalError` | Permanent failure (bad input, auth denied) | Terminates workflow immediately, no retry |
-| `RetryableError` | Transient failure (rate limit, timeout) | Retries with optional `retryAfter` delay |
-| `Promise.allSettled` | Parallel steps with mixed criticality | Continues even if some steps fail |
+| Error Type           | Use When                                   | Behavior                                  |
+| -------------------- | ------------------------------------------ | ----------------------------------------- |
+| `FatalError`         | Permanent failure (bad input, auth denied) | Terminates workflow immediately, no retry |
+| `RetryableError`     | Transient failure (rate limit, timeout)    | Retries with optional `retryAfter` delay  |
+| `Promise.allSettled` | Parallel steps with mixed criticality      | Continues even if some steps fail         |
 
 ```typescript
-import { FatalError, RetryableError } from "workflow";
+import { FatalError, RetryableError } from 'workflow';
 
 // Permanent failure, so the workflow terminates
-throw new FatalError("Invalid input: missing required field");
+throw new FatalError('Invalid input: missing required field');
 
 // Transient failure, so it will retry
-throw new RetryableError("API rate limited", { retryAfter: "5m" });
+throw new RetryableError('API rate limited', { retryAfter: '5m' });
 
 // Mixed criticality parallel execution
 const results = await Promise.allSettled([
-  criticalStep(data),    // Must succeed
-  optionalStep(data),    // OK to fail
-  enrichmentStep(data),  // OK to fail
+  criticalStep(data), // Must succeed
+  optionalStep(data), // OK to fail
+  enrichmentStep(data), // OK to fail
 ]);
 const [critical, optional, enrichment] = results;
-if (critical.status === "rejected") throw new FatalError(critical.reason);
+if (critical.status === 'rejected') throw new FatalError(critical.reason);
 ```

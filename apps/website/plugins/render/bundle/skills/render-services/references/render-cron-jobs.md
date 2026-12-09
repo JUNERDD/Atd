@@ -40,11 +40,11 @@ When choosing between a cron job, worker, and Workflow, read `references/render-
 
 ## Cron vs Worker vs Workflow
 
-| Need | Use | Why |
-|------|-----|-----|
-| Periodic task **under 12h** | **Cron Job** | Scheduled, simple, exits when done |
-| **Continuous** job processing | **Background Worker** | Always running, polls a queue |
-| Periodic but **over 12h** | **Background Worker** | No 12h cron run ceiling |
+| Need                           | Use                     | Why                                                                                        |
+| ------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------ |
+| Periodic task **under 12h**    | **Cron Job**            | Scheduled, simple, exits when done                                                         |
+| **Continuous** job processing  | **Background Worker**   | Always running, polls a queue                                                              |
+| Periodic but **over 12h**      | **Background Worker**   | No 12h cron run ceiling                                                                    |
 | **Scheduled parallel** compute | **Cron Job + Workflow** | Cron triggers workflow runs on a schedule; workflows fan out or orchestrate parallel steps |
 
 ## Blueprint Configuration
@@ -55,7 +55,7 @@ Cron services use **`type: cron`** with a **`schedule`** and the usual build/sta
 services:
   - type: cron
     name: nightly-cleanup
-    schedule: "0 * * * *" # hourly at minute 0 — must be quoted in YAML
+    schedule: '0 * * * *' # hourly at minute 0 — must be quoted in YAML
     buildCommand: pip install -r requirements.txt
     startCommand: python cleanup.py
     envVars:
@@ -81,12 +81,12 @@ services:
 
 ## References
 
-| Topic | File |
-|--------|------|
-| Private-network scope, internal addresses, and troubleshooting | `references/render-cron-jobs/private-networking.md` |
-| Service-type selection and execution models | `references/render-cron-jobs/service-types.md` |
-| Expression examples, framework commands, errors, env vars | `references/render-cron-jobs/cron-patterns.md` |
-| Heroku Scheduler → Render mapping, blueprint example | `references/render-cron-jobs/migration-from-scheduler.md` |
+| Topic                                                          | File                                                      |
+| -------------------------------------------------------------- | --------------------------------------------------------- |
+| Private-network scope, internal addresses, and troubleshooting | `references/render-cron-jobs/private-networking.md`       |
+| Service-type selection and execution models                    | `references/render-cron-jobs/service-types.md`            |
+| Expression examples, framework commands, errors, env vars      | `references/render-cron-jobs/cron-patterns.md`            |
+| Heroku Scheduler → Render mapping, blueprint example           | `references/render-cron-jobs/migration-from-scheduler.md` |
 
 ## Related Skills
 
@@ -96,6 +96,7 @@ services:
 - **render-workflows** — Orchestrated and parallel jobs, often triggered on a schedule from cron
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

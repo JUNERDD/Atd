@@ -1,6 +1,6 @@
 ---
 name: stripe-connect
-description: "Recommend Stripe Connect account models, fund flows, pricing, and required onboarding verification fields for platforms and marketplaces."
+description: 'Recommend Stripe Connect account models, fund flows, pricing, and required onboarding verification fields for platforms and marketplaces.'
 ---
 
 ## Connect recommend
@@ -363,4 +363,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from stripe/ai (MIT License).*
+_Adapted from stripe/ai (MIT License)._

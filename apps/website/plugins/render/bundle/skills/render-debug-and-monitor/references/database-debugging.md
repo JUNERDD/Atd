@@ -5,6 +5,7 @@ Diagnose and fix PostgreSQL database issues on Render using MCP tools.
 ## When to Use Database Debugging
 
 Use these techniques when you see:
+
 - `ECONNREFUSED` or connection errors
 - `ETIMEDOUT` on database operations
 - Slow queries affecting application performance
@@ -47,12 +48,13 @@ query_render_postgres(
 ```
 
 **Connection states:**
-| State | Meaning |
-|-------|---------|
-| `active` | Running a query |
-| `idle` | Connected but not running query |
-| `idle in transaction` | In a transaction, not running query (potential issue) |
-| `idle in transaction (aborted)` | Transaction failed, connection stuck |
+
+| State                           | Meaning                                               |
+| ------------------------------- | ----------------------------------------------------- |
+| `active`                        | Running a query                                       |
+| `idle`                          | Connected but not running query                       |
+| `idle in transaction`           | In a transaction, not running query (potential issue) |
+| `idle in transaction (aborted)` | Transaction failed, connection stuck                  |
 
 ### Check Connection Limits
 
@@ -68,23 +70,26 @@ Connection limits vary by Postgres compute plan. Fetch the current plan table an
 ### Fix Connection Issues
 
 **Connection pool exhaustion:**
+
 1. Implement connection pooling in your app
 2. Reduce connection timeout
 3. Close connections properly
 4. Upgrade the database compute plan
 
 **Node.js connection pooling:**
+
 ```javascript
 const { Pool } = require('pg');
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  max: 20,  // Maximum connections in pool
+  max: 20, // Maximum connections in pool
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 2000,
 });
 ```
 
 **Python connection pooling:**
+
 ```python
 from sqlalchemy import create_engine
 engine = create_engine(
@@ -132,6 +137,7 @@ query_render_postgres(
 ```
 
 **Look for:**
+
 - `Seq Scan` on large tables (missing index)
 - High `rows` estimates vs actual rows (stale statistics)
 - Nested loops with high row counts (N+1 pattern)
@@ -222,6 +228,7 @@ get_metrics(
 ```
 
 High database CPU usually indicates:
+
 - Slow queries doing full table scans
 - Complex joins without proper indexes
 - High query volume

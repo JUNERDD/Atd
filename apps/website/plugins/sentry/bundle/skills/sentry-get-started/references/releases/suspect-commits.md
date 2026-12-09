@@ -89,8 +89,11 @@ sentry code-mappings upload ./mappings.json
 
 ```json
 [
-  {"stackRoot": "io/sentry/android/core", "sourceRoot": "sentry-android-core/src/main/java/io/sentry/android/core"},
-  {"stackRoot": "io/sentry", "sourceRoot": "sentry/src/main/java/io/sentry"}
+  {
+    "stackRoot": "io/sentry/android/core",
+    "sourceRoot": "sentry-android-core/src/main/java/io/sentry/android/core"
+  },
+  { "stackRoot": "io/sentry", "sourceRoot": "sentry/src/main/java/io/sentry" }
 ]
 ```
 

@@ -1,6 +1,6 @@
 # Go Coding Standards
 
-*Idiomatic Go: simple, explicit, and readable*
+_Idiomatic Go: simple, explicit, and readable_
 
 ---
 
@@ -17,6 +17,7 @@
 ## Code Style
 
 ### Formatting
+
 - Run `gofmt -w .` before every commit — non-negotiable
 - Run `goimports -w .` to fix imports
 - Run `go vet ./...` to catch common errors
@@ -24,12 +25,14 @@
 - Never commit with vet errors or lint failures
 
 ### Naming
+
 - Short, descriptive names — context provides meaning (`u` for user in a user function)
 - Acronyms are all-caps: `userID`, `httpClient`, `parseURL`
 - Unexported names for package-internal use; only export what callers need
 - Receiver names: short and consistent (`func (u *User) Save()` — not `self` or `this`)
 
 ### Package design
+
 - Package names: lowercase, single words, no underscores
 - Package name describes what it provides, not what it contains (`http` not `httputils`)
 - Avoid `util`, `common`, `misc` — signs of poor factoring
@@ -68,22 +71,26 @@ func TestHealthHandler(t *testing.T) {
 ## Code Quality
 
 ### Error handling
+
 - Check and handle every error — never assign to `_` in production code
 - Wrap errors with context: `fmt.Errorf("loading config: %w", err)`
 - Return errors to the caller; log at the top level only
 
 ### Functions
+
 - One responsibility per function
 - Keep `main.go` thin — wire dependencies and start the server; business logic in packages
 - Prefer explicit parameters over global state
 
 ### Security
+
 - Never hardcode secrets — read from `os.Getenv` only
 - Use `crypto/rand` for anything security-sensitive — never `math/rand`
 - Validate and sanitize all external input at the boundary
 - Use `gosec` rules — `golangci-lint` runs it by default with our `.golangci.yml`
 
 ### Dependencies
+
 - Always commit `go.sum` — it is the reproducible build lock
 - Vet new dependencies: active maintenance, minimal transitive deps
 - `go mod tidy` before committing any dependency change

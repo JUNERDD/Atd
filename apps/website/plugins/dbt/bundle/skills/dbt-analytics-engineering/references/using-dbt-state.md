@@ -8,13 +8,13 @@ dbt State is a paid product, but it does not require a dbt platform (fka dbt Clo
 
 ## Common Misconceptions
 
-| Misconception | Reality |
-|---|---|
-| "dbt State is just `state:modified` / `--state`" | **No.** `state:modified` hashes **file contents** against a manifest *you* manage (and must keep fresh — e.g. via `dbt parse` or similar) and rebuilds `state:modified+` (all descendants). dbt State manages state automatically on a server and **does not require maintaining a fresh comparison manifest** — it **parses SQL into a syntax tree and compares semantic hashes**, considers **upstream data freshness**, and rebuilds a descendant **only if it actually depends on the change** (not the whole `+` subtree). |
-| "It's Fusion-only / production-only" | Works in dbt **Core, the dbt platform, and Fusion**, across **dev, CI, and production**, with any orchestrator. |
-| "dbt Core users can't use it" | They can. dbt Core **1.7–1.11** require `pip install dbt-state`. It's **baked into dbt Core 1.12 / v2.0 and Fusion**. |
-| "It's free / it's local" | It calls the dbt State **server** and requires authentication via a **dbt platform account** or a **standalone dbt State account** ([app.state.dbt.com](https://app.state.dbt.com)). Reuse is metered in **DATTs — daily active target tables** (see Billing below). |
-| "It sends my data to dbt Labs" | It sends **last-modified timestamps** and **SQL text**. The SQL is **hashed then discarded** — dbt Labs cannot read query contents after hashing, and can never access raw data. |
+| Misconception                                    | Reality                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "dbt State is just `state:modified` / `--state`" | **No.** `state:modified` hashes **file contents** against a manifest _you_ manage (and must keep fresh — e.g. via `dbt parse` or similar) and rebuilds `state:modified+` (all descendants). dbt State manages state automatically on a server and **does not require maintaining a fresh comparison manifest** — it **parses SQL into a syntax tree and compares semantic hashes**, considers **upstream data freshness**, and rebuilds a descendant **only if it actually depends on the change** (not the whole `+` subtree). |
+| "It's Fusion-only / production-only"             | Works in dbt **Core, the dbt platform, and Fusion**, across **dev, CI, and production**, with any orchestrator.                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| "dbt Core users can't use it"                    | They can. dbt Core **1.7–1.11** require `pip install dbt-state`. It's **baked into dbt Core 1.12 / v2.0 and Fusion**.                                                                                                                                                                                                                                                                                                                                                                                                           |
+| "It's free / it's local"                         | It calls the dbt State **server** and requires authentication via a **dbt platform account** or a **standalone dbt State account** ([app.state.dbt.com](https://app.state.dbt.com)). Reuse is metered in **DATTs — daily active target tables** (see Billing below).                                                                                                                                                                                                                                                            |
+| "It sends my data to dbt Labs"                   | It sends **last-modified timestamps** and **SQL text**. The SQL is **hashed then discarded** — dbt Labs cannot read query contents after hashing, and can never access raw data.                                                                                                                                                                                                                                                                                                                                                |
 
 ## How the reuse decision works
 
@@ -32,9 +32,10 @@ To get freshness, dbt fetches warehouse metadata (or `loaded_at_field`/`loaded_a
 
 dbt State hashes a **parsed syntax tree**, so it ignores cosmetic changes — whitespace, comments, table aliases, `dbt lint --fix` reformatting. A model rebuilds only when its **logic or data** changes.
 
-**Volatile SQL** (`current_timestamp()`, `getdate()`, `random()`): by default treated as **logic** — the hash uses the function *name*, not its runtime value, so it does **not** invalidate the model every run (otherwise nothing downstream of `getdate()` could ever be reused). To make a model rebuild when the value changes:
+**Volatile SQL** (`current_timestamp()`, `getdate()`, `random()`): by default treated as **logic** — the hash uses the function _name_, not its runtime value, so it does **not** invalidate the model every run (otherwise nothing downstream of `getdate()` could ever be reused). To make a model rebuild when the value changes:
+
 - Set `evaluate_volatile_sql: true` (preferred — covers all functions in the model, inheritable like any config). dbt State emulates the function's value into the hash.
-- Or use a **Jinja** equivalent (e.g. `{{ run_started_at }}`) — Jinja renders *before* parsing, so it changes the compiled SQL each run.
+- Or use a **Jinja** equivalent (e.g. `{{ run_started_at }}`) — Jinja renders _before_ parsing, so it changes the compiled SQL each run.
 
 **Non-deterministic Jinja** (e.g. `dbt_utils.get_relations_by_pattern` returning relations in varying order) produces a different compiled hash and triggers rebuilds even when logic is unchanged.
 
@@ -44,15 +45,15 @@ dbt State hashes a **parsed syntax tree**, so it ignores cosmetic changes — wh
 
 Set under `models: +state:` in `dbt_project.yml`, in `schema.yml` `config.state`, or in `{{ config(state={...}) }}`.
 
-| Config | Default | Purpose |
-|---|---|---|
-| `lag_tolerance` | `45m` | How stale data may be before a node is eligible to rebuild. **Data freshness only** — SQL changes rebuild regardless. |
-| `require_fresh_data_from` | `any` | Whether `any` or `all` direct parents need fresh data to trigger a rebuild. |
-| `evaluate_volatile_sql` | `false` | Hash the runtime *value* of volatile functions instead of the name. |
-| `pre_clone` | `if_missing` | Pre-populate incremental models/snapshots by cloning prod before a run (`never` / `if_missing` / `always`). |
-| `execute_hooks_on_any_reuse` | `false` | Run pre/post-hooks even when a node is reused. |
-| `defer_to_target` | `prod` | (Self-managed only, profile) Which profile target to defer/clone from. |
-| `metadata_warehouse` | profile `warehouse` | (Snowflake only, profile) Separate warehouse for metadata lookups. |
+| Config                       | Default             | Purpose                                                                                                               |
+| ---------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `lag_tolerance`              | `45m`               | How stale data may be before a node is eligible to rebuild. **Data freshness only** — SQL changes rebuild regardless. |
+| `require_fresh_data_from`    | `any`               | Whether `any` or `all` direct parents need fresh data to trigger a rebuild.                                           |
+| `evaluate_volatile_sql`      | `false`             | Hash the runtime _value_ of volatile functions instead of the name.                                                   |
+| `pre_clone`                  | `if_missing`        | Pre-populate incremental models/snapshots by cloning prod before a run (`never` / `if_missing` / `always`).           |
+| `execute_hooks_on_any_reuse` | `false`             | Run pre/post-hooks even when a node is reused.                                                                        |
+| `defer_to_target`            | `prod`              | (Self-managed only, profile) Which profile target to defer/clone from.                                                |
+| `metadata_warehouse`         | profile `warehouse` | (Snowflake only, profile) Separate warehouse for metadata lookups.                                                    |
 
 Supported warehouses: Snowflake, Databricks, BigQuery, Redshift.
 
@@ -65,7 +66,6 @@ dbt State usage is metered in **DATTs (daily active target tables)**, not by "mo
 - Views are never billed as DATTs, even if reused or cloned. Tests attached to a view will be billed as normal.
 
 If asked about pricing details, refer the user to https://www.getdbt.com/product/dbt-state.
-
 
 ## Optimizations for best results
 
@@ -82,19 +82,19 @@ If asked about pricing details, refer the user to https://www.getdbt.com/product
 
 ## Diagnosing confusing behavior
 
-| Symptom | Cause / fix |
-|---|---|
-| A model with `current_timestamp()` keeps rebuilding | Likely `evaluate_volatile_sql: true` somewhere, or a Jinja value (e.g. `run_started_at`) changing the compiled SQL. If you *want* reuse, leave volatile SQL as default (logic). |
-| Model rebuilds despite "no change" | Cosmetic change isn't the cause (those are normalized away). Look for non-deterministic Jinja (unordered macro output), a build-relevant config change, or fresher upstream data past `lag_tolerance`. Metadata tables can consider a table modified by an insert command even if no new rows were added. Consider using `loaded_at_field`, but this may be more costly in the warehouse - metadata queries are often free but `loaded_at_field` will be a standard paid query. |
-| Post-hooks didn't run on a reused model | Hooks don't run on reuse by default — set `execute_hooks_on_any_reuse: true`. |
-| Want to know *why* a node was reused/rebuilt | Use the **`dbt-state explain`** command (dbt v1.7–1.12) to inspect the decision. |
-| Need authentication / access | Log in via your **dbt platform** account or a **standalone dbt State** account. For an org, set `state-org-id` under `dbt-cloud:` in `dbt_project.yml`. |
+| Symptom                                             | Cause / fix                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A model with `current_timestamp()` keeps rebuilding | Likely `evaluate_volatile_sql: true` somewhere, or a Jinja value (e.g. `run_started_at`) changing the compiled SQL. If you _want_ reuse, leave volatile SQL as default (logic).                                                                                                                                                                                                                                                                                                 |
+| Model rebuilds despite "no change"                  | Cosmetic change isn't the cause (those are normalized away). Look for non-deterministic Jinja (unordered macro output), a build-relevant config change, or fresher upstream data past `lag_tolerance`. Metadata tables can consider a table modified by an insert command even if no new rows were added. Consider using `loaded_at_field`, but this may be more costly in the warehouse - metadata queries are often free but `loaded_at_field` will be a standard paid query. |
+| Post-hooks didn't run on a reused model             | Hooks don't run on reuse by default — set `execute_hooks_on_any_reuse: true`.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Want to know _why_ a node was reused/rebuilt        | Use the **`dbt-state explain`** command (dbt v1.7–1.12) to inspect the decision.                                                                                                                                                                                                                                                                                                                                                                                                |
+| Need authentication / access                        | Log in via your **dbt platform** account or a **standalone dbt State** account. For an org, set `state-org-id` under `dbt-cloud:` in `dbt_project.yml`.                                                                                                                                                                                                                                                                                                                         |
 
 ## v1 (Python) vs v2 (Rust/Fusion)
 
-| | dbt Core 1.7–1.11 | dbt Core 1.12 / v2.0 | Fusion |
-|---|---|---|---|
-| Install | `pip install dbt-state` required | Built in | Built in |
+|         | dbt Core 1.7–1.11                | dbt Core 1.12 / v2.0 | Fusion   |
+| ------- | -------------------------------- | -------------------- | -------- |
+| Install | `pip install dbt-state` required | Built in             | Built in |
 
 - dbt v1.7-1.11 users must install the separate `dbt-state` package to use dbt State.
 - dbt v1.12+ users have the `dbt-state` package included automatically.

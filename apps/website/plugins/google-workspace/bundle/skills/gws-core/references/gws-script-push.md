@@ -12,10 +12,10 @@ gws script +push --script <ID>
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--script` | ✓ | — | Script Project ID |
-| `--dir` | — | — | Directory containing script files (defaults to current dir) |
+| Flag       | Required | Default | Description                                                 |
+| ---------- | -------- | ------- | ----------------------------------------------------------- |
+| `--script` | ✓        | —       | Script Project ID                                           |
+| `--dir`    | —        | —       | Directory containing script files (defaults to current dir) |
 
 ## Examples
 

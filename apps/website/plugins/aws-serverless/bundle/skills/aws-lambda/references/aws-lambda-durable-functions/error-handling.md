@@ -8,32 +8,24 @@ Comprehensive error handling patterns for durable functions.
 import { createRetryStrategy, JitterStrategy } from '@aws/durable-execution-sdk-js';
 
 // Exponential backoff with jitter
-const result = await context.step(
-  'api-call',
-  async () => callAPI(),
-  {
-    retryStrategy: createRetryStrategy({
-      maxAttempts: 5,
-      initialDelay: { seconds: 1 },
-      maxDelay: { seconds: 60 },
-      backoffRate: 2.0,
-      jitter: JitterStrategy.FULL
-    })
-  }
-);
+const result = await context.step('api-call', async () => callAPI(), {
+  retryStrategy: createRetryStrategy({
+    maxAttempts: 5,
+    initialDelay: { seconds: 1 },
+    maxDelay: { seconds: 60 },
+    backoffRate: 2.0,
+    jitter: JitterStrategy.FULL,
+  }),
+});
 
 // Fixed delay
-const result = await context.step(
-  'simple-retry',
-  async () => operation(),
-  {
-    retryStrategy: createRetryStrategy({
-      maxAttempts: 3,
-      delay: { seconds: 5 },
-      backoffRate: 1
-    })
-  }
-);
+const result = await context.step('simple-retry', async () => operation(), {
+  retryStrategy: createRetryStrategy({
+    maxAttempts: 3,
+    delay: { seconds: 5 },
+    backoffRate: 1,
+  }),
+});
 ```
 
 **Python:**
@@ -60,28 +52,24 @@ result = context.step(
 **TypeScript:**
 
 ```typescript
-const result = await context.step(
-  'custom-retry',
-  async () => riskyOperation(),
-  {
-    retryStrategy: (error, attemptCount) => {
-      // Don't retry client errors
-      if (error.statusCode >= 400 && error.statusCode < 500) {
-        return { shouldRetry: false };
-      }
-      
-      // Retry server errors with exponential backoff
-      if (attemptCount < 5) {
-        return {
-          shouldRetry: true,
-          delay: { seconds: Math.pow(2, attemptCount) }
-        };
-      }
-      
+const result = await context.step('custom-retry', async () => riskyOperation(), {
+  retryStrategy: (error, attemptCount) => {
+    // Don't retry client errors
+    if (error.statusCode >= 400 && error.statusCode < 500) {
       return { shouldRetry: false };
     }
-  }
-);
+
+    // Retry server errors with exponential backoff
+    if (attemptCount < 5) {
+      return {
+        shouldRetry: true,
+        delay: { seconds: Math.pow(2, attemptCount) },
+      };
+    }
+
+    return { shouldRetry: false };
+  },
+});
 ```
 
 **Python:**
@@ -90,13 +78,13 @@ const result = await context.step(
 def custom_retry(error: Exception, attempt: int) -> RetryDecision:
     if hasattr(error, 'status_code') and 400 <= error.status_code < 500:
         return RetryDecision(should_retry=False)
-    
+
     if attempt < 5:
         return RetryDecision(
             should_retry=True,
             delay=Duration.from_seconds(2 ** attempt)
         )
-    
+
     return RetryDecision(should_retry=False)
 ```
 
@@ -115,17 +103,13 @@ class NetworkError extends Error {
   name = 'NetworkError';
 }
 
-const result = await context.step(
-  'selective-retry',
-  async () => operation(),
-  {
-    retryStrategy: createRetryStrategy({
-      maxAttempts: 3,
-      retryableErrorTypes: ['NetworkError', 'TimeoutError'],
-      // ValidationError won't be retried
-    })
-  }
-);
+const result = await context.step('selective-retry', async () => operation(), {
+  retryStrategy: createRetryStrategy({
+    maxAttempts: 3,
+    retryableErrorTypes: ['NetworkError', 'TimeoutError'],
+    // ValidationError won't be retried
+  }),
+});
 ```
 
 **Python:**
@@ -153,36 +137,35 @@ export const handler = withDurableExecution(async (event, context: DurableContex
   try {
     // Step 1: Reserve inventory
     const reservation = await context.step('reserve-inventory', async () =>
-      inventoryService.reserve(event.items)
+      inventoryService.reserve(event.items),
     );
     compensations.push({
       name: 'cancel-reservation',
-      fn: () => inventoryService.cancelReservation(reservation.id)
+      fn: () => inventoryService.cancelReservation(reservation.id),
     });
 
     // Step 2: Charge payment
     const payment = await context.step('charge-payment', async () =>
-      paymentService.charge(event.paymentMethod, event.amount)
+      paymentService.charge(event.paymentMethod, event.amount),
     );
     compensations.push({
       name: 'refund-payment',
-      fn: () => paymentService.refund(payment.id)
+      fn: () => paymentService.refund(payment.id),
     });
 
     // Step 3: Create shipment
     const shipment = await context.step('create-shipment', async () =>
-      shippingService.createShipment(event.address, event.items)
+      shippingService.createShipment(event.address, event.items),
     );
     compensations.push({
       name: 'cancel-shipment',
-      fn: () => shippingService.cancelShipment(shipment.id)
+      fn: () => shippingService.cancelShipment(shipment.id),
     });
 
     return { success: true, orderId: shipment.orderId };
-
   } catch (error) {
     context.logger.error('Order failed, executing compensations', error);
-    
+
     // Execute compensations in reverse order
     for (const comp of compensations.reverse()) {
       try {
@@ -192,7 +175,7 @@ export const handler = withDurableExecution(async (event, context: DurableContex
         // Continue with other compensations
       }
     }
-    
+
     throw error;
   }
 });
@@ -222,13 +205,13 @@ def handler(event: dict, context: DurableContext) -> dict:
 
     except Exception as error:
         context.logger.error('Order failed, executing compensations', error)
-        
+
         for name, comp_step, resource_id in reversed(compensations):
             try:
                 context.step(comp_step(resource_id))
             except Exception as comp_error:
                 context.logger.error(f'Compensation {name} failed', comp_error)
-        
+
         raise error
 ```
 
@@ -244,15 +227,15 @@ import { UnrecoverableInvocationError } from '@aws/durable-execution-sdk-js';
 export const handler = withDurableExecution(async (event, context: DurableContext) => {
   const user = await context.step('fetch-user', async () => {
     const user = await fetchUser(event.userId);
-    
+
     if (!user) {
       // Stop execution immediately - no retry
       throw new UnrecoverableInvocationError('User not found');
     }
-    
+
     return user;
   });
-  
+
   // Continue processing...
 });
 ```
@@ -271,7 +254,7 @@ def handler(event: dict, context: DurableContext) -> dict:
             # Stop execution immediately — permanent failure, no retry
             raise ExecutionError('User not found')
         return user
-    
+
     user = context.step(fetch_user_step())
     # Continue processing...
 ```
@@ -296,7 +279,7 @@ class CustomBusinessError extends Error {
   constructor(
     message: string,
     public readonly code: string,
-    public readonly details: any
+    public readonly details: any,
   ) {
     super(message);
     this.name = 'CustomBusinessError';
@@ -306,13 +289,12 @@ class CustomBusinessError extends Error {
 const result = await context.step('validate', async () => {
   if (!isValid(data)) {
     // ✅ Deterministic error
-    throw new CustomBusinessError(
-      'Validation failed',
-      'INVALID_DATA',
-      { field: 'email', reason: 'invalid format' }
-    );
+    throw new CustomBusinessError('Validation failed', 'INVALID_DATA', {
+      field: 'email',
+      reason: 'invalid format',
+    });
   }
-  
+
   return processData(data);
 });
 ```
@@ -368,7 +350,7 @@ export const handler = withDurableExecution(async (event, context: DurableContex
   const result = await context.step('api-call', async () => {
     return await breaker.execute(() => callExternalAPI());
   });
-  
+
   return result;
 });
 ```
@@ -387,31 +369,31 @@ export const handler = withDurableExecution(async (event, context: DurableContex
     },
     {
       completionConfig: {
-        toleratedFailurePercentage: 10  // Allow 10% failures
-      }
-    }
+        toleratedFailurePercentage: 10, // Allow 10% failures
+      },
+    },
   );
 
   if (results.hasFailure()) {
     // Log failures but continue
     context.logger.warn('Some items failed', {
       failureCount: results.failureCount,
-      failures: results.failed.map(f => ({
+      failures: results.failed.map((f) => ({
         index: f.index,
-        error: f.error?.message
-      }))
+        error: f.error?.message,
+      })),
     });
 
     // Store failed items for later retry
     await context.step('store-failures', async () => {
-      const failedItems = results.failed.map(f => event.items[f.index]);
+      const failedItems = results.failed.map((f) => event.items[f.index]);
       return await storeFailedItems(failedItems);
     });
   }
 
   return {
     totalProcessed: results.successCount,
-    failed: results.failureCount
+    failed: results.failureCount,
   };
 });
 ```

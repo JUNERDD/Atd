@@ -7,13 +7,15 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 
 const schema = a.schema({
-  Todo: a.model({
-    content: a.string().required(),
-    priority: a.enum(['low', 'medium', 'high']),
-    done: a.boolean().default(false),
-    dueDate: a.date(),
-    owner: a.string(),
-  }).authorization(allow => [allow.owner()]),
+  Todo: a
+    .model({
+      content: a.string().required(),
+      priority: a.enum(['low', 'medium', 'high']),
+      done: a.boolean().default(false),
+      dueDate: a.date(),
+      owner: a.string(),
+    })
+    .authorization((allow) => [allow.owner()]),
 });
 
 export type Schema = ClientSchema<typeof schema>; // MUST export, or the client is untyped
@@ -33,20 +35,20 @@ defineBackend({ auth, data });
 ## Authorization rules
 
 ```typescript
-a.model({ /* fields */ }).authorization(allow => [
-  allow.publicApiKey().to(['read']),  // API key, public
-  allow.guest().to(['read']),         // identityPool mode
-  allow.owner(),                      // creator: full CRUD
+a.model({/* fields */}).authorization((allow) => [
+  allow.publicApiKey().to(['read']), // API key, public
+  allow.guest().to(['read']), // identityPool mode
+  allow.owner(), // creator: full CRUD
   allow.authenticated().to(['read']), // any signed-in user
-  allow.group('Admins'),              // Cognito group
-  allow.custom(),                     // Lambda authorizer
-])
+  allow.group('Admins'), // Cognito group
+  allow.custom(), // Lambda authorizer
+]);
 
 // Per-field rules override the model's
 Post: a.model({
   title: a.string(),
-  secret: a.string().authorization(allow => [allow.owner()]),
-}).authorization(allow => [allow.authenticated().to(['read'])])
+  secret: a.string().authorization((allow) => [allow.owner()]),
+}).authorization((allow) => [allow.authenticated().to(['read'])]);
 ```
 
 - Data rules call `allow.guest()` as a METHOD; storage rules use `allow.guest` as a PROPERTY. Mixing them causes TypeScript errors.

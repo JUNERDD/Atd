@@ -24,11 +24,11 @@ envs:
 
 ## Key Decisions This Skill Makes
 
-| Decision | Default | Rationale |
-|----------|---------|-----------|
-| API compatibility | OpenAI SDK | Industry standard, easy migration |
-| Credential storage | GitHub Secrets | Secure, AI never sees keys |
-| Default model | `llama3.3-70b-instruct` | Best quality/speed balance |
+| Decision           | Default                 | Rationale                         |
+| ------------------ | ----------------------- | --------------------------------- |
+| API compatibility  | OpenAI SDK              | Industry standard, easy migration |
+| Credential storage | GitHub Secrets          | Secure, AI never sees keys        |
+| Default model      | `llama3.3-70b-instruct` | Best quality/speed balance        |
 
 ## Files
 
@@ -38,11 +38,11 @@ envs:
 
 ## Integration
 
-| Direction | Skill | Integration |
-|-----------|-------|-------------|
-| → | designer | Add AI env vars to app spec |
-| → | deployment | Store model keys in GitHub Secrets |
-| → | devcontainers | Test AI locally |
+| Direction | Skill         | Integration                        |
+| --------- | ------------- | ---------------------------------- |
+| →         | designer      | Add AI env vars to app spec        |
+| →         | deployment    | Store model keys in GitHub Secrets |
+| →         | devcontainers | Test AI locally                    |
 
 ## Related Skills
 

@@ -38,7 +38,7 @@ report.
 ## Decision points
 
 - **Absent history is not poor health.** A repository with few commits, no releases
-  and no alerts may be new. Say *insufficient history* rather than scoring it.
+  and no alerts may be new. Say _insufficient history_ rather than scoring it.
 - **Low activity is not decay.** A stable, finished library should look quiet. Weigh
   activity against open issues and unanswered pull requests, not on its own.
 - **What counts as stale** depends on the project's own cadence. Derive the threshold
@@ -69,7 +69,7 @@ anyone acts.
 
 ## Empty and failure cases
 
-- **A dimension cannot be assessed** — mark it *not assessed* and name the reason.
+- **A dimension cannot be assessed** — mark it _not assessed_ and name the reason.
   Never infer health from a missing signal, and never let one unavailable source
   suppress the rest of the report.
 - **No releases** — report no release history rather than a bad cadence; plenty of

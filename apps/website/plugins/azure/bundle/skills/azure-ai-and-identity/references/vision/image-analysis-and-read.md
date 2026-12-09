@@ -32,25 +32,26 @@ extraction: Document Intelligence in this skill.
    Node, check file size and the format from the file signature (for example
    PowerShell `(Get-Item <image>).Length` and the first bytes) and compare with
    the table; report dimensions as unknown.
+
 2. Fix, then **verify**: rerun the inspector (no `error`) and resend (`200`).
 
 ## Input limits (Learn)
 
-| Version | Formats | File size | Dimensions |
-|---|---|---|---|
-| Image Analysis 4.0 | JPEG, PNG, GIF, BMP, WEBP, ICO, TIFF, MPO | < 20 MB | > 50 x 50 and < 16,000 x 16,000 px |
-| Image Analysis 3.2 | JPEG, PNG, GIF, BMP | < 4 MB | > 50 x 50 and < 16,000 x 16,000 px |
+| Version            | Formats                                   | File size | Dimensions                         |
+| ------------------ | ----------------------------------------- | --------- | ---------------------------------- |
+| Image Analysis 4.0 | JPEG, PNG, GIF, BMP, WEBP, ICO, TIFF, MPO | < 20 MB   | > 50 x 50 and < 16,000 x 16,000 px |
+| Image Analysis 3.2 | JPEG, PNG, GIF, BMP                       | < 4 MB    | > 50 x 50 and < 16,000 x 16,000 px |
 
 ## Common errors
 
-| Response | Cause | Fix |
-|---|---|---|
-| `400 InvalidRequest/InvalidImageSize` "dimension ... smaller than 50 and larger than 16000" | Image too small or too large | Resize |
-| `400 InvalidRequest` "image size ... larger than 20971520 bytes" (4.0) / `InvalidImageSize` "too large" (3.2) | File too big for the version | Compress or resize |
-| `400 InvalidRequest/InvalidImageFormat` | Not an accepted image | Convert to a listed format |
-| `400 InvalidRequest` "The provided image url is not accessible" / "can not be accessed. status code: 404" | The service can't fetch the URL (private address, expired SAS, missing file) | Send the same image as binary to compare; fix the URL |
-| `400 InvalidRequest/NotSupportedVisualFeature` | Unknown `features` value | Use documented features |
-| `410 ApiVersionRetired` / `410 Gone` | Retired version | Image Analysis 4.0 `2024-02-01` or v3.2 |
+| Response                                                                                                      | Cause                                                                        | Fix                                                   |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `400 InvalidRequest/InvalidImageSize` "dimension ... smaller than 50 and larger than 16000"                   | Image too small or too large                                                 | Resize                                                |
+| `400 InvalidRequest` "image size ... larger than 20971520 bytes" (4.0) / `InvalidImageSize` "too large" (3.2) | File too big for the version                                                 | Compress or resize                                    |
+| `400 InvalidRequest/InvalidImageFormat`                                                                       | Not an accepted image                                                        | Convert to a listed format                            |
+| `400 InvalidRequest` "The provided image url is not accessible" / "can not be accessed. status code: 404"     | The service can't fetch the URL (private address, expired SAS, missing file) | Send the same image as binary to compare; fix the URL |
+| `400 InvalidRequest/NotSupportedVisualFeature`                                                                | Unknown `features` value                                                     | Use documented features                               |
+| `410 ApiVersionRetired` / `410 Gone`                                                                          | Retired version                                                              | Image Analysis 4.0 `2024-02-01` or v3.2               |
 
 ## Read 3.2 polling
 

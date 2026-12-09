@@ -1,6 +1,6 @@
 ---
 name: shadcn
-description: "Manage shadcn/ui components, registries, presets, design systems, and composition rules for forms, icons, chat, styling, and Base/Radix."
+description: 'Manage shadcn/ui components, registries, presets, design systems, and composition rules for forms, icons, chat, styling, and Base/Radix.'
 ---
 
 # shadcn/ui
@@ -134,7 +134,7 @@ These are the most common patterns that differentiate correct shadcn/ui code. Fo
 | Data display               | `Table`, `Card`, `Badge`, `Avatar`                                                                  |
 | Navigation                 | `Sidebar`, `NavigationMenu`, `Breadcrumb`, `Tabs`, `Pagination`                                     |
 | Overlays                   | `Dialog` (modal), `Sheet` (side panel), `Drawer` (bottom sheet), `AlertDialog` (confirmation)       |
-| Feedback                   | `toast` (Base UI/UI SDK), `sonner` (Radix/Aria), `Alert`, `Progress`, `Skeleton`, `Spinner`          |
+| Feedback                   | `toast` (Base UI/UI SDK), `sonner` (Radix/Aria), `Alert`, `Progress`, `Skeleton`, `Spinner`         |
 | Command palette            | `Command` inside `Dialog`                                                                           |
 | Charts                     | `Chart` (wraps Recharts)                                                                            |
 | Layout                     | `Card`, `Separator`, `Resizable`, `ScrollArea`, `Accordion`, `Collapsible`                          |
@@ -314,4 +314,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from shadcn-ui/ui (MIT License).*
+_Adapted from shadcn-ui/ui (MIT License)._

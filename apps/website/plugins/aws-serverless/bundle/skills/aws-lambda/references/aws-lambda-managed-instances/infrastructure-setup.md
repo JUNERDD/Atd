@@ -9,11 +9,13 @@ Trust policy:
 ```json
 {
   "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Principal": { "Service": "lambda.amazonaws.com" },
-    "Action": "sts:AssumeRole"
-  }]
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "lambda.amazonaws.com" },
+      "Action": "sts:AssumeRole"
+    }
+  ]
 }
 ```
 
@@ -25,11 +27,7 @@ Minimum permissions:
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": [
-        "logs:CreateLogGroup",
-        "logs:CreateLogStream",
-        "logs:PutLogEvents"
-      ],
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
       "Resource": "arn:aws:logs:*:*:log-group:/aws/lambda/*"
     }
   ]
@@ -57,11 +55,13 @@ Trust policy:
 ```json
 {
   "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Principal": { "Service": "lambda.amazonaws.com" },
-    "Action": "sts:AssumeRole"
-  }]
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "lambda.amazonaws.com" },
+      "Action": "sts:AssumeRole"
+    }
+  ]
 }
 ```
 
@@ -102,10 +102,7 @@ Minimum permissions (scoped with conditions):
     {
       "Effect": "Allow",
       "Action": ["ec2:RunInstances", "ec2:CreateNetworkInterface"],
-      "Resource": [
-        "arn:aws:ec2:*:*:subnet/*",
-        "arn:aws:ec2:*:*:security-group/*"
-      ]
+      "Resource": ["arn:aws:ec2:*:*:subnet/*", "arn:aws:ec2:*:*:security-group/*"]
     },
     {
       "Effect": "Allow",
@@ -235,11 +232,13 @@ Trust policy (allow EventBridge Scheduler to assume the role):
 ```json
 {
   "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Principal": { "Service": "scheduler.amazonaws.com" },
-    "Action": "sts:AssumeRole"
-  }]
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "scheduler.amazonaws.com" },
+      "Action": "sts:AssumeRole"
+    }
+  ]
 }
 ```
 
@@ -248,11 +247,13 @@ Permissions (call `PutFunctionScalingConfig` on the target function):
 ```json
 {
   "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Action": "lambda:PutFunctionScalingConfig",
-    "Resource": "arn:aws:lambda:*:*:function:my-lmi-function"
-  }]
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "lambda:PutFunctionScalingConfig",
+      "Resource": "arn:aws:lambda:*:*:function:my-lmi-function"
+    }
+  ]
 }
 ```
 

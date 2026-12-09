@@ -1,6 +1,7 @@
 # Flux Operator Reference
 
 The Flux Operator manages the Flux installation lifecycle through two CRDs:
+
 - **FluxInstance** (`fluxcd.controlplane.io/v1`) — declarative Flux installation and configuration
 - **FluxReport** (`fluxcd.controlplane.io/v1`) — read-only observed state of Flux
 
@@ -11,12 +12,14 @@ The Flux Operator manages the Flux installation lifecycle through two CRDs:
 Install the Flux Operator before creating a FluxInstance.
 
 **Helm:**
+
 ```bash
 helm install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator \
   --namespace flux-system --create-namespace
 ```
 
 **Terraform:**
+
 ```hcl
 module "flux_operator_bootstrap" {
   source  = "controlplaneio-fluxcd/flux-operator-bootstrap/kubernetes"
@@ -52,7 +55,7 @@ spec:
         interval: 10m
         url: oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator
         layerSelector:
-          mediaType: "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+          mediaType: 'application/vnd.cncf.helm.chart.content.v1.tar+gzip'
           operation: copy
         ref:
           semver: '*'
@@ -96,8 +99,8 @@ metadata:
   namespace: flux-system
 spec:
   distribution:
-    version: "2.x"
-    registry: "ghcr.io/fluxcd"
+    version: '2.x'
+    registry: 'ghcr.io/fluxcd'
   components:
     - source-controller
     - source-watcher
@@ -110,30 +113,31 @@ spec:
     multitenant: true
     tenantDefaultServiceAccount: flux
     networkPolicy: true
-    domain: "cluster.local"
+    domain: 'cluster.local'
   sync:
     kind: OCIRepository
-    url: "oci://ghcr.io/my-org/fleet-manifests"
-    ref: "latest"
-    path: "clusters/production"
-    pullSecret: "registry-auth"
+    url: 'oci://ghcr.io/my-org/fleet-manifests'
+    ref: 'latest'
+    path: 'clusters/production'
+    pullSecret: 'registry-auth'
 ```
 
 ### Distribution
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `distribution.version` | string | Semver range (`2.x`, `2.10.x`) or exact version |
-| `distribution.registry` | string | Container registry (e.g., `ghcr.io/fluxcd`) |
-| `distribution.variant` | string | `upstream-alpine`, `enterprise-alpine`, `enterprise-distroless`, `enterprise-distroless-fips` |
-| `distribution.artifact` | string | OCI artifact URL with distribution manifests |
-| `distribution.imagePullSecret` | string | Secret name for pulling controller images |
+| Field                          | Type   | Description                                                                                   |
+| ------------------------------ | ------ | --------------------------------------------------------------------------------------------- |
+| `distribution.version`         | string | Semver range (`2.x`, `2.10.x`) or exact version                                               |
+| `distribution.registry`        | string | Container registry (e.g., `ghcr.io/fluxcd`)                                                   |
+| `distribution.variant`         | string | `upstream-alpine`, `enterprise-alpine`, `enterprise-distroless`, `enterprise-distroless-fips` |
+| `distribution.artifact`        | string | OCI artifact URL with distribution manifests                                                  |
+| `distribution.imagePullSecret` | string | Secret name for pulling controller images                                                     |
 
 ### Components
 
 Default components: `source-controller`, `kustomize-controller`, `helm-controller`, `notification-controller`.
 
 Optional components:
+
 - `image-reflector-controller` and `image-automation-controller` — add only on clusters
   that run image automation (typically a dedicated "update" cluster).
 - `source-watcher` — controller for the ArtifactGenerator CRD. Composes and decomposes
@@ -143,29 +147,29 @@ Optional components:
 
 ### Cluster Configuration
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `cluster.type` | string | `kubernetes` | `kubernetes`, `openshift`, `aws`, `azure`, `gcp` |
-| `cluster.size` | string | `medium` | Affects controller resource limits and concurrency |
-| `cluster.multitenant` | bool | false | Enable multi-tenancy lockdown |
-| `cluster.tenantDefaultServiceAccount` | string | `default` | Default SA for tenant reconcilers when multitenant lockdown is enabled and the field is omitted |
-| `cluster.objectIdentityRBAC` | bool | false | Object identity with SA tokens. Flux 2.10+: adds the `serviceaccounts/token` create RBAC the distribution no longer ships (2.6–2.9: enables the feature gate). Replaces legacy `objectLevelWorkloadIdentity` |
-| `cluster.multitenantObjectIdentity` | bool | false | Multi-tenancy lockdown for object identity (default SA for source, notification and image controllers; requires `objectIdentityRBAC: true`). Replaces legacy `multitenantWorkloadIdentity` |
-| `cluster.tenantDefaultDecryptionServiceAccount` | string | `default` | Default SA for SOPS decryption under the object identity lockdown |
-| `cluster.tenantDefaultKubeConfigServiceAccount` | string | `default` | Default SA for remote cluster access (`kubeConfig.configMapRef`) under the object identity lockdown |
-| `cluster.networkPolicy` | bool | true | Restrict network access to Flux controllers |
-| `cluster.domain` | string | `cluster.local` | Kubernetes cluster domain |
+| Field                                           | Type   | Default         | Description                                                                                                                                                                                                  |
+| ----------------------------------------------- | ------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cluster.type`                                  | string | `kubernetes`    | `kubernetes`, `openshift`, `aws`, `azure`, `gcp`                                                                                                                                                             |
+| `cluster.size`                                  | string | `medium`        | Affects controller resource limits and concurrency                                                                                                                                                           |
+| `cluster.multitenant`                           | bool   | false           | Enable multi-tenancy lockdown                                                                                                                                                                                |
+| `cluster.tenantDefaultServiceAccount`           | string | `default`       | Default SA for tenant reconcilers when multitenant lockdown is enabled and the field is omitted                                                                                                              |
+| `cluster.objectIdentityRBAC`                    | bool   | false           | Object identity with SA tokens. Flux 2.10+: adds the `serviceaccounts/token` create RBAC the distribution no longer ships (2.6–2.9: enables the feature gate). Replaces legacy `objectLevelWorkloadIdentity` |
+| `cluster.multitenantObjectIdentity`             | bool   | false           | Multi-tenancy lockdown for object identity (default SA for source, notification and image controllers; requires `objectIdentityRBAC: true`). Replaces legacy `multitenantWorkloadIdentity`                   |
+| `cluster.tenantDefaultDecryptionServiceAccount` | string | `default`       | Default SA for SOPS decryption under the object identity lockdown                                                                                                                                            |
+| `cluster.tenantDefaultKubeConfigServiceAccount` | string | `default`       | Default SA for remote cluster access (`kubeConfig.configMapRef`) under the object identity lockdown                                                                                                          |
+| `cluster.networkPolicy`                         | bool   | true            | Restrict network access to Flux controllers                                                                                                                                                                  |
+| `cluster.domain`                                | string | `cluster.local` | Kubernetes cluster domain                                                                                                                                                                                    |
 
 `objectIdentityRBAC` and `multitenantObjectIdentity` need Flux Operator v0.62.0
 or later; older operators only accept the legacy names. Set either the new or the legacy name, never both.
 
 ### Cluster Sizing
 
-| Size | Concurrency | CPU Limit | Memory Limit | Use Case |
-|------|-------------|-----------|--------------|----------|
-| `small` | 5 | 1000m | 512Mi | Dev, small clusters (<50 resources) |
-| `medium` | 10 | 2000m | 1Gi | Standard production clusters |
-| `large` | 20 | 3000m | 3Gi | Large clusters (hundreds of resources) |
+| Size     | Concurrency | CPU Limit | Memory Limit | Use Case                               |
+| -------- | ----------- | --------- | ------------ | -------------------------------------- |
+| `small`  | 5           | 1000m     | 512Mi        | Dev, small clusters (<50 resources)    |
+| `medium` | 10          | 2000m     | 1Gi          | Standard production clusters           |
+| `large`  | 20          | 3000m     | 3Gi          | Large clusters (hundreds of resources) |
 
 ### Multi-Tenancy
 
@@ -177,6 +181,7 @@ spec:
 ```
 
 When enabled:
+
 - Controllers impersonate the specified service account
 - Cross-namespace references are disabled
 - Each tenant namespace needs its own ServiceAccount, RoleBinding, and source credentials
@@ -189,14 +194,15 @@ Configure FluxInstance to sync manifests from a source repository.
 (`kind: OCIRepository`, `oci://` url, `ref`, `path`, `pullSecret`) is the complete shape.
 
 **Git sync:**
+
 ```yaml
 spec:
   sync:
     kind: GitRepository
-    url: "https://github.com/my-org/fleet.git"
-    ref: "refs/heads/main"
-    path: "clusters/production"
-    pullSecret: "git-credentials"
+    url: 'https://github.com/my-org/fleet.git'
+    ref: 'refs/heads/main'
+    path: 'clusters/production'
+    pullSecret: 'git-credentials'
 ```
 
 The sync creates an OCIRepository/GitRepository named `flux-system` and a root
@@ -235,10 +241,10 @@ metadata:
   name: flux-runtime-info
   namespace: flux-system
   labels:
-    toolkit.fluxcd.io/runtime: "true"
+    toolkit.fluxcd.io/runtime: 'true'
     reconcile.fluxcd.io/watch: Enabled
   annotations:
-    kustomize.toolkit.fluxcd.io/ssa: "Merge"
+    kustomize.toolkit.fluxcd.io/ssa: 'Merge'
 data:
   ARTIFACT_TAG: latest
   ENVIRONMENT: staging
@@ -247,14 +253,16 @@ data:
 ```
 
 Key annotations and labels:
+
 - `reconcile.fluxcd.io/watch: Enabled` — triggers immediate reconciliation of dependents when data changes
 - `kustomize.toolkit.fluxcd.io/ssa: "Merge"` — merge updates instead of replacing (preserves fields from other controllers)
 
 The ConfigMap is distributed to tenant namespaces using ResourceSet's `copyFrom` annotation:
+
 ```yaml
 metadata:
   annotations:
-    fluxcd.controlplane.io/copyFrom: "flux-system/flux-runtime-info"
+    fluxcd.controlplane.io/copyFrom: 'flux-system/flux-runtime-info'
   labels:
     reconcile.fluxcd.io/watch: Enabled
 ```
@@ -268,20 +276,20 @@ shard label, spreading load on clusters with very large numbers of Flux resource
 ```yaml
 spec:
   sharding:
-    key: sharding.fluxcd.io/key   # label key selecting a shard (default)
+    key: sharding.fluxcd.io/key # label key selecting a shard (default)
     shards:
       - shard1
       - shard2
-    storage: ephemeral            # ephemeral (default) or persistent
+    storage: ephemeral # ephemeral (default) or persistent
 ```
 
 Assign a resource to a shard by labelling it, e.g. `sharding.fluxcd.io/key: shard1`.
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `sharding.key` | string | Label key used to shard resources (default `sharding.fluxcd.io/key`) |
-| `sharding.shards` | []string | Shard names (at least one) |
-| `sharding.storage` | string | `ephemeral` (emptyDir, default) or `persistent` (PVC). When `persistent`, the top-level `spec.storage` must also be set |
+| Field              | Type     | Description                                                                                                             |
+| ------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `sharding.key`     | string   | Label key used to shard resources (default `sharding.fluxcd.io/key`)                                                    |
+| `sharding.shards`  | []string | Shard names (at least one)                                                                                              |
+| `sharding.storage` | string   | `ephemeral` (emptyDir, default) or `persistent` (PVC). When `persistent`, the top-level `spec.storage` must also be set |
 
 Invalid sharding configurations — such as `storage: persistent` without a `spec.storage`
 PVC spec — are rejected by the operator's admission validation.
@@ -315,9 +323,9 @@ paths — e.g. `.spec.sync.ready`, **not** `.status.sync.ready`.
 ```yaml
 spec:
   distribution:
-    version: "2.5.0"
-    status: "Installed"
-    managedBy: "flux-operator"
+    version: '2.5.0'
+    status: 'Installed'
+    managedBy: 'flux-operator'
   components:
     - name: source-controller
       ready: true
@@ -339,5 +347,6 @@ spec:
 ```
 
 Configure FluxReport with annotations on the resource:
+
 - `fluxcd.controlplane.io/reconcile: enabled|disabled` — enable/disable reporting
 - `fluxcd.controlplane.io/reconcileEvery: 5m` — reporting interval

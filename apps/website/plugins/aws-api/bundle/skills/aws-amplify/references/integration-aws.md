@@ -94,20 +94,20 @@ Define the connection once in a shared module and import it everywhere:
 
 ```typescript
 // db.ts — the single source of truth for the DSQL connection
-import { AuroraDSQLPool } from "@aws/aurora-dsql-node-postgres-connector"
-import { drizzle } from "drizzle-orm/node-postgres"
+import { AuroraDSQLPool } from '@aws/aurora-dsql-node-postgres-connector';
+import { drizzle } from 'drizzle-orm/node-postgres';
 
 // AuroraDSQLPool takes host and user from the DSQL env vars passed below and mints
 // an IAM auth token for each new connection.
 // It retries OCC conflicts only in AuroraDSQLPool.transaction(), not on queries or getDb().transaction().
 // Build it on first use, not at import: see the note below.
-let _db: ReturnType<typeof drizzle> | undefined
+let _db: ReturnType<typeof drizzle> | undefined;
 
 export function getDb() {
   _db ??= drizzle({
     client: new AuroraDSQLPool({ host: process.env.PGHOST, user: process.env.PGUSER }),
-  })
-  return _db
+  });
+  return _db;
 }
 ```
 
@@ -116,12 +116,12 @@ The `AuroraDSQLPool` constructor throws `Host is required` when `PGHOST` is unse
 Every other snippet in this file imports `getDb` from that module:
 
 ```typescript
-import { getDb } from "./db"
-import { sql } from "drizzle-orm"
+import { getDb } from './db';
+import { sql } from 'drizzle-orm';
 
 export async function getActiveUsers() {
-  const { rows } = await getDb().execute(sql`select * from users where active = true`)
-  return rows
+  const { rows } = await getDb().execute(sql`select * from users where active = true`);
+  return rows;
 }
 
 export async function createUser(name: string, email: string) {
@@ -129,31 +129,31 @@ export async function createUser(name: string, email: string) {
     sql`insert into users (name, email, active)
         values (${name}, ${email}, true)
         returning *`,
-  )
-  return rows[0]
+  );
+  return rows[0];
 }
 ```
 
 #### API Route Example
 
 ```typescript
-import { getDb } from "./db"
-import { sql } from "drizzle-orm"
-import type { NextRequest } from "next/server"
+import { getDb } from './db';
+import { sql } from 'drizzle-orm';
+import type { NextRequest } from 'next/server';
 
 export async function GET(request: NextRequest) {
   const { rows } = await getDb().execute(
     sql`select * from users where active = true order by created_at desc`,
-  )
-  return Response.json({ users: rows })
+  );
+  return Response.json({ users: rows });
 }
 
 export async function POST(request: NextRequest) {
-  const { name, email } = await request.json()
+  const { name, email } = await request.json();
   const { rows } = await getDb().execute(
     sql`insert into users (name, email) values (${name}, ${email}) returning *`,
-  )
-  return Response.json({ user: rows[0] }, { status: 201 })
+  );
+  return Response.json({ user: rows[0] }, { status: 201 });
 }
 ```
 
@@ -162,25 +162,25 @@ export async function POST(request: NextRequest) {
 Drizzle's `sql` template tag binds parameters safely — never interpolate user input into a query string:
 
 ```typescript
-import { getDb } from "./db"
-import { sql } from "drizzle-orm"
+import { getDb } from './db';
+import { sql } from 'drizzle-orm';
 
 // Safe parameter binding
 export async function findUser(userId: string) {
-  const { rows } = await getDb().execute(sql`select * from users where id = ${userId}`)
-  return rows[0]
+  const { rows } = await getDb().execute(sql`select * from users where id = ${userId}`);
+  return rows[0];
 }
 
 // Multiple parameters
 export async function addUser(name: string, email: string) {
-  await getDb().execute(sql`insert into users (name, email) values (${name}, ${email})`)
+  await getDb().execute(sql`insert into users (name, email) values (${name}, ${email})`);
 }
 
 // Arrays: an interpolated array becomes a list ($1, $2, ...), so use IN; an empty list is a syntax error
 export async function findUsers(ids: string[]) {
-  if (ids.length === 0) return []
-  const { rows } = await getDb().execute(sql`select * from users where id in ${ids}`)
-  return rows
+  if (ids.length === 0) return [];
+  const { rows } = await getDb().execute(sql`select * from users where id in ${ids}`);
+  return rows;
 }
 ```
 
@@ -190,23 +190,23 @@ export async function findUsers(ids: string[]) {
 
 ```typescript
 // schema.ts
-import { pgTable, uuid, text, boolean, timestamp } from "drizzle-orm/pg-core"
+import { pgTable, uuid, text, boolean, timestamp } from 'drizzle-orm/pg-core';
 
-export const users = pgTable("users", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  active: boolean("active").default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-})
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  email: text('email').notNull().unique(),
+  active: boolean('active').default(true),
+  createdAt: timestamp('created_at').defaultNow(),
+});
 
 // Elsewhere, with the same getDb() client:
-import { eq } from "drizzle-orm"
-import { getDb } from "./db"
-import { users } from "./schema"
+import { eq } from 'drizzle-orm';
+import { getDb } from './db';
+import { users } from './schema';
 
 export async function listActiveUsers() {
-  return getDb().select().from(users).where(eq(users.active, true))
+  return getDb().select().from(users).where(eq(users.active, true));
 }
 ```
 
@@ -217,8 +217,8 @@ export async function listActiveUsers() {
 A migration reuses the same `getDb()` client — `AuroraDSQLPool` handles auth. Apply the schema constraints above (one DDL per transaction, `CREATE INDEX ASYNC`):
 
 ```typescript
-import { getDb } from "./db"
-import { sql } from "drizzle-orm"
+import { getDb } from './db';
+import { sql } from 'drizzle-orm';
 
 export async function up() {
   await getDb().execute(sql`
@@ -229,7 +229,7 @@ export async function up() {
       active boolean default true,
       created_at timestamp default current_timestamp
     )
-  `)
+  `);
 }
 ```
 
@@ -252,7 +252,7 @@ Each cluster has its own host, so give each its own `AuroraDSQLPool`, built on f
 
 ```typescript
 // Analytics (custom prefix - uses ANALYTICS_PGHOST, ANALYTICS_PGUSER)
-let _analyticsDb: ReturnType<typeof drizzle> | undefined
+let _analyticsDb: ReturnType<typeof drizzle> | undefined;
 
 export function getAnalyticsDb() {
   _analyticsDb ??= drizzle({
@@ -260,8 +260,8 @@ export function getAnalyticsDb() {
       host: process.env.ANALYTICS_PGHOST,
       user: process.env.ANALYTICS_PGUSER,
     }),
-  })
-  return _analyticsDb
+  });
+  return _analyticsDb;
 }
 ```
 
@@ -334,20 +334,21 @@ The file goes through the app's compute, which caps a request body at 6 MB ([fir
 
 ```typescript
 // app/api/files/route.ts
-import { S3Client, PutObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3"
+import { S3Client, PutObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 
-const s3 = new S3Client({ region: process.env.BUCKET_REGION })
-const Bucket = process.env.BUCKET_NAME
+const s3 = new S3Client({ region: process.env.BUCKET_REGION });
+const Bucket = process.env.BUCKET_NAME;
 
 export async function POST(request: Request) {
-  const file = (await request.formData()).get("file")
+  const file = (await request.formData()).get('file');
   if (!(file instanceof File)) {
-    return Response.json({ error: "No file provided" }, { status: 400 })
+    return Response.json({ error: 'No file provided' }, { status: 400 });
   }
-  if (file.size > 5 * 1024 * 1024) { // under the 6 MB request-body cap, with room for the form's own bytes
-    return Response.json({ error: "File too large" }, { status: 413 })
+  if (file.size > 5 * 1024 * 1024) {
+    // under the 6 MB request-body cap, with room for the form's own bytes
+    return Response.json({ error: 'File too large' }, { status: 413 });
   }
-  const key = `uploads/${crypto.randomUUID()}` // not the client's file name
+  const key = `uploads/${crypto.randomUUID()}`; // not the client's file name
   await s3.send(
     new PutObjectCommand({
       Bucket,
@@ -355,13 +356,13 @@ export async function POST(request: Request) {
       Body: Buffer.from(await file.arrayBuffer()),
       ContentType: file.type,
     }),
-  )
-  return Response.json({ key })
+  );
+  return Response.json({ key });
 }
 
 export async function GET() {
-  const { Contents } = await s3.send(new ListObjectsV2Command({ Bucket, Prefix: "uploads/" }))
-  return Response.json({ keys: Contents?.map((obj) => obj.Key) ?? [] })
+  const { Contents } = await s3.send(new ListObjectsV2Command({ Bucket, Prefix: 'uploads/' }));
+  return Response.json({ keys: Contents?.map((obj) => obj.Key) ?? [] });
 }
 ```
 
@@ -378,10 +379,10 @@ Access by prefix:
 
 ```typescript
 // User uploads (default: BUCKET_NAME, BUCKET_REGION)
-const userS3 = new S3Client({ region: process.env.BUCKET_REGION })
+const userS3 = new S3Client({ region: process.env.BUCKET_REGION });
 
 // Site assets (prefix: ASSETS_BUCKET_NAME, ASSETS_BUCKET_REGION)
-const assetsS3 = new S3Client({ region: process.env.ASSETS_BUCKET_REGION })
+const assetsS3 = new S3Client({ region: process.env.ASSETS_BUCKET_REGION });
 ```
 
 ### Troubleshooting
@@ -460,22 +461,25 @@ Create the provider once, with the integration's region: the default `bedrock` e
 
 ```typescript
 // ai.ts — server-side only
-import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock"
-import { fromNodeProviderChain } from "@aws-sdk/credential-providers"
+import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
+import { fromNodeProviderChain } from '@aws-sdk/credential-providers';
 
-const bedrock = createAmazonBedrock({ region: process.env.BEDROCK_REGION, credentialProvider: fromNodeProviderChain() })
+const bedrock = createAmazonBedrock({
+  region: process.env.BEDROCK_REGION,
+  credentialProvider: fromNodeProviderChain(),
+});
 
 // BEDROCK_MODEL_ID when the integration pins a model (--arn); otherwise AI_MODEL_ID, which you set
-export const model = bedrock((process.env.BEDROCK_MODEL_ID ?? process.env.AI_MODEL_ID)!)
+export const model = bedrock((process.env.BEDROCK_MODEL_ID ?? process.env.AI_MODEL_ID)!);
 ```
 
 ```typescript
-import { generateText } from "ai"
-import { model } from "./ai"
+import { generateText } from 'ai';
+import { model } from './ai';
 
 export async function generate(prompt: string) {
-  const { text } = await generateText({ model, prompt, temperature: 0.7, maxOutputTokens: 1000 })
-  return text
+  const { text } = await generateText({ model, prompt, temperature: 0.7, maxOutputTokens: 1000 });
+  return text;
 }
 ```
 
@@ -486,12 +490,12 @@ AI SDK 7 names: `maxOutputTokens` (not `maxTokens`), `ModelMessage` (not `CoreMe
 Pass a `messages` array and optional `instructions`:
 
 ```typescript
-import { generateText, type ModelMessage } from "ai"
-import { model } from "./ai"
+import { generateText, type ModelMessage } from 'ai';
+import { model } from './ai';
 
 export async function chat(messages: ModelMessage[], instructions?: string) {
-  const { text, usage } = await generateText({ model, instructions, messages })
-  return { message: text, usage }
+  const { text, usage } = await generateText({ model, instructions, messages });
+  return { message: text, usage };
 }
 ```
 
@@ -500,15 +504,15 @@ For retrieval-augmented answers, query your DSQL tables first and put the rows i
 ### Streaming Responses
 
 ```typescript
-import { createTextStreamResponse, streamText, toTextStream } from "ai"
-import { model } from "./ai"
+import { createTextStreamResponse, streamText, toTextStream } from 'ai';
+import { model } from './ai';
 
 export async function POST(request: Request) {
-  const { prompt } = await request.json()
-  const result = streamText({ model, prompt, maxOutputTokens: 2000 })
+  const { prompt } = await request.json();
+  const result = streamText({ model, prompt, maxOutputTokens: 2000 });
 
   // Plain text chunks; read them in the browser with response.body.getReader()
-  return createTextStreamResponse({ stream: toTextStream({ stream: result.stream }) })
+  return createTextStreamResponse({ stream: toTextStream({ stream: result.stream }) });
 }
 ```
 

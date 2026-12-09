@@ -24,13 +24,13 @@ The workflow is: **define zones → evaluate positions → react to events**.
 A geofence collection groups zones together. A collection holds up to 50,000 geofences.
 
 ```javascript
-import { CreateGeofenceCollectionCommand } from "@aws-sdk/client-location";
+import { CreateGeofenceCollectionCommand } from '@aws-sdk/client-location';
 
 const response = await client.send(
   new CreateGeofenceCollectionCommand({
-    CollectionName: "my-delivery-zones",
-    Description: "Warehouse and customer delivery zones",
-    Tags: { Environment: "Production" },
+    CollectionName: 'my-delivery-zones',
+    Description: 'Warehouse and customer delivery zones',
+    Tags: { Environment: 'Production' },
   }),
 );
 // response.CollectionArn → "arn:aws:geo:us-east-1:123456789012:geofence-collection/my-delivery-zones"
@@ -50,17 +50,14 @@ Four geometry types:
 Attach `GeofenceProperties` (key-value metadata, max 3 properties, key max 20 chars, value max 40 chars) to zones for downstream filtering in EventBridge rules.
 
 ```javascript
-import {
-  PutGeofenceCommand,
-  BatchPutGeofenceCommand,
-} from "@aws-sdk/client-location";
+import { PutGeofenceCommand, BatchPutGeofenceCommand } from '@aws-sdk/client-location';
 
 // Circle geofence — "within 500m of warehouse"
 await client.send(
   new PutGeofenceCommand({
-    CollectionName: "my-delivery-zones",
-    GeofenceId: "warehouse-zone-1",
-    GeofenceProperties: { Type: "Warehouse", Priority: "High" },
+    CollectionName: 'my-delivery-zones',
+    GeofenceId: 'warehouse-zone-1',
+    GeofenceProperties: { Type: 'Warehouse', Priority: 'High' },
     Geometry: {
       Circle: {
         Center: [-122.3394, 47.6159], // [longitude, latitude]
@@ -73,9 +70,9 @@ await client.send(
 // Polygon geofence — irregular boundary
 await client.send(
   new PutGeofenceCommand({
-    CollectionName: "my-delivery-zones",
-    GeofenceId: "restricted-area-1",
-    GeofenceProperties: { Type: "RestrictedArea" },
+    CollectionName: 'my-delivery-zones',
+    GeofenceId: 'restricted-area-1',
+    GeofenceProperties: { Type: 'RestrictedArea' },
     Geometry: {
       Polygon: [
         [
@@ -93,16 +90,16 @@ await client.send(
 // Bulk add — up to 10 geofences per batch
 await client.send(
   new BatchPutGeofenceCommand({
-    CollectionName: "my-delivery-zones",
+    CollectionName: 'my-delivery-zones',
     Entries: [
       {
-        GeofenceId: "customer-zone-1",
-        GeofenceProperties: { Type: "CustomerSite" },
+        GeofenceId: 'customer-zone-1',
+        GeofenceProperties: { Type: 'CustomerSite' },
         Geometry: { Circle: { Center: [-122.35, 47.62], Radius: 200 } },
       },
       {
-        GeofenceId: "customer-zone-2",
-        GeofenceProperties: { Type: "CustomerSite" },
+        GeofenceId: 'customer-zone-2',
+        GeofenceProperties: { Type: 'CustomerSite' },
         Geometry: { Circle: { Center: [-122.3, 47.6], Radius: 150 } },
       },
     ],
@@ -123,36 +120,35 @@ import {
   CreateTrackerCommand,
   AssociateTrackerConsumerCommand,
   BatchUpdateDevicePositionCommand,
-} from "@aws-sdk/client-location";
+} from '@aws-sdk/client-location';
 
 // 1. Create a tracker
 await client.send(
   new CreateTrackerCommand({
-    TrackerName: "my-fleet-tracker",
-    PositionFiltering: "AccuracyBased", // or "DistanceBased" | "TimeBased"
+    TrackerName: 'my-fleet-tracker',
+    PositionFiltering: 'AccuracyBased', // or "DistanceBased" | "TimeBased"
   }),
 );
 
 // 2. Link tracker to geofence collection (max 5 collections per tracker)
 await client.send(
   new AssociateTrackerConsumerCommand({
-    TrackerName: "my-fleet-tracker",
-    ConsumerArn:
-      "arn:aws:geo:us-east-1:123456789012:geofence-collection/my-delivery-zones",
+    TrackerName: 'my-fleet-tracker',
+    ConsumerArn: 'arn:aws:geo:us-east-1:123456789012:geofence-collection/my-delivery-zones',
   }),
 );
 
 // 3. Send position updates — automatically evaluated against linked geofences
 await client.send(
   new BatchUpdateDevicePositionCommand({
-    TrackerName: "my-fleet-tracker",
+    TrackerName: 'my-fleet-tracker',
     Updates: [
       {
-        DeviceId: "truck-01",
+        DeviceId: 'truck-01',
         Position: [-122.3394, 47.6159], // [longitude, latitude]
         SampleTime: new Date().toISOString(),
         Accuracy: { Horizontal: 10.0 },
-        PositionProperties: { VehicleType: "Truck" },
+        PositionProperties: { VehicleType: 'Truck' },
       },
     ],
   }),
@@ -170,18 +166,18 @@ Filtering mode controls cost and GPS jitter. See **Position Filtering Modes** in
 SHOULD be used when you only need event detection without storing positions, or when you want to selectively evaluate (not every update). Maximum 10 device position updates per call.
 
 ```javascript
-import { BatchEvaluateGeofencesCommand } from "@aws-sdk/client-location";
+import { BatchEvaluateGeofencesCommand } from '@aws-sdk/client-location';
 
 await client.send(
   new BatchEvaluateGeofencesCommand({
-    CollectionName: "my-delivery-zones",
+    CollectionName: 'my-delivery-zones',
     DevicePositionUpdates: [
       {
-        DeviceId: "truck-01",
+        DeviceId: 'truck-01',
         Position: [-122.3394, 47.6159], // [longitude, latitude]
         SampleTime: new Date().toISOString(),
         Accuracy: { Horizontal: 10.0 },
-        PositionProperties: { VehicleType: "Truck" },
+        PositionProperties: { VehicleType: 'Truck' },
       },
     ],
   }),
@@ -250,18 +246,18 @@ Create EventBridge rules to route geofence events to targets like Lambda, SNS (n
 Use `ForecastGeofenceEvents` to predict upcoming boundary crossings based on a device's current position and speed. Returns forecasted ENTER, EXIT, or IDLE events within a time horizon. This API is **synchronous** — forecasted events are returned directly in the response. Use this when you need immediate results. For asynchronous evaluation that publishes events to Amazon EventBridge, use `BatchEvaluateGeofences` (see Option B above).
 
 ```javascript
-import { ForecastGeofenceEventsCommand } from "@aws-sdk/client-location";
+import { ForecastGeofenceEventsCommand } from '@aws-sdk/client-location';
 
 const response = await client.send(
   new ForecastGeofenceEventsCommand({
-    CollectionName: "my-delivery-zones",
+    CollectionName: 'my-delivery-zones',
     DeviceState: {
       Position: [-122.3394, 47.6159],
       Speed: 50,
     },
     TimeHorizonMinutes: 30,
-    SpeedUnit: "KilometersPerHour",
-    DistanceUnit: "Kilometers",
+    SpeedUnit: 'KilometersPerHour',
+    DistanceUnit: 'Kilometers',
   }),
 );
 
@@ -300,9 +296,7 @@ const response = await client.send(new BatchPutGeofenceCommand({/* ... */}));
 
 if (response.Errors?.length > 0) {
   response.Errors.forEach((error) => {
-    console.error(
-      `Failed geofence ${error.GeofenceId}: ${error.Error.Message}`,
-    );
+    console.error(`Failed geofence ${error.GeofenceId}: ${error.Error.Message}`);
   });
 }
 ```

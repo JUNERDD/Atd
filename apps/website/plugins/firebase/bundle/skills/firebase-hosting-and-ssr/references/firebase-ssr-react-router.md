@@ -14,10 +14,10 @@ unauthenticated UI without Service Worker or cookie token transport:
 
 ```tsx
 // app/routes/dashboard.tsx
-import { redirect } from "react-router";
-import type { Route } from "./+types/dashboard";
-import { getAuth } from "firebase/auth";
-import { app } from "~/firebaseClient";
+import { redirect } from 'react-router';
+import type { Route } from './+types/dashboard';
+import { getAuth } from 'firebase/auth';
+import { app } from '~/firebaseClient';
 
 export async function clientLoader() {
   const auth = getAuth(app);
@@ -25,7 +25,7 @@ export async function clientLoader() {
 
   const user = auth.currentUser;
   if (!user) {
-    throw redirect("/login");
+    throw redirect('/login');
   }
 
   return { user };
@@ -36,7 +36,7 @@ export function HydrateFallback() {
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
-  return <h1>Welcome, {loaderData.user.displayName ?? "friend"}</h1>;
+  return <h1>Welcome, {loaderData.user.displayName ?? 'friend'}</h1>;
 }
 ```
 
@@ -62,21 +62,21 @@ call `getAuth(app)` plus `await auth.authStateReady()`. Place this helper in a
 
 ```ts
 // app/firebase.server.ts
-import { initializeServerApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeServerApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 
 export async function setupFirebaseSSR(request: Request) {
   const firebaseConfig = {
-    apiKey: "...",
-    authDomain: "...",
-    projectId: "...",
+    apiKey: '...',
+    authDomain: '...',
+    projectId: '...',
     // ...
   };
 
-  const authHeader = request.headers.get("Authorization");
+  const authHeader = request.headers.get('Authorization');
   const authIdToken = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1];
-  const appCheckToken = request.headers.get("x-firebase-appcheck") ?? undefined;
+  const appCheckToken = request.headers.get('x-firebase-appcheck') ?? undefined;
 
   const app = initializeServerApp(firebaseConfig, {
     authIdToken,
@@ -115,21 +115,16 @@ never for server reads or writes.
 
 ```tsx
 // app/routes/post.tsx
-import type { Route } from "./+types/post";
-import {
-  doc,
-  documentSnapshotFromJSON,
-  getDoc,
-  getFirestore,
-} from "firebase/firestore";
-import { setupFirebaseSSR } from "~/firebase.server";
-import { app } from "~/firebaseClient";
+import type { Route } from './+types/post';
+import { doc, documentSnapshotFromJSON, getDoc, getFirestore } from 'firebase/firestore';
+import { setupFirebaseSSR } from '~/firebase.server';
+import { app } from '~/firebaseClient';
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { db } = await setupFirebaseSSR(request);
-  const docSnap = await getDoc(doc(db, "posts", "some_id"));
+  const docSnap = await getDoc(doc(db, 'posts', 'some_id'));
 
-  if (!docSnap.exists()) throw new Response("Not Found", { status: 404 });
+  if (!docSnap.exists()) throw new Response('Not Found', { status: 404 });
 
   return { serializedDoc: docSnap.toJSON() };
 }
@@ -144,10 +139,7 @@ export default function PostRoute({ loaderData }: Route.ComponentProps) {
       <h1>{data?.title}</h1>
       {data?.createdAt && (
         <p>
-          Created on:{" "}
-          {data.createdAt
-            .toDate()
-            .toLocaleDateString("en-US", { timeZone: "UTC" })}
+          Created on: {data.createdAt.toDate().toLocaleDateString('en-US', { timeZone: 'UTC' })}
         </p>
       )}
     </article>
@@ -164,10 +156,10 @@ conversion. Always pass a `DataConnect` instance bound to the request-scoped
 
 ```tsx
 // app/routes/menu.tsx
-import type { Route } from "./+types/menu";
-import { getDataConnect } from "firebase/data-connect";
-import { connectorConfig, listAllMenuItems } from "@dataconnect/generated";
-import { setupFirebaseSSR } from "~/firebase.server";
+import type { Route } from './+types/menu';
+import { getDataConnect } from 'firebase/data-connect';
+import { connectorConfig, listAllMenuItems } from '@dataconnect/generated';
+import { setupFirebaseSSR } from '~/firebase.server';
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { app } = await setupFirebaseSSR(request);
@@ -198,23 +190,21 @@ directly from React Router loaders.
 
 ```tsx
 // app/routes/leaderboard.tsx
-import type { Route } from "./+types/leaderboard";
-import { getDatabase, ref, get } from "firebase/database";
-import { setupFirebaseSSR } from "~/firebase.server";
+import type { Route } from './+types/leaderboard';
+import { getDatabase, ref, get } from 'firebase/database';
+import { setupFirebaseSSR } from '~/firebase.server';
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { app } = await setupFirebaseSSR(request);
   const db = getDatabase(app);
 
-  const snapshot = await get(ref(db, "leaderboard"));
+  const snapshot = await get(ref(db, 'leaderboard'));
   const data = snapshot.val(); // Fully serializable JSON
 
   return { leaderboardData: data };
 }
 
-export default function RealtimeDataRoute({
-  loaderData,
-}: Route.ComponentProps) {
+export default function RealtimeDataRoute({ loaderData }: Route.ComponentProps) {
   return <pre>{JSON.stringify(loaderData.leaderboardData, null, 2)}</pre>;
 }
 ```
@@ -226,15 +216,15 @@ request-isolated `FirebaseServerApp`.
 
 ```tsx
 // app/routes/avatar.tsx
-import type { Route } from "./+types/avatar";
-import { getStorage, ref, getDownloadURL } from "firebase/storage";
-import { setupFirebaseSSR } from "~/firebase.server";
+import type { Route } from './+types/avatar';
+import { getStorage, ref, getDownloadURL } from 'firebase/storage';
+import { setupFirebaseSSR } from '~/firebase.server';
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { app } = await setupFirebaseSSR(request);
   const storage = getStorage(app);
 
-  const fileRef = ref(storage, "users/me/avatar.png");
+  const fileRef = ref(storage, 'users/me/avatar.png');
   const url = await getDownloadURL(fileRef);
 
   return { avatarUrl: url };
@@ -258,21 +248,21 @@ standard `appCheckToken` to `initializeServerApp`.
 
 ```tsx
 // app/routes/subscribe.tsx
-import type { Route } from "./+types/subscribe";
-import { getFunctions, httpsCallable } from "firebase/functions";
-import { setupFirebaseSSR } from "~/firebase.server";
+import type { Route } from './+types/subscribe';
+import { getFunctions, httpsCallable } from 'firebase/functions';
+import { setupFirebaseSSR } from '~/firebase.server';
 
 export async function action({ request }: Route.ActionArgs) {
   const { app } = await setupFirebaseSSR(request);
   const functions = getFunctions(app);
 
   const formData = await request.formData();
-  const plan = String(formData.get("plan") ?? "");
+  const plan = String(formData.get('plan') ?? '');
 
-  const createSubscription = httpsCallable<
-    { plan: string },
-    { id: string; status: string }
-  >(functions, "createSubscription");
+  const createSubscription = httpsCallable<{ plan: string }, { id: string; status: string }>(
+    functions,
+    'createSubscription',
+  );
   const result = await createSubscription({ plan });
 
   return { subscriptionResult: result.data };
@@ -293,17 +283,14 @@ TypeScript.
 
 ```tsx
 // app/root.tsx
-import { useEffect, useState } from "react";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
-import type { Route } from "./+types/root";
-import { getAuth, onAuthStateChanged, type User } from "firebase/auth";
-import { setupFirebaseSSR } from "~/firebase.server";
-import { app } from "~/firebaseClient"; // standard initializeApp setup
+import { useEffect, useState } from 'react';
+import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
+import type { Route } from './+types/root';
+import { getAuth, onAuthStateChanged, type User } from 'firebase/auth';
+import { setupFirebaseSSR } from '~/firebase.server';
+import { app } from '~/firebaseClient'; // standard initializeApp setup
 
-type SerializableUser = Pick<
-  User,
-  "uid" | "email" | "displayName" | "photoURL"
->;
+type SerializableUser = Pick<User, 'uid' | 'email' | 'displayName' | 'photoURL'>;
 
 function toSerializableUser(user: User | null): SerializableUser | null {
   if (!user) return null;
@@ -339,9 +326,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
-  const [user, setUser] = useState<SerializableUser | null>(
-    loaderData.initialUser
-  );
+  const [user, setUser] = useState<SerializableUser | null>(loaderData.initialUser);
 
   useEffect(() => {
     const auth = getAuth(app);
@@ -364,8 +349,8 @@ snapshot.
 
 ```tsx
 // app/routes/posts.tsx
-import { useEffect, useState } from "react";
-import type { Route } from "./+types/posts";
+import { useEffect, useState } from 'react';
+import type { Route } from './+types/posts';
 import {
   getFirestore,
   collection,
@@ -374,14 +359,14 @@ import {
   querySnapshotFromJSON,
   onSnapshotResume,
   type QuerySnapshot,
-} from "firebase/firestore";
-import { setupFirebaseSSR } from "~/firebase.server";
-import { app } from "~/firebaseClient";
+} from 'firebase/firestore';
+import { setupFirebaseSSR } from '~/firebase.server';
+import { app } from '~/firebaseClient';
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { db } = await setupFirebaseSSR(request);
 
-  const q = query(collection(db, "posts"));
+  const q = query(collection(db, 'posts'));
   const snapshot = await getDocs(q);
 
   return { serializedSnapshot: snapshot.toJSON() };
@@ -391,7 +376,7 @@ export default function PostsRoute({ loaderData }: Route.ComponentProps) {
   const { serializedSnapshot } = loaderData;
   const clientDb = getFirestore(app);
   const [snapshot, setSnapshot] = useState<QuerySnapshot>(() =>
-    querySnapshotFromJSON(clientDb, serializedSnapshot)
+    querySnapshotFromJSON(clientDb, serializedSnapshot),
   );
 
   useEffect(() => {
@@ -400,7 +385,7 @@ export default function PostsRoute({ loaderData }: Route.ComponentProps) {
       clientDb,
       serializedSnapshot,
       (nextSnapshot: QuerySnapshot) => setSnapshot(nextSnapshot),
-      (err) => console.error("Firestore resume error:", err)
+      (err) => console.error('Firestore resume error:', err),
     );
   }, [clientDb, serializedSnapshot]);
 
@@ -423,17 +408,17 @@ the client default app is initialized before calling
 
 ```tsx
 // app/routes/movies.tsx
-import { useEffect, useState } from "react";
-import type { Route } from "./+types/movies";
-import { getDataConnect, subscribe } from "firebase/data-connect";
-import { connectorConfig, listMovies } from "@dataconnect/generated";
-import { setupFirebaseSSR } from "~/firebase.server";
-import "~/firebaseClient"; // Initializes the default client FirebaseApp required by subscribe()
+import { useEffect, useState } from 'react';
+import type { Route } from './+types/movies';
+import { getDataConnect, subscribe } from 'firebase/data-connect';
+import { connectorConfig, listMovies } from '@dataconnect/generated';
+import { setupFirebaseSSR } from '~/firebase.server';
+import '~/firebaseClient'; // Initializes the default client FirebaseApp required by subscribe()
 
 export async function loader({ request }: Route.LoaderArgs) {
   const { app } = await setupFirebaseSSR(request);
   const dc = getDataConnect(app, connectorConfig);
-  const result = await listMovies(dc, { genre: "sci-fi" });
+  const result = await listMovies(dc, { genre: 'sci-fi' });
 
   return { serializedQuery: result.toJSON() };
 }
@@ -447,7 +432,7 @@ export default function MoviesRoute({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     const unsubscribe = subscribe(serializedQuery, {
       onNext: (res) => setMovies(res.data.movies),
-      onErr: (err) => console.error("SQL Connect subscribe error:", err),
+      onErr: (err) => console.error('SQL Connect subscribe error:', err),
     });
 
     return unsubscribe;

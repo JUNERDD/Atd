@@ -22,12 +22,12 @@ Track device locations in real time and query position history. This is the core
 A tracker stores position updates for a collection of devices. Choose a position filtering mode to control cost and reduce GPS jitter.
 
 ```javascript
-import { CreateTrackerCommand } from "@aws-sdk/client-location";
+import { CreateTrackerCommand } from '@aws-sdk/client-location';
 
 await client.send(
   new CreateTrackerCommand({
-    TrackerName: "my-fleet-tracker",
-    PositionFiltering: "AccuracyBased", // or "DistanceBased" | "TimeBased"
+    TrackerName: 'my-fleet-tracker',
+    PositionFiltering: 'AccuracyBased', // or "DistanceBased" | "TimeBased"
   }),
 );
 ```
@@ -47,29 +47,29 @@ await client.send(
 Use `BatchUpdateDevicePosition` to send location data from devices. Each call accepts up to 10 device updates.
 
 ```javascript
-import { BatchUpdateDevicePositionCommand } from "@aws-sdk/client-location";
+import { BatchUpdateDevicePositionCommand } from '@aws-sdk/client-location';
 
 await client.send(
   new BatchUpdateDevicePositionCommand({
-    TrackerName: "my-fleet-tracker",
+    TrackerName: 'my-fleet-tracker',
     Updates: [
       {
-        DeviceId: "truck-01",
+        DeviceId: 'truck-01',
         Position: [-122.3394, 47.6159], // [longitude, latitude]
         SampleTime: new Date().toISOString(),
         Accuracy: { Horizontal: 10.0 }, // meters, optional but recommended
         PositionProperties: {
           // up to 4 key-value pairs
-          VehicleType: "Truck",
-          DriverId: "D-1234",
+          VehicleType: 'Truck',
+          DriverId: 'D-1234',
         },
       },
       {
-        DeviceId: "truck-02",
+        DeviceId: 'truck-02',
         Position: [-122.351, 47.6205],
         SampleTime: new Date().toISOString(),
         Accuracy: { Horizontal: 8.0 },
-        PositionProperties: { VehicleType: "Van" },
+        PositionProperties: { VehicleType: 'Van' },
       },
     ],
   }),
@@ -94,12 +94,12 @@ For IoT devices, position updates can be sent via MQTT through AWS IoT Core, avo
 ### Current Position — Single Device
 
 ```javascript
-import { GetDevicePositionCommand } from "@aws-sdk/client-location";
+import { GetDevicePositionCommand } from '@aws-sdk/client-location';
 
 const response = await client.send(
   new GetDevicePositionCommand({
-    TrackerName: "my-fleet-tracker",
-    DeviceId: "truck-01",
+    TrackerName: 'my-fleet-tracker',
+    DeviceId: 'truck-01',
   }),
 );
 // response.Position → [-122.3394, 47.6159]
@@ -111,12 +111,12 @@ const response = await client.send(
 ### Current Position — Multiple Devices
 
 ```javascript
-import { BatchGetDevicePositionCommand } from "@aws-sdk/client-location";
+import { BatchGetDevicePositionCommand } from '@aws-sdk/client-location';
 
 const response = await client.send(
   new BatchGetDevicePositionCommand({
-    TrackerName: "my-fleet-tracker",
-    DeviceIds: ["truck-01", "truck-02", "truck-03"],
+    TrackerName: 'my-fleet-tracker',
+    DeviceIds: ['truck-01', 'truck-02', 'truck-03'],
   }),
 );
 // response.DevicePositions → array of position objects
@@ -126,11 +126,11 @@ const response = await client.send(
 ### All Devices (Fleet View)
 
 ```javascript
-import { ListDevicePositionsCommand } from "@aws-sdk/client-location";
+import { ListDevicePositionsCommand } from '@aws-sdk/client-location';
 
 const response = await client.send(
   new ListDevicePositionsCommand({
-    TrackerName: "my-fleet-tracker",
+    TrackerName: 'my-fleet-tracker',
     MaxResults: 100,
   }),
 );
@@ -143,14 +143,14 @@ const response = await client.send(
 Retrieve historical positions for a device within a time range. Useful for route playback, dwell time analysis, and audit trails.
 
 ```javascript
-import { GetDevicePositionHistoryCommand } from "@aws-sdk/client-location";
+import { GetDevicePositionHistoryCommand } from '@aws-sdk/client-location';
 
 const response = await client.send(
   new GetDevicePositionHistoryCommand({
-    TrackerName: "my-fleet-tracker",
-    DeviceId: "truck-01",
-    StartTimeInclusive: new Date("2024-01-15T00:00:00Z"),
-    EndTimeExclusive: new Date("2024-01-15T23:59:59Z"),
+    TrackerName: 'my-fleet-tracker',
+    DeviceId: 'truck-01',
+    StartTimeInclusive: new Date('2024-01-15T00:00:00Z'),
+    EndTimeExclusive: new Date('2024-01-15T23:59:59Z'),
     MaxResults: 100,
   }),
 );
@@ -166,22 +166,22 @@ Combine tracking data with MapLibre to show devices on an interactive map. See t
 
 ```javascript
 // After map loads, add device markers
-map.on("load", async () => {
+map.on('load', async () => {
   const response = await client.send(
     new ListDevicePositionsCommand({
-      TrackerName: "my-fleet-tracker",
+      TrackerName: 'my-fleet-tracker',
     }),
   );
 
   response.Entries.forEach((device) => {
-    const content = document.createElement("div");
-    const title = document.createElement("h4");
+    const content = document.createElement('div');
+    const title = document.createElement('h4');
     title.textContent = device.DeviceId;
-    const lastSeen = document.createElement("p");
+    const lastSeen = document.createElement('p');
     lastSeen.textContent = `Last seen: ${new Date(device.SampleTime).toLocaleString()}`;
     content.append(title, lastSeen);
 
-    new maplibregl.Marker({ color: "#FF0000" })
+    new maplibregl.Marker({ color: '#FF0000' })
       .setLngLat(device.Position)
       .setPopup(new maplibregl.Popup().setDOMContent(content))
       .addTo(map);
@@ -197,7 +197,7 @@ For live tracking, poll for position updates on an interval:
 setInterval(async () => {
   const response = await client.send(
     new ListDevicePositionsCommand({
-      TrackerName: "my-fleet-tracker",
+      TrackerName: 'my-fleet-tracker',
     }),
   );
   // Update marker positions on the map
@@ -214,30 +214,30 @@ Display a device's historical route as a line on the map. The [`amazon-location-
 ```javascript
 const history = await client.send(
   new GetDevicePositionHistoryCommand({
-    TrackerName: "my-fleet-tracker",
-    DeviceId: "truck-01",
-    StartTimeInclusive: new Date("2024-01-15T08:00:00Z"),
-    EndTimeExclusive: new Date("2024-01-15T17:00:00Z"),
+    TrackerName: 'my-fleet-tracker',
+    DeviceId: 'truck-01',
+    StartTimeInclusive: new Date('2024-01-15T08:00:00Z'),
+    EndTimeExclusive: new Date('2024-01-15T17:00:00Z'),
   }),
 );
 
 const coordinates = history.DevicePositions.map((p) => p.Position);
 
-map.addSource("route", {
-  type: "geojson",
+map.addSource('route', {
+  type: 'geojson',
   data: {
-    type: "Feature",
-    geometry: { type: "LineString", coordinates },
+    type: 'Feature',
+    geometry: { type: 'LineString', coordinates },
   },
 });
 
 map.addLayer({
-  id: "route-line",
-  type: "line",
-  source: "route",
+  id: 'route-line',
+  type: 'line',
+  source: 'route',
   paint: {
-    "line-color": "#3b82f6",
-    "line-width": 3,
+    'line-color': '#3b82f6',
+    'line-width': 3,
   },
 });
 ```
@@ -258,9 +258,7 @@ map.addLayer({
 `BatchUpdateDevicePosition` and `BatchGetDevicePosition` return partial success. Always check the `Errors` array:
 
 ```javascript
-const response = await client.send(
-  new BatchUpdateDevicePositionCommand({/* ... */}),
-);
+const response = await client.send(new BatchUpdateDevicePositionCommand({/* ... */}));
 
 if (response.Errors?.length > 0) {
   response.Errors.forEach((error) => {
@@ -296,18 +294,18 @@ if (response.Errors?.length > 0) {
 This section covers optional position validation — separate from the core track→query→display flow above. Use `VerifyDevicePosition` to detect GPS spoofing or proxy usage by comparing a device's reported position against an inferred position derived from IP address, Wi-Fi signals, and cell tower data.
 
 ```javascript
-import { VerifyDevicePositionCommand } from "@aws-sdk/client-location";
+import { VerifyDevicePositionCommand } from '@aws-sdk/client-location';
 
 const response = await client.send(
   new VerifyDevicePositionCommand({
-    TrackerName: "my-fleet-tracker",
+    TrackerName: 'my-fleet-tracker',
     DeviceState: {
-      DeviceId: "truck-01",
+      DeviceId: 'truck-01',
       SampleTime: new Date().toISOString(),
       Position: [-122.3394, 47.6159],
       Accuracy: { Horizontal: 10.0 },
-      Ipv4Address: "203.0.113.25",
-      WiFiAccessPoints: [{ MacAddress: "AA:BB:CC:DD:EE:FF", Rss: -65 }],
+      Ipv4Address: '203.0.113.25',
+      WiFiAccessPoints: [{ MacAddress: 'AA:BB:CC:DD:EE:FF', Rss: -65 }],
       CellSignals: {
         LteCellDetails: [
           {

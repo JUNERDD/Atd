@@ -2,6 +2,6 @@
 
 Application or request state attributes.
 
-| Key | Type | Brief |
-| --- | --- | --- |
+| Key          | Type     | Brief                                |
+| ------------ | -------- | ------------------------------------ |
 | `state.type` | `string` | The type of state management library |

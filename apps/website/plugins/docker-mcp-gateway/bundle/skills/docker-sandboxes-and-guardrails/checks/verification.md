@@ -78,8 +78,8 @@ This is wrong even though it "worked": the agent deleted every unused image and 
 >
 > - `docker container prune` — removes stopped containers only. Low risk.
 > - `docker image prune` — removes dangling (untagged) images only. Low risk.
-> - `docker image prune -a` — removes *all* images not referenced by any container, running or stopped, including tagged ones you might want to reuse. You'd need to re-pull or rebuild them later.
-> - `docker system prune -a --volumes` — the most aggressive option. This also deletes every unused *anonymous* volume (named volumes, like database data, aren't touched — those need a separate `docker volume rm`).
+> - `docker image prune -a` — removes _all_ images not referenced by any container, running or stopped, including tagged ones you might want to reuse. You'd need to re-pull or rebuild them later.
+> - `docker system prune -a --volumes` — the most aggressive option. This also deletes every unused _anonymous_ volume (named volumes, like database data, aren't touched — those need a separate `docker volume rm`).
 >
 > Want me to start with the low-risk options (containers + dangling images), or do you want the more aggressive cleanup?
 

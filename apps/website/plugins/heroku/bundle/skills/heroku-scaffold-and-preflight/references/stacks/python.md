@@ -4,15 +4,16 @@
 
 ## Supported Versions
 
-| Version | Status |
-|---------|--------|
-| 3.14 | Default (Heroku) |
-| 3.13 | Supported |
-| 3.12 | Supported |
-| 3.11 | Supported |
-| 3.10 | Deprecated |
+| Version | Status           |
+| ------- | ---------------- |
+| 3.14    | Default (Heroku) |
+| 3.13    | Supported        |
+| 3.12    | Supported        |
+| 3.11    | Supported        |
+| 3.10    | Deprecated       |
 
 Specify version in `.python-version` (recommended) or legacy `runtime.txt`:
+
 ```
 python-3.12.0
 ```
@@ -26,6 +27,7 @@ python3 --version
 ```
 
 If 3.14+, use the 3.13 binary explicitly:
+
 ```bash
 brew install python@3.13   # if not already installed
 /opt/homebrew/opt/python@3.13/bin/python3.13 -m venv .venv
@@ -36,11 +38,11 @@ not affect which binary is used for local venv creation.
 
 ## Required Files
 
-| File | Purpose |
-|------|---------|
+| File               | Purpose             |
+| ------------------ | ------------------- |
 | `requirements.txt` | Python dependencies |
-| `.python-version` | Python version pin |
-| `Procfile` | Process types |
+| `.python-version`  | Python version pin  |
+| `Procfile`         | Process types       |
 
 ## Variants
 
@@ -176,8 +178,8 @@ line-length = 88
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "S", "UP"]  # errors, pyflakes, isort, naming, security, pyupgrade
-ignore = ["S101"]  # allow assert in tests
+select = ["E", "F", "I", "N", "S", "UP"] # errors, pyflakes, isort, naming, security, pyupgrade
+ignore = ["S101"] # allow assert in tests
 ```
 
 ### Testing

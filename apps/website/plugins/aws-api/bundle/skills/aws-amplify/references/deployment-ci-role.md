@@ -9,15 +9,21 @@ The role's trust policy must limit it to this repository and branch: any GitHub 
 ```json
 {
   "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Principal": { "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com" },
-    "Action": "sts:AssumeRoleWithWebIdentity",
-    "Condition": { "StringEquals": {
-      "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-      "token.actions.githubusercontent.com:sub": "repo:acme/my-app:ref:refs/heads/main"
-    } }
-  }]
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:acme/my-app:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
 }
 ```
 
@@ -32,12 +38,24 @@ Every push the trust policy admits can use this role, so give it only what `depl
   "Version": "2012-10-17",
   "Statement": [
     { "Effect": "Allow", "Action": "amplifygen3:CreateSourceUpload", "Resource": "*" },
-    { "Effect": "Allow", "Action": "amplifygen3:GetApp",
-      "Resource": "arn:aws:amplifygen3:us-east-2:123456789012:app/my-app" },
-    { "Effect": "Allow",
-      "Action": ["amplifygen3:CreateDeployment", "amplifygen3:GetDeployment", "amplifygen3:ListAliases", "amplifygen3:GetAlias"],
-      "Resource": ["arn:aws:amplifygen3:us-east-2:123456789012:app/my-app/environment/production",
-                   "arn:aws:amplifygen3:us-east-2:123456789012:app/my-app/environment/production/*"] }
+    {
+      "Effect": "Allow",
+      "Action": "amplifygen3:GetApp",
+      "Resource": "arn:aws:amplifygen3:us-east-2:123456789012:app/my-app"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "amplifygen3:CreateDeployment",
+        "amplifygen3:GetDeployment",
+        "amplifygen3:ListAliases",
+        "amplifygen3:GetAlias"
+      ],
+      "Resource": [
+        "arn:aws:amplifygen3:us-east-2:123456789012:app/my-app/environment/production",
+        "arn:aws:amplifygen3:us-east-2:123456789012:app/my-app/environment/production/*"
+      ]
+    }
   ]
 }
 ```

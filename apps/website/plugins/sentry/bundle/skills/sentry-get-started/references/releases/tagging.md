@@ -7,7 +7,7 @@ It is worth doing as soon as anything ships to production: without it every even
 nothing to attach to.
 
 This file covers the tag itself.
-Creating the release *object* — associating commits, finalizing it, recording deploys —
+Creating the release _object_ — associating commits, finalizing it, recording deploys —
 is a CI-side job: [`ci-pipeline.md`](ci-pipeline.md).
 
 ## The invariant
@@ -36,7 +36,7 @@ A name cannot:
 - be entirely `.`, `..`, or a space
 - exceed 200 characters
 
-Avoid `1.0.0 (42)` — parentheses are how Sentry *displays* `foo@1.0+2`, so using them in
+Avoid `1.0.0 (42)` — parentheses are how Sentry _displays_ `foo@1.0+2`, so using them in
 the name itself errors.
 
 ## Two naming strategies
@@ -59,24 +59,24 @@ projects. Don’t switch schemes casually mid-project.
 ## Getting the name onto events
 
 Tagging events is the SDK’s half.
-Most SDKs already produce *some* release name — the table below is as much about knowing
+Most SDKs already produce _some_ release name — the table below is as much about knowing
 what the default is as about overriding it, because a default you didn’t know about is
 exactly what breaks the invariant above.
 
-| Platform | Default when you set nothing | How to set it explicitly |
-| --- | --- | --- |
-| JavaScript, bundled (`browser`, `react`, `svelte`, `nextjs`, `react-router-framework`, `tanstack-start`, `cloudflare`) | The Sentry bundler plugin detects a name — Cordova, Heroku, AWS CodeBuild, CircleCI, Xcode, and Gradle environments, otherwise the git `HEAD` commit SHA — and **injects** it into the bundle for the SDK to pick up | `release.name` in the bundler plugin options, or `SENTRY_RELEASE` at build time |
-| JavaScript, server-side (`node`, `nestjs`) | `SENTRY_RELEASE` from the runtime environment | `release` in `Sentry.init`, or set `SENTRY_RELEASE` where the process runs |
-| Python | `SENTRY_RELEASE`, otherwise an inferred git commit SHA | `release="myapp@1.0.0"` in `sentry_sdk.init` |
-| Ruby | First match of: `SENTRY_RELEASE`, `KAMAL_VERSION`, git HEAD SHA, a `REVISION` file (Capistrano), `HEROKU_SLUG_COMMIT` | `config.release` |
-| Go | `SENTRY_RELEASE` | `Release` in `sentry.ClientOptions` |
-| PHP (incl. Laravel, Symfony) | `SENTRY_RELEASE` | `release` in `\Sentry\init([...])`, or the framework’s Sentry config |
-| .NET | First match of: `SENTRY_RELEASE`, `AssemblyInformationalVersionAttribute`, `AssemblyVersionAttribute` — the latter two yielding `<assembly-name>@<version>` | `options.Release` |
-| Elixir | — | `config :sentry, release: "myapp@1.0.0"` in `config/prod.exs` |
-| Android | `packageName@versionName+versionCode`, e.g. `my.project.name@2.3.12+1234` | `io.sentry.release` meta-data in `AndroidManifest.xml`, or `options.release` if initializing manually |
-| Apple / Cocoa | `CFBundleIdentifier@CFBundleShortVersionString+CFBundleVersion` | `options.releaseName` |
-| Flutter / Dart | `name@version` from `pubspec.yaml`; on Android and iOS `packageName@versionName+versionCode` | `options.release`; on Flutter Web pass `SENTRY_RELEASE` via `--dart-define` |
-| React Native | The app version and build number from the native project | `release` **and** `dist` in `Sentry.init` — read the warning below |
+| Platform                                                                                                               | Default when you set nothing                                                                                                                                                                                         | How to set it explicitly                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| JavaScript, bundled (`browser`, `react`, `svelte`, `nextjs`, `react-router-framework`, `tanstack-start`, `cloudflare`) | The Sentry bundler plugin detects a name — Cordova, Heroku, AWS CodeBuild, CircleCI, Xcode, and Gradle environments, otherwise the git `HEAD` commit SHA — and **injects** it into the bundle for the SDK to pick up | `release.name` in the bundler plugin options, or `SENTRY_RELEASE` at build time                       |
+| JavaScript, server-side (`node`, `nestjs`)                                                                             | `SENTRY_RELEASE` from the runtime environment                                                                                                                                                                        | `release` in `Sentry.init`, or set `SENTRY_RELEASE` where the process runs                            |
+| Python                                                                                                                 | `SENTRY_RELEASE`, otherwise an inferred git commit SHA                                                                                                                                                               | `release="myapp@1.0.0"` in `sentry_sdk.init`                                                          |
+| Ruby                                                                                                                   | First match of: `SENTRY_RELEASE`, `KAMAL_VERSION`, git HEAD SHA, a `REVISION` file (Capistrano), `HEROKU_SLUG_COMMIT`                                                                                                | `config.release`                                                                                      |
+| Go                                                                                                                     | `SENTRY_RELEASE`                                                                                                                                                                                                     | `Release` in `sentry.ClientOptions`                                                                   |
+| PHP (incl. Laravel, Symfony)                                                                                           | `SENTRY_RELEASE`                                                                                                                                                                                                     | `release` in `\Sentry\init([...])`, or the framework’s Sentry config                                  |
+| .NET                                                                                                                   | First match of: `SENTRY_RELEASE`, `AssemblyInformationalVersionAttribute`, `AssemblyVersionAttribute` — the latter two yielding `<assembly-name>@<version>`                                                          | `options.Release`                                                                                     |
+| Elixir                                                                                                                 | —                                                                                                                                                                                                                    | `config :sentry, release: "myapp@1.0.0"` in `config/prod.exs`                                         |
+| Android                                                                                                                | `packageName@versionName+versionCode`, e.g. `my.project.name@2.3.12+1234`                                                                                                                                            | `io.sentry.release` meta-data in `AndroidManifest.xml`, or `options.release` if initializing manually |
+| Apple / Cocoa                                                                                                          | `CFBundleIdentifier@CFBundleShortVersionString+CFBundleVersion`                                                                                                                                                      | `options.releaseName`                                                                                 |
+| Flutter / Dart                                                                                                         | `name@version` from `pubspec.yaml`; on Android and iOS `packageName@versionName+versionCode`                                                                                                                         | `options.release`; on Flutter Web pass `SENTRY_RELEASE` via `--dart-define`                           |
+| React Native                                                                                                           | The app version and build number from the native project                                                                                                                                                             | `release` **and** `dist` in `Sentry.init` — read the warning below                                    |
 
 Two traps in that table:
 
@@ -103,7 +103,7 @@ Server-side platforms can ignore it.
 
 `environment` is a separate tag (`environment` option, or `SENTRY_ENVIRONMENT`) and
 releases need it to be useful: it’s what keeps staging crashes out of production
-crash-free rates, and a deploy is always recorded *into* an environment.
+crash-free rates, and a deploy is always recorded _into_ an environment.
 Set it alongside the release, not later.
 
 ## Release health needs sessions

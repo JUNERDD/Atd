@@ -77,11 +77,11 @@ Continue with the locally installed skill to add the requested provider, manage 
 
 After a successful service addition, provide output in this format:
 
-| Field | Value |
-| --- | --- |
-| Provider | `<provider name>` |
-| Service | `<service type>` |
-| Tier | `<tier>` |
+| Field    | Value                                  |
+| -------- | -------------------------------------- |
+| Provider | `<provider name>`                      |
+| Service  | `<service type>`                       |
+| Tier     | `<tier>`                               |
 | Env vars | `<variable names only — never values>` |
 
 Then suggest 3–5 complementary services from different categories in the catalog (for example, if user added a database, suggest auth, hosting, or observability). Only reference services that actually appear in `stripe projects catalog --json` output — never fabricate commands or provider names.
@@ -90,11 +90,11 @@ Then suggest 3–5 complementary services from different categories in the catal
 
 The CLI manages all state under `.projects/` and generates `.env` files. Don’t hand-edit these files. If you need to inspect project state, use the appropriate CLI command:
 
-| Task | Command |
-| --- | --- |
-| View provisioned services | `stripe projects status --json` |
-| List env var names | `stripe projects env --json` |
-| Check project health | `stripe projects status --json` |
+| Task                      | Command                          |
+| ------------------------- | -------------------------------- |
+| View provisioned services | `stripe projects status --json`  |
+| List env var names        | `stripe projects env --json`     |
+| Check project health      | `stripe projects status --json`  |
 | Browse available services | `stripe projects catalog --json` |
 
 Only inspect `.projects/` or `.env` directly if the user explicitly asks you to — the CLI is authoritative, so manual edits may be overwritten.

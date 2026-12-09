@@ -11,7 +11,7 @@ mindset to ensure rules leave zero security loopholes, prevent privilege
 escalation, stop resource exhaustion/DoS attacks, and strictly align with the
 application's business logic.
 
-______________________________________________________________________
+---
 
 ## Core Knowledge & Instructions Reference
 

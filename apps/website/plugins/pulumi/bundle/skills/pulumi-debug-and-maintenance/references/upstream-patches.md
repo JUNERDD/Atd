@@ -9,14 +9,14 @@
 
 ## Commands Reference
 
-| Command | Description |
-|---------|-------------|
-| `bash scripts/upstream.sh init` | Initialize upstream and apply patches to working directory |
-| `bash scripts/upstream.sh init -f` | Destructively discard checkout/rebase state and re-initialize upstream |
-| `bash scripts/upstream.sh checkout` | Create branch with patches as commits for editing |
-| `bash scripts/upstream.sh rebase -i` | Interactively edit patch commits |
-| `bash scripts/upstream.sh rebase -o <commit>` | Rebase patches onto a new upstream commit |
-| `bash scripts/upstream.sh check_in` | Write commits back to patches and exit checkout mode |
+| Command                                       | Description                                                            |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| `bash scripts/upstream.sh init`               | Initialize upstream and apply patches to working directory             |
+| `bash scripts/upstream.sh init -f`            | Destructively discard checkout/rebase state and re-initialize upstream |
+| `bash scripts/upstream.sh checkout`           | Create branch with patches as commits for editing                      |
+| `bash scripts/upstream.sh rebase -i`          | Interactively edit patch commits                                       |
+| `bash scripts/upstream.sh rebase -o <commit>` | Rebase patches onto a new upstream commit                              |
+| `bash scripts/upstream.sh check_in`           | Write commits back to patches and exit checkout mode                   |
 
 ## Guardrails
 

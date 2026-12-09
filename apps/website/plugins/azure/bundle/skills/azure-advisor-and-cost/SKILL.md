@@ -1,6 +1,6 @@
 ---
 name: azure-advisor-and-cost
-description: "Audit Azure Advisor recommendations, FinOps cost optimization, reliability posture, and security compliance across subscriptions."
+description: 'Audit Azure Advisor recommendations, FinOps cost optimization, reliability posture, and security compliance across subscriptions.'
 ---
 
 # Azure Advisor
@@ -12,15 +12,15 @@ Reuse supplied scope and identifiers; ask only for missing input.
 
 Prefer Azure Advisor MCP tools. Use their current schemas for parameters and limits; discover unfamiliar parameters rather than inventing them.
 
-| Intent | Tool |
-|---|---|
-| Counts, totals, breakdowns, or distributions | `advisor_recommendation_summary`; non-prioritized, with the requested `group-by` |
-| Broad priorities: top recommendations/actions, most important, critical, or fix-first advice | `advisor_recommendation_summary`; `prioritized: true` (automatically groups by recommendation type) |
-| Individual recommendations or affected resources, including status-filtered records | `advisor_recommendation_list`; no prior summary required; for priority ordering within a known type, pass one `recommendation-type-ids` array entry and `prioritized: true` |
-| Complete, dismiss, postpone, or reactivate | `advisor_recommendation_update` |
-| Browse recommendation types | `advisor_metadata_list` |
-| Get one type by ID | `advisor_metadata_get` |
-| Fix or remediate a recommendation | `azure-advisor-actionability` skill; it owns remediation tool calls and safeguards |
+| Intent                                                                                       | Tool                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Counts, totals, breakdowns, or distributions                                                 | `advisor_recommendation_summary`; non-prioritized, with the requested `group-by`                                                                                            |
+| Broad priorities: top recommendations/actions, most important, critical, or fix-first advice | `advisor_recommendation_summary`; `prioritized: true` (automatically groups by recommendation type)                                                                         |
+| Individual recommendations or affected resources, including status-filtered records          | `advisor_recommendation_list`; no prior summary required; for priority ordering within a known type, pass one `recommendation-type-ids` array entry and `prioritized: true` |
+| Complete, dismiss, postpone, or reactivate                                                   | `advisor_recommendation_update`                                                                                                                                             |
+| Browse recommendation types                                                                  | `advisor_metadata_list`                                                                                                                                                     |
+| Get one type by ID                                                                           | `advisor_metadata_get`                                                                                                                                                      |
+| Fix or remediate a recommendation                                                            | `azure-advisor-actionability` skill; it owns remediation tool calls and safeguards                                                                                          |
 
 ## Workflow
 
@@ -47,17 +47,16 @@ Ask for and wait for user confirmation before recommendation-state updates. The 
 On every model, visibly present results/proposals before dependent questions.
 Missing data stays `Unavailable`, not zero.
 
-
 ---
 
 # Azure Cost Optimization
 
 ## Quick Reference
 
-| Intent | Workflow | Primary tools |
-|--------|----------|---------------|
-| Reduce waste or rightsize | [Optimization](references/optimization.md) | Cost and Resource Graph tools |
-| Review commitments | [Commitments](references/commitments.md) | `list_benefit_utilization`, `list_reservation_transactions`, `get_benefit_recommendations` |
+| Intent                    | Workflow                                   | Primary tools                                                                              |
+| ------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Reduce waste or rightsize | [Optimization](references/optimization.md) | Cost and Resource Graph tools                                                              |
+| Review commitments        | [Commitments](references/commitments.md)   | `list_benefit_utilization`, `list_reservation_transactions`, `get_benefit_recommendations` |
 
 ## When to Use This Skill
 
@@ -79,12 +78,12 @@ commitments. Validate queries. Fallback: [API mappings](references/tool-fallback
 
 ## Error Handling
 
-| Error | Action |
-|-------|--------|
-| Access denied | Name the scope and permission. |
+| Error               | Action                                     |
+| ------------------- | ------------------------------------------ |
+| Access denied       | Name the scope and permission.             |
 | Multiple currencies | Group and report each currency separately. |
-| Missing evidence | State the gap; do not invent values. |
-| Server error | Retry once; then report the trace ID. |
+| Missing evidence    | State the gap; do not invent values.       |
+| Server error        | Retry once; then report the trace ID.      |
 
 ## Bundled References
 
@@ -102,4 +101,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from microsoft/azure-skills (MIT License).*
+_Adapted from microsoft/azure-skills (MIT License)._

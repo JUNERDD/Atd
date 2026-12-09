@@ -118,11 +118,11 @@ services:
 ```
 
 ```yaml
-  - key: UPSTREAM_TOKEN
-    fromService:
-      name: internal-api
-      type: web
-      envVarKey: SERVICE_TOKEN
+- key: UPSTREAM_TOKEN
+  fromService:
+    name: internal-api
+    type: web
+    envVarKey: SERVICE_TOKEN
 ```
 
 (Adjust `type` to match the target service: `web`, `pserv`, etc.)

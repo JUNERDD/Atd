@@ -16,7 +16,7 @@ Amplify Gen 3 publishes an app's metrics to Amazon CloudWatch in your account, i
 
 `aws amplifygen3` has no metrics command: read them with the AWS CLI, using the same AWS credentials (`--profile` or `AWS_PROFILE`) and the same Region the app was created in (`--region <app region>`). Reading them is read-only.
 
-**Step 1: find the app's series.** `list-metrics` returns each series with its full `Dimensions` array. List the app's series by matching a dimension *value* (the app's name), and use a `Dimensions` array exactly as returned:
+**Step 1: find the app's series.** `list-metrics` returns each series with its full `Dimensions` array. List the app's series by matching a dimension _value_ (the app's name), and use a `Dimensions` array exactly as returned:
 
 ```bash
 app=<app> env=production branch=production region=<app region>
@@ -68,17 +68,17 @@ Each output line is `<minute, UTC> <query id> <value>`. A minute with no datapoi
 
 One datum per minute, per app and environment. During a gradual rollout the `Web*` request metrics are also split by rollout target, the current or the new deployment.
 
-| Metric | Unit | Statistic | What it counts |
-|---|---|---|---|
-| `WebRequests` | Count | Sum | Requests to the site: pages, assets, server routes, from the cache or the app, including the ones the firewall blocked |
-| `Web4xxErrors`, `Web5xxErrors` | Count | Sum (Average is the error fraction: each request counts 0 or 1) | Requests answered 4xx or 5xx; a firewall block is a 4xx (`403`) |
-| `WebLatency` | Milliseconds | p50, p99, Average | Time to first byte, for the requests that have one: most cache hits have none, so this is mostly the time of requests the app answered |
-| `WebDataTransferOut` | Bytes | Sum | Response bytes sent |
-| `WebCacheHitRate` | Percent | Average | Share of cache hits among requests that were a hit or a miss (not `POST` or `PUT`, not a firewall block or other edge error) |
-| `ComputeInvocations` | Count | Sum | Requests the server code ran for, including pages it rendered as not found |
-| `ComputeDuration` | Milliseconds | Sum | Time the server code's instances were up, summed: each instance that is up adds about 60,000 a minute, with or without traffic. It is not per request |
-| `ComputeCpuTime` | Milliseconds (vCPU) | Sum | CPU time the server code used |
-| `ComputeMaxMemoryUsed` | Megabytes | Maximum | Peak memory of one server-code instance |
+| Metric                         | Unit                | Statistic                                                       | What it counts                                                                                                                                        |
+| ------------------------------ | ------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WebRequests`                  | Count               | Sum                                                             | Requests to the site: pages, assets, server routes, from the cache or the app, including the ones the firewall blocked                                |
+| `Web4xxErrors`, `Web5xxErrors` | Count               | Sum (Average is the error fraction: each request counts 0 or 1) | Requests answered 4xx or 5xx; a firewall block is a 4xx (`403`)                                                                                       |
+| `WebLatency`                   | Milliseconds        | p50, p99, Average                                               | Time to first byte, for the requests that have one: most cache hits have none, so this is mostly the time of requests the app answered                |
+| `WebDataTransferOut`           | Bytes               | Sum                                                             | Response bytes sent                                                                                                                                   |
+| `WebCacheHitRate`              | Percent             | Average                                                         | Share of cache hits among requests that were a hit or a miss (not `POST` or `PUT`, not a firewall block or other edge error)                          |
+| `ComputeInvocations`           | Count               | Sum                                                             | Requests the server code ran for, including pages it rendered as not found                                                                            |
+| `ComputeDuration`              | Milliseconds        | Sum                                                             | Time the server code's instances were up, summed: each instance that is up adds about 60,000 a minute, with or without traffic. It is not per request |
+| `ComputeCpuTime`               | Milliseconds (vCPU) | Sum                                                             | CPU time the server code used                                                                                                                         |
+| `ComputeMaxMemoryUsed`         | Megabytes           | Maximum                                                         | Peak memory of one server-code instance                                                                                                               |
 
 The `Compute*` metrics exist per app across all environments, per app and environment, and per app, environment and compute type (server rendering or middleware). They have no percentiles: p50 and p99 return no datapoints.
 
@@ -86,11 +86,11 @@ The `Compute*` metrics exist per app across all environments, per app and enviro
 
 The managed firewall's decisions, per app across environments and per app and environment. Each is also split by surface (the site or the backend), by country, or by the rule or rule group that decided.
 
-| Metric | Unit | Statistic | What it counts |
-|---|---|---|---|
-| `WafTotalRequests` | Count | Sum | Requests the firewall inspected |
-| `WafAllowedRequests` | Count | Sum | Requests it allowed |
-| `WafBlockedRequests` | Count | Sum | Requests it blocked; also split by the rule inside the group that blocked them (such as `SizeRestrictions_QUERYSTRING`) |
+| Metric               | Unit  | Statistic | What it counts                                                                                                          |
+| -------------------- | ----- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `WafTotalRequests`   | Count | Sum       | Requests the firewall inspected                                                                                         |
+| `WafAllowedRequests` | Count | Sum       | Requests it allowed                                                                                                     |
+| `WafBlockedRequests` | Count | Sum       | Requests it blocked; also split by the rule inside the group that blocked them (such as `SizeRestrictions_QUERYSTRING`) |
 
 They run one minute late (see [Timing and totals](#timing-and-totals)). To know which request was blocked, and when, read the firewall log ([debugging.md](debugging-firewall-log.md#firewall-waf-log)). An app on a custom Web ACL has no `Waf*` metrics: read AWS WAF's own `AWS/WAFV2` metrics for that Web ACL in `us-east-1` instead ([firewall.md](firewall.md)).
 
@@ -98,18 +98,18 @@ They run one minute late (see [Timing and totals](#timing-and-totals)). To know 
 
 Per app, environment and backend branch (the branch named in the log lines' `branch` field). One datum per minute, except the two `Database*` metrics.
 
-| Metric | Unit | Statistic | What it counts |
-|---|---|---|---|
-| `BackendRequests` | Count | Sum | `/rest` and `/auth` calls, refused ones included |
-| `Backend4xxErrors`, `Backend5xxErrors` | Count | Sum | Calls answered 4xx or 5xx; no datum in a minute with none |
-| `BackendLatency` | Milliseconds | p50, p99, Average, Maximum | How long each call took |
-| `BackendDataTransferOut` | Bytes | Sum | Response bytes sent |
-| `BackendRowsReturned` | Count | Sum, Average, Maximum | Rows the Data API's answers returned (reads, and writes that return rows) |
-| `BackendThrottledCount` | Count | Sum | Calls refused for a limit, with no split by cause: the branch's or account's request rate, or one address's failed credentials or unknown-branch calls (these answer `429`), or a backend that could not be started (`404`). Each such call's access line reads `error_reason` `throttled` |
-| `AuthSuccessCount` | Count | Sum | Calls that passed authentication: every call answered with a status other than `401` or a 5xx, one with no credential included |
-| `AuthFailureCount` | Count | Sum | Credentials it refused; the reason is on each call's access line (`error_reason`) |
-| `DatabaseConnections` | Count | Maximum, Average | Open client sessions on the branch's database, the backend's own Data API and `/auth` pool included, one sample per 5-minute window |
-| `DatabaseStorageBytes` | Bytes | Maximum | The branch's database storage, one sample per 5-minute window |
+| Metric                                 | Unit         | Statistic                  | What it counts                                                                                                                                                                                                                                                                             |
+| -------------------------------------- | ------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BackendRequests`                      | Count        | Sum                        | `/rest` and `/auth` calls, refused ones included                                                                                                                                                                                                                                           |
+| `Backend4xxErrors`, `Backend5xxErrors` | Count        | Sum                        | Calls answered 4xx or 5xx; no datum in a minute with none                                                                                                                                                                                                                                  |
+| `BackendLatency`                       | Milliseconds | p50, p99, Average, Maximum | How long each call took                                                                                                                                                                                                                                                                    |
+| `BackendDataTransferOut`               | Bytes        | Sum                        | Response bytes sent                                                                                                                                                                                                                                                                        |
+| `BackendRowsReturned`                  | Count        | Sum, Average, Maximum      | Rows the Data API's answers returned (reads, and writes that return rows)                                                                                                                                                                                                                  |
+| `BackendThrottledCount`                | Count        | Sum                        | Calls refused for a limit, with no split by cause: the branch's or account's request rate, or one address's failed credentials or unknown-branch calls (these answer `429`), or a backend that could not be started (`404`). Each such call's access line reads `error_reason` `throttled` |
+| `AuthSuccessCount`                     | Count        | Sum                        | Calls that passed authentication: every call answered with a status other than `401` or a 5xx, one with no credential included                                                                                                                                                             |
+| `AuthFailureCount`                     | Count        | Sum                        | Credentials it refused; the reason is on each call's access line (`error_reason`)                                                                                                                                                                                                          |
+| `DatabaseConnections`                  | Count        | Maximum, Average           | Open client sessions on the branch's database, the backend's own Data API and `/auth` pool included, one sample per 5-minute window                                                                                                                                                        |
+| `DatabaseStorageBytes`                 | Bytes        | Maximum                    | The branch's database storage, one sample per 5-minute window                                                                                                                                                                                                                              |
 
 Read `DatabaseConnections` and `DatabaseStorageBytes` with a period of 300 seconds or more: each datum is stamped at the start of its 5-minute window.
 

@@ -40,8 +40,8 @@ The global CSS file starts with `@layer ui-sdk;`, above `@import "tailwindcss"`.
 **Incorrect:** the layer moved below the imports, or removed.
 
 ```css
-@import "tailwindcss";
-@import "tw-animate-css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
 @layer ui-sdk;
 ```
 
@@ -50,9 +50,9 @@ The global CSS file starts with `@layer ui-sdk;`, above `@import "tailwindcss"`.
 ```css
 @layer ui-sdk;
 
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 ```
 
 When you rewrite the CSS file from a DESIGN.md, keep this line first.
@@ -92,11 +92,11 @@ UI SDK needs no `TooltipProvider` and no `DirectionProvider`. Neither is exporte
 **Incorrect:**
 
 ```tsx
-import { TooltipProvider } from "@/components/ui/tooltip"
+import { TooltipProvider } from '@/components/ui/tooltip';
 
-;<TooltipProvider>
+<TooltipProvider>
   <App />
-</TooltipProvider>
+</TooltipProvider>;
 ```
 
 **Correct:**
@@ -177,7 +177,7 @@ Same as Base UI: no `type` prop, `multiple` for more than one, and `defaultValue
 **Correct:**
 
 ```tsx
-<Accordion defaultValue={["0"]}>
+<Accordion defaultValue={['0']}>
   <AccordionItem value="0">...</AccordionItem>
 </Accordion>
 ```
@@ -201,7 +201,7 @@ There is no `indeterminate` prop. Pass `"indeterminate"` as `checked`, as a sele
 **Correct:**
 
 ```tsx
-<Checkbox checked={someChecked ? "indeterminate" : allChecked} />
+<Checkbox checked={someChecked ? 'indeterminate' : allChecked} />
 ```
 
 ---
@@ -254,28 +254,28 @@ Render `Toaster` once near the root and call `toast()` from the `toast` componen
 **Incorrect:**
 
 ```tsx
-import { toast } from "sonner"
+import { toast } from 'sonner';
 
-toast.add({ title: "Changes saved." })
+toast.add({ title: 'Changes saved.' });
 ```
 
 **Correct:**
 
 ```tsx
-import { toast, Toaster } from "@/components/ui/toast"
+import { toast, Toaster } from '@/components/ui/toast';
 
 // Once, in the app root.
 
-;<Toaster>
+<Toaster>
   <App />
-</Toaster>
+</Toaster>;
 
-toast("Event created", { description: "Friday at 10:00 AM" })
-toast.success("Changes saved.")
-toast.error("Couldn't save changes.")
-toast("Message archived", {
-  action: { label: "Undo", onAction: () => restore() },
-})
+toast('Event created', { description: 'Friday at 10:00 AM' });
+toast.success('Changes saved.');
+toast.error("Couldn't save changes.");
+toast('Message archived', {
+  action: { label: 'Undo', onAction: () => restore() },
+});
 ```
 
 ---

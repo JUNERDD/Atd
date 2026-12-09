@@ -1,7 +1,7 @@
 ---
 title: Choose Text Analysis for the Data and Search Language
 impact: HIGH
-impactDescription: "Keep document and query tokenization, normalization, and language behavior aligned"
+impactDescription: 'Keep document and query tokenization, normalization, and language behavior aligned'
 tags: [query, index, text, tokenizer, unicode, language]
 ---
 

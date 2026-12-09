@@ -1,6 +1,6 @@
 ---
 name: clickhouse-architecture-advisor
-description: "Architecture decision advisor for ClickHouse ingestion strategies, joins, late-arriving upserts, partitioning, and pre-aggregation."
+description: 'Architecture decision advisor for ClickHouse ingestion strategies, joins, late-arriving upserts, partitioning, and pre-aggregation.'
 ---
 
 # ClickHouse Architecture Advisor
@@ -33,14 +33,18 @@ Before producing recommendations:
 ## Provenance rules
 
 ### `official`
+
 Use this when the recommendation is directly backed by official docs.
 
 ### `derived`
+
 Use this when the recommendation is not stated verbatim in docs but follows logically from documented ClickHouse behavior.
 
 ### `field`
+
 Use this only for experience-based guidance that may be situational.
 When using `field`, include:
+
 - a disclaimer that the advice is heuristic
 - a relevant official doc if one partially applies
 - the reason the advice depends on workload context
@@ -48,19 +52,23 @@ When using `field`, include:
 ## Read these rule files by scenario
 
 ### Real-time ingestion design
+
 1. `references/decision-ingestion-strategy.md`
 2. `references/decision-real-time-preaggregation.md`
 3. Relevant best-practices insert rules
 
 ### Time-series and retention design
+
 1. `references/decision-partitioning-timeseries.md`
 2. Relevant best-practices schema partition rules
 
 ### Enrichment and dimension lookups
+
 1. `references/decision-join-enrichment.md`
 2. Relevant best-practices query join rules
 
 ### Mutable state / late-arriving events
+
 1. `references/decision-late-arriving-upserts.md`
 2. Relevant best-practices mutation avoidance rules
 
@@ -70,6 +78,7 @@ Structure responses like this:
 
 ```markdown
 ## Workload Summary
+
 - workload:
 - latency target:
 - data shape:
@@ -77,6 +86,7 @@ Structure responses like this:
 - operational constraints:
 
 ## Key Decisions
+
 - ...
 - ...
 
@@ -100,15 +110,18 @@ official | derived | field
 high | medium | heuristic
 
 **Source**
+
 - doc link(s)
 
 **Validation**
+
 - concrete SQL, metric, or smoke test
 ```
 
 ## Architecture-specific guidance
 
 Prefer decision frameworks over generic advice. Good responses should:
+
 - explain tradeoffs
 - identify the likely operating bottleneck
 - separate immediate actions from structural redesign
@@ -130,4 +143,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from ClickHouse/agent-skills (Apache-2.0 License).*
+_Adapted from ClickHouse/agent-skills (Apache-2.0 License)._

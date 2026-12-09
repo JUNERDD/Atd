@@ -1,8 +1,7 @@
 ---
 name: pulumi-overview
-description: "Author, review, and structure Pulumi IaC programs, ComponentResources, provider upgrades, and cross-stack package audits."
+description: 'Author, review, and structure Pulumi IaC programs, ComponentResources, provider upgrades, and cross-stack package audits.'
 ---
-
 
 # Pulumi
 
@@ -10,10 +9,10 @@ Pulumi is a tool for creating and managing cloud infrastructure: virtual machine
 
 ## Where to start
 
-| Part | What it is | When to use |
-|------|------------|-------------|
+| Part           | What it is                                       | When to use                                                |
+| -------------- | ------------------------------------------------ | ---------------------------------------------------------- |
 | Pulumi project | A program in Python, TypeScript, Go, C#, or Java | Any task that creates, changes, or destroys infrastructure |
-| Pulumi Cloud | ESC, policy, deployments, drift, schedules | Governance, secrets, scheduled and hosted runs |
+| Pulumi Cloud   | ESC, policy, deployments, drift, schedules       | Governance, secrets, scheduled and hosted runs             |
 
 A request to provision a VPC with subnets and a Kubernetes cluster is project work. A request for nightly drift detection on an existing stack is Pulumi Cloud work on a project that already exists.
 
@@ -182,16 +181,16 @@ Before you write properties for a resource that is new to this session, run `npx
 
 When the work moves into territory another skill covers in depth, hand off to that skill rather than reinvent its content.
 
-| Skill | Load when |
-|---|---|
-| `pulumi-best-practices` | Writing any non-trivial Pulumi program |
-| `pulumi-component` | Packaging or consuming `ComponentResource` abstractions |
-| `pulumi-esc` | Defining ESC environments, OIDC trust policies, or rotation |
-| `pulumi-automation-api` | Embedding Pulumi inside another program (IDP, custom CI) |
-| `provider-upgrade` | Upgrading a provider package version in a stack without unintended changes |
-| `package-usage` | Auditing which stacks across the org use a package and at what versions |
-| `pulumi-context-api` | Relationship and impact-analysis questions across the org's infrastructure graph |
-| `pulumi-terraform-to-pulumi`, `pulumi-cdk-to-pulumi`, `cloudformation-to-pulumi`, `pulumi-arm-to-pulumi` | Migrating from those tools |
+| Skill                                                                                                    | Load when                                                                        |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `pulumi-best-practices`                                                                                  | Writing any non-trivial Pulumi program                                           |
+| `pulumi-component`                                                                                       | Packaging or consuming `ComponentResource` abstractions                          |
+| `pulumi-esc`                                                                                             | Defining ESC environments, OIDC trust policies, or rotation                      |
+| `pulumi-automation-api`                                                                                  | Embedding Pulumi inside another program (IDP, custom CI)                         |
+| `provider-upgrade`                                                                                       | Upgrading a provider package version in a stack without unintended changes       |
+| `package-usage`                                                                                          | Auditing which stacks across the org use a package and at what versions          |
+| `pulumi-context-api`                                                                                     | Relationship and impact-analysis questions across the org's infrastructure graph |
+| `pulumi-terraform-to-pulumi`, `pulumi-cdk-to-pulumi`, `cloudformation-to-pulumi`, `pulumi-arm-to-pulumi` | Migrating from those tools                                                       |
 
 An agent only sees the skills the user installed, so a referenced skill may not be present. `pulumi-best-practices`, `pulumi-component`, `pulumi-esc`, `pulumi-automation-api`, `provider-upgrade`, `package-usage`, and `pulumi-context-api` ship in the same `pulumi` plugin as this skill, so they are available whenever this one is. The migration skills install separately through the `pulumi-migration` plugin and may be absent. When a referenced skill is available, load it. When it is not, do not stall or treat the gap as an error: continue with the guidance in this skill and the docs at https://www.pulumi.com/docs, and tell the user which skill or plugin covers the work in depth.
 

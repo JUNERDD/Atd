@@ -1,8 +1,7 @@
 ---
 name: gitops-cluster-debug
-description: "Debug live Kubernetes clusters managed by Flux CD and Flux Operator via MCP: inspect FluxInstance, trace reconciliation errors, and diagnose pods."
+description: 'Debug live Kubernetes clusters managed by Flux CD and Flux Operator via MCP: inspect FluxInstance, trace reconciliation errors, and diagnose pods.'
 ---
-
 
 # Flux Cluster Debugger
 
@@ -16,22 +15,22 @@ events and logs, and identify root causes.
 The server exposes read-only tools in every mode and write tools only when it is not started
 with `--read-only`. Check which tools you actually have before planning an action.
 
-| Purpose | Tool | Mode |
-|---|---|---|
-| Flux installation, controllers, CRD apiVersions | `get_flux_instance` | read-only |
-| Read any resource (spec, status, `status.events`, `status.inventory`) | `get_kubernetes_resources` | read-only |
-| apiVersion of any kind | `get_kubernetes_api_versions` | read-only |
-| Object → managing Flux objects → source | `trace_kubernetes_resource` | read-only |
-| Events of a workload, its ReplicaSets/Jobs and pods | `get_kubernetes_events` | read-only |
-| Logs of a pod or workload | `get_kubernetes_logs` | read-only |
-| Pod CPU and memory usage (needs metrics-server) | `get_kubernetes_metrics` | read-only |
-| Preview a manifest or GitOps change against the cluster | `diff_kubernetes_manifest` | read-only |
-| Flux documentation | `search_flux_docs`, `read_flux_doc` | read-only |
-| Switch cluster | `get_kubeconfig_contexts`, `set_kubeconfig_context` | read-only |
-| Trigger a sync | `reconcile_flux_resource` | write |
-| Pause / unpause | `suspend_flux_reconciliation`, `resume_flux_reconciliation` | write |
-| In-place change (rollout restart, scaling, finalizers) | `patch_kubernetes_resource` | write |
-| Create / update / delete | `apply_kubernetes_manifest`, `delete_kubernetes_resource` | write |
+| Purpose                                                               | Tool                                                        | Mode      |
+| --------------------------------------------------------------------- | ----------------------------------------------------------- | --------- |
+| Flux installation, controllers, CRD apiVersions                       | `get_flux_instance`                                         | read-only |
+| Read any resource (spec, status, `status.events`, `status.inventory`) | `get_kubernetes_resources`                                  | read-only |
+| apiVersion of any kind                                                | `get_kubernetes_api_versions`                               | read-only |
+| Object → managing Flux objects → source                               | `trace_kubernetes_resource`                                 | read-only |
+| Events of a workload, its ReplicaSets/Jobs and pods                   | `get_kubernetes_events`                                     | read-only |
+| Logs of a pod or workload                                             | `get_kubernetes_logs`                                       | read-only |
+| Pod CPU and memory usage (needs metrics-server)                       | `get_kubernetes_metrics`                                    | read-only |
+| Preview a manifest or GitOps change against the cluster               | `diff_kubernetes_manifest`                                  | read-only |
+| Flux documentation                                                    | `search_flux_docs`, `read_flux_doc`                         | read-only |
+| Switch cluster                                                        | `get_kubeconfig_contexts`, `set_kubeconfig_context`         | read-only |
+| Trigger a sync                                                        | `reconcile_flux_resource`                                   | write     |
+| Pause / unpause                                                       | `suspend_flux_reconciliation`, `resume_flux_reconciliation` | write     |
+| In-place change (rollout restart, scaling, finalizers)                | `patch_kubernetes_resource`                                 | write     |
+| Create / update / delete                                              | `apply_kubernetes_manifest`, `delete_kubernetes_resource`   | write     |
 
 ## General Rules
 
@@ -283,27 +282,27 @@ before committing, or to check whether the cluster has drifted from the manifest
 
 Use this table to check API versions and grep the field index when needed.
 
-| Controller | Kind | apiVersion | Field Index |
-|---|---|---|---|
-| flux-operator | FluxInstance | `fluxcd.controlplane.io/v1` | [fluxinstance-fluxcd-v1.fields.txt](assets/schemas/fluxinstance-fluxcd-v1.fields.txt) |
-| flux-operator | FluxReport | `fluxcd.controlplane.io/v1` | [fluxreport-fluxcd-v1.fields.txt](assets/schemas/fluxreport-fluxcd-v1.fields.txt) |
-| flux-operator | ResourceSet | `fluxcd.controlplane.io/v1` | [resourceset-fluxcd-v1.fields.txt](assets/schemas/resourceset-fluxcd-v1.fields.txt) |
-| flux-operator | ResourceSetInputProvider | `fluxcd.controlplane.io/v1` | [resourcesetinputprovider-fluxcd-v1.fields.txt](assets/schemas/resourcesetinputprovider-fluxcd-v1.fields.txt) |
-| source-controller | GitRepository | `source.toolkit.fluxcd.io/v1` | [gitrepository-source-v1.fields.txt](assets/schemas/gitrepository-source-v1.fields.txt) |
-| source-controller | OCIRepository | `source.toolkit.fluxcd.io/v1` | [ocirepository-source-v1.fields.txt](assets/schemas/ocirepository-source-v1.fields.txt) |
-| source-controller | Bucket | `source.toolkit.fluxcd.io/v1` | [bucket-source-v1.fields.txt](assets/schemas/bucket-source-v1.fields.txt) |
-| source-controller | HelmRepository | `source.toolkit.fluxcd.io/v1` | [helmrepository-source-v1.fields.txt](assets/schemas/helmrepository-source-v1.fields.txt) |
-| source-controller | HelmChart | `source.toolkit.fluxcd.io/v1` | [helmchart-source-v1.fields.txt](assets/schemas/helmchart-source-v1.fields.txt) |
-| source-controller | ExternalArtifact | `source.toolkit.fluxcd.io/v1` | [externalartifact-source-v1.fields.txt](assets/schemas/externalartifact-source-v1.fields.txt) |
-| source-watcher | ArtifactGenerator | `source.extensions.fluxcd.io/v1beta1` | [artifactgenerator-source-v1beta1.fields.txt](assets/schemas/artifactgenerator-source-v1beta1.fields.txt) |
-| kustomize-controller | Kustomization | `kustomize.toolkit.fluxcd.io/v1` | [kustomization-kustomize-v1.fields.txt](assets/schemas/kustomization-kustomize-v1.fields.txt) |
-| helm-controller | HelmRelease | `helm.toolkit.fluxcd.io/v2` | [helmrelease-helm-v2.fields.txt](assets/schemas/helmrelease-helm-v2.fields.txt) |
-| notification-controller | Provider | `notification.toolkit.fluxcd.io/v1` | [provider-notification-v1.fields.txt](assets/schemas/provider-notification-v1.fields.txt) |
-| notification-controller | Alert | `notification.toolkit.fluxcd.io/v1` | [alert-notification-v1.fields.txt](assets/schemas/alert-notification-v1.fields.txt) |
-| notification-controller | Receiver | `notification.toolkit.fluxcd.io/v1` | [receiver-notification-v1.fields.txt](assets/schemas/receiver-notification-v1.fields.txt) |
-| image-reflector-controller | ImageRepository | `image.toolkit.fluxcd.io/v1` | [imagerepository-image-v1.fields.txt](assets/schemas/imagerepository-image-v1.fields.txt) |
-| image-reflector-controller | ImagePolicy | `image.toolkit.fluxcd.io/v1` | [imagepolicy-image-v1.fields.txt](assets/schemas/imagepolicy-image-v1.fields.txt) |
-| image-automation-controller | ImageUpdateAutomation | `image.toolkit.fluxcd.io/v1` | [imageupdateautomation-image-v1.fields.txt](assets/schemas/imageupdateautomation-image-v1.fields.txt) |
+| Controller                  | Kind                     | apiVersion                            | Field Index                                                                                                   |
+| --------------------------- | ------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| flux-operator               | FluxInstance             | `fluxcd.controlplane.io/v1`           | [fluxinstance-fluxcd-v1.fields.txt](assets/schemas/fluxinstance-fluxcd-v1.fields.txt)                         |
+| flux-operator               | FluxReport               | `fluxcd.controlplane.io/v1`           | [fluxreport-fluxcd-v1.fields.txt](assets/schemas/fluxreport-fluxcd-v1.fields.txt)                             |
+| flux-operator               | ResourceSet              | `fluxcd.controlplane.io/v1`           | [resourceset-fluxcd-v1.fields.txt](assets/schemas/resourceset-fluxcd-v1.fields.txt)                           |
+| flux-operator               | ResourceSetInputProvider | `fluxcd.controlplane.io/v1`           | [resourcesetinputprovider-fluxcd-v1.fields.txt](assets/schemas/resourcesetinputprovider-fluxcd-v1.fields.txt) |
+| source-controller           | GitRepository            | `source.toolkit.fluxcd.io/v1`         | [gitrepository-source-v1.fields.txt](assets/schemas/gitrepository-source-v1.fields.txt)                       |
+| source-controller           | OCIRepository            | `source.toolkit.fluxcd.io/v1`         | [ocirepository-source-v1.fields.txt](assets/schemas/ocirepository-source-v1.fields.txt)                       |
+| source-controller           | Bucket                   | `source.toolkit.fluxcd.io/v1`         | [bucket-source-v1.fields.txt](assets/schemas/bucket-source-v1.fields.txt)                                     |
+| source-controller           | HelmRepository           | `source.toolkit.fluxcd.io/v1`         | [helmrepository-source-v1.fields.txt](assets/schemas/helmrepository-source-v1.fields.txt)                     |
+| source-controller           | HelmChart                | `source.toolkit.fluxcd.io/v1`         | [helmchart-source-v1.fields.txt](assets/schemas/helmchart-source-v1.fields.txt)                               |
+| source-controller           | ExternalArtifact         | `source.toolkit.fluxcd.io/v1`         | [externalartifact-source-v1.fields.txt](assets/schemas/externalartifact-source-v1.fields.txt)                 |
+| source-watcher              | ArtifactGenerator        | `source.extensions.fluxcd.io/v1beta1` | [artifactgenerator-source-v1beta1.fields.txt](assets/schemas/artifactgenerator-source-v1beta1.fields.txt)     |
+| kustomize-controller        | Kustomization            | `kustomize.toolkit.fluxcd.io/v1`      | [kustomization-kustomize-v1.fields.txt](assets/schemas/kustomization-kustomize-v1.fields.txt)                 |
+| helm-controller             | HelmRelease              | `helm.toolkit.fluxcd.io/v2`           | [helmrelease-helm-v2.fields.txt](assets/schemas/helmrelease-helm-v2.fields.txt)                               |
+| notification-controller     | Provider                 | `notification.toolkit.fluxcd.io/v1`   | [provider-notification-v1.fields.txt](assets/schemas/provider-notification-v1.fields.txt)                     |
+| notification-controller     | Alert                    | `notification.toolkit.fluxcd.io/v1`   | [alert-notification-v1.fields.txt](assets/schemas/alert-notification-v1.fields.txt)                           |
+| notification-controller     | Receiver                 | `notification.toolkit.fluxcd.io/v1`   | [receiver-notification-v1.fields.txt](assets/schemas/receiver-notification-v1.fields.txt)                     |
+| image-reflector-controller  | ImageRepository          | `image.toolkit.fluxcd.io/v1`          | [imagerepository-image-v1.fields.txt](assets/schemas/imagerepository-image-v1.fields.txt)                     |
+| image-reflector-controller  | ImagePolicy              | `image.toolkit.fluxcd.io/v1`          | [imagepolicy-image-v1.fields.txt](assets/schemas/imagepolicy-image-v1.fields.txt)                             |
+| image-automation-controller | ImageUpdateAutomation    | `image.toolkit.fluxcd.io/v1`          | [imageupdateautomation-image-v1.fields.txt](assets/schemas/imageupdateautomation-image-v1.fields.txt)         |
 
 ## Loading References
 

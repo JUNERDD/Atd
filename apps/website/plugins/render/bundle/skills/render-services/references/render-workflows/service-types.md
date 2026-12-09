@@ -1,4 +1,5 @@
 <!-- shared:service-types -->
+
 ## Render service types
 
 Use this guidance when selecting or comparing Render service types, or when a task's architecture depends on the distinction between them. A task that is already unambiguously scoped to one service type does not need this entire overview.

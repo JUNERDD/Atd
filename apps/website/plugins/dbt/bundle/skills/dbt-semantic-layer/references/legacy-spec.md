@@ -62,6 +62,7 @@ semantic_models:
 ### Step 3: Define Dimensions
 
 Scan columns for dimension candidates:
+
 - Time columns -> `type: time` with `type_params.time_granularity`
 - Categorical columns (strings, booleans) -> `type: categorical`
 
@@ -92,7 +93,7 @@ semantic_models:
 Computed dimensions use `expr`:
 
 ```yaml
-semantic_models: 
+semantic_models:
   - name: orders
     [...]
     dimensions:
@@ -157,47 +158,47 @@ metrics:
 
 ```yaml
 semantic_models:
-  - name: the_name_of_the_semantic_model   # Required
-    description: same as always             # Optional
-    model: ref('some_model')                # Required
-    defaults:                               # Required
-      agg_time_dimension: dimension_name    # Required if model contains measures
-    entities:                               # Required
+  - name: the_name_of_the_semantic_model # Required
+    description: same as always # Optional
+    model: ref('some_model') # Required
+    defaults: # Required
+      agg_time_dimension: dimension_name # Required if model contains measures
+    entities: # Required
       - name: entity_name
         type: primary | foreign | unique | natural
-        expr: column_name_or_sql_expression  # Optional, defaults to name
-    dimensions:                             # Required
+        expr: column_name_or_sql_expression # Optional, defaults to name
+    dimensions: # Required
       - name: dimension_name
         type: categorical | time
-        expr: column_name_or_sql_expression  # Optional, defaults to name
-        type_params:                         # Required for time dimensions
+        expr: column_name_or_sql_expression # Optional, defaults to name
+        type_params: # Required for time dimensions
           time_granularity: day
-    measures:                               # Optional
+    measures: # Optional
       - name: measure_name
         agg: sum | min | max | average | sum_boolean | count_distinct | median | percentile
-        expr: column_name_or_sql_expression  # Optional, defaults to name
-    primary_entity: entity_name             # Required if no primary entity in entities array
+        expr: column_name_or_sql_expression # Optional, defaults to name
+    primary_entity: entity_name # Required if no primary entity in entities array
 ```
 
 ### Measure Properties
 
-| Property | Description | Required |
-|----------|-------------|----------|
-| `name` | Unique across all semantic models | Yes |
-| `agg` | Aggregation type | Yes |
-| `description` | Human-readable explanation | No |
-| `expr` | Column name or SQL expression | No (defaults to name) |
-| `label` | Display name in downstream tools | No |
-| `create_metric` | Auto-generate a simple metric (`true`/`false`) | No |
-| `agg_time_dimension` | Override default time dimension | No |
-| `agg_params` | Extra params for specific agg types (e.g. percentile) | No |
-| `non_additive_dimension` | For measures that shouldn't aggregate across time | No |
-| `config` | Supports `meta` dictionary | No |
+| Property                 | Description                                           | Required              |
+| ------------------------ | ----------------------------------------------------- | --------------------- |
+| `name`                   | Unique across all semantic models                     | Yes                   |
+| `agg`                    | Aggregation type                                      | Yes                   |
+| `description`            | Human-readable explanation                            | No                    |
+| `expr`                   | Column name or SQL expression                         | No (defaults to name) |
+| `label`                  | Display name in downstream tools                      | No                    |
+| `create_metric`          | Auto-generate a simple metric (`true`/`false`)        | No                    |
+| `agg_time_dimension`     | Override default time dimension                       | No                    |
+| `agg_params`             | Extra params for specific agg types (e.g. percentile) | No                    |
+| `non_additive_dimension` | For measures that shouldn't aggregate across time     | No                    |
+| `config`                 | Supports `meta` dictionary                            | No                    |
 
 ### Percentile Measures
 
 ```yaml
-semantic_models: 
+semantic_models:
   - name: orders
     [...]
     measures:
@@ -215,7 +216,7 @@ semantic_models:
 For measures like account balances or MRR that shouldn't be summed across time:
 
 ```yaml
-semantic_models: 
+semantic_models:
   - name: orders
     [...]
     measures:
@@ -293,7 +294,7 @@ With offset window (period-over-period):
 ```yaml
 metrics:
   - name: order_total_growth_mom
-    description: "Percentage growth of orders total compared to 1 month ago"
+    description: 'Percentage growth of orders total compared to 1 month ago'
     type: derived
     label: Order total growth % M/M
     type_params:
@@ -371,7 +372,7 @@ metrics:
     type_params:
       measure: revenue
       cumulative_type_params:
-        period_agg: first   # first | last | average. Defaults to first.
+        period_agg: first # first | last | average. Defaults to first.
 ```
 
 `window` and `grain_to_date` cannot be used together.
@@ -383,7 +384,7 @@ Create a ratio between two metrics. Numerator and denominator can be strings (me
 ```yaml
 metrics:
   - name: food_order_pct
-    description: "The food order count as a ratio of the total order count"
+    description: 'The food order count as a ratio of the total order count'
     label: Food order ratio
     type: ratio
     type_params:
@@ -415,7 +416,7 @@ Measure how often one event leads to another for a specific entity within a time
 ```yaml
 metrics:
   - name: visit_to_buy_conversion_rate_7d
-    description: "Conversion rate from visiting to transaction in 7 days"
+    description: 'Conversion rate from visiting to transaction in 7 days'
     type: conversion
     label: Visit to buy conversion rate (7-day window)
     type_params:
@@ -435,7 +436,7 @@ With constant properties:
 ```yaml
 metrics:
   - name: view_item_detail_to_purchase_with_same_item
-    description: "Conversion rate for users who viewed and purchased the same item"
+    description: 'Conversion rate for users who viewed and purchased the same item'
     type: conversion
     label: View item detail > Purchase
     type_params:
@@ -466,7 +467,7 @@ semantic_models:
     dimensions:
       - name: tier_start
         type: time
-        label: "Start date of tier"
+        label: 'Start date of tier'
         expr: start_date
         type_params:
           time_granularity: day
@@ -474,7 +475,7 @@ semantic_models:
             is_start: True
       - name: tier_end
         type: time
-        label: "End date of tier"
+        label: 'End date of tier'
         expr: end_date
         type_params:
           time_granularity: day
@@ -501,12 +502,12 @@ SCD Type II semantic models cannot contain measures.
 
 ## Common Pitfalls
 
-| Pitfall | Fix |
-|---------|-----|
-| Missing `defaults.agg_time_dimension` | Every semantic model with measures needs a default time dimension |
-| `time_granularity` outside `type_params` | Must be nested under `type_params` for time dimensions |
-| Missing `model: ref('...')` | Required for every semantic model |
-| Metrics without `type_params` | All metrics must reference measures through `type_params` |
-| Using `window` and `grain_to_date` together | Cumulative metrics can only have one |
-| Missing `type_params.metrics` on derived metrics | Must list metrics used in `expr` |
+| Pitfall                                               | Fix                                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Missing `defaults.agg_time_dimension`                 | Every semantic model with measures needs a default time dimension              |
+| `time_granularity` outside `type_params`              | Must be nested under `type_params` for time dimensions                         |
+| Missing `model: ref('...')`                           | Required for every semantic model                                              |
+| Metrics without `type_params`                         | All metrics must reference measures through `type_params`                      |
+| Using `window` and `grain_to_date` together           | Cumulative metrics can only have one                                           |
+| Missing `type_params.metrics` on derived metrics      | Must list metrics used in `expr`                                               |
 | Using `semantic_model:` on models or `agg` on metrics | Those are latest spec syntax; this spec uses `semantic_models:` and `measures` |

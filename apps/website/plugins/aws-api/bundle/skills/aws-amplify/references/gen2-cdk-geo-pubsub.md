@@ -12,9 +12,11 @@ import * as kms from 'aws-cdk-lib/aws-kms';
 const backend = defineBackend({ auth, data });
 const customStack = backend.createStack('AnalyticsStack');
 const topic = new sns.Topic(customStack, 'NotificationTopic', {
-  masterKey: new kms.Key(customStack, 'NotificationKey', { enableKeyRotation: true }),   // encrypted at rest: notifications can carry user data
+  masterKey: new kms.Key(customStack, 'NotificationKey', { enableKeyRotation: true }), // encrypted at rest: notifications can carry user data
 });
-backend.addOutput({ custom: { analyticsTopicArn: topic.topicArn, apiEndpoint: 'https://api.example.com' } });
+backend.addOutput({
+  custom: { analyticsTopicArn: topic.topicArn, apiEndpoint: 'https://api.example.com' },
+});
 ```
 
 `backend.addOutput()` writes into `amplify_outputs.json` under `custom` (Geo uses `geo`); the frontend reads it from the configuration after `Amplify.configure()`.
@@ -24,14 +26,23 @@ backend.addOutput({ custom: { analyticsTopicArn: topic.topicArn, apiEndpoint: 'h
 ```typescript
 const { cfnUserPool, cfnIdentityPool } = backend.auth.resources.cfnResources;
 cfnUserPool.policies = {
-  passwordPolicy: { minimumLength: 12, requireLowercase: true, requireUppercase: true, requireNumbers: true, requireSymbols: true },
+  passwordPolicy: {
+    minimumLength: 12,
+    requireLowercase: true,
+    requireUppercase: true,
+    requireNumbers: true,
+    requireSymbols: true,
+  },
 };
 
 import { BillingMode } from 'aws-cdk-lib/aws-dynamodb';
 const { cfnResources } = backend.data.resources;
 cfnResources.amplifyDynamoDbTables['Todo'].pointInTimeRecoveryEnabled = true;
 cfnResources.amplifyDynamoDbTables['Todo'].billingMode = BillingMode.PAY_PER_REQUEST;
-cfnResources.amplifyDynamoDbTables['Todo'].timeToLiveAttribute = { attributeName: 'ttl', enabled: true };
+cfnResources.amplifyDynamoDbTables['Todo'].timeToLiveAttribute = {
+  attributeName: 'ttl',
+  enabled: true,
+};
 ```
 
 - DynamoDB property overrides (PITR, billing mode, TTL) MUST go through `backend.data.resources.cfnResources.amplifyDynamoDbTables['ModelName']`, not `backend.data.resources.tables` (that one is for IAM grants and table names).
@@ -42,8 +53,14 @@ cfnResources.amplifyDynamoDbTables['Todo'].timeToLiveAttribute = { attributeName
 ```typescript
 import * as geo from 'aws-cdk-lib/aws-location';
 const geoStack = backend.createStack('GeoStack');
-const placeIndex = new geo.CfnPlaceIndex(geoStack, 'PlaceIndex', { dataSource: 'Esri', indexName: 'myPlaceIndex' });
-const map = new geo.CfnMap(geoStack, 'Map', { mapName: 'myMap', configuration: { style: 'VectorEsriNavigation' } });
+const placeIndex = new geo.CfnPlaceIndex(geoStack, 'PlaceIndex', {
+  dataSource: 'Esri',
+  indexName: 'myPlaceIndex',
+});
+const map = new geo.CfnMap(geoStack, 'Map', {
+  mapName: 'myMap',
+  configuration: { style: 'VectorEsriNavigation' },
+});
 backend.addOutput({
   geo: {
     aws_region: geoStack.region,
@@ -63,25 +80,34 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import { Stack } from 'aws-cdk-lib';
 const role = backend.auth.resources.authenticatedUserIamRole;
 const { region, account } = Stack.of(role);
-const me = '${cognito-identity.amazonaws.com:sub}';    // an IAM policy variable, kept as text
-role.addToPrincipalPolicy(new iam.PolicyStatement({
-  actions: ['iot:Connect', 'iot:Publish', 'iot:Subscribe', 'iot:Receive'],
-  resources: [                                         // each user's own topics; a shared channel is a choice
-    `arn:aws:iot:${region}:${account}:client/${me}-*`,    // one client ID per connection: tabs, devices
-    `arn:aws:iot:${region}:${account}:topic/amplify/${me}/*`,
-    `arn:aws:iot:${region}:${account}:topicfilter/amplify/${me}/*`,
-  ],
-}));
+const me = '${cognito-identity.amazonaws.com:sub}'; // an IAM policy variable, kept as text
+role.addToPrincipalPolicy(
+  new iam.PolicyStatement({
+    actions: ['iot:Connect', 'iot:Publish', 'iot:Subscribe', 'iot:Receive'],
+    resources: [
+      // each user's own topics; a shared channel is a choice
+      `arn:aws:iot:${region}:${account}:client/${me}-*`, // one client ID per connection: tabs, devices
+      `arn:aws:iot:${region}:${account}:topic/amplify/${me}/*`,
+      `arn:aws:iot:${region}:${account}:topicfilter/amplify/${me}/*`,
+    ],
+  }),
+);
 backend.addOutput({ custom: { iotEndpoint: 'your-iot-endpoint.iot.region.amazonaws.com' } });
 
 // Frontend: PubSub is a class; create one instance per endpoint
 import { PubSub } from '@aws-amplify/pubsub';
 import { fetchAuthSession } from 'aws-amplify/auth';
-const { identityId } = await fetchAuthSession();      // the policy's ${me}: client ID prefix and topic prefix
-const clientId = `${identityId}-${crypto.randomUUID()}`;   // a second connection with one ID knocks the first off
-const pubsub = new PubSub({ region: outputs.auth.aws_region, endpoint: `wss://${outputs.custom.iotEndpoint}/mqtt`, clientId });
+const { identityId } = await fetchAuthSession(); // the policy's ${me}: client ID prefix and topic prefix
+const clientId = `${identityId}-${crypto.randomUUID()}`; // a second connection with one ID knocks the first off
+const pubsub = new PubSub({
+  region: outputs.auth.aws_region,
+  endpoint: `wss://${outputs.custom.iotEndpoint}/mqtt`,
+  clientId,
+});
 const topic = `amplify/${identityId}/updates`;
-const sub = pubsub.subscribe({ topics: [topic] }).subscribe({ next: (data) => console.log(data), error: console.error });
+const sub = pubsub
+  .subscribe({ topics: [topic] })
+  .subscribe({ next: (data) => console.log(data), error: console.error });
 await pubsub.publish({ topics: [topic], message: { msg: 'hello' } });
 sub.unsubscribe(); // MUST; in React from the useEffect cleanup
 ```

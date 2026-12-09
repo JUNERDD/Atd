@@ -16,19 +16,21 @@ The two **must be separate** ARNs in production. The build role usually needs S3
 ```json
 {
   "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Principal": { "Service": "lambda.amazonaws.com" },
-    "Action": "sts:AssumeRole",
-    "Condition": {
-      "StringEquals": {
-        "aws:SourceAccount": "<account-id>"
-      },
-      "ArnLike": {
-        "aws:SourceArn": "arn:aws:lambda:<region>:<account-id>:microvm-image:*"
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "lambda.amazonaws.com" },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "<account-id>"
+        },
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:lambda:<region>:<account-id>:microvm-image:*"
+        }
       }
     }
-  }]
+  ]
 }
 ```
 
@@ -49,11 +51,7 @@ The `Condition` block prevents the confused deputy problem by restricting which 
     {
       "Sid": "WriteBuildLogs",
       "Effect": "Allow",
-      "Action": [
-        "logs:CreateLogGroup",
-        "logs:CreateLogStream",
-        "logs:PutLogEvents"
-      ],
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
       "Resource": "arn:aws:logs:<region>:<account-id>:log-group:/aws/lambda-microvms/*"
     }
   ]
@@ -71,15 +69,13 @@ The execution role is **optional**, but without it, application stdout is _not_ 
 ```json
 {
   "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Action": [
-      "logs:CreateLogGroup",
-      "logs:CreateLogStream",
-      "logs:PutLogEvents"
-    ],
-    "Resource": "arn:aws:logs:<region>:<account-id>:log-group:/aws/lambda-microvms/*"
-  }]
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:<region>:<account-id>:log-group:/aws/lambda-microvms/*"
+    }
+  ]
 }
 ```
 
@@ -134,14 +130,16 @@ Every `RunMicrovm` caller needs `lambda:PassNetworkConnector` — not just when 
 ```json
 {
   "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Action": "lambda:PassNetworkConnector",
-    "Resource": [
-      "arn:aws:lambda:<region>:aws:network-connector:aws-network-connector:*",
-      "arn:aws:lambda:<region>:<account>:network-connector:<connector-id>"
-    ]
-  }]
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "lambda:PassNetworkConnector",
+      "Resource": [
+        "arn:aws:lambda:<region>:aws:network-connector:aws-network-connector:*",
+        "arn:aws:lambda:<region>:<account>:network-connector:<connector-id>"
+      ]
+    }
+  ]
 }
 ```
 

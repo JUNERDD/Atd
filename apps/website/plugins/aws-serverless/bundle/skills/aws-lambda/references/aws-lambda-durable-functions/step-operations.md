@@ -62,19 +62,15 @@ const result = await context.step('fetch-user', async () => {
 ```typescript
 import { createRetryStrategy, JitterStrategy } from '@aws/durable-execution-sdk-js';
 
-const result = await context.step(
-  'api-call',
-  async () => callExternalAPI(),
-  {
-    retryStrategy: createRetryStrategy({
-      maxAttempts: 5,
-      initialDelay: { seconds: 1 },
-      maxDelay: { seconds: 60 },
-      backoffRate: 2.0,
-      jitter: JitterStrategy.FULL
-    })
-  }
-);
+const result = await context.step('api-call', async () => callExternalAPI(), {
+  retryStrategy: createRetryStrategy({
+    maxAttempts: 5,
+    initialDelay: { seconds: 1 },
+    maxDelay: { seconds: 60 },
+    backoffRate: 2.0,
+    jitter: JitterStrategy.FULL,
+  }),
+});
 ```
 
 **Python:**
@@ -103,28 +99,24 @@ result = context.step(
 **TypeScript:**
 
 ```typescript
-const result = await context.step(
-  'custom-retry',
-  async () => riskyOperation(),
-  {
-    retryStrategy: (error, attemptCount) => {
-      // Don't retry validation errors
-      if (error.name === 'ValidationError') {
-        return { shouldRetry: false };
-      }
-      
-      // Retry up to 3 times with exponential backoff
-      if (attemptCount < 3) {
-        return {
-          shouldRetry: true,
-          delay: { seconds: Math.pow(2, attemptCount) }
-        };
-      }
-      
+const result = await context.step('custom-retry', async () => riskyOperation(), {
+  retryStrategy: (error, attemptCount) => {
+    // Don't retry validation errors
+    if (error.name === 'ValidationError') {
       return { shouldRetry: false };
     }
-  }
-);
+
+    // Retry up to 3 times with exponential backoff
+    if (attemptCount < 3) {
+      return {
+        shouldRetry: true,
+        delay: { seconds: Math.pow(2, attemptCount) },
+      };
+    }
+
+    return { shouldRetry: false };
+  },
+});
 ```
 
 **Python:**
@@ -135,13 +127,13 @@ from aws_durable_execution_sdk_python.retries import RetryDecision
 def custom_retry(error: Exception, attempt: int) -> RetryDecision:
     if isinstance(error, ValidationError):
         return RetryDecision(should_retry=False)
-    
+
     if attempt < 3:
         return RetryDecision(
             should_retry=True,
             delay=Duration.from_seconds(2 ** attempt)
         )
-    
+
     return RetryDecision(should_retry=False)
 
 result = context.step(
@@ -155,16 +147,12 @@ result = context.step(
 **TypeScript:**
 
 ```typescript
-const result = await context.step(
-  'selective-retry',
-  async () => operation(),
-  {
-    retryStrategy: createRetryStrategy({
-      maxAttempts: 3,
-      retryableErrorTypes: ['NetworkError', 'TimeoutError']
-    })
-  }
-);
+const result = await context.step('selective-retry', async () => operation(), {
+  retryStrategy: createRetryStrategy({
+    maxAttempts: 3,
+    retryableErrorTypes: ['NetworkError', 'TimeoutError'],
+  }),
+});
 ```
 
 **Python:**
@@ -185,11 +173,9 @@ Step executes at least once, may execute multiple times on failure/retry.
 **TypeScript:**
 
 ```typescript
-const result = await context.step(
-  'idempotent-operation',
-  async () => idempotentAPI(),
-  { semantics: 'AT_LEAST_ONCE' }
-);
+const result = await context.step('idempotent-operation', async () => idempotentAPI(), {
+  semantics: 'AT_LEAST_ONCE',
+});
 ```
 
 ### AT_MOST_ONCE
@@ -199,11 +185,9 @@ Step executes at most once, never retries. Use for non-idempotent operations.
 **TypeScript:**
 
 ```typescript
-const result = await context.step(
-  'charge-payment',
-  async () => chargeCard(amount),
-  { semantics: 'AT_MOST_ONCE' }
-);
+const result = await context.step('charge-payment', async () => chargeCard(amount), {
+  semantics: 'AT_MOST_ONCE',
+});
 ```
 
 **Python:**
@@ -230,17 +214,15 @@ class User {
   constructor(
     public id: string,
     public name: string,
-    public createdAt: Date
+    public createdAt: Date,
   ) {}
 }
 
 const userSerdes = createClassSerdesWithDates(User, ['createdAt']);
 
-const user = await context.step(
-  'fetch-user',
-  async () => new User('123', 'Alice', new Date()),
-  { serdes: userSerdes }
-);
+const user = await context.step('fetch-user', async () => new User('123', 'Alice', new Date()), {
+  serdes: userSerdes,
+});
 ```
 
 **Python:**
@@ -284,7 +266,7 @@ user = context.step(
 ```typescript
 // ❌ WRONG: Cannot nest durable operations in step
 await context.step('process', async () => {
-  await context.wait({ seconds: 1 });  // ERROR!
+  await context.wait({ seconds: 1 }); // ERROR!
 });
 
 // ✅ CORRECT: Use child context

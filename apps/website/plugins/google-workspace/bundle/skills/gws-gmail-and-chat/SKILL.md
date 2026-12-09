@@ -1,6 +1,6 @@
 ---
 name: gws-gmail-and-chat
-description: "Triage, read, reply, forward, filter, watch, and automate Gmail threads plus Google Chat messaging workflows."
+description: 'Triage, read, reply, forward, filter, watch, and automate Gmail threads plus Google Chat messaging workflows.'
 ---
 
 # gmail (v1)
@@ -13,29 +13,29 @@ gws gmail <resource> <method> [flags]
 
 ## Helper Commands
 
-| Command | Description |
-|---------|-------------|
-| [`+send`](../gws-gmail-send/SKILL.md) | Send an email |
-| [`+triage`](../gws-gmail-triage/SKILL.md) | Show unread inbox summary (sender, subject, date) |
-| [`+reply`](../gws-gmail-reply/SKILL.md) | Reply to a message (handles threading automatically) |
-| [`+reply-all`](../gws-gmail-reply-all/SKILL.md) | Reply-all to a message (handles threading automatically) |
-| [`+forward`](../gws-gmail-forward/SKILL.md) | Forward a message to new recipients |
-| [`+read`](../gws-gmail-read/SKILL.md) | Read a message and extract its body or headers |
-| [`+watch`](../gws-gmail-watch/SKILL.md) | Watch for new emails and stream them as NDJSON |
+| Command                                           | Description                                              |
+| ------------------------------------------------- | -------------------------------------------------------- |
+| [`+send`](references/gws-gmail-send.md)           | Send an email                                            |
+| [`+triage`](references/gws-gmail-triage.md)       | Show unread inbox summary (sender, subject, date)        |
+| [`+reply`](references/gws-gmail-reply.md)         | Reply to a message (handles threading automatically)     |
+| [`+reply-all`](references/gws-gmail-reply-all.md) | Reply-all to a message (handles threading automatically) |
+| [`+forward`](references/gws-gmail-forward.md)     | Forward a message to new recipients                      |
+| [`+read`](references/gws-gmail-read.md)           | Read a message and extract its body or headers           |
+| [`+watch`](references/gws-gmail-watch.md)         | Watch for new emails and stream them as NDJSON           |
 
 ## API Resources
 
 ### users
 
-  - `getProfile` — Gets the current user's Gmail profile.
-  - `stop` — Stop receiving push notifications for the given user mailbox.
-  - `watch` — Set up or update a push notification watch on the given user mailbox.
-  - `drafts` — Operations on the 'drafts' resource
-  - `history` — Operations on the 'history' resource
-  - `labels` — Operations on the 'labels' resource
-  - `messages` — Operations on the 'messages' resource
-  - `settings` — Operations on the 'settings' resource
-  - `threads` — Operations on the 'threads' resource
+- `getProfile` — Gets the current user's Gmail profile.
+- `stop` — Stop receiving push notifications for the given user mailbox.
+- `watch` — Set up or update a push notification watch on the given user mailbox.
+- `drafts` — Operations on the 'drafts' resource
+- `history` — Operations on the 'history' resource
+- `labels` — Operations on the 'labels' resource
+- `messages` — Operations on the 'messages' resource
+- `settings` — Operations on the 'settings' resource
+- `threads` — Operations on the 'threads' resource
 
 ## Discovering Commands
 
@@ -50,7 +50,6 @@ gws schema gmail.<resource>.<method>
 ```
 
 Use `gws schema` output to build your `--params` and `--json` flags.
-
 
 ## Bundled References
 
@@ -77,4 +76,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from googleworkspace/cli (Apache-2.0 License).*
+_Adapted from googleworkspace/cli (Apache-2.0 License)._

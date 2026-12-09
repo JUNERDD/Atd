@@ -2,11 +2,11 @@
 
 ## Quick Reference
 
-| Property | Details |
-|---|---|
-| Best for | Compliance scans, security audits, Key Vault expiration checks |
-| Primary capabilities | Comprehensive Resources Assessment, Key Vault Expiration Monitoring |
-| MCP tools | azqr, subscription and resource group listing, Key Vault item inspection |
+| Property             | Details                                                                  |
+| -------------------- | ------------------------------------------------------------------------ |
+| Best for             | Compliance scans, security audits, Key Vault expiration checks           |
+| Primary capabilities | Comprehensive Resources Assessment, Key Vault Expiration Monitoring      |
+| MCP tools            | azqr, subscription and resource group listing, Key Vault item inspection |
 
 ## Prerequisites
 
@@ -15,25 +15,25 @@
 
 ## Assessments
 
-| Assessment | Reference |
-|------------|-----------|
-| Comprehensive Compliance (azqr) | [references/azure-quick-review.md](references/azure-quick-review.md) |
-| Key Vault Expiration | [references/azure-keyvault-expiration-audit.md](references/azure-keyvault-expiration-audit.md) |
-| Resource Graph Queries | [references/azure-resource-graph.md](references/azure-resource-graph.md) |
+| Assessment                      | Reference                                                                                      |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Comprehensive Compliance (azqr) | [references/azure-quick-review.md](references/azure-quick-review.md)                           |
+| Key Vault Expiration            | [references/azure-keyvault-expiration-audit.md](references/azure-keyvault-expiration-audit.md) |
+| Resource Graph Queries          | [references/azure-resource-graph.md](references/azure-resource-graph.md)                       |
 
 ## MCP Tools
 
-| Tool | Purpose |
-|------|---------|
-| `mcp_azure_mcp_extension_azqr` | Run azqr compliance scans |
-| `mcp_azure_mcp_subscription_list` | List available subscriptions |
-| `mcp_azure_mcp_group_list` | List resource groups |
-| `keyvault_key_list` | List all keys in vault |
-| `keyvault_key_get` | Get key details including expiration |
-| `keyvault_secret_list` | List all secrets in vault |
-| `keyvault_secret_get` | Get secret details including expiration |
-| `keyvault_certificate_list` | List all certificates in vault |
-| `keyvault_certificate_get` | Get certificate details including expiration |
+| Tool                              | Purpose                                      |
+| --------------------------------- | -------------------------------------------- |
+| `mcp_azure_mcp_extension_azqr`    | Run azqr compliance scans                    |
+| `mcp_azure_mcp_subscription_list` | List available subscriptions                 |
+| `mcp_azure_mcp_group_list`        | List resource groups                         |
+| `keyvault_key_list`               | List all keys in vault                       |
+| `keyvault_key_get`                | Get key details including expiration         |
+| `keyvault_secret_list`            | List all secrets in vault                    |
+| `keyvault_secret_get`             | Get secret details including expiration      |
+| `keyvault_certificate_list`       | List all certificates in vault               |
+| `keyvault_certificate_get`        | Get certificate details including expiration |
 
 ## Assessment Workflow
 
@@ -45,20 +45,20 @@
 
 ### Priority Classification
 
-| Priority | Guidance |
-|---|---|
+| Priority | Guidance                                                |
+| -------- | ------------------------------------------------------- |
 | Critical | Immediate remediation required for high-impact exposure |
-| High | Resolve within days to reduce risk |
-| Medium | Plan a resolution in the next sprint |
-| Low | Track and fix during regular maintenance |
+| High     | Resolve within days to reduce risk                      |
+| Medium   | Plan a resolution in the next sprint                    |
+| Low      | Track and fix during regular maintenance                |
 
 ## Error Handling
 
-| Error | Message | Remediation |
-|---|---|---|
-| Authentication required | "Please login" | Run `az login` and retry |
-| Access denied | "Forbidden" | Confirm permissions and fix role assignments |
-| Missing resource | "Not found" | Verify subscription and resource group selection |
+| Error                   | Message        | Remediation                                      |
+| ----------------------- | -------------- | ------------------------------------------------ |
+| Authentication required | "Please login" | Run `az login` and retry                         |
+| Access denied           | "Forbidden"    | Confirm permissions and fix role assignments     |
+| Missing resource        | "Not found"    | Verify subscription and resource group selection |
 
 ## Best Practices
 

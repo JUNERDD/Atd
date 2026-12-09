@@ -12,10 +12,10 @@ gws chat +send --space <NAME> --text <TEXT>
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--space` | ✓ | — | Space name (e.g. spaces/AAAA...) |
-| `--text` | ✓ | — | Message text (plain text) |
+| Flag      | Required | Default | Description                      |
+| --------- | -------- | ------- | -------------------------------- |
+| `--space` | ✓        | —       | Space name (e.g. spaces/AAAA...) |
+| `--text`  | ✓        | —       | Message text (plain text)        |
 
 ## Examples
 

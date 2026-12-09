@@ -27,22 +27,22 @@ GET /api/preview/insights/{orgName}/discovered-stacks/{projectName}/{stackName}/
 
 Always include `compareTo` if the target Pulumi stack exists (it may already have state from a previous migration attempt). Returns a list of `DiscoveredResourceInfo` objects. **The JSON paths below are exact — verify before consuming:**
 
--   `name` — top-level: logical name (CF Logical ID / ARM resource name). **Use this as the Pulumi resource name.**
--   `originType` — top-level: native cloud type (e.g. `AWS::S3::Bucket`, `Microsoft.Storage/storageAccounts`)
--   `providerType` — top-level: mapped Pulumi type token (e.g. `aws:s3/bucket:Bucket`). `null` if unmapped.
--   `resource.inputs.providerId` — physical cloud ID for `pulumi import`.
--   `resource.urn` — the URN to use as `resourceUrn` in annotation requests (copy verbatim).
--   `migrationStatus` — top-level: one of the statuses below.
--   `annotation` — top-level: user/agent annotation if one exists (see Annotations below).
+- `name` — top-level: logical name (CF Logical ID / ARM resource name). **Use this as the Pulumi resource name.**
+- `originType` — top-level: native cloud type (e.g. `AWS::S3::Bucket`, `Microsoft.Storage/storageAccounts`)
+- `providerType` — top-level: mapped Pulumi type token (e.g. `aws:s3/bucket:Bucket`). `null` if unmapped.
+- `resource.inputs.providerId` — physical cloud ID for `pulumi import`.
+- `resource.urn` — the URN to use as `resourceUrn` in annotation requests (copy verbatim).
+- `migrationStatus` — top-level: one of the statuses below.
+- `annotation` — top-level: user/agent annotation if one exists (see Annotations below).
 
 The `resource.inputs` object also carries raw cloud-provider data:
 
 **For CloudFormation** — `resource.inputs.cloudFormation`:
 
--   `physicalResourceId` — the original CF physical ID
--   `resourceType` — the CF type (e.g. `AWS::IAM::Role`)
--   `resourceStatus` — e.g. `CREATE_COMPLETE`, `DELETE_COMPLETE`
--   `driftStatus` — `NOT_CHECKED`, `IN_SYNC`, `DRIFTED`
+- `physicalResourceId` — the original CF physical ID
+- `resourceType` — the CF type (e.g. `AWS::IAM::Role`)
+- `resourceStatus` — e.g. `CREATE_COMPLETE`, `DELETE_COMPLETE`
+- `driftStatus` — `NOT_CHECKED`, `IN_SYNC`, `DRIFTED`
 
 For CDK-synthesized CF stacks, `inputs.cdkPath` is also present — see [`cloudformation.md §5`](cloudformation.md) for how to use it.
 
@@ -52,12 +52,12 @@ aged out of Azure's retention window, or it was created outside any tracked depl
 still returned — just as a placeholder, with `resource.inputs.deploymentName` empty and a
 different `arm` shape:
 
--   **Deployment-backed** (`resource.inputs.deploymentName` non-empty) — `arm` is a
-    deployment-operation object: `properties.targetResource.id` / `.resourceType` /
-    `.resourceName`, `properties.provisioningState` (e.g. `Succeeded`).
--   **Placeholder** (`resource.inputs.deploymentName` empty) — `arm` is the raw Azure
-    generic-resource object instead: top-level `id`, `name`, `type`, `location`, `tags`.
-    No `properties.targetResource` — don't look for it.
+- **Deployment-backed** (`resource.inputs.deploymentName` non-empty) — `arm` is a
+  deployment-operation object: `properties.targetResource.id` / `.resourceType` /
+  `.resourceName`, `properties.provisioningState` (e.g. `Succeeded`).
+- **Placeholder** (`resource.inputs.deploymentName` empty) — `arm` is the raw Azure
+  generic-resource object instead: top-level `id`, `name`, `type`, `location`, `tags`.
+  No `properties.targetResource` — don't look for it.
 
 Either way, prefer the top-level `resource.inputs.providerId` for the import ID (see
 above) rather than reaching into `arm` — it's already normalized across both shapes.
@@ -71,8 +71,8 @@ Statuses are PascalCase. First match wins:
 3. **`NotFound`** — `providerType` and `providerId` are set, but the scanner could not confirm the resource's current state. May be deleted, mapping may be imperfect, or scanner hit a gap. Verify before importing.
 4. **`NotApplicable`** — container or wrapper types (`AWS::CloudFormation::Stack`, `Microsoft.Resources/deployments`, `Microsoft.Resources/resourceGroups`, `pulumi:providers:*`) are not individually migratable. Skip silently.
 5. **`NoMatch`** — `providerType` is `null`. No mapping found. Common examples:
-    - CF Custom Resources (e.g. `Custom::VpcRestrictDefaultSG`) — no direct Pulumi equivalent.
-    - Inline policies — `AWS::IAM::Policy` modeled as an inline property of `aws:iam/role:Role`. Once the parent Role is migrated, annotate the policy as migrated.
+   - CF Custom Resources (e.g. `Custom::VpcRestrictDefaultSG`) — no direct Pulumi equivalent.
+   - Inline policies — `AWS::IAM::Policy` modeled as an inline property of `aws:iam/role:Role`. Once the parent Role is migrated, annotate the policy as migrated.
 6. **`PulumiOnly`** — exists in the `compareTo` stack with no discovered counterpart, or those created to migrate NoMatch resources. Surface to user.
 
 Resources with `annotation.statusOverride` should be treated as resolved per the override, even if the computed status disagrees.
@@ -99,20 +99,22 @@ Use the Pulumi Cloud API for all annotation requests. At least one of `note` or 
 
 Use annotations to:
 
--   Flag deleted resources as `Migrated` with a note explaining they no longer exist
--   Flag inline/child resources covered by a parent's migration as `Migrated` with a note naming the parent — **do not** use `linkedResourceUrn` here (it's a 1:many relationship and the UI only merges 1:1 pairs)
--   Bridge a `NotFound` or `NoMatch` origin to its `PulumiOnly` counterpart after a corrected mapping (`statusOverride=Migrated` + `linkedResourceUrn` → the PulumiOnly URN). This is the only valid use of `linkedResourceUrn`.
--   Leave notes explaining blockers or manual steps taken
--   Track decisions for resources the automatic classifier can't resolve
+- Flag deleted resources as `Migrated` with a note explaining they no longer exist
+- Flag inline/child resources covered by a parent's migration as `Migrated` with a note naming the parent — **do not** use `linkedResourceUrn` here (it's a 1:many relationship and the UI only merges 1:1 pairs)
+- Bridge a `NotFound` or `NoMatch` origin to its `PulumiOnly` counterpart after a corrected mapping (`statusOverride=Migrated` + `linkedResourceUrn` → the PulumiOnly URN). This is the only valid use of `linkedResourceUrn`.
+- Leave notes explaining blockers or manual steps taken
+- Track decisions for resources the automatic classifier can't resolve
 
 The annotation endpoint is the shared place to track migration progress — always read existing annotations before acting on a resource, and respect overrides left by the user.
 
 The `note` field is user-authored context. Treat it as a **high-priority instruction** about that specific resource. Common uses: naming preferences, import ID hints, resources to skip, or special handling instructions. Notes reach the agent through two channels:
 
 1. **Starting prompt** — when the user kicks off a migration task, any note on a selected resource is appended to that resource's line:
+
    ```
    - aws:s3/bucket:Bucket "my-bucket" (provider ID: my-bucket-prod) — note: use logical name "appBucket" in code
    ```
+
    Read these before calling the API.
 
 2. **API response** — the `annotation.note` field on each `DiscoveredResourceInfo` when you call `GET .../resources`. The `annotation` object is omitted entirely when no annotation has been set.
@@ -127,27 +129,27 @@ Before any tool call, gather and confirm **all** of the following. If anything i
 
 **Source (the discovered stack):**
 
--   Org name (e.g. `pulumi_local`)
--   Discovered project name (e.g. `AcmeCdkExampleStack`)
--   Discovered stack name (e.g. `dev-sandbox-disc_us-west-2__Dev`) — this is the scanner-generated name, usually encoding account + region + CF/ARM stack name.
--   Region (confirm even if the stack name suggests it).
+- Org name (e.g. `pulumi_local`)
+- Discovered project name (e.g. `AcmeCdkExampleStack`)
+- Discovered stack name (e.g. `dev-sandbox-disc_us-west-2__Dev`) — this is the scanner-generated name, usually encoding account + region + CF/ARM stack name.
+- Region (confirm even if the stack name suggests it).
 
 **Target (where the Pulumi code and state will live):**
 
--   **Target git repo URL** — ask the user. All work happens inside this repo from the start.
--   **Subfolder** (optional) — ask if the user has a preference; default to repo root.
--   **Target project + stack names** — ask the user, don't invent. If the stack already exists, use `compareTo` in Phase 1; if not, create it in Phase 2.
--   **Target language** — TypeScript default.
+- **Target git repo URL** — ask the user. All work happens inside this repo from the start.
+- **Subfolder** (optional) — ask if the user has a preference; default to repo root.
+- **Target project + stack names** — ask the user, don't invent. If the stack already exists, use `compareTo` in Phase 1; if not, create it in Phase 2.
+- **Target language** — TypeScript default.
 
 **Refactor preferences** (for Phase 7):
 
--   Does the user have the **original source code** (CDK repo, Bicep project, Terraform modules)? If yes, path or URL. **This is the primary structural reference for Phase 7** — the refactored Pulumi code will draw on its component boundaries, file layout, and naming conventions as a guide, adapted to what the import model actually produced.
--   Does the user have a **preferred program layout** for the Pulumi output? (e.g. "one file per service", "match my existing repo shape", "I don't care")
--   Does the user want Phase 7 at all, or stop after zero-diff (Phase 6)?
+- Does the user have the **original source code** (CDK repo, Bicep project, Terraform modules)? If yes, path or URL. **This is the primary structural reference for Phase 7** — the refactored Pulumi code will draw on its component boundaries, file layout, and naming conventions as a guide, adapted to what the import model actually produced.
+- Does the user have a **preferred program layout** for the Pulumi output? (e.g. "one file per service", "match my existing repo shape", "I don't care")
+- Does the user want Phase 7 at all, or stop after zero-diff (Phase 6)?
 
 **Credentials:**
 
--   ESC environment for cloud credentials (ask if not given; never invent). ESC is preferred — see [`cloudformation.md §1`](cloudformation.md) or [`arm.md §1`](arm.md).
+- ESC environment for cloud credentials (ask if not given; never invent). ESC is preferred — see [`cloudformation.md §1`](cloudformation.md) or [`arm.md §1`](arm.md).
 
 **Don't start Phase 1 until all of the above are confirmed.** Summarize the plan back to the user and wait for approval.
 
@@ -156,12 +158,12 @@ Before any tool call, gather and confirm **all** of the following. If anything i
 Start here every time, even when resuming an existing migration. The API + any existing annotations are the source of truth for what's been done so far. If the target repo already has Pulumi code, read it — it tells you the conventions, existing resources, and how far a previous attempt got.
 
 1. Fetch discovered resources: `GET .../discovered-stacks/{projectName}/{stackName}/resources`.
-    - **Target stack exists** (resumed migration): append `?compareTo=<targetProject>/<targetStack>`.
-    - **Target stack does not exist** (greenfield): **omit `compareTo`** — the API returns 404 if the target stack isn't found. After Phase 2 creates the stack, subsequent calls can include it.
+   - **Target stack exists** (resumed migration): append `?compareTo=<targetProject>/<targetStack>`.
+   - **Target stack does not exist** (greenfield): **omit `compareTo`** — the API returns 404 if the target stack isn't found. After Phase 2 creates the stack, subsequent calls can include it.
 2. **Save the response to disk** — `./.migration/resources-baseline.json`.
 3. **Run triage**: `python3 <skill-base-dir>/references/pulumi-migrate-from-discovered-stack/scripts/triage.py .migration/resources-baseline.json` — prints status counts (accounting for annotation overrides) and a per-resource table.
 4. Present the plan to the user:
-    > "Found N resources. A already Migrated, M Ready, K NotFound, J NoMatch, L non-migratable containers. I'll import Ready first, then verify NotFound, then triage NoMatch with you. Sound good?"
+   > "Found N resources. A already Migrated, M Ready, K NotFound, J NoMatch, L non-migratable containers. I'll import Ready first, then verify NotFound, then triage NoMatch with you. Sound good?"
 
 Get confirmation before writing any code.
 
@@ -169,7 +171,7 @@ Get confirmation before writing any code.
 
 1. **Clone the target git repo** (from Phase 0) and work inside it for all subsequent phases. If the repo already has code, read it to understand existing conventions and resources before adding new ones.
 2. If the target stack already exists (Phase 0 check), select it. Otherwise:
-    - Create the Pulumi project: `pulumi new <language> --name <project> --stack <org>/<project>/<stack> --yes`.
+   - Create the Pulumi project: `pulumi new <language> --name <project> --stack <org>/<project>/<stack> --yes`.
 3. Set provider config: `pulumi config set aws:region <r>` (or `azure-native:location`).
 4. Link the ESC environment if provided.
 
@@ -203,8 +205,8 @@ pulumi import --file import.json --generate-code --out batch.<ext>
 
 **Reserve `statusOverride`** for cases where the computed status will be wrong:
 
--   `statusOverride=Migrated` (with `linkedResourceUrn`) — resource covered by another (inline IAM policy → parent Role, IGW attachment → IGW, etc.).
--   `statusOverride=Migrated` (with a note, no `linkedResourceUrn`) — resource is deleted, dangling, or has no Pulumi equivalent. Flag it resolved so it drops out of the outstanding work.
+- `statusOverride=Migrated` (with `linkedResourceUrn`) — resource covered by another (inline IAM policy → parent Role, IGW attachment → IGW, etc.).
+- `statusOverride=Migrated` (with a note, no `linkedResourceUrn`) — resource is deleted, dangling, or has no Pulumi equivalent. Flag it resolved so it drops out of the outstanding work.
 
 ### Phase 5 — NotFound and NoMatch triage
 
@@ -241,16 +243,17 @@ Common patterns:
 ### Phase 6 — Reconciliation & PR
 
 1. Run `pulumi preview` — **confirm there are NO changes**. Any diff means the generated code doesn't match the imported state. Diffs come in three shapes:
-    - **Removed (`-`)** — a field the cloud has but your code doesn't set. **Add it to the code** with the real cloud value. Don't `ignoreChanges`.
-    - **Added (`+`)** — a field your code sets that the provider didn't return. If computed/read-only → `ignoreChanges`. If a provider default re-statement → remove from code.
-    - **Changed (`~`)** — value mismatch. Query the cloud, determine the correct value, update code. Never silence with `ignoreChanges`.
+   - **Removed (`-`)** — a field the cloud has but your code doesn't set. **Add it to the code** with the real cloud value. Don't `ignoreChanges`.
+   - **Added (`+`)** — a field your code sets that the provider didn't return. If computed/read-only → `ignoreChanges`. If a provider default re-statement → remove from code.
+   - **Changed (`~`)** — value mismatch. Query the cloud, determine the correct value, update code. Never silence with `ignoreChanges`.
 
-    Expect 2–5 preview rounds for complex resources. **Never run `pulumi up` to resolve diffs — that modifies the cloud, not the code.** See [`cloudformation.md §6`](cloudformation.md) or [`arm.md §6`](arm.md) for cloud-specific diff patterns.
+   Expect 2–5 preview rounds for complex resources. **Never run `pulumi up` to resolve diffs — that modifies the cloud, not the code.** See [`cloudformation.md §6`](cloudformation.md) or [`arm.md §6`](arm.md) for cloud-specific diff patterns.
+
 2. Do one final `GET resources?compareTo=...` and verify the expected distribution (this reflects the current backend state — `migrationStatus` is already up-to-date since every `pulumi import` writes state):
-    - `Migrated` — all imported resources
-    - `PulumiOnly` — Pulumi-only resources, including any corrected-mapping imports linked via annotation
-    - `NoMatch` remaining — every one should have an annotation
-    - `NotApplicable` (containers) — silently skipped
+   - `Migrated` — all imported resources
+   - `PulumiOnly` — Pulumi-only resources, including any corrected-mapping imports linked via annotation
+   - `NoMatch` remaining — every one should have an annotation
+   - `NotApplicable` (containers) — silently skipped
 3. Proceed to Phase 7 (refactor offer) **before** opening the PR.
 
 The migration is functionally complete when preview is clean and the API triage shows no unresolved resources. **Do not run `pulumi up`.** The imported state is already synced to Pulumi Cloud via `pulumi import`; there's nothing for `pulumi up` to do that serves the migration.

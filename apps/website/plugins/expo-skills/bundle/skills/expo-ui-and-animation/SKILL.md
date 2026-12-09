@@ -1,6 +1,6 @@
 ---
 name: expo-ui-and-animation
-description: "Build crisp native React Native UIs with Expo UI primitives, design systems, Reanimated/Gesture animations, and web-to-native migrations."
+description: 'Build crisp native React Native UIs with Expo UI primitives, design systems, Reanimated/Gesture animations, and web-to-native migrations.'
 ---
 
 # Expo Native UI Guidelines
@@ -127,45 +127,45 @@ Use the `Color` API from `expo-router` for native semantic colors. It is a type-
 
 ```tsx
 // theme/colors.ts
-import { Platform } from "react-native";
-import { Color } from "expo-router";
+import { Platform } from 'react-native';
+import { Color } from 'expo-router';
 
 export const colors = {
   label: Platform.select({
     ios: Color.ios.label,
     android: Color.android.dynamic.onSurface,
-    default: "#000000",
+    default: '#000000',
   })!,
   secondaryLabel: Platform.select({
     ios: Color.ios.secondaryLabel,
     android: Color.android.dynamic.onSurfaceVariant,
-    default: "#3c3c43",
+    default: '#3c3c43',
   })!,
   separator: Platform.select({
     ios: Color.ios.separator,
     android: Color.android.dynamic.outlineVariant,
-    default: "#c6c6c8",
+    default: '#c6c6c8',
   })!,
   systemBackground: Platform.select({
     ios: Color.ios.systemBackground,
     android: Color.android.dynamic.surface,
-    default: "#ffffff",
+    default: '#ffffff',
   })!,
   secondarySystemBackground: Platform.select({
     ios: Color.ios.secondarySystemBackground,
     android: Color.android.dynamic.surfaceVariant,
-    default: "#f2f2f7",
+    default: '#f2f2f7',
   })!,
   systemBlue: Platform.select({
     ios: Color.ios.systemBlue,
     android: Color.android.dynamic.primary,
-    default: "#007aff",
+    default: '#007aff',
   })!,
 };
 ```
 
 ```tsx
-import { colors } from "@/theme/colors";
+import { colors } from '@/theme/colors';
 
 <View style={{ backgroundColor: colors.systemBackground }}>
   <Text style={{ color: colors.label }}>Title</Text>
@@ -186,12 +186,13 @@ import { colors } from "@/theme/colors";
 Use CSS `boxShadow` style prop. NEVER use legacy React Native shadow or elevation styles.
 
 ```tsx
-<View style={{ boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05)" }} />
+<View style={{ boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)' }} />
 ```
 
 'inset' shadows are supported.
 
 ## Submitting Feedback
+
 If this skill has an error, or misleading or outdated information, tell the user and offer to report it to Expo. A report is optional, and the user decides. Do not send a report before the user agrees.
 The `feedback` command of the agent CLI sends a report. Its `--help` lists the categories (`skills` with the subject "expo-native-ui", `agent-cli` for a problem with the agent CLI, `evals` when an agent repeatedly fails at an Expo task) and the data that a report sends. Show the user the message, and tell the user that the report also carries project and environment details. If you cannot ask the user, put the command with your message in your final summary, so the user can send it. Do not include secrets or personal data.
 

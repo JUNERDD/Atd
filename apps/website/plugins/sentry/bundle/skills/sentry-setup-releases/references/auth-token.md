@@ -1,6 +1,6 @@
 # Auth token (the build-time secret)
 
-Anything your build writes *to* your Sentry org needs an auth token — uploading
+Anything your build writes _to_ your Sentry org needs an auth token — uploading
 artifacts, and creating or finalizing releases.
 This is **not the DSN**: the DSN is public and identifies where events go; the token is
 a secret and grants write rights.
@@ -35,11 +35,11 @@ SENTRY_ORG=<org-slug>
 SENTRY_PROJECT=<project-slug>
 ```
 
-| Environment | Where to put it |
-| --- | --- |
+| Environment               | Where to put it                                                                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | CI (the one that matters) | The provider’s secret store — GitHub Actions repository/environment secrets, and exposed to the build step as `SENTRY_AUTH_TOKEN` |
-| Local release builds | A gitignored env file — `.env.sentry-build-plugin` (JS bundler plugins read it), or the shell |
-| Apple / Android builds | A gitignored `sentry.properties`, or the environment of the build phase / Gradle invocation |
+| Local release builds      | A gitignored env file — `.env.sentry-build-plugin` (JS bundler plugins read it), or the shell                                     |
+| Apple / Android builds    | A gitignored `sentry.properties`, or the environment of the build phase / Gradle invocation                                       |
 
 **Never** commit it, never inline it in `next.config.ts`, `vite.config.ts`,
 `build.gradle`, or a checked-in `sentry.properties`, and never print it in logs or paste
@@ -54,13 +54,13 @@ Verify presence without revealing the value:
 
 ## Failure signatures
 
-| Symptom | Cause |
-| --- | --- |
-| Build succeeds, no artifacts in Sentry, no error | Token unset — most plugins skip upload silently rather than failing the build |
-| `401 Unauthorized` from the plugin or the `sentry` CLI | Token invalid, revoked, or from a different org |
-| `403 Forbidden` on upload | Token lacks the release/upload permission, or names a project outside its scope |
-| Works locally, not in CI | Token is in a local env file that CI doesn’t have; add it to CI secrets |
-| Works in CI for one branch only | Secret is scoped to an environment or protected branch |
+| Symptom                                                | Cause                                                                           |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Build succeeds, no artifacts in Sentry, no error       | Token unset — most plugins skip upload silently rather than failing the build   |
+| `401 Unauthorized` from the plugin or the `sentry` CLI | Token invalid, revoked, or from a different org                                 |
+| `403 Forbidden` on upload                              | Token lacks the release/upload permission, or names a project outside its scope |
+| Works locally, not in CI                               | Token is in a local env file that CI doesn’t have; add it to CI secrets         |
+| Works in CI for one branch only                        | Secret is scoped to an environment or protected branch                          |
 
 ## Making failure loud
 

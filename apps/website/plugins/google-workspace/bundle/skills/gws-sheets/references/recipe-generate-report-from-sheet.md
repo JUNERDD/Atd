@@ -11,10 +11,12 @@ Read data from a Google Sheet and create a formatted Google Docs report.
 3. Write the report: `gws docs +write --document-id DOC_ID --text '## Sales Report - January 2025
 
 ### Summary
+
 Total deals: 45
 Revenue: $125,000
 
 ### Top Deals
+
 1. Acme Corp - $25,000
 2. Widget Inc - $18,000'`
-4. Share with stakeholders: `gws drive permissions create --params '{"fileId": "DOC_ID"}' --json '{"role": "reader", "type": "user", "emailAddress": "cfo@company.com"}'`
+3. Share with stakeholders: `gws drive permissions create --params '{"fileId": "DOC_ID"}' --json '{"role": "reader", "type": "user", "emailAddress": "cfo@company.com"}'`

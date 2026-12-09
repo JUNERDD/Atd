@@ -151,33 +151,32 @@ pq.write_table(pa.Table.from_pylist(data, schema=schema), "addresses.parquet")
 **JavaScript SDK:**
 
 ```javascript
-import { LocationClient, StartJobCommand } from "@aws-sdk/client-location";
+import { LocationClient, StartJobCommand } from '@aws-sdk/client-location';
 
 // Server-side: IAM credentials from environment/role
-const client = new LocationClient({ region: "us-east-1" });
+const client = new LocationClient({ region: 'us-east-1' });
 
 const response = await client.send(
   new StartJobCommand({
-    Action: "ValidateAddress",
-    Name: "customer-db-cleanup-2025-06",
-    ExecutionRoleArn:
-      "arn:aws:iam::YOUR_ACCOUNT_ID:role/LocationServiceJobExecutionRole",
+    Action: 'ValidateAddress',
+    Name: 'customer-db-cleanup-2025-06',
+    ExecutionRoleArn: 'arn:aws:iam::YOUR_ACCOUNT_ID:role/LocationServiceJobExecutionRole',
     InputOptions: {
-      Format: "Parquet",
-      Location: "arn:aws:s3:::YOUR_INPUT_BUCKET/addresses.parquet",
+      Format: 'Parquet',
+      Location: 'arn:aws:s3:::YOUR_INPUT_BUCKET/addresses.parquet',
     },
     OutputOptions: {
-      Format: "Parquet",
-      Location: "arn:aws:s3:::YOUR_OUTPUT_BUCKET/results/",
+      Format: 'Parquet',
+      Location: 'arn:aws:s3:::YOUR_OUTPUT_BUCKET/results/',
     },
     ActionOptions: {
-      ValidateAddress: { AdditionalFeatures: ["Position"] },
+      ValidateAddress: { AdditionalFeatures: ['Position'] },
     },
   }),
 );
 
 // Response: { JobId, JobArn, Status: "Pending", CreatedAt }
-console.log("Started job:", response.JobId, response.Status);
+console.log('Started job:', response.JobId, response.Status);
 ```
 
 **AWS CLI:**
@@ -220,16 +219,8 @@ The `ExecutionRoleArn` MUST be an IAM role in the same account that Amazon Locat
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": [
-        "s3:GetObject",
-        "s3:GetObjectVersion",
-        "s3:ListBucket",
-        "s3:GetBucketVersioning"
-      ],
-      "Resource": [
-        "arn:aws:s3:::YOUR_INPUT_BUCKET",
-        "arn:aws:s3:::YOUR_INPUT_BUCKET/*"
-      ]
+      "Action": ["s3:GetObject", "s3:GetObjectVersion", "s3:ListBucket", "s3:GetBucketVersioning"],
+      "Resource": ["arn:aws:s3:::YOUR_INPUT_BUCKET", "arn:aws:s3:::YOUR_INPUT_BUCKET/*"]
     },
     {
       "Effect": "Allow",
@@ -247,10 +238,10 @@ Enable versioning with `aws s3api put-bucket-versioning --bucket YOUR_INPUT_BUCK
 Poll `GetJob` with the `JobId` until `Status` is terminal (`Completed`, `Failed`, or `Cancelled`). For event-driven workflows, subscribe to job status changes via Amazon EventBridge instead of polling.
 
 ```javascript
-import { GetJobCommand } from "@aws-sdk/client-location";
+import { GetJobCommand } from '@aws-sdk/client-location';
 
 async function waitForJob(client, jobId) {
-  const terminal = new Set(["Completed", "Failed", "Cancelled"]);
+  const terminal = new Set(['Completed', 'Failed', 'Cancelled']);
   while (true) {
     const job = await client.send(new GetJobCommand({ JobId: jobId }));
     if (terminal.has(job.Status)) return job;
@@ -260,12 +251,12 @@ async function waitForJob(client, jobId) {
 }
 
 const job = await waitForJob(client, jobId);
-if (job.Status === "Failed") {
+if (job.Status === 'Failed') {
   // GetJob returns Error.Code and Error.Messages for failed jobs
-  console.error("Job failed:", job.Error?.Code, job.Error?.Messages);
-} else if (job.Status === "Completed") {
+  console.error('Job failed:', job.Error?.Code, job.Error?.Messages);
+} else if (job.Status === 'Completed') {
   // Results are in the OutputOptions.Location S3 prefix
-  console.log("Results at:", job.OutputOptions.Location);
+  console.log('Results at:', job.OutputOptions.Location);
 }
 ```
 
@@ -306,12 +297,13 @@ function summarizeRecord(rec) {
     granularity: rec.Output_ValidationResults_ValidationGranularity,
     standardized: rec.Output_Address_Label,
     mailable: rec.Output_AddressMetadata_DeliveryIndicators_Mailable,
-    coordinates: rec.Output_Position_Longitude != null
-      ? {
-          lon: rec.Output_Position_Longitude,
-          lat: rec.Output_Position_Latitude,
-        }
-      : null,
+    coordinates:
+      rec.Output_Position_Longitude != null
+        ? {
+            lon: rec.Output_Position_Longitude,
+            lat: rec.Output_Position_Latitude,
+          }
+        : null,
     error: rec.ErrorType ? rec.ErrorMessage : null,
   };
 }
@@ -334,27 +326,21 @@ function triage(rec) {
   const mailable = rec.Output_AddressMetadata_DeliveryIndicators_Mailable;
   // Per-component status columns carry the `Components_Address_` infix — the
   // bare `AddressNumber_Status` column does not exist in the output.
-  const numberStatus =
-    rec.Output_ValidationResults_Components_Address_AddressNumber_Status;
-  const numberDetail =
-    rec.Output_ValidationResults_Components_Address_AddressNumber_StatusDetail;
+  const numberStatus = rec.Output_ValidationResults_Components_Address_AddressNumber_Status;
+  const numberDetail = rec.Output_ValidationResults_Components_Address_AddressNumber_StatusDetail;
 
-  if (
-    (conf === "High" || conf === "MediumHigh") &&
-    gran === "Premise" &&
-    mailable
-  ) {
-    return "accept";
+  if ((conf === 'High' || conf === 'MediumHigh') && gran === 'Premise' && mailable) {
+    return 'accept';
   }
   if (
-    conf === "Low" ||
-    gran === "Locality" ||
+    conf === 'Low' ||
+    gran === 'Locality' ||
     !mailable ||
-    (numberStatus === "Unconfirmed" && numberDetail === "NotFound")
+    (numberStatus === 'Unconfirmed' && numberDetail === 'NotFound')
   ) {
-    return "reject";
+    return 'reject';
   }
-  return "review";
+  return 'review';
 }
 ```
 
@@ -364,7 +350,7 @@ function triage(rec) {
 - **`CancelJob`** - Cancel a job that is `Pending` or `Running`; it transitions through `Cancelling` to `Cancelled`.
 
 ```javascript
-import { ListJobsCommand, CancelJobCommand } from "@aws-sdk/client-location";
+import { ListJobsCommand, CancelJobCommand } from '@aws-sdk/client-location';
 
 const { Entries } = await client.send(new ListJobsCommand({}));
 Entries.forEach((j) => console.log(j.JobId, j.Status, j.CreatedAt));

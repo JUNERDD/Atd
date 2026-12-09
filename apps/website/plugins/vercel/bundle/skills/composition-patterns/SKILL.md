@@ -1,6 +1,6 @@
 ---
 name: composition-patterns
-description: "Scalable React 19 component composition patterns: compound components, context state interfaces, explicit variants, and zero boolean prop bloat."
+description: 'Scalable React 19 component composition patterns: compound components, context state interfaces, explicit variants, and zero boolean prop bloat.'
 ---
 
 # React Composition Patterns
@@ -95,4 +95,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from vercel-labs/agent-skills (MIT License).*
+_Adapted from vercel-labs/agent-skills (MIT License)._

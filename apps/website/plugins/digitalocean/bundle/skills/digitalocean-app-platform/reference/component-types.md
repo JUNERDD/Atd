@@ -28,6 +28,7 @@ services:
 ```
 
 **Key settings:**
+
 - `http_port`: Port your app listens on (default: 8080)
 - `health_check`: Required for reliability
 - `routes`: Define URL paths (deprecated, use `ingress` instead)
@@ -82,6 +83,7 @@ workers:
 ```
 
 **Key insight:** Workers are cheaper and appropriate for:
+
 - Queue consumers (Celery, Bull, Sidekiq)
 - Background job processors
 - Internal APIs that only services call
@@ -97,7 +99,7 @@ workers:
     git:
       repo_clone_url: https://github.com/owner/repo.git
       branch: main
-    http_port: 8080  # Internal only, accessible via PRIVATE_URL
+    http_port: 8080 # Internal only, accessible via PRIVATE_URL
     instance_size_slug: apps-s-1vcpu-0.5gb
     envs:
       - key: DATABASE_URL
@@ -160,7 +162,7 @@ jobs:
   - name: daily-report
     kind: SCHEDULED
     schedule:
-      cron: "0 9 * * *"
+      cron: '0 9 * * *'
       time_zone: America/New_York
     git:
       repo_clone_url: https://github.com/owner/repo.git
@@ -170,12 +172,13 @@ jobs:
 ```
 
 **Job kinds:**
-| Kind | When it runs |
-|------|--------------|
-| `PRE_DEPLOY` | Before new containers start |
-| `POST_DEPLOY` | After successful deployment |
-| `FAILED_DEPLOY` | If deployment fails |
-| `SCHEDULED` | On cron schedule |
+
+| Kind            | When it runs                |
+| --------------- | --------------------------- |
+| `PRE_DEPLOY`    | Before new containers start |
+| `POST_DEPLOY`   | After successful deployment |
+| `FAILED_DEPLOY` | If deployment fails         |
+| `SCHEDULED`     | On cron schedule            |
 
 ---
 
@@ -211,19 +214,19 @@ static_sites:
       branch: main
     build_command: npm run build
     output_dir: dist
-    catchall_document: index.html  # Routes all paths to index.html
+    catchall_document: index.html # Routes all paths to index.html
 ```
 
 ### Common Output Directories
 
-| Framework | output_dir |
-|-----------|------------|
-| Vite | `dist` |
-| Create React App | `build` |
-| Next.js (static) | `out` |
-| Astro | `dist` |
-| Hugo | `public` |
-| Gatsby | `public` |
+| Framework        | output_dir |
+| ---------------- | ---------- |
+| Vite             | `dist`     |
+| Create React App | `build`    |
+| Next.js (static) | `out`      |
+| Astro            | `dist`     |
+| Hugo             | `public`   |
+| Gatsby           | `public`   |
 
 ---
 

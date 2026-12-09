@@ -2,10 +2,10 @@
 
 Baseline: SDKs 1.5.0 and CLI 2.32.0, checked 2026-10-27. The runtime default captures memory and CPU state as well as files. Always set `kind` explicitly: `kind="filesystem"` for file-only capture. Follow the root retrieval workflow for the [current overview](https://render.com/docs/sandboxes.md) or [HTML fallback](https://render.com/docs/sandboxes).
 
-| Kind | Captures | Restore constraint |
-| --- | --- | --- |
+| Kind         | Captures                                                 | Restore constraint       |
+| ------------ | -------------------------------------------------------- | ------------------------ |
 | `filesystem` | Writable filesystem, saved files, installed dependencies | May use a different plan |
-| `runtime` | Filesystem plus memory and CPU state | Must match snapshot plan |
+| `runtime`    | Filesystem plus memory and CPU state                     | Must match snapshot plan |
 
 Recommend `runtime` for reusable environments: it is the default and restores faster. Choose `filesystem` when the user specifically needs files without process memory/CPU state, or wants to restore onto a different plan. External connections don't survive either kind, and neither gives you shared writable storage.
 
@@ -43,14 +43,22 @@ TypeScript signatures:
 
 ```typescript
 const snapshot = await sandboxes.snapshots.create({
-  sandboxId: sourceId, kind: "runtime",
+  sandboxId: sourceId,
+  kind: 'runtime',
 });
-const current = await sandboxes.snapshots.waitUntilAvailable({
-  sandboxGroupId: snapshot.sandboxGroupId, snapshotId: snapshot.id,
-}, { timeoutMs: 300_000 });
+const current = await sandboxes.snapshots.waitUntilAvailable(
+  {
+    sandboxGroupId: snapshot.sandboxGroupId,
+    snapshotId: snapshot.id,
+  },
+  { timeoutMs: 300_000 },
+);
 const restored = await sandboxes.create({
-  snapshotId: current.id, sandboxGroupId: current.sandboxGroupId, plan: current.plan,
-  timeoutSeconds: 600, networkPolicy: { type: "deny-all" },
+  snapshotId: current.id,
+  sandboxGroupId: current.sandboxGroupId,
+  plan: current.plan,
+  timeoutSeconds: 600,
+  networkPolicy: { type: 'deny-all' },
 });
 // Wait for restored.id to become running before use.
 ```
@@ -68,17 +76,22 @@ This TypeScript helper uses the SDK 1.5.0 readiness helper with the `sandboxes` 
 ```typescript
 async function restoreTestEnvironments(snapshotId: string, sandboxGroupId: string, plan: string) {
   const attempts = await Promise.allSettled(
-    Array.from({ length: 3 }, () => sandboxes.create({
-      snapshotId, sandboxGroupId, plan, timeoutSeconds: 600,
-      networkPolicy: { type: "deny-all" },
-    })),
+    Array.from({ length: 3 }, () =>
+      sandboxes.create({
+        snapshotId,
+        sandboxGroupId,
+        plan,
+        timeoutSeconds: 600,
+        networkPolicy: { type: 'deny-all' },
+      }),
+    ),
   );
   const created = attempts.flatMap((attempt) =>
-    attempt.status === "fulfilled" ? [attempt.value] : [],
+    attempt.status === 'fulfilled' ? [attempt.value] : [],
   );
   try {
-    const failure = attempts.find((attempt) => attempt.status === "rejected");
-    if (failure?.status === "rejected") throw failure.reason;
+    const failure = attempts.find((attempt) => attempt.status === 'rejected');
+    if (failure?.status === 'rejected') throw failure.reason;
     for (const sandbox of created) {
       await sandboxes.waitUntilRunning(sandbox.id, { timeoutMs: 120_000 });
     }
@@ -88,7 +101,7 @@ async function restoreTestEnvironments(snapshotId: string, sandboxGroupId: strin
       created.map((sandbox) => sandboxes.terminate(sandbox.id)),
     );
     cleanup.forEach((result, index) => {
-      if (result.status === "rejected") {
+      if (result.status === 'rejected') {
         console.error(`Cleanup failed for ${created[index].id}`, result.reason);
       }
     });

@@ -1,6 +1,7 @@
 # Docker Agent: Serving, Sharing, and Evaluating
 
 ## Overview
+
 This skill owns the integration surface of Docker Agent: making an agent
 reachable by other software (`docker agent serve`), distributing it through
 an OCI registry the way container images are distributed (`docker agent
@@ -9,33 +10,39 @@ It assumes the agent config already exists — see `docker-agent-config` for
 authoring it, and `docker-agent-run` for interactive/local invocation.
 
 ## When to use this skill
+
 Activate this skill when:
+
 - The user wants an agent reachable over MCP, an OpenAI-compatible chat endpoint, a plain HTTP API, or A2A/ACP.
 - The user wants to publish an agent to Docker Hub (or any OCI registry) or pull one someone else published.
 - The user wants automated evaluations (regression tests) for an agent, or wants to gate CI on eval results.
 
 ## Do not use this skill when
+
 Do not use this skill when:
+
 - The task is authoring the agent.yaml itself (models, toolsets, sub_agents) — use `docker-agent-config`.
 - The task is running the agent interactively on a developer's machine, choosing `--safety`/`--sandbox`, or aliases — use `docker-agent-run`.
 
 ## Core guidance
 
 ### Serving an agent
+
 - Five server modes, each with its own default loopback listen address —
   never expose any of them beyond loopback without authentication:
 
-  | Mode | Default listen | Auth flag | Has `--safety`? |
-  | --- | --- | --- | --- |
-  | `serve mcp` | `127.0.0.1:8081` | `--auth-token` (only with `--http`) | Yes (only with `--http`) |
-  | `serve api` | `127.0.0.1:8080` | `--auth-token` | No |
-  | `serve chat` | `127.0.0.1:8083` | `--api-key` / `--api-key-env` | Yes |
-  | `serve a2a` | `127.0.0.1:8082` | `--auth-token` | Yes |
-  | `serve acp` | (stdio only) | n/a | No |
+  | Mode         | Default listen   | Auth flag                           | Has `--safety`?          |
+  | ------------ | ---------------- | ----------------------------------- | ------------------------ |
+  | `serve mcp`  | `127.0.0.1:8081` | `--auth-token` (only with `--http`) | Yes (only with `--http`) |
+  | `serve api`  | `127.0.0.1:8080` | `--auth-token`                      | No                       |
+  | `serve chat` | `127.0.0.1:8083` | `--api-key` / `--api-key-env`       | Yes                      |
+  | `serve a2a`  | `127.0.0.1:8082` | `--auth-token`                      | Yes                      |
+  | `serve acp`  | (stdio only)     | n/a                                 | No                       |
 
   ```bash
   docker agent serve mcp ./agent.yaml --http --listen 127.0.0.1:9090 --auth-token YOUR_AUTH_TOKEN
   ```
+
 - `serve mcp` defaults to stdio transport (for local clients like Claude
   Desktop); pass `--http` only when you need a network-reachable MCP
   endpoint, and set `--auth-token` whenever you do.
@@ -54,6 +61,7 @@ Do not use this skill when:
   the server is reachable by more than one user.
 
 ### Sharing agents via OCI registries
+
 - Push and pull agent configs the same way you push and pull images — same
   registry, same `docker login` auth:
   ```bash
@@ -74,6 +82,7 @@ Do not use this skill when:
   untouched.
 
 ### Evaluating agents
+
 - Evals live in an `evals/` directory next to the agent config by default;
   each eval is one JSON session file capturing a user message, the recorded
   tool calls, and an `evals` object with the scoring criteria.
@@ -109,6 +118,7 @@ Do not use this skill when:
   conversation for offline debugging.
 
 ### Verify
+
 - After changing a served agent's config, re-run its evals with the same
   explicit `--safety` value used in the deployment before restarting the
   listener — this catches an approval-policy regression before it reaches
@@ -117,15 +127,19 @@ Do not use this skill when:
   shortcut.
 
 ## Related skills
+
 - For writing or changing the underlying `agent.yaml`, use `docker-agent-config`.
 - For local/interactive runs, safety-mode choice, and sandboxing, use `docker-agent-run`.
 
 ## References
+
 - `references/docker-agent-deploy/eval-format.md` — full eval session JSON schema and CLI flag table.
 - `references/docker-agent-deploy/sources.md` — provenance of every rule in this skill.
 
 ## Assets
+
 - `references/docker-agent-deploy/assets/eval-session-example.json` — a minimal eval session file to copy and adapt.
 
 ## Checks
+
 - `checks/verification.md` — Verification runbook for serving, sharing, and evaluating an agent.

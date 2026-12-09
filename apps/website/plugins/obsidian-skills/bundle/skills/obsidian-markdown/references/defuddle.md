@@ -30,9 +30,9 @@ defuddle parse <url> -p domain
 
 ## Output formats
 
-| Flag | Format |
-|------|--------|
-| `--md` | Markdown (default choice) |
-| `--json` | JSON with both HTML and markdown |
-| (none) | HTML |
-| `-p <name>` | Specific metadata property |
+| Flag        | Format                           |
+| ----------- | -------------------------------- |
+| `--md`      | Markdown (default choice)        |
+| `--json`    | JSON with both HTML and markdown |
+| (none)      | HTML                             |
+| `-p <name>` | Specific metadata property       |

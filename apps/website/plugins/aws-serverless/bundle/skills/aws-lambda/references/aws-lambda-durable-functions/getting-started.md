@@ -28,17 +28,13 @@ import { withDurableExecution, DurableContext } from '@aws/durable-execution-sdk
 
 export const handler = withDurableExecution(async (event, context: DurableContext) => {
   // Execute a step with automatic retry
-  const userData = await context.step('fetch-user', async () => 
-    fetchUserFromDB(event.userId)
-  );
+  const userData = await context.step('fetch-user', async () => fetchUserFromDB(event.userId));
 
   // Wait without compute charges
   await context.wait({ seconds: 5 });
 
   // Process in another step
-  const result = await context.step('process', async () => 
-    processUser(userData)
-  );
+  const result = await context.step('process', async () => processUser(userData));
 
   return { success: true, data: result };
 });
@@ -74,20 +70,14 @@ def handler(event: dict, context: DurableContext) -> dict:
 
 ```typescript
 export const handler = withDurableExecution(async (event, context: DurableContext) => {
-  const validated = await context.step('validate', async () => 
-    validateInput(event)
-  );
-  
-  const processed = await context.step('process', async () => 
-    processData(validated)
-  );
-  
+  const validated = await context.step('validate', async () => validateInput(event));
+
+  const processed = await context.step('process', async () => processData(validated));
+
   await context.wait('cooldown', { seconds: 30 });
-  
-  await context.step('notify', async () => 
-    sendNotification(processed)
-  );
-  
+
+  await context.step('notify', async () => sendNotification(processed));
+
   return { success: true };
 });
 ```
@@ -102,15 +92,15 @@ export const handler = withDurableExecution(async (event, context: DurableContex
 
   while (true) {
     const { response, tool } = await context.step('invoke-model', async () =>
-      invokeAIModel(messages)
+      invokeAIModel(messages),
     );
 
     if (tool == null) return response;
 
     const toolResult = await context.step(`tool-${tool.name}`, async () =>
-      executeTool(tool, response)
+      executeTool(tool, response),
     );
-    
+
     messages.push({ role: 'assistant', content: toolResult });
   }
 });
@@ -141,21 +131,19 @@ def handler(event: dict, context: DurableContext) -> str:
 
 ```typescript
 export const handler = withDurableExecution(async (event, context: DurableContext) => {
-  const plan = await context.step('generate-plan', async () =>
-    generatePlan(event)
-  );
+  const plan = await context.step('generate-plan', async () => generatePlan(event));
 
   const answer = await context.waitForCallback(
     'wait-for-approval',
     async (callbackId) => sendApprovalEmail(event.approverEmail, plan, callbackId),
-    { timeout: { hours: 24 } }
+    { timeout: { hours: 24 } },
   );
 
   if (answer === 'APPROVED') {
     await context.step('execute', async () => performAction(plan));
     return { status: 'completed' };
   }
-  
+
   return { status: 'rejected' };
 });
 ```
@@ -183,7 +171,7 @@ def handler(event: dict, context: DurableContext) -> dict:
     if answer == 'APPROVED':
         context.step(perform_action(plan))
         return {'status': 'completed'}
-    
+
     return {'status': 'rejected'}
 ```
 
@@ -199,13 +187,13 @@ export const handler = withDurableExecution(async (event, context: DurableContex
     await context.step('book-flight', async () => flightClient.book(event));
     compensations.push({
       name: 'cancel-flight',
-      fn: () => flightClient.cancel(event)
+      fn: () => flightClient.cancel(event),
     });
 
     await context.step('book-hotel', async () => hotelClient.book(event));
     compensations.push({
       name: 'cancel-hotel',
-      fn: () => hotelClient.cancel(event)
+      fn: () => hotelClient.cancel(event),
     });
 
     return { success: true };
@@ -327,10 +315,7 @@ module.exports = {
   transform: {
     '^.+\\.ts$': 'ts-jest',
   },
-  collectCoverageFrom: [
-    'src/**/*.ts',
-    '!src/**/*.d.ts',
-  ],
+  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.d.ts'],
 };
 ```
 

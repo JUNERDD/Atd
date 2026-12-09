@@ -12,18 +12,18 @@ gws gmail +send --to <EMAILS> --subject <SUBJECT> --body <TEXT>
 
 ## Flags
 
-| Flag | Required | Default | Description |
-|------|----------|---------|-------------|
-| `--to` | ✓ | — | Recipient email address(es), comma-separated |
-| `--subject` | ✓ | — | Email subject |
-| `--body` | ✓ | — | Email body (plain text, or HTML with --html) |
-| `--from` | — | — | Sender address (for send-as/alias; omit to use account default) |
-| `--attach` | — | — | Attach a file (can be specified multiple times) |
-| `--cc` | — | — | CC email address(es), comma-separated |
-| `--bcc` | — | — | BCC email address(es), comma-separated |
-| `--html` | — | — | Treat --body as HTML content (default is plain text) |
-| `--dry-run` | — | — | Show the request that would be sent without executing it |
-| `--draft` | — | — | Save as draft instead of sending |
+| Flag        | Required | Default | Description                                                     |
+| ----------- | -------- | ------- | --------------------------------------------------------------- |
+| `--to`      | ✓        | —       | Recipient email address(es), comma-separated                    |
+| `--subject` | ✓        | —       | Email subject                                                   |
+| `--body`    | ✓        | —       | Email body (plain text, or HTML with --html)                    |
+| `--from`    | —        | —       | Sender address (for send-as/alias; omit to use account default) |
+| `--attach`  | —        | —       | Attach a file (can be specified multiple times)                 |
+| `--cc`      | —        | —       | CC email address(es), comma-separated                           |
+| `--bcc`     | —        | —       | BCC email address(es), comma-separated                          |
+| `--html`    | —        | —       | Treat --body as HTML content (default is plain text)            |
+| `--dry-run` | —        | —       | Show the request that would be sent without executing it        |
+| `--draft`   | —        | —       | Save as draft instead of sending                                |
 
 ## Examples
 

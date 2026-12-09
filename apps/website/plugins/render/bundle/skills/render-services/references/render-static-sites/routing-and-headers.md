@@ -6,10 +6,10 @@ Configure in Dashboard (Settings > Redirects/Rewrites) or via Blueprint `routes`
 
 ### Rule types
 
-| Type | Behavior | Status code |
-|------|----------|-------------|
-| `redirect` | Client-side redirect (browser URL changes) | 301 (permanent) or 302 (temporary) |
-| `rewrite` | Server-side rewrite (browser URL stays the same) | Transparent |
+| Type       | Behavior                                         | Status code                        |
+| ---------- | ------------------------------------------------ | ---------------------------------- |
+| `redirect` | Client-side redirect (browser URL changes)       | 301 (permanent) or 302 (temporary) |
+| `rewrite`  | Server-side rewrite (browser URL stays the same) | Transparent                        |
 
 ### SPA catch-all (most common)
 
@@ -45,11 +45,11 @@ routes:
 
 ### Path patterns
 
-| Pattern | Matches |
-|---------|---------|
-| `/exact` | Only `/exact` |
+| Pattern   | Matches                          |
+| --------- | -------------------------------- |
+| `/exact`  | Only `/exact`                    |
 | `/path/*` | `/path/` and everything under it |
-| `/*` | Everything (catch-all) |
+| `/*`      | Everything (catch-all)           |
 
 ## Custom Response Headers
 

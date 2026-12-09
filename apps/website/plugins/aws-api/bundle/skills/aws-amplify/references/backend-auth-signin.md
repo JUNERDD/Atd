@@ -8,13 +8,13 @@ This is the app's own sign-in. Access control's sign-in gate is a separate thing
 
 Every `/auth` call sends the publishable key as `apikey` (`hpk_v1.local` locally), as a Data API call does; without it the answer is `401` `invalid_credential` ([backend-auth-keys.md](backend-auth-keys.md)).
 
-| Request | Purpose |
-|---|---|
-| `POST /auth/sign-up/email` | Create a user (`{"email", "password", "name"}`; without `name`, 400 `VALIDATION_ERROR`; the SDK fills it from the email if omitted) |
-| `POST /auth/sign-in/email` | Sign in; sets the session cookie |
-| `GET /auth/token` | Exchange the session cookie for a JWT |
-| `GET /auth/get-session` | Current session |
-| `POST /auth/sign-out` | End the session (a request carrying the session cookie needs an `Origin` the backend trusts, or it gets 403 `MISSING_OR_NULL_ORIGIN`) |
+| Request                    | Purpose                                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /auth/sign-up/email` | Create a user (`{"email", "password", "name"}`; without `name`, 400 `VALIDATION_ERROR`; the SDK fills it from the email if omitted)   |
+| `POST /auth/sign-in/email` | Sign in; sets the session cookie                                                                                                      |
+| `GET /auth/token`          | Exchange the session cookie for a JWT                                                                                                 |
+| `GET /auth/get-session`    | Current session                                                                                                                       |
+| `POST /auth/sign-out`      | End the session (a request carrying the session cookie needs an `Origin` the backend trusts, or it gets 403 `MISSING_OR_NULL_ORIGIN`) |
 
 Locally, verification and reset emails land in Mailpit ([local run](backend-local-dev-server.md)).
 
@@ -31,11 +31,12 @@ A backend can serve ready-made sign-in, sign-up and password-reset pages under `
 - Send the browser there with the SDK; the user comes back signed in:
 
   ```ts
-  location.assign(backend.auth.hostedSignInUrl({ redirectUri: 'https://studio.example.net/' }))
+  location.assign(backend.auth.hostedSignInUrl({ redirectUri: 'https://studio.example.net/' }));
   // back at redirectUri: backend.auth.getSession()
   ```
 
   `page: 'sign-up'` opens the sign-up page, and `lang: 'es'` (`en`, `es` or `zh`; any other throws) picks the pages' language. The URL carries the publishable key, so the client must be created with it.
+
 - In token mode (the default for a backend on another host than the page, [backend-sdk-auth.md](backend-sdk-auth.md)) the sign-in comes back to the root of `redirectUri`'s origin first: the client created there exchanges the code, then opens `redirectUri` (with `sessionStore: 'memory'` it shows `redirectUri` in the address bar instead of loading it, since a load would empty the in-memory session). So the app's root page must create the client, or the user stays signed out. An older `@aws-amplifygen3/auth-js` stays on the root and loses `redirectUri`: update it and `@aws-amplifygen3/backend-client-js`.
 - `redirectUri` must be an absolute URL on `trustedOrigins`, or, on a deployed backend, on the environment's `Visit:` URL, one of its custom domains or a recent preview URL; the page refuses any other with a 400. **An older preview URL, or a page Amplify doesn't host, needs its exact origin in `trustedOrigins`**: it is not among the hosts a deployment sends, and in token mode the page hands the session back only to an exact entry, not a wildcard match.
 - The pages show the sign-in methods the auth settings turn on, and `auth.getMethods()` reports whether they are served (`hostedUi`).

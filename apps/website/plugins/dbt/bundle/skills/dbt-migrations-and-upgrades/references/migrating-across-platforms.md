@@ -5,6 +5,7 @@ This skill guides migration of a dbt project from one data platform (source) to 
 **The core approach**: dbt Fusion compiles SQL in real-time and produces rich, detailed error logs that tell you exactly what's wrong and where. We trust Fusion entirely for dialect conversion — no need to pre-document every SQL pattern difference. The workflow is: read Fusion's errors, fix them, recompile, repeat until done. Combined with dbt unit tests (generated on the source platform before migration), we prove both **compilation correctness** and **data correctness** on the target platform.
 
 **Success criteria**: Migration is complete when:
+
 1. `dbtf compile` finishes with 0 errors **and 0 warnings** on the target platform
 2. All unit tests pass on the target platform (`dbt test --select test_type:unit`)
 3. All models run successfully on the target platform (`dbtf run`)
@@ -50,6 +51,7 @@ When a user asks to migrate their dbt project to a different data platform, foll
 Fusion is **required** — it provides the real-time compilation and rich error diagnostics that power this migration. Fusion may be available as `dbtf` or as `dbt`.
 
 To detect which command to use:
+
 1. Check if `dbtf` is available — if it exists, it's Fusion
 2. If `dbtf` is not found, run `dbt --version` — if the output starts with `dbt-fusion`, then `dbt` is Fusion
 
@@ -132,6 +134,7 @@ dbt test --select test_type:unit
 ```
 
 If tests fail:
+
 - **Data type differences** — The target platform may represent types differently (e.g., decimal precision, timestamp formats). Adjust expected values in unit tests to match target platform behavior.
 - **Floating point precision** — Use `round()` or approximate comparisons for decimal columns.
 - **NULL handling** — Platforms may differ in how NULLs propagate through expressions. Update test expectations accordingly.
@@ -144,6 +147,7 @@ Iterate until all unit tests pass.
 If you already ran `dbtf run` (to materialize models for unit testing) and all unit tests passed, the migration is proven — don't repeat work with a redundant `dbtf build`. If you haven't yet materialized models, run `dbtf build` to do everything in one step. Verify all three success criteria (defined above) are met.
 
 Document all changes in `migration_changes.md` using the template below. Summarize the migration for the user, including:
+
 - Total number of files changed
 - Categories of changes made
 - Any platform-specific trade-offs or notes
@@ -156,12 +160,14 @@ Use this structure when documenting migration changes:
 # Cross-Platform Migration Changes
 
 ## Migration Details
+
 - **Source platform**: [e.g., Snowflake]
 - **Target platform**: [e.g., Databricks]
 - **dbt project**: [project name]
 - **Total models migrated**: [count]
 
 ## Migration Status
+
 - **Final compile errors**: 0
 - **Final unit test failures**: 0
 - **Final build status**: Success
@@ -169,21 +175,27 @@ Use this structure when documenting migration changes:
 ## Configuration Changes
 
 ### dbt_project.yml
+
 - [List of config changes]
 
 ### Source Definitions
+
 - [List of source definition changes]
 
 ### Target Changes
+
 - [Target configuration details]
 
 ## Package Changes
+
 - [Any package additions, removals, or version changes]
 
 ## Unit Test Adjustments
+
 - [Any changes made to unit tests to accommodate platform differences]
 
 ## Notes for User
+
 - [Any manual follow-up needed]
 - [Known limitations or trade-offs]
 ```
@@ -208,6 +220,7 @@ Use this structure when documenting migration changes:
 ## Known Limitations & Gotchas
 
 ### Fusion-specific
+
 - **Clear the target cache when switching platforms.** Run `rm -rf target/` before compiling against a new platform. Fusion caches warehouse schemas in the target directory, and stale schemas from the source platform can cause false column-not-found errors.
 - **Versioned models and unit tests.** As of Fusion 2.0, unit tests on versioned models (models with `versions:` in their YAML) may fail with `dbt1048` errors. Workaround: test non-versioned models, or test versioned models through their non-versioned intermediate dependencies.
 - **`dbtf show --select` validates against warehouse schema.** If models haven't been materialized on the target platform yet, use `dbtf show --inline "SELECT ..."` for direct warehouse queries instead.
@@ -215,5 +228,6 @@ Use this structure when documenting migration changes:
 - **See the full list of Fusion limitations** at https://docs.getdbt.com/docs/fusion/supported-features#limitations — these must be adhered to since Fusion is required for this workflow.
 
 ### Cross-platform data differences
+
 - **Sample datasets may differ between platforms.** Even "standard" datasets like TPCH can have minor schema or data differences across platforms (e.g., column names, data types, row counts). When using sample data for migration testing, verify the source data schema on both platforms before assuming 1:1 equivalence.
 - **Platform-specific config keys are not errors until Fusion flags them.** Keys like `snowflake_warehouse` or `cluster_by` won't cause Fusion compile errors on the source platform — they'll only surface when compiling against the target. Don't pre-remove them.

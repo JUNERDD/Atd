@@ -42,15 +42,15 @@ vercel domains verify example.com --project my-project --json --scope my-team
 
 Use the actual expected DNS records and ownership-verification values returned for that domain and project. Do not hardcode a universal A record or CNAME target. Configure records at the authoritative DNS provider; `vercel dns` changes Vercel DNS only. Preserve unrelated records, especially MX and email-verification TXT records. Nameserver changes require carrying over the zone's required records.
 
-| Task | CLI |
-| --- | --- |
-| List DNS records | `vercel dns ls example.com` |
-| Inspect a record | `vercel dns inspect <record-id> --json` |
+| Task                        | CLI                                                           |
+| --------------------------- | ------------------------------------------------------------- |
+| List DNS records            | `vercel dns ls example.com`                                   |
+| Inspect a record            | `vercel dns inspect <record-id> --json`                       |
 | Add the required TXT record | `vercel dns add example.com <record-name> TXT <record-value>` |
-| Update an existing record | `vercel dns update <record-id> --value <record-value>` |
-| Remove a specific record | `vercel dns rm <record-id>` |
-| Move team ownership | `vercel domains move example.com <destination-team>` |
-| Remove team ownership | `vercel domains rm example.com` |
+| Update an existing record   | `vercel dns update <record-id> --value <record-value>`        |
+| Remove a specific record    | `vercel dns rm <record-id>`                                   |
+| Move team ownership         | `vercel domains move example.com <destination-team>`          |
+| Remove team ownership       | `vercel domains rm example.com`                               |
 
 After a change, rerun `domains verify` and check DNS propagation and HTTPS. Verification can exit nonzero while returning useful JSON describing the mismatch. An accepted DNS write is not proof that DNS has propagated or a certificate is ready. `domains add --force` can detach the domain from another project; use it only when that reassignment is intended. Removing team ownership is not a registrar transfer or cancellation of registration.
 
@@ -58,11 +58,11 @@ After a change, rerun `domains verify` and check DNS propagation and HTTPS. Veri
 
 Use existing authorization for the exact domain, term, price, and renewal preference. If those choices are unresolved, prepare the current quote before asking. Do not treat a discovery request as permission to purchase. Use real user-provided registrant information and keep tokens, contact data, and transfer codes out of logs and committed files.
 
-| Task | CLI |
-| --- | --- |
-| Register a domain | `vercel domains buy example.com` |
-| Transfer from another registrar | `vercel domains transfer-in example.com` |
-| Renew registration | `vercel domains renew example.com` |
+| Task                                | CLI                                                                                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Register a domain                   | `vercel domains buy example.com`                                                                                          |
+| Transfer from another registrar     | `vercel domains transfer-in example.com`                                                                                  |
+| Renew registration                  | `vercel domains renew example.com`                                                                                        |
 | Enable or disable automatic renewal | `vercel domains auto-renew enable example.com` / `disable` (CLI 65.1.0+; older CLIs: `auto-renew example.com on` / `off`) |
 
 Transfer flows may require interactive input. With Vercel CLI 63.1.0+, `domains buy` and `domains renew` run without prompts: pass `--scope <team> --json` without `--amount` to get the price, term, and next command without charging; after a person approves, run the returned command with `--amount <approved-price-in-USD>` (purchases also need registrant flags and exactly one of `--auto-renew` / `--no-auto-renew`). The CLI doesn't retry charges; if the outcome is unknown, run `domains inspect` before retrying. On older CLIs, use the Registrar API with the required payload instead of inventing CLI flags. Moving between Vercel teams uses `domains move`, not `transfer-in`.

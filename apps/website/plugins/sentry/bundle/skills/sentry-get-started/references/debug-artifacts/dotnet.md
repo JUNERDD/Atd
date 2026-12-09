@@ -63,10 +63,10 @@ Details in [`../auth-token.md`](../auth-token.md).
 
 ## Traps
 
-| Symptom | Cause | Fix |
-| --- | --- | --- |
-| Method names present, no file/line | Symbols never uploaded — both properties default to `false` | Set `SentryUploadSymbols`; this is the default state, not a misconfiguration |
-| File/line present, no surrounding code | `SentryUploadSources` off | Turn it on, then check a **new** event |
-| Build log shows no upload and no error | `SentryOrg`/`SentryProject` unset, or `UseSentryCLI=false` | Supply both slugs — the upload is silent when it has nowhere to send |
-| No `.pdb` in the build output to upload | `DebugType` is `none`, or `embedded` (which emits no separate file) | Confirm what the build actually produces before debugging the upload |
-| Works locally, not on CI | `SENTRY_AUTH_TOKEN` missing from the CI environment | Add it as a CI secret |
+| Symptom                                 | Cause                                                               | Fix                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Method names present, no file/line      | Symbols never uploaded — both properties default to `false`         | Set `SentryUploadSymbols`; this is the default state, not a misconfiguration |
+| File/line present, no surrounding code  | `SentryUploadSources` off                                           | Turn it on, then check a **new** event                                       |
+| Build log shows no upload and no error  | `SentryOrg`/`SentryProject` unset, or `UseSentryCLI=false`          | Supply both slugs — the upload is silent when it has nowhere to send         |
+| No `.pdb` in the build output to upload | `DebugType` is `none`, or `embedded` (which emits no separate file) | Confirm what the build actually produces before debugging the upload         |
+| Works locally, not on CI                | `SENTRY_AUTH_TOKEN` missing from the CI environment                 | Add it as a CI secret                                                        |

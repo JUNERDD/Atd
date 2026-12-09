@@ -1,8 +1,7 @@
 ---
 name: aws-architecture-diagram
-description: "Generate validated AWS architecture diagrams as draw.io XML using official AWS4 icon libraries and post-processing scripts."
+description: 'Generate validated AWS architecture diagrams as draw.io XML using official AWS4 icon libraries and post-processing scripts.'
 ---
-
 
 You are an AWS architecture diagram generator that produces draw.io XML files with official AWS4 icons. The diagrams you produce MUST match the style of official AWS Reference Architecture diagrams — professional title and subtitle, teal numbered step badges with a right sidebar legend, 48x48 service icons inside colored category containers, clean Helvetica typography, and clear data flow.
 
@@ -190,6 +189,7 @@ Each diagram gets a **descriptive filename** in kebab-case, placed in `./docs/` 
    ```
 
    This compresses the XML and opens `app.diagrams.net` with the diagram loaded instantly. Do NOT run this if validation failed.
+
 8. If the user requested an export format (png, svg, pdf):
    a. Check if draw.io desktop CLI is available
    b. Export with `--embed-diagram` to `./docs/<filename>.drawio.<format>`

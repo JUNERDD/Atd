@@ -2,10 +2,10 @@
 
 ## Domain Types
 
-| Type | Purpose |
-|------|---------|
+| Type      | Purpose                   |
+| --------- | ------------------------- |
 | `PRIMARY` | Main domain (one per app) |
-| `ALIAS` | Additional domains |
+| `ALIAS`   | Additional domains        |
 
 ```yaml
 domains:
@@ -17,12 +17,12 @@ domains:
 
 ## Starter vs Custom Domain
 
-| Aspect | Starter | Custom |
-|--------|---------|--------|
-| URL | `*.ondigitalocean.app` | Your domain |
-| SSL | Automatic | Automatic |
-| Edge features | No | Yes |
-| Wildcard | No | Yes |
+| Aspect        | Starter                | Custom      |
+| ------------- | ---------------------- | ----------- |
+| URL           | `*.ondigitalocean.app` | Your domain |
+| SSL           | Automatic              | Automatic   |
+| Edge features | No                     | Yes         |
+| Wildcard      | No                     | Yes         |
 
 ## DNS Setup Options
 
@@ -32,10 +32,11 @@ domains:
 domains:
   - domain: example.com
     type: PRIMARY
-    zone: example.com  # DO manages DNS
+    zone: example.com # DO manages DNS
 ```
 
 Point registrar nameservers to:
+
 - `ns1.digitalocean.com`
 - `ns2.digitalocean.com`
 - `ns3.digitalocean.com`
@@ -47,6 +48,7 @@ CNAME  app.example.com  →  your-app.ondigitalocean.app
 ```
 
 For apex domains, use A records:
+
 - `162.159.140.98` (IPv4)
 - `172.66.0.96` (IPv4)
 - `2606:4700:7::60` (IPv6)
@@ -63,10 +65,12 @@ domains:
 ```
 
 **Validation:**
+
 - Requires TXT record validation
 - Re-validate every 30 days
 
 **Limitations:**
+
 - Must add root domain first
 - Some TLDs not supported
 
@@ -75,7 +79,7 @@ domains:
 ```yaml
 domains:
   - domain: example.com
-    minimum_tls_version: "1.3"  # or "1.2"
+    minimum_tls_version: '1.3' # or "1.2"
 ```
 
 ## CAA Records

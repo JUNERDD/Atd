@@ -1,6 +1,6 @@
 ---
 name: convex-optimize
-description: "Optimize Convex performance, read/write limits, OCC contention, bundle size, and cloud spend with live insights and code review."
+description: 'Optimize Convex performance, read/write limits, OCC contention, bundle size, and cloud spend with live insights and code review.'
 ---
 
 <!-- GENERATED from convex-agents content/capabilities/optimize.json — do not edit by hand. -->
@@ -36,4 +36,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from convex/agent-skills (Apache-2.0) and convex/convex-agent-plugins (MIT).*
+_Adapted from convex/agent-skills (Apache-2.0) and convex/convex-agent-plugins (MIT)._

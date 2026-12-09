@@ -1,7 +1,7 @@
 ---
 title: Use Native Text Indexes for Text Search
 impact: HIGH
-impactDescription: "Find matching row IDs without scanning every text value"
+impactDescription: 'Find matching row IDs without scanning every text value'
 tags: [query, index, text, full-text-search]
 ---
 

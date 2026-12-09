@@ -3,6 +3,7 @@
 Fastlike is a complete Go implementation of the Fastly Compute ABI, the interface between WebAssembly guest programs and the Fastly host runtime. Its source code documents every platform primitive (backends, caching, KV stores, rate limiting, ACLs, geolocation, and more) as executable code, making it the most precise reference for understanding how Fastly Compute works programmatically.
 
 If not available locally, clone it:
+
 ```bash
 git clone https://github.com/avidal/fastlike.git ~/src/fastlike
 ```
@@ -140,6 +141,7 @@ This is how Compute programs make origin fetches. Key functions:
 - `xqd_req_send_async_streaming` — Send with streaming body
 
 How to read `backend.go`: The `Backend` struct shows all configurable properties:
+
 - `Name`, `URL`, `Handler` — Identity and routing
 - `ConnectTimeoutMs`, `FirstByteTimeoutMs`, `BetweenBytesTimeoutMs` — Timeout configuration
 - `UseSSL`, `SSLMinVersion`, `SSLMaxVersion` — TLS settings
@@ -164,20 +166,25 @@ Location: `xqd_cache.go` (853 lines), `xqd_http_cache.go` (930 lines), `cache.go
 Fastly Compute has two caching APIs:
 
 ### Core Cache API (`xqd_cache.go`)
+
 Low-level cache operations:
+
 - `xqd_cache_lookup` — Look up a cache key
 - `xqd_cache_insert` — Insert/replace a cached object
 - `xqd_cache_get_*` — Read cached object properties (body, age, TTL, hits, etc.)
 - `xqd_cache_replace` / `xqd_cache_delete` — Modify/remove cached entries
 
 ### HTTP Cache API (`xqd_http_cache.go`)
+
 Higher-level HTTP-aware caching with:
+
 - Vary support: Cache variants based on request headers (e.g., `Accept-Encoding`)
 - Surrogate keys: Tag cached objects for bulk invalidation
 - Request collapsing: Only one backend request for concurrent cache misses on the same key
 - Stale-while-revalidate: Serve stale content while refreshing in background
 
 How to read `cache.go`: The `CachedObject` struct shows all properties of a cached entry:
+
 - `Body`, `Length` — The cached content
 - `MaxAgeNs`, `InitialAgeNs`, `StaleWhileRevalidateNs` — TTL configuration
 - `VaryRule` — Which headers create cache variants
@@ -207,6 +214,7 @@ Fastly KV Store provides persistent key-value storage. Operations:
 - `xqd_object_store_list` — List keys with cursor-based pagination
 
 How to read `kv_store.go`: The `ObjectValue` struct shows what's stored per key:
+
 - `Body` — The value bytes
 - `Metadata` — Arbitrary metadata string
 - `Generation` — Version number for optimistic concurrency
@@ -368,6 +376,7 @@ How to read `options.go`: Each option function returns an `Option` that modifies
    When reading source files, tell the user which files you read and what you learned.
 
 2. Use grep/glob on the source to find specific things:
+
    ```bash
    # Find all ABI functions for a feature
    grep -n "func (i \*Instance) xqd_" ~/src/fastlike/xqd_cache.go

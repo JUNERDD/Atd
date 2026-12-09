@@ -27,6 +27,7 @@ Hot reload and development server configurations for different programming langu
 ### Using nodemon (JavaScript)
 
 **package.json:**
+
 ```json
 {
   "scripts": {
@@ -39,6 +40,7 @@ Hot reload and development server configurations for different programming langu
 ```
 
 **nodemon.json (optional):**
+
 ```json
 {
   "watch": ["src"],
@@ -51,6 +53,7 @@ Hot reload and development server configurations for different programming langu
 ### Using tsx (TypeScript)
 
 **package.json:**
+
 ```json
 {
   "scripts": {
@@ -88,6 +91,7 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 **pyproject.toml (with uv):**
+
 ```toml
 [project.scripts]
 dev = "uvicorn main:app --reload --host 0.0.0.0 --port 8000"
@@ -100,6 +104,7 @@ flask run --debug --host 0.0.0.0 --port 5000
 ```
 
 **Alternative with python-dotenv:**
+
 ```bash
 FLASK_DEBUG=1 flask run --host 0.0.0.0
 ```
@@ -111,6 +116,7 @@ python manage.py runserver 0.0.0.0:8000
 ```
 
 **With django-extensions for auto-reload:**
+
 ```bash
 python manage.py runserver_plus 0.0.0.0:8000
 ```
@@ -122,11 +128,13 @@ python manage.py runserver_plus 0.0.0.0:8000
 ### Using Air (recommended)
 
 Install air:
+
 ```bash
 go install github.com/air-verse/air@latest
 ```
 
 **.air.toml:**
+
 ```toml
 root = "."
 tmp_dir = "tmp"
@@ -152,6 +160,7 @@ clean_on_exit = true
 ```
 
 Run:
+
 ```bash
 air
 ```
@@ -169,16 +178,19 @@ find . -name '*.go' | entr -r go run .
 ### Using cargo-watch
 
 Install:
+
 ```bash
 cargo install cargo-watch
 ```
 
 Run:
+
 ```bash
 cargo watch -x run
 ```
 
 With automatic restart on crash:
+
 ```bash
 cargo watch -x 'run --release'
 ```
@@ -194,6 +206,7 @@ rails server -b 0.0.0.0 -p 3000
 ```
 
 With rerun for non-Rails apps:
+
 ```bash
 gem install rerun
 rerun 'ruby app.rb'
@@ -223,9 +236,10 @@ symfony server:start --no-tls
 
 ```typescript
 // TypeScript/JavaScript
-const isDev = process.env.NODE_ENV !== 'production' ||
-              process.env.DATABASE_URL?.includes('localhost') ||
-              process.env.DATABASE_URL?.includes('postgres:');
+const isDev =
+  process.env.NODE_ENV !== 'production' ||
+  process.env.DATABASE_URL?.includes('localhost') ||
+  process.env.DATABASE_URL?.includes('postgres:');
 ```
 
 ```python

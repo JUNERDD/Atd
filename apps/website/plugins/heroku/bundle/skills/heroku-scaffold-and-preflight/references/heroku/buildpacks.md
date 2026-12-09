@@ -8,17 +8,17 @@ Ruby, Python, Java, Clojure, Node.js, Scala, Go, PHP, .NET
 
 ## Buildpack Slugs (Shorthand)
 
-| Language | Slug |
-|----------|------|
-| Node.js | `heroku/nodejs` |
-| Python | `heroku/python` |
-| Ruby | `heroku/ruby` |
-| Go | `heroku/go` |
-| Java | `heroku/java` |
-| PHP | `heroku/php` |
-| Scala | `heroku/scala` |
-| Clojure | `heroku/clojure` |
-| .NET | `heroku/dotnet` |
+| Language | Slug             |
+| -------- | ---------------- |
+| Node.js  | `heroku/nodejs`  |
+| Python   | `heroku/python`  |
+| Ruby     | `heroku/ruby`    |
+| Go       | `heroku/go`      |
+| Java     | `heroku/java`    |
+| PHP      | `heroku/php`     |
+| Scala    | `heroku/scala`   |
+| Clojure  | `heroku/clojure` |
+| .NET     | `heroku/dotnet`  |
 
 ## Classic Buildpacks (Cedar)
 
@@ -53,11 +53,11 @@ authoritative for CNB builds.
 
 ## Auto-Detection Marker Files
 
-| Language | Marker file |
-|----------|-------------|
-| Node.js | `package.json` |
-| Python | `requirements.txt` |
-| Ruby | `Gemfile` |
-| Go | `go.mod` |
-| Java | `pom.xml` / `build.gradle` |
-| PHP | `composer.json` |
+| Language | Marker file                |
+| -------- | -------------------------- |
+| Node.js  | `package.json`             |
+| Python   | `requirements.txt`         |
+| Ruby     | `Gemfile`                  |
+| Go       | `go.mod`                   |
+| Java     | `pom.xml` / `build.gradle` |
+| PHP      | `composer.json`            |

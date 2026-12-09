@@ -29,13 +29,13 @@ For end-to-end deploy flows and MCP/CLI operations, see **render-deploy**. For e
 
 ### Top-level keys
 
-| Key | Purpose |
-|-----|---------|
-| `services` | Web, worker, cron, private service, Key Value, static (via `web` + `runtime: static`) |
-| `databases` | Managed PostgreSQL instances |
-| `envVarGroups` | Reusable env var sets attached to services |
-| `projects` | Optional grouping; contains `environments` and service lists |
-| `previews` | Defaults for PR preview environments |
+| Key            | Purpose                                                                               |
+| -------------- | ------------------------------------------------------------------------------------- |
+| `services`     | Web, worker, cron, private service, Key Value, static (via `web` + `runtime: static`) |
+| `databases`    | Managed PostgreSQL instances                                                          |
+| `envVarGroups` | Reusable env var sets attached to services                                            |
+| `projects`     | Optional grouping; contains `environments` and service lists                          |
+| `previews`     | Defaults for PR preview environments                                                  |
 
 A Blueprint may also use patterns like **ungrouped** resources vs **environment-scoped** lists, depending on whether you adopt the projects model. See `references/render-blueprints/common-mistakes.md` for duplication and naming pitfalls.
 
@@ -64,12 +64,12 @@ services:
 
 ## Service Types
 
-| `type` | Role |
-|--------|------|
-| `web` | Public HTTP service (use `runtime: static` for static sites) |
-| `pserv` | Private service (internal HTTP/TCP; not public) |
-| `worker` | Long-running background process |
-| `cron` | Scheduled job (`schedule` required) |
+| `type`     | Role                                                                           |
+| ---------- | ------------------------------------------------------------------------------ |
+| `web`      | Public HTTP service (use `runtime: static` for static sites)                   |
+| `pserv`    | Private service (internal HTTP/TCP; not public)                                |
+| `worker`   | Long-running background process                                                |
+| `cron`     | Scheduled job (`schedule` required)                                            |
 | `keyvalue` | Managed Key Value (Redis-compatible); alias **`redis`** accepted in Blueprints |
 
 ## Runtimes
@@ -212,34 +212,34 @@ Plan other fields (disk, HA, replicas) carefully up front; consult Render docs f
 
 ## Key Fields (Quick Map)
 
-| Area | Fields |
-|------|--------|
-| Plans | `plan`; compute-service `previews.plan`; Key Value/Postgres `previewPlan` |
-| Build/run | `buildCommand`, `startCommand`, `preDeployCommand`, `rootDir` |
-| Deploy | `autoDeployTrigger`: `commit`, `checksPass`, or `off` |
-| Lifecycle | `maxShutdownDelaySeconds`: 1–300, default **30** |
-| HTTP | `healthCheckPath`, `domains` |
-| Storage | `disk` (`name`, `mountPath`, `sizeGB`) |
-| Scale | `scaling` / `numInstances` (see references) |
-| Monorepo | `buildFilter` (`paths`, `ignoredPaths`) |
-| Docker | `dockerfilePath`, `dockerContext`, `dockerCommand`, `registryCredential`; prebuilt `image.url` / `image.creds` |
+| Area      | Fields                                                                                                         |
+| --------- | -------------------------------------------------------------------------------------------------------------- |
+| Plans     | `plan`; compute-service `previews.plan`; Key Value/Postgres `previewPlan`                                      |
+| Build/run | `buildCommand`, `startCommand`, `preDeployCommand`, `rootDir`                                                  |
+| Deploy    | `autoDeployTrigger`: `commit`, `checksPass`, or `off`                                                          |
+| Lifecycle | `maxShutdownDelaySeconds`: 1–300, default **30**                                                               |
+| HTTP      | `healthCheckPath`, `domains`                                                                                   |
+| Storage   | `disk` (`name`, `mountPath`, `sizeGB`)                                                                         |
+| Scale     | `scaling` / `numInstances` (see references)                                                                    |
+| Monorepo  | `buildFilter` (`paths`, `ignoredPaths`)                                                                        |
+| Docker    | `dockerfilePath`, `dockerContext`, `dockerCommand`, `registryCredential`; prebuilt `image.url` / `image.creds` |
 
 Deprecated names to avoid: `env` (use `runtime`), `redis` (use `keyvalue`), `autoDeploy` (use `autoDeployTrigger`), `previewsEnabled`, and `pullRequestPreviewsEnabled`. Use the appropriate top-level or service-level `previews.generation` replacement described in `references/render-blueprints/common-mistakes.md`.
 
 ## References
 
-| Document | Contents |
-|----------|----------|
-| `references/render-blueprints/blueprints.md` | Current Blueprint specification, schema, validation, repository-sync, and safety workflow |
-| `references/render-blueprints/compute-plans.md` | Current compute-plan terminology, Plan ID discovery, availability, and change behavior |
+| Document                                                | Contents                                                                                             |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `references/render-blueprints/blueprints.md`            | Current Blueprint specification, schema, validation, repository-sync, and safety workflow            |
+| `references/render-blueprints/compute-plans.md`         | Current compute-plan terminology, Plan ID discovery, availability, and change behavior               |
 | `references/render-blueprints/environment-variables.md` | Current environment-variable documentation, secrets, groups, platform variables, and mutation safety |
-| `references/render-blueprints/persistent-disks.md` | Service-attached disk constraints, current documentation, sizing, snapshots, and Blueprint workflow |
-| `references/render-blueprints/private-networking.md` | Private-network scope, addresses, Blueprint references, discovery, ports, and isolation |
-| `references/render-blueprints/service-types.md` | Service-type selection, execution models, and Blueprint naming |
-| `references/render-blueprints/field-reference.md` | YAML fields by service type, database, groups, projects, previews, scaling, disk, static, Key Value |
-| `references/render-blueprints/wiring-patterns.md` | `fromDatabase` / `fromService` / `fromGroup` examples and combined wiring patterns |
-| `references/render-blueprints/common-mistakes.md` | Branch + previews, `buildFilter`, replicas, duplicates, preview plans, wiring mistakes |
-| `references/render-blueprints/preview-environments.md` | `previews.generation`, expiry, `previews.plan`, `previewPlan`, disks, PR workflow |
+| `references/render-blueprints/persistent-disks.md`      | Service-attached disk constraints, current documentation, sizing, snapshots, and Blueprint workflow  |
+| `references/render-blueprints/private-networking.md`    | Private-network scope, addresses, Blueprint references, discovery, ports, and isolation              |
+| `references/render-blueprints/service-types.md`         | Service-type selection, execution models, and Blueprint naming                                       |
+| `references/render-blueprints/field-reference.md`       | YAML fields by service type, database, groups, projects, previews, scaling, disk, static, Key Value  |
+| `references/render-blueprints/wiring-patterns.md`       | `fromDatabase` / `fromService` / `fromGroup` examples and combined wiring patterns                   |
+| `references/render-blueprints/common-mistakes.md`       | Branch + previews, `buildFilter`, replicas, duplicates, preview plans, wiring mistakes               |
+| `references/render-blueprints/preview-environments.md`  | `previews.generation`, expiry, `previews.plan`, `previewPlan`, disks, PR workflow                    |
 
 ## Related Skills
 
@@ -248,6 +248,7 @@ Deprecated names to avoid: `env` (use `runtime`), `redis` (use `keyvalue`), `aut
 - **render-docker** — Dockerfile-backed services and image runtime nuances
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

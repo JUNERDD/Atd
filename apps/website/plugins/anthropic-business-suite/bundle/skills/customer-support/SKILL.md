@@ -1,6 +1,6 @@
 ---
 name: customer-support
-description: "Triage incoming support tickets, draft empathetic customer replies, package engineering escalations, and author help-center knowledge articles."
+description: 'Triage incoming support tickets, draft empathetic customer replies, package engineering escalations, and author help-center knowledge articles.'
 ---
 
 # Customer Support

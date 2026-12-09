@@ -17,13 +17,13 @@ When choosing between a private service, web service, and worker, read `referenc
 
 ## Private Service vs Background Worker
 
-| Criterion | Private Service | Background Worker |
-|-----------|----------------|-------------------|
-| Binds to a port | **Yes** (required) | No |
-| Receives private network traffic | **Yes** | No |
-| Sends outbound traffic | Yes | Yes |
-| Has internal hostname | **Yes** | No |
-| Use case | Internal APIs, gRPC, TCP servers | Queue consumers, async processors |
+| Criterion                        | Private Service                  | Background Worker                 |
+| -------------------------------- | -------------------------------- | --------------------------------- |
+| Binds to a port                  | **Yes** (required)               | No                                |
+| Receives private network traffic | **Yes**                          | No                                |
+| Sends outbound traffic           | Yes                              | Yes                               |
+| Has internal hostname            | **Yes**                          | No                                |
+| Use case                         | Internal APIs, gRPC, TCP servers | Queue consumers, async processors |
 
 **Rule of thumb:** If the process **listens on a port** and other services call it, it's a private service. If it **pulls work from a queue** and never receives requests, it's a background worker.
 
@@ -56,10 +56,10 @@ In Blueprints, wire the address using `fromService`:
 
 Available `fromService` properties for `pserv`:
 
-| Property | Value |
-|----------|-------|
-| `host` | Internal hostname (e.g. `my-api`) |
-| `port` | Port the service listens on |
+| Property   | Value                                      |
+| ---------- | ------------------------------------------ |
+| `host`     | Internal hostname (e.g. `my-api`)          |
+| `port`     | Port the service listens on                |
 | `hostport` | `host:port` combined (e.g. `my-api:10000`) |
 
 You can also reference a specific env var from the private service using `envVarKey` instead of `property`.
@@ -142,12 +142,12 @@ services:
 
 ## References
 
-| Document | Contents |
-|----------|----------|
+| Document                                                   | Contents                                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `references/render-private-services/private-networking.md` | Current private-network scope, addresses, ports, discovery, isolation, and troubleshooting |
-| `references/render-private-services/patterns.md` | Microservice topology, gRPC setup, and sidecar patterns |
-| `references/render-private-services/persistent-disks.md` | Service-attached disk constraints, configuration, sizing, and snapshots |
-| `references/render-private-services/service-types.md` | Service-type selection and execution models |
+| `references/render-private-services/patterns.md`           | Microservice topology, gRPC setup, and sidecar patterns                                    |
+| `references/render-private-services/persistent-disks.md`   | Service-attached disk constraints, configuration, sizing, and snapshots                    |
+| `references/render-private-services/service-types.md`      | Service-type selection and execution models                                                |
 
 ## Related Skills
 
@@ -158,6 +158,7 @@ services:
 - **render-scaling** — Compute plans and autoscaling for private services
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

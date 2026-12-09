@@ -303,22 +303,22 @@ let api_key = secrets.get("stripe_key")?.plaintext();
 ### JavaScript Example
 
 ```javascript
-import { KVStore } from "fastly:kv-store";
-import { ConfigStore } from "fastly:config-store";
-import { SecretStore } from "fastly:secret-store";
+import { KVStore } from 'fastly:kv-store';
+import { ConfigStore } from 'fastly:config-store';
+import { SecretStore } from 'fastly:secret-store';
 
 // KV Store
-const kv = new KVStore("my-cache");
-const entry = await kv.get("key");
-await kv.put("key", "value");
+const kv = new KVStore('my-cache');
+const entry = await kv.get('key');
+await kv.put('key', 'value');
 
 // Config Store
-const config = new ConfigStore("settings");
-const flag = config.get("feature_flag");
+const config = new ConfigStore('settings');
+const flag = config.get('feature_flag');
 
 // Secret Store
-const secrets = new SecretStore("api-keys");
-const apiKey = await secrets.get("stripe_key");
+const secrets = new SecretStore('api-keys');
+const apiKey = await secrets.get('stripe_key');
 ```
 
 ## Common Workflows
@@ -370,6 +370,7 @@ fastly service resource-link create --service-id SERVICE_ID --version 1 --resour
 ## Propagation Delays
 
 Store updates have varying propagation times:
+
 - **KV Store**: Real-time to near real-time propagation
 - **Config Store**: Near real-time (typically under 30 seconds)
 - **Secret Store**: Near real-time (typically under 30 seconds)
@@ -395,16 +396,16 @@ Define stores in your manifest for automatic creation during deploy:
 
 ```toml
 [setup.config_stores]
-  [setup.config_stores.settings]
-  description = "Application configuration"
+[setup.config_stores.settings]
+description = "Application configuration"
 
 [setup.kv_stores]
-  [setup.kv_stores.cache]
-  description = "Edge cache storage"
+[setup.kv_stores.cache]
+description = "Edge cache storage"
 
 [setup.secret_stores]
-  [setup.secret_stores.secrets]
-  description = "API keys and credentials"
+[setup.secret_stores.secrets]
+description = "API keys and credentials"
 ```
 
 ## KV Store Troubleshooting
@@ -435,7 +436,7 @@ A common error is getting "store not found" at runtime. This almost always means
 When building URL shorteners or similar apps that look up a URL in a KV store and redirect the user, the response MUST use a `302` status with a `Location` header:
 
 ```javascript
-return new Response(null, { status: 302, headers: { "Location": url } });
+return new Response(null, { status: 302, headers: { Location: url } });
 ```
 
 Do NOT return a `200` with the URL in the body. Browsers will not follow the redirect without the `Location` header and a `3xx` status code.

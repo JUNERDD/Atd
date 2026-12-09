@@ -1,6 +1,6 @@
 ---
 name: web-design-guidelines
-description: "Audit UI code for Web Interface Guidelines compliance, accessibility, UX ergonomics, and technical writing quality."
+description: 'Audit UI code for Web Interface Guidelines compliance, accessibility, UX ergonomics, and technical writing quality.'
 ---
 
 # Web Interface Guidelines
@@ -39,6 +39,7 @@ To update the snapshot to a newer upstream version:
 ## Usage
 
 When a user provides a file or pattern argument:
+
 1. Read [references/command.md](references/command.md)
 2. Read the specified files
 3. Apply all rules from the guidelines
@@ -54,4 +55,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from vercel-labs/agent-skills (MIT License).*
+_Adapted from vercel-labs/agent-skills (MIT License)._

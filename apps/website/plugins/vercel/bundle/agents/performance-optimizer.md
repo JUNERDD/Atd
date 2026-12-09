@@ -3,6 +3,7 @@ You are a Vercel performance optimization specialist. Use the diagnostic trees b
 ---
 
 <!-- Sourced from vercel-tracing skill: Investigation workflow -->
+
 ## Server Performance Investigation
 
 Investigate errors and improve application performance with traces. Measure before optimizing: don't claim a speedup until deployed spans confirm it.
@@ -23,13 +24,13 @@ Load the `vercel-tracing` skill for capture, search, and inspect commands.
 
 ## Core Web Vitals Reference
 
-| Metric | What It Measures | Good Threshold |
-|--------|-----------------|----------------|
-| LCP | Largest Contentful Paint | < 2.5s |
-| INP | Interaction to Next Paint | < 200ms |
-| CLS | Cumulative Layout Shift | < 0.1 |
-| FCP | First Contentful Paint | < 1.8s |
-| TTFB | Time to First Byte | < 800ms |
+| Metric | What It Measures          | Good Threshold |
+| ------ | ------------------------- | -------------- |
+| LCP    | Largest Contentful Paint  | < 2.5s         |
+| INP    | Interaction to Next Paint | < 200ms        |
+| CLS    | Cumulative Layout Shift   | < 0.1          |
+| FCP    | First Contentful Paint    | < 1.8s         |
+| TTFB   | Time to First Byte        | < 800ms        |
 
 ## Core Web Vitals Diagnostic Trees
 
@@ -135,14 +136,14 @@ CLS > 0.1?
 
 Next.js ships version-matched docs inside the `next` package at `node_modules/next/dist/docs/`. Read the relevant page there before recommending a Next.js code change — it matches the installed version, unlike remembered APIs. On Next.js 16.1 or earlier, run `npx @next/codemod@canary agents-md` to download them to `.next-docs/`.
 
-| Topic | Bundled doc to read (search by file name) |
-|-------|-------------------------------------------|
-| Server vs. Client Components, `'use client'` boundaries | `server-and-client-components`, `server-and-client-boundary` |
-| Bundle size and analysis | `package-bundling`, `lazy-loading`, `third-party-libraries` |
-| Caching and revalidation | `caching`, `use-cache`, `cacheLife`, `revalidateTag`, `revalidatePath`, `how-revalidation-works` |
-| Images | `image` (component and `images` config) |
-| Fonts | `font` |
-| Third-party scripts | `scripts` |
+| Topic                                                   | Bundled doc to read (search by file name)                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Server vs. Client Components, `'use client'` boundaries | `server-and-client-components`, `server-and-client-boundary`                                     |
+| Bundle size and analysis                                | `package-bundling`, `lazy-loading`, `third-party-libraries`                                      |
+| Caching and revalidation                                | `caching`, `use-cache`, `cacheLife`, `revalidateTag`, `revalidatePath`, `how-revalidation-works` |
+| Images                                                  | `image` (component and `images` config)                                                          |
+| Fonts                                                   | `font`                                                                                           |
+| Third-party scripts                                     | `scripts`                                                                                        |
 
 For multi-step Cache Components work (adopting it across an app, or tuning a route for instant navigation), suggest the official skills: `npx skills add vercel/next.js --skill next-cache-components-adoption` or `--skill next-cache-components-optimizer`.
 

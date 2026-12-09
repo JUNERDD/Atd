@@ -15,6 +15,7 @@ Use [codebase-analysis.md](codebase-analysis.md) to determine runtime, build/sta
 ### Step 2: Create Resources via MCP
 
 **Create a Web Service:**
+
 ```
 create_web_service(
   name: "my-api",
@@ -32,6 +33,7 @@ create_web_service(
 ```
 
 **Create a Static Site:**
+
 ```
 create_static_site(
   name: "my-frontend",
@@ -46,6 +48,7 @@ create_static_site(
 ```
 
 **Create a Cron Job:**
+
 ```
 create_cron_job(
   name: "daily-cleanup",
@@ -59,6 +62,7 @@ create_cron_job(
 ```
 
 **Create a PostgreSQL Database:**
+
 ```
 create_postgres(
   name: "myapp-db",
@@ -68,6 +72,7 @@ create_postgres(
 ```
 
 **Create a Key Value instance:**
+
 ```
 create_key_value(
   name: "myapp-cache",
@@ -101,16 +106,19 @@ Services with `autoDeploy: "yes"` (default) will deploy automatically when creat
 Follow [deployments.md](deployments.md) to identify the resulting deploy, monitor it to a terminal state, and verify the workload. The creation response alone is not deployment success.
 
 **Check deployment status:**
+
 ```
 list_deploys(serviceId: "<service-id>", limit: 1)
 ```
 
 **Monitor logs for errors:**
+
 ```
 list_logs(resource: ["<service-id>"], level: ["error"], limit: 50)
 ```
 
 **Check health metrics:**
+
 ```
 get_metrics(
   resourceId: "<service-id>",

@@ -40,7 +40,7 @@ Define log groups explicitly in SAM/CloudFormation to control retention:
 ApiAccessLogGroup:
   Type: AWS::Logs::LogGroup
   Properties:
-    LogGroupName: !Sub "/aws/apigateway/${MyApi}/access-logs"
+    LogGroupName: !Sub '/aws/apigateway/${MyApi}/access-logs'
     RetentionInDays: 90
 ```
 

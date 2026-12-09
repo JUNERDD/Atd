@@ -1,6 +1,6 @@
 ---
 name: vercel-platform
-description: "Vercel platform engineering: deployments, CI/CD, CLI, env vars, domains, Functions, Storage, CDN/runtime caching, Firewall, and tracing."
+description: 'Vercel platform engineering: deployments, CI/CD, CLI, env vars, domains, Functions, Storage, CDN/runtime caching, Firewall, and tracing.'
 ---
 
 # Vercel Deployments & CI/CD
@@ -135,12 +135,12 @@ jobs:
 
 ### Other CI Pipelines and Backend Access
 
-| Task | Read |
-| --- | --- |
-| Post preview URLs on pull requests from GitHub Actions, or deploy from GitLab CI or Bitbucket Pipelines | [references/cli-pipelines.md](references/cli-pipelines.md) |
-| Let deployed functions reach AWS, GCP, or Vault without static secrets (OIDC federation) | [references/oidc-federation.md](references/oidc-federation.md) |
-| Deployment Checks, or testing protected deployments from CI | [references/deployment-checks.md](references/deployment-checks.md) |
-| Live status (MCP) | [references/live-status.md](references/live-status.md) |
+| Task                                                                                                    | Read                                                               |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Post preview URLs on pull requests from GitHub Actions, or deploy from GitLab CI or Bitbucket Pipelines | [references/cli-pipelines.md](references/cli-pipelines.md)         |
+| Let deployed functions reach AWS, GCP, or Vault without static secrets (OIDC federation)                | [references/oidc-federation.md](references/oidc-federation.md)     |
+| Deployment Checks, or testing protected deployments from CI                                             | [references/deployment-checks.md](references/deployment-checks.md) |
+| Live status (MCP)                                                                                       | [references/live-status.md](references/live-status.md)             |
 
 ## Common CI Patterns
 
@@ -185,12 +185,12 @@ jobs:
 
 ## Global CLI Flags for CI
 
-| Flag | Purpose |
-|------|---------|
+| Flag              | Purpose                                         |
+| ----------------- | ----------------------------------------------- |
 | `--token <token>` | Authenticate; in CI, set `VERCEL_TOKEN` instead |
-| `--yes` / `-y` | Skip confirmation prompts |
-| `--scope <team>` | Execute as a specific team |
-| `--cwd <dir>` | Set working directory |
+| `--yes` / `-y`    | Skip confirmation prompts                       |
+| `--scope <team>`  | Execute as a specific team                      |
+| `--cwd <dir>`     | Set working directory                           |
 
 ## Best Practices
 
@@ -203,25 +203,25 @@ jobs:
 
 ## Deployment Strategy Matrix
 
-| Scenario | Strategy | Commands |
-|----------|----------|----------|
-| Standard team workflow | Git-push deploy | Push to main/feature branches |
-| Custom CI/CD (Actions, CircleCI) | Prebuilt deploy | `vercel build && vercel deploy --prebuilt` |
-| Monorepo with Turborepo | Affected + remote cache | `turbo run build --affected` |
-| Preview for every PR | Default behavior | Auto-creates preview URL per branch |
-| Release a tested build | Deployment Checks (Git) or staged production (CLI) | Required checks, or `vercel deploy --prod --skip-domain` → test → `vercel promote <url>` |
-| Atomic deploys with DB migrations | Two-phase | Run migration → verify → `vercel promote` |
-| Latency-sensitive regional data | Vercel Functions | Keep the Node.js default; set the function region near the data |
+| Scenario                          | Strategy                                           | Commands                                                                                 |
+| --------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Standard team workflow            | Git-push deploy                                    | Push to main/feature branches                                                            |
+| Custom CI/CD (Actions, CircleCI)  | Prebuilt deploy                                    | `vercel build && vercel deploy --prebuilt`                                               |
+| Monorepo with Turborepo           | Affected + remote cache                            | `turbo run build --affected`                                                             |
+| Preview for every PR              | Default behavior                                   | Auto-creates preview URL per branch                                                      |
+| Release a tested build            | Deployment Checks (Git) or staged production (CLI) | Required checks, or `vercel deploy --prod --skip-domain` → test → `vercel promote <url>` |
+| Atomic deploys with DB migrations | Two-phase                                          | Run migration → verify → `vercel promote`                                                |
+| Latency-sensitive regional data   | Vercel Functions                                   | Keep the Node.js default; set the function region near the data                          |
 
 ## Common Build Errors
 
-| Error | Cause | Fix |
-|-------|-------|-----|
-| `ERR_PNPM_OUTDATED_LOCKFILE` | Lockfile doesn't match package.json | Run `pnpm install`, commit lockfile |
-| `NEXT_NOT_FOUND` | Root directory misconfigured | Set Root Directory in Project Settings |
-| `Invalid next.config.js` | Config syntax error | Validate config locally with `next build` |
-| `functions/api/*.js` mismatch | Wrong file structure | Move to `app/api/` directory (App Router) |
-| `Error: EPERM` | File permission issue in build | Don't `chmod` in build scripts; use postinstall |
+| Error                         | Cause                               | Fix                                             |
+| ----------------------------- | ----------------------------------- | ----------------------------------------------- |
+| `ERR_PNPM_OUTDATED_LOCKFILE`  | Lockfile doesn't match package.json | Run `pnpm install`, commit lockfile             |
+| `NEXT_NOT_FOUND`              | Root directory misconfigured        | Set Root Directory in Project Settings          |
+| `Invalid next.config.js`      | Config syntax error                 | Validate config locally with `next build`       |
+| `functions/api/*.js` mismatch | Wrong file structure                | Move to `app/api/` directory (App Router)       |
+| `Error: EPERM`                | File permission issue in build      | Don't `chmod` in build scripts; use postinstall |
 
 ## Deploy Summary Format
 
@@ -300,4 +300,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from vercel/vercel-plugin (Apache-2.0 License).*
+_Adapted from vercel/vercel-plugin (Apache-2.0 License)._

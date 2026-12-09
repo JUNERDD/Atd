@@ -61,7 +61,7 @@ for the full list of namespaces and option names.
 ```yaml
 container_commands:
   01_migrate:
-    command: "python manage.py migrate --noinput"
+    command: 'python manage.py migrate --noinput'
     leader_only: true
 ```
 

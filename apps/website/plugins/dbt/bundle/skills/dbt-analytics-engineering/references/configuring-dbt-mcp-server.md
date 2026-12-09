@@ -26,6 +26,7 @@ flowchart TB
 ## Questions to Ask
 
 ### 1. Server Type
+
 **Ask:** "Do you want to use the **local** or **remote** dbt MCP server?"
 
 | Local Server                                                                                                                                             | Remote Server                                               |
@@ -37,35 +38,40 @@ flowchart TB
 | No credit consumption                                                                                                                                    | Consumes dbt Copilot credits                                |
 
 ### 2. MCP Client
+
 **Ask:** "Which MCP client are you using?"
+
 - Claude Desktop
 - Claude Code (CLI)
 - Cursor
 - VS Code
 
 ### 3. Use Case (Local Server Only)
+
 **Ask:** "What's your use case?"
 
-| CLI Only | Platform Only | Platform + CLI |
-|----------|---------------|----------------|
-| dbt Core/Fusion users | dbt Cloud without local project | Full access to both |
-| No platform account needed | OAuth or token auth | Requires paths + credentials |
+| CLI Only                   | Platform Only                   | Platform + CLI               |
+| -------------------------- | ------------------------------- | ---------------------------- |
+| dbt Core/Fusion users      | dbt Cloud without local project | Full access to both          |
+| No platform account needed | OAuth or token auth             | Requires paths + credentials |
 
 ### 4. Tools to Enable
+
 **Ask:** "Which tools do you want enabled?" (show defaults)
 
-| Tool Category | Default | Environment Variable |
-|---------------|---------|---------------------|
-| dbt CLI (run, build, test, compile) | Enabled | `DISABLE_DBT_CLI=true` to disable |
-| Semantic Layer (metrics, dimensions) | Enabled | `DISABLE_SEMANTIC_LAYER=true` to disable |
-| Discovery API (models, lineage) | Enabled | `DISABLE_DISCOVERY=true` to disable |
-| Admin API (jobs, runs) | Enabled | `DISABLE_ADMIN_API=true` to disable |
-| SQL (text_to_sql, execute_sql) | **Disabled** | `DISABLE_SQL=false` to enable |
-| Codegen (generate models/sources) | **Disabled** | `DISABLE_DBT_CODEGEN=false` to enable |
+| Tool Category                        | Default      | Environment Variable                     |
+| ------------------------------------ | ------------ | ---------------------------------------- |
+| dbt CLI (run, build, test, compile)  | Enabled      | `DISABLE_DBT_CLI=true` to disable        |
+| Semantic Layer (metrics, dimensions) | Enabled      | `DISABLE_SEMANTIC_LAYER=true` to disable |
+| Discovery API (models, lineage)      | Enabled      | `DISABLE_DISCOVERY=true` to disable      |
+| Admin API (jobs, runs)               | Enabled      | `DISABLE_ADMIN_API=true` to disable      |
+| SQL (text_to_sql, execute_sql)       | **Disabled** | `DISABLE_SQL=false` to enable            |
+| Codegen (generate models/sources)    | **Disabled** | `DISABLE_DBT_CODEGEN=false` to enable    |
 
 ## Prerequisites
 
 ### Local Server
+
 1. **Install `uv`**: https://docs.astral.sh/uv/getting-started/installation/
 2. **Have a dbt project** (for CLI commands)
 3. **Find paths:**
@@ -77,6 +83,7 @@ flowchart TB
      - Windows: `where dbt`
 
 ### Remote Server
+
 1. **dbt Cloud account** with AI features enabled
 2. **Production environment ID** (from Orchestration page)
 3. **Personal access token** or service token
@@ -162,6 +169,7 @@ See [How to Find Your Credentials](references/finding-credentials.md) for detail
 ```
 
 **.env file contents:**
+
 ```
 DBT_HOST=cloud.getdbt.com
 DBT_TOKEN=<set-via-env-or-secret-manager>
@@ -190,6 +198,7 @@ DBT_PATH=/path/to/dbt
 ```
 
 **Additional headers for SQL/Fusion tools:**
+
 ```json
 {
   "headers": {
@@ -204,6 +213,7 @@ DBT_PATH=/path/to/dbt
 ## Client-Specific Setup
 
 ### Claude Desktop
+
 1. Click **Claude menu** in system menu bar (not in-app)
 2. Select **Settings...**
 3. Go to **Developer** tab
@@ -213,20 +223,26 @@ DBT_PATH=/path/to/dbt
 7. **Verify:** Look for MCP server indicator in bottom-right of input box
 
 **Config location:**
+
 - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
 - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 
 ### Claude Code (CLI)
+
 Run:
+
 ```bash
 claude mcp add dbt -s user -- uvx dbt-mcp
 ```
+
 This adds the server to your user scope/config (on this system: `~/.claude.json`).
 
 For a project-specific setup, run:
+
 ```bash
 claude mcp add dbt -s project -- uvx dbt-mcp
 ```
+
 This adds the server to `.mcp.json` in your project root.
 
 Alternatively, you can use the manual configuration below.
@@ -242,12 +258,14 @@ For project-specific dbt setups, use `.mcp.json` so your team shares the same co
 Once the config is created, make sure to add the JSON configuration under the `mcpServers` key.
 
 ### Cursor
+
 1. Open **Cursor menu** → **Settings** → **Cursor Settings** → **MCP**
 2. Add the JSON configuration
 3. Update paths and credentials
 4. Save
 
 ### VS Code
+
 1. Open **Command Palette** (Cmd/Ctrl + Shift + P)
 2. Run **"MCP: Open User Configuration"** (or Workspace for project-specific)
 3. Add the JSON configuration (note: VS Code uses `servers` not `mcpServers`):
@@ -271,6 +289,7 @@ Once the config is created, make sure to add the JSON configuration under the `m
 5. **Verify:** Run **"MCP: List Servers"** from Command Palette
 
 **WSL Users:** Configure in Remote settings, not local user settings:
+
 - Run **"Preferences: Open Remote Settings"** from Command Palette
 - Use full Linux paths (e.g., `/home/user/project`, not Windows paths)
 
@@ -279,17 +298,22 @@ Once the config is created, make sure to add the JSON configuration under the `m
 ### Test Local Server Config
 
 **Recommended: Use .env file**
+
 1. Create a .env file in your project root directory and add minimum environment variables for the CLI tools:
+
 ```bash
 DBT_PROJECT_DIR=/path/to/project
 DBT_PATH=/path/to/dbt
 ```
+
 2. Test the server:
+
 ```bash
 uvx --env-file .env dbt-mcp
 ```
 
 **Alternative: Environment variables**
+
 ```bash
 # Temporary test (variables only last for this session)
 export DBT_PROJECT_DIR=/path/to/project
@@ -300,7 +324,9 @@ uvx dbt-mcp
 No errors = successful configuration.
 
 ### Verify in Client
+
 After setup, ask the AI:
+
 - "What dbt tools do you have access to?"
 - "List my dbt metrics" (if Semantic Layer enabled)
 - "Show my dbt models" (if Discovery enabled)

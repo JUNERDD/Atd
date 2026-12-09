@@ -15,10 +15,10 @@ This provider is access control's. Sign-in to the app's backend, with a Cognito 
 
 ## Two Provider Types
 
-| Type | Description | Configuration |
-|------|-------------|---------------|
-| `team` (default) | IAM Identity Center — gates access to your AWS org. Zero-config path. | `aws amplifygen3 access-control edit --type team` |
-| `oidc` | Bring your own OpenID Connect provider (Auth0, Okta, Cognito, Entra ID, Clerk, or any provider implementing OpenID Connect). | `aws amplifygen3 access-control edit --type oidc --issuer <url> --client-id <id> --client-secret` |
+| Type             | Description                                                                                                                  | Configuration                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `team` (default) | IAM Identity Center — gates access to your AWS org. Zero-config path.                                                        | `aws amplifygen3 access-control edit --type team`                                                 |
+| `oidc`           | Bring your own OpenID Connect provider (Auth0, Okta, Cognito, Entra ID, Clerk, or any provider implementing OpenID Connect). | `aws amplifygen3 access-control edit --type oidc --issuer <url> --client-id <id> --client-secret` |
 
 ## OIDC Setup
 
@@ -89,12 +89,12 @@ printf %s "$OKTA_CLIENT_SECRET" | aws amplifygen3 access-control edit \
   --client-secret
 ```
 
-| Provider | `--issuer` | `--client-id` |
-|---|---|---|
-| Okta | `https://your-org.okta.com` | The app integration's client ID |
-| Auth0 | `https://your-tenant.auth0.com` | The application's client ID |
-| Microsoft Entra ID (Azure AD) | `https://login.microsoftonline.com/{tenant-id}/v2.0` | The app registration's client ID |
-| Amazon Cognito | `https://cognito-idp.<region>.amazonaws.com/<user-pool-id>` (e.g. `https://cognito-idp.us-east-1.amazonaws.com/us-east-1_AbCdEfGhI`) | The app client ID |
+| Provider                      | `--issuer`                                                                                                                           | `--client-id`                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| Okta                          | `https://your-org.okta.com`                                                                                                          | The app integration's client ID  |
+| Auth0                         | `https://your-tenant.auth0.com`                                                                                                      | The application's client ID      |
+| Microsoft Entra ID (Azure AD) | `https://login.microsoftonline.com/{tenant-id}/v2.0`                                                                                 | The app registration's client ID |
+| Amazon Cognito                | `https://cognito-idp.<region>.amazonaws.com/<user-pool-id>` (e.g. `https://cognito-idp.us-east-1.amazonaws.com/us-east-1_AbCdEfGhI`) | The app client ID                |
 
 ## Advanced OIDC Options
 
@@ -112,17 +112,17 @@ printf %s "$OIDC_CLIENT_SECRET" | aws amplifygen3 access-control edit \
   --authorize-request-param prompt=select_account
 ```
 
-| Flag | Default | When to use |
-|------|---------|-------------|
-| `--token-type <id\|access>` | `id` | IdP carries claims on the access token, not the ID token |
-| `--authorization-endpoint <url>` | Auto-discovered | The endpoint in the IdP's `.well-known/openid-configuration` is wrong |
-| `--token-endpoint <url>` | Auto-discovered | Same as above |
-| `--grant-type <code\|code-with-pkce>` | `code-with-pkce` | IdP doesn't support PKCE (rare) |
-| `--refresh-token-strategy <offline-access-scope\|no-scope>` | `no-scope` | `offline-access-scope` when the IdP issues refresh tokens only for the `offline_access` scope (Okta, Auth0, Entra ID); without it, visitors sign in again each time their token expires |
-| `--authorize-request-param <key=value>` | — | Tenant selection, prompt overrides (repeatable) |
-| `--token-request-param <key=value>` | — | Extra form params on token exchange (repeatable) |
-| `--client-secret-arn <arn>` | — | Read the client secret from an existing Secrets Manager secret (skip the prompt) |
-| `--token-validation <aud>` | — | Expected `aud` value of the token (repeatable, up to 10) |
+| Flag                                                        | Default          | When to use                                                                                                                                                                             |
+| ----------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--token-type <id\|access>`                                 | `id`             | IdP carries claims on the access token, not the ID token                                                                                                                                |
+| `--authorization-endpoint <url>`                            | Auto-discovered  | The endpoint in the IdP's `.well-known/openid-configuration` is wrong                                                                                                                   |
+| `--token-endpoint <url>`                                    | Auto-discovered  | Same as above                                                                                                                                                                           |
+| `--grant-type <code\|code-with-pkce>`                       | `code-with-pkce` | IdP doesn't support PKCE (rare)                                                                                                                                                         |
+| `--refresh-token-strategy <offline-access-scope\|no-scope>` | `no-scope`       | `offline-access-scope` when the IdP issues refresh tokens only for the `offline_access` scope (Okta, Auth0, Entra ID); without it, visitors sign in again each time their token expires |
+| `--authorize-request-param <key=value>`                     | —                | Tenant selection, prompt overrides (repeatable)                                                                                                                                         |
+| `--token-request-param <key=value>`                         | —                | Extra form params on token exchange (repeatable)                                                                                                                                        |
+| `--client-secret-arn <arn>`                                 | —                | Read the client secret from an existing Secrets Manager secret (skip the prompt)                                                                                                        |
+| `--token-validation <aud>`                                  | —                | Expected `aud` value of the token (repeatable, up to 10)                                                                                                                                |
 
 The issuer must answer `.well-known/openid-configuration` within 3 seconds, even when both endpoints are passed; otherwise `edit` fails with `OIDC discovery failed for issuer '<url>'` (exit 251). The endpoints must be public HTTPS addresses, not private, link-local or internal ones.
 

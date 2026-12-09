@@ -15,15 +15,12 @@ export const handler = withDurableExecution(async (event, context: DurableContex
 
   while (true) {
     // Invoke AI model with reasoning
-    const { response, reasoning, tool } = await context.step(
-      'invoke-model',
-      async (stepCtx) => {
-        stepCtx.logger.info('Invoking AI model', {
-          messageCount: messages.length
-        });
-        return await invokeAIModel(messages);
-      }
-    );
+    const { response, reasoning, tool } = await context.step('invoke-model', async (stepCtx) => {
+      stepCtx.logger.info('Invoking AI model', {
+        messageCount: messages.length,
+      });
+      return await invokeAIModel(messages);
+    });
 
     // Log AI's reasoning
     if (reasoning) {
@@ -38,14 +35,14 @@ export const handler = withDurableExecution(async (event, context: DurableContex
 
     // Execute tool with dynamic step naming
     const toolResult = await context.step(
-      `execute-tool-${tool.name}`,  // Dynamic step name
+      `execute-tool-${tool.name}`, // Dynamic step name
       async (stepCtx) => {
         stepCtx.logger.info('Executing tool', {
           toolName: tool.name,
-          toolParams: tool.parameters
+          toolParams: tool.parameters,
         });
         return await executeTool(tool, response);
-      }
+      },
     );
 
     // Add result to conversation
@@ -56,7 +53,7 @@ export const handler = withDurableExecution(async (event, context: DurableContex
 
     context.logger.debug('Tool result added', {
       toolName: tool.name,
-      resultLength: toolResult.length
+      resultLength: toolResult.length,
     });
   }
 });
@@ -114,7 +111,7 @@ await context.step(
     // This is idempotent - safe to retry
     return await updateUserRecord(userId, data);
   },
-  { semantics: StepSemantics.AtMostOncePerRetry }
+  { semantics: StepSemantics.AtMostOncePerRetry },
 );
 
 // AtLeastOncePerRetry - For operations that can execute multiple times
@@ -126,7 +123,7 @@ await context.step(
     // External system handles deduplication
     return await sendEmail(email, message);
   },
-  { semantics: StepSemantics.AtLeastOncePerRetry }
+  { semantics: StepSemantics.AtLeastOncePerRetry },
 );
 ```
 
@@ -146,18 +143,13 @@ Completion policies can be combined, and execution **stops when the first constr
 **TypeScript:**
 
 ```typescript
-const results = await context.map(
-  'process-items',
-  items,
-  processFunc,
-  {
-    completionConfig: {
-      minSuccessful: 8,              // Need at least 8 successes
-      toleratedFailureCount: 2,       // OR can tolerate 2 failures
-      toleratedFailurePercentage: 20, // OR can tolerate 20% failures
-    }
-  }
-);
+const results = await context.map('process-items', items, processFunc, {
+  completionConfig: {
+    minSuccessful: 8, // Need at least 8 successes
+    toleratedFailureCount: 2, // OR can tolerate 2 failures
+    toleratedFailurePercentage: 20, // OR can tolerate 20% failures
+  },
+});
 
 // Execution stops when ANY of these conditions is met:
 // 1. 8 successful items (minSuccessful reached)
@@ -172,18 +164,13 @@ const results = await context.map(
 ```typescript
 const items = Array.from({ length: 10 }, (_, i) => i);
 
-const results = await context.map(
-  'process',
-  items,
-  processFunc,
-  {
-    maxConcurrency: 3,
-    completionConfig: {
-      minSuccessful: 7,
-      toleratedFailureCount: 3
-    }
-  }
-);
+const results = await context.map('process', items, processFunc, {
+  maxConcurrency: 3,
+  completionConfig: {
+    minSuccessful: 7,
+    toleratedFailureCount: 3,
+  },
+});
 
 // Scenario 1: 7 successes, 0 failures
 // ✅ Stops after 7th success (minSuccessful reached)
@@ -215,9 +202,9 @@ const results = await context.map(
   },
   {
     completionConfig: {
-      minSuccessful: 1  // Stop after first success
-    }
-  }
+      minSuccessful: 1, // Stop after first success
+    },
+  },
 );
 
 // Only one item processed (assuming first succeeds)
@@ -242,16 +229,14 @@ For conditional retry strategies and circuit breaker patterns, see [advanced-err
 **TypeScript:**
 
 ```typescript
-import {
-  createClassSerdesWithDates
-} from '@aws/durable-execution-sdk-js';
+import { createClassSerdesWithDates } from '@aws/durable-execution-sdk-js';
 
 class User {
   constructor(
     public name: string,
     public email: string,
     public createdAt: Date,
-    public updatedAt: Date
+    public updatedAt: Date,
   ) {}
 }
 
@@ -259,8 +244,8 @@ const result = await context.step(
   'create-user',
   async () => new User('Alice', 'alice@example.com', new Date(), new Date()),
   {
-    serdes: createClassSerdesWithDates(User, ['createdAt', 'updatedAt'])
-  }
+    serdes: createClassSerdesWithDates(User, ['createdAt', 'updatedAt']),
+  },
 );
 
 // result is properly deserialized User instance with Date objects
@@ -278,16 +263,22 @@ class Order {
   constructor(
     public id: string,
     public items: OrderItem[],
-    public customer: Customer
+    public customer: Customer,
   ) {}
 }
 
 class OrderItem {
-  constructor(public sku: string, public quantity: number) {}
+  constructor(
+    public sku: string,
+    public quantity: number,
+  ) {}
 }
 
 class Customer {
-  constructor(public id: string, public name: string) {}
+  constructor(
+    public id: string,
+    public name: string,
+  ) {}
 }
 
 // Create serdes for each class
@@ -299,13 +290,10 @@ const result = await context.step(
   'process-order',
   async () => {
     const customer = new Customer('CUST-123', 'Alice');
-    const items = [
-      new OrderItem('SKU-001', 2),
-      new OrderItem('SKU-002', 1)
-    ];
+    const items = [new OrderItem('SKU-001', 2), new OrderItem('SKU-002', 1)];
     return new Order('ORD-456', items, customer);
   },
-  { serdes: orderSerdes }
+  { serdes: orderSerdes },
 );
 ```
 
@@ -317,53 +305,36 @@ const result = await context.step(
 
 ```typescript
 // Parent orchestrator
-export const orchestrator = withDurableExecution(
-  async (event, context: DurableContext) => {
-    const childFunctionArn = process.env.CHILD_FUNCTION_ARN!;
+export const orchestrator = withDurableExecution(async (event, context: DurableContext) => {
+  const childFunctionArn = process.env.CHILD_FUNCTION_ARN!;
 
-    // Invoke child workflows in parallel
-    const results = await context.parallel(
-      'process-batches',
-      [
-        {
-          name: 'batch-1',
-          func: async (ctx) => ctx.invoke(
-            'process-batch-1',
-            childFunctionArn,
-            { batch: event.batches[0] }
-          )
-        },
-        {
-          name: 'batch-2',
-          func: async (ctx) => ctx.invoke(
-            'process-batch-2',
-            childFunctionArn,
-            { batch: event.batches[1] }
-          )
-        }
-      ]
-    );
+  // Invoke child workflows in parallel
+  const results = await context.parallel('process-batches', [
+    {
+      name: 'batch-1',
+      func: async (ctx) =>
+        ctx.invoke('process-batch-1', childFunctionArn, { batch: event.batches[0] }),
+    },
+    {
+      name: 'batch-2',
+      func: async (ctx) =>
+        ctx.invoke('process-batch-2', childFunctionArn, { batch: event.batches[1] }),
+    },
+  ]);
 
-    return results.getResults();
-  }
-);
+  return results.getResults();
+});
 
 // Child worker
-export const worker = withDurableExecution(
-  async (event, context: DurableContext) => {
-    const items = event.batch.items;
+export const worker = withDurableExecution(async (event, context: DurableContext) => {
+  const items = event.batch.items;
 
-    const results = await context.map(
-      'process-items',
-      items,
-      async (ctx, item) => {
-        return await ctx.step(async () => processItem(item));
-      }
-    );
+  const results = await context.map('process-items', items, async (ctx, item) => {
+    return await ctx.step(async () => processItem(item));
+  });
 
-    return results.getResults();
-  }
-);
+  return results.getResults();
+});
 ```
 
 ## Best Practices Summary

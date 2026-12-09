@@ -23,7 +23,7 @@ ingress:
         authority: example.com
         redirect_code: 301
       match:
-        authority: { exact: ${STARTER_DOMAIN} }
+        authority: { exact: $, { STARTER_DOMAIN } }
         path: { prefix: / }
 ```
 
@@ -163,7 +163,7 @@ domains:
     type: PRIMARY
     wildcard: true
     zone: example.com
-    minimum_tls_version: "1.3"
+    minimum_tls_version: '1.3'
 
 vpc:
   id: your-vpc-uuid
@@ -227,7 +227,7 @@ ingress:
         authority: app.example.com
         redirect_code: 301
       match:
-        authority: { exact: ${STARTER_DOMAIN} }
+        authority: { exact: $, { STARTER_DOMAIN } }
         path: { prefix: / }
 ```
 
@@ -237,9 +237,9 @@ ingress:
 doctl apps spec validate .do/app.yaml
 ```
 
-| Error | Fix |
-|-------|-----|
-| routes deprecated | Use ingress.rules |
-| wildcard requires zone | Add zone field |
-| rule conflict | Reorder (specific first) |
-| credentials with regex | Use exact origins |
+| Error                  | Fix                      |
+| ---------------------- | ------------------------ |
+| routes deprecated      | Use ingress.rules        |
+| wildcard requires zone | Add zone field           |
+| rule conflict          | Reorder (specific first) |
+| credentials with regex | Use exact origins        |

@@ -3,6 +3,7 @@
 Use this reference for framework-specific detection and build/start command selection when preparing a Render deployment.
 
 ## Node.js Projects
+
 - Read `package.json` to detect framework (Express, Next.js, Nest.js, Fastify, etc.)
 - Check `scripts` section for build/start commands
 - Look for `engines` field for Node version, or look in `.node-versions` or `.nvmrc`
@@ -14,6 +15,7 @@ Use this reference for framework-specific detection and build/start command sele
   - `package.json` only (npm fallback) -> `npm install` / `npm start`
 
 ## Python Projects
+
 - Check for dependency files and detect package manager:
   - `uv.lock` (uv) -> `uv sync` / `uv run gunicorn app:app`
   - `poetry.lock` (Poetry) -> `poetry install --no-dev` / `poetry run gunicorn app:app`
@@ -27,21 +29,25 @@ Use this reference for framework-specific detection and build/start command sele
   - `pyproject.toml` (requires-python field)
 
 ## Go Projects
+
 - Read `go.mod` for dependencies
 - Identify web framework (Gin, Echo, Chi, Fiber, net/http)
 - Note any Go version requirement from `go.mod`. Render's native Go runtime always uses the latest stable Go 1.x release, so use Docker if the project must pin a specific version.
 
 ## Static Sites
+
 - Look for build output directories (`build/`, `dist/`, `site/`, `public/`)
 - Detect framework: React, Vue, Gatsby, Next.js (static export)
 - Check build scripts in `package.json`
 
 ## Docker Projects
+
 - Look for `Dockerfile`
 - Note exposed ports and build stages
 - Check for `docker-compose.yml` patterns
 
 ## Key Information to Extract
+
 - Build command (e.g., `npm ci`, `pip install -r requirements.txt`, `go build`)
 - Start command (e.g., `npm start`, `gunicorn app:app`, `./bin/app`)
 - Environment variables used in code (API keys, database URLs, secrets)

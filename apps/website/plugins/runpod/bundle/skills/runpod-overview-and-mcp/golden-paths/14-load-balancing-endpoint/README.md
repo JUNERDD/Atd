@@ -3,8 +3,9 @@ lanes: [docker, runpodctl, rest]
 mcp: partial
 concepts: [serverless-endpoint, worker, template, container-image, endpoint-autoscaling]
 status: live-verified
-verified: "2026-10-29"
-evals: [runpod-flash/evals/lb-multi-route-api, runpod/evals/load-balancer-endpoint, live:lb-endpoint]
+verified: '2026-10-29'
+evals:
+  [runpod-flash/evals/lb-multi-route-api, runpod/evals/load-balancer-endpoint, live:lb-endpoint]
 ---
 
 # Golden path 14 — load-balancing serverless endpoint (custom HTTP worker)
@@ -24,7 +25,9 @@ and `GET /ping`, `POST /echo`, `GET /stats` all returned `200` at
 (flash covers LB code-first; this is the image/API way.)
 
 ## When to use this
+
 Reach for a load-balancing endpoint instead of the queue/handler model when you need:
+
 - **Direct access to your model's own HTTP server** (vLLM's OpenAI-compatible server, a
   Triton/TGI server, any FastAPI/Flask app) — expose it as-is, no handler wrapper.
 - **Custom URL paths and HTTP verbs** (`POST /v1/chat/completions`, `GET /stats`,
@@ -36,29 +39,30 @@ Stick with **queue-based** endpoints (golden paths 03/05/12) when you want guara
 processing, automatic retries, and queue buffering under burst — the LB model **drops**
 requests when overloaded (UDP-like) and has **no built-in retry** (queue-based is TCP-like).
 
-| | Load balancing | Queue-based |
-| --- | --- | --- |
-| Request flow | direct to worker HTTP server | through the job queue |
-| You implement | a full HTTP server (any framework) | a `handler(job)` function |
-| API surface | your own paths/verbs | fixed `/run`, `/runsync`, `/status` |
-| Under overload | drops requests, no retry | buffers in queue, auto-retries |
-| Invoke URL | `https://<ID>.api.runpod.ai/<path>` | `https://api.runpod.ai/v2/<ID>/run` |
+|                | Load balancing                      | Queue-based                         |
+| -------------- | ----------------------------------- | ----------------------------------- |
+| Request flow   | direct to worker HTTP server        | through the job queue               |
+| You implement  | a full HTTP server (any framework)  | a `handler(job)` function           |
+| API surface    | your own paths/verbs                | fixed `/run`, `/runsync`, `/status` |
+| Under overload | drops requests, no retry            | buffers in queue, auto-retries      |
+| Invoke URL     | `https://<ID>.api.runpod.ai/<path>` | `https://api.runpod.ai/v2/<ID>/run` |
 
 ## The worker contract (the thing to get right)
+
 A load-balancing worker is **just an HTTP server**, with two rules Runpod enforces:
 
 1. **Expose a `GET /ping` health route.** The load balancer polls it and routes only to
    workers that answer `200`:
-   | `/ping` returns | Worker state |
-   | --- | --- |
-   | `200` | healthy — receives traffic |
-   | `204` | still initializing (cold start) |
-   | anything else | unhealthy — pulled from the pool |
+   | `/ping` returns | Worker state                     |
+   | --------------- | -------------------------------- |
+   | `200`           | healthy — receives traffic       |
+   | `204`           | still initializing (cold start)  |
+   | anything else   | unhealthy — pulled from the pool |
 2. **Listen on the configured port.** Two env vars drive this — set **both explicitly** and
    **expose that port** on the template (see the gotcha below):
-   | Env var | Meaning | Default |
-   | --- | --- | --- |
-   | `PORT` | main app server port | `80` |
+   | Env var       | Meaning                     | Default        |
+   | ------------- | --------------------------- | -------------- |
+   | `PORT`        | main app server port        | `80`           |
    | `PORT_HEALTH` | port the `/ping` probe hits | same as `PORT` |
 
 Everything else — routes, request/response shape — is yours. Requests to
@@ -66,6 +70,7 @@ Everything else — routes, request/response shape — is yours. Requests to
 enforces bearer auth (`Authorization: Bearer <RUNPOD_API_KEY>`) at the edge before routing.
 
 ## Prerequisites
+
 - `RUNPOD_API_KEY` exported; Docker running; a Docker Hub (or other) registry login.
 - `runpodctl` (any recent version — used only for `template create`).
 - The endpoint type is set by **v2 REST** (`"type": "LOAD_BALANCER"` on `POST /v2/serverless`)
@@ -76,6 +81,7 @@ enforces bearer auth (`Authorization: Bearer <RUNPOD_API_KEY>`) at the edge befo
 ## Walkthrough (verified commands)
 
 ### 1. Build a tiny LB worker (an HTTP server, no Runpod SDK)
+
 No `runpod` package, no handler — just a server that answers `/ping` plus your own routes.
 This example uses the Python stdlib so the image is tiny and dependency-free:
 
@@ -109,6 +115,7 @@ class H(BaseHTTPRequestHandler):
 
 ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
 ```
+
 ```dockerfile
 # Dockerfile
 FROM python:3.11-slim
@@ -116,6 +123,7 @@ WORKDIR /app
 COPY app.py .
 CMD ["python3", "app.py"]
 ```
+
 (FastAPI/Flask work identically — the docs' reference worker uses FastAPI + uvicorn. The
 contract is only "serve `/ping` on the port," not a specific framework.)
 
@@ -125,6 +133,7 @@ docker push <your-registry>/gp14-lb:v1
 ```
 
 ### 2. Create a serverless template — expose the port AND set PORT/PORT_HEALTH
+
 This is the step that makes or breaks it (see [Gotchas](#gotchas)). Expose the chosen HTTP
 port and set **both** `PORT` and `PORT_HEALTH` to it:
 
@@ -195,6 +204,7 @@ curl -s -X POST "https://api.runpod.io/graphql?api_key=$RUNPOD_API_KEY" \
        "workersMin":0,"workersMax":1,"idleTimeout":5}}}'
 # → {"data":{"saveEndpoint":{"id":"<endpoint-id>","type":"LB",...}}}
 ```
+
 `gpuIds` is required by `saveEndpoint` (tiers: `AMPERE_16`/`AMPERE_24`/`ADA_24`/`AMPERE_48`/
 `ADA_48_PRO`/`AMPERE_80`/`ADA_80_PRO`). `workersMin: 0` = scale-to-zero. Confirm the type
 stuck: the mutation echoes `"type": "LB"`.
@@ -209,6 +219,7 @@ combination, so prefer `scalerType: "REQUEST_COUNT"` even on this route.
 > then go there for a persistent-connection worker on top of it.
 
 ### 4. Warm the worker, then call your custom routes
+
 Scale-to-zero means the first hit triggers a cold start. Poll the standard health API
 (worker counts) until a worker is `ready`, then call your paths directly:
 
@@ -225,6 +236,7 @@ curl -s "$BASE/stats" -H "Authorization: Bearer $RUNPOD_API_KEY"
 ```
 
 ## Verify it works (observed 2026-07-13)
+
 ```text
 GET  /ping   → 200  {"status": "healthy"}
 POST /echo   → 200  {"worker": "9agv3pjgc40qwb", "request_number": 1,
@@ -233,11 +245,13 @@ GET  /stats  → 200  {"requests": 1, "uptime_s": 22.4}
 POST /echo   → 200  {"worker": "9agv3pjgc40qwb", "request_number": 2, ...}   # counter++, same worker
 GET  /ping   (no Authorization header) → 401                                 # edge auth enforced
 ```
+
 Two facts this proves about the LB model: requests hit **your** paths verbatim (there is no
 `/run` indirection), and the in-memory `request_number` incremented `1 → 2` across calls —
 you're talking to the worker's own long-lived process directly, not a stateless job.
 
 ## Gotchas
+
 - **Set `PORT_HEALTH` and expose the port — a "running" worker is not a "ready" worker.**
   The failure mode: the worker shows `running: 1` in `/health` but `ready: 0`, and every
   request hangs until the LB's ~2-min "no worker available" timeout (`400 timed out waiting
@@ -248,7 +262,7 @@ you're talking to the worker's own long-lived process directly, not a stateless 
 - **The type is set at creation, by v2 REST or GraphQL only.** v2 REST takes
   `"type": "LOAD_BALANCER"`; GraphQL `saveEndpoint` takes `type: "LB"`. **v1** REST
   `EndpointCreateInput` and `runpodctl serverless create` have no endpoint-type field. There is
-  no way to *flip* an existing endpoint either way — `UpdateEndpointRequest` has no `type`
+  no way to _flip_ an existing endpoint either way — `UpdateEndpointRequest` has no `type`
   field at all, so create it right or recreate it (or use the Console's **Endpoint Type →
   Load Balancer** at creation). A queue-based worker image called on an LB path — or vice
   versa — returns `{"error":"not allowed for QB API"}`.
@@ -264,6 +278,7 @@ you're talking to the worker's own long-lived process directly, not a stateless 
   30 MB each way.
 
 ## Cost & cleanup
+
 Endpoint is scale-to-zero (`workersMin: 0`), so idle cost is ~$0; a GPU worker only bills
 during the brief warm test. Delete the endpoint, then any template you created for it; the
 image can stay in the registry.
@@ -279,7 +294,9 @@ runpodctl serverless list          # confirm the endpoint is gone
 runpodctl template list            # find the <template-id> you created
 runpodctl template delete <template-id>   # a template passed as templateId survives the endpoint delete
 ```
+
 The live 2026-07-13 run used the legacy GraphQL route instead:
+
 ```bash
 # set workers to 0, then delete the endpoint
 curl -s -X POST "https://api.runpod.io/graphql?api_key=$RUNPOD_API_KEY" \
@@ -293,9 +310,11 @@ curl -s -X POST "https://api.runpod.io/graphql?api_key=$RUNPOD_API_KEY" \
 runpodctl template delete <template-id>
 runpodctl serverless list          # confirm the endpoint is gone
 ```
+
 Kept image: `<your-registry>/gp14-lb:v1` (the tiny stdlib LB worker above).
 
 ## Skill gaps folded back
+
 - The load-balancing endpoint type is settable headlessly two ways: **v2 REST**
   (`"type": "LOAD_BALANCER"`) or **GraphQL `saveEndpoint`** (`type: "LB"`). The **v1** REST
   endpoint-create call and `runpodctl serverless create` have no type field, and no API can change

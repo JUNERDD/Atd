@@ -44,7 +44,7 @@ see one shape either way, so the flag stays contained in the client instead of l
 
 ## Rules that keep it honest
 
-1. **Default to v2.** The flag turns v1 back *on*. A flag that defaults to the old path
+1. **Default to v2.** The flag turns v1 back _on_. A flag that defaults to the old path
    never gets removed, because nothing exercises the new one.
 2. **Normalize responses to v2's shape** in the v1 branch (above). The alternative —
    normalizing to v1 — means you migrate twice.
@@ -73,13 +73,13 @@ def _list_pods_v1():
     # rp-migrate: keep-v1 end
 ```
 
-| Marker | Scope |
-| --- | --- |
-| `rp-migrate: keep-v1` or `rp-migrate: ignore` | that line |
-| `rp-migrate: keep-v1 start` … `end` | the region between them |
-| `rp-migrate: keep-v1 file` | the whole file |
+| Marker                                        | Scope                   |
+| --------------------------------------------- | ----------------------- |
+| `rp-migrate: keep-v1` or `rp-migrate: ignore` | that line               |
+| `rp-migrate: keep-v1 start` … `end`           | the region between them |
+| `rp-migrate: keep-v1 file`                    | the whole file          |
 
-Marked sites still appear in the report — under *kept on purpose* — but drop out of the
+Marked sites still appear in the report — under _kept on purpose_ — but drop out of the
 migration plan and out of `--fail-on-legacy`. Use the same markers for the GraphQL calls
 that have no v2 equivalent (`myself` and spot pods), so a clean exit code
 means "everything that can be migrated has been".

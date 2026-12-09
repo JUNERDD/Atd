@@ -1,6 +1,6 @@
 ---
 name: convex-migrate
-description: "Plan, rehearse, and execute zero-downtime Convex schema migrations and production backups."
+description: 'Plan, rehearse, and execute zero-downtime Convex schema migrations and production backups.'
 ---
 
 <!-- GENERATED from convex-agents content/capabilities/migrate.json — do not edit by hand. -->
@@ -31,4 +31,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from convex/agent-skills (Apache-2.0) and convex/convex-agent-plugins (MIT).*
+_Adapted from convex/agent-skills (Apache-2.0) and convex/convex-agent-plugins (MIT)._

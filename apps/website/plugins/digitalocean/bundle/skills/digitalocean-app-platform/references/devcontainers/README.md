@@ -54,15 +54,15 @@ skills/dev-containers/
 
 ## Available Services
 
-| Service | Profile | Port | Connection |
-|---------|---------|------|------------|
-| PostgreSQL 18 | `postgres` | 5432 | `postgresql://postgres:password@postgres:5432/app` |
-| MySQL 8 | `mysql` | 3306 | `mysql://mysql:mysql@mysql:3306/app` |
-| MongoDB 8 | `mongo` | 27017 | `mongodb://mongodb:mongodb@mongo:27017/app?authSource=admin` |
-| Valkey 8 | `valkey` | 6379 | `redis://valkey:6379` |
-| Kafka 7.7 | `kafka` | 9092 | `kafka:9092` |
-| OpenSearch 3.0 | `opensearch` | 9200 | `http://opensearch:9200` |
-| RustFS (S3) | `minio` | 9000/9001 | `http://minio:9000` |
+| Service        | Profile      | Port      | Connection                                                   |
+| -------------- | ------------ | --------- | ------------------------------------------------------------ |
+| PostgreSQL 18  | `postgres`   | 5432      | `postgresql://postgres:password@postgres:5432/app`           |
+| MySQL 8        | `mysql`      | 3306      | `mysql://mysql:mysql@mysql:3306/app`                         |
+| MongoDB 8      | `mongo`      | 27017     | `mongodb://mongodb:mongodb@mongo:27017/app?authSource=admin` |
+| Valkey 8       | `valkey`     | 6379      | `redis://valkey:6379`                                        |
+| Kafka 7.7      | `kafka`      | 9092      | `kafka:9092`                                                 |
+| OpenSearch 3.0 | `opensearch` | 9200      | `http://opensearch:9200`                                     |
+| RustFS (S3)    | `minio`      | 9000/9001 | `http://minio:9000`                                          |
 
 ## Agent Verification
 
@@ -74,6 +74,7 @@ After generating devcontainer files, agents should verify the setup works:
 ```
 
 This script:
+
 1. Runs pre-flight checks (Docker, workspace)
 2. Provisions the devcontainer via `devcontainer up`
 3. Starts all 7 services

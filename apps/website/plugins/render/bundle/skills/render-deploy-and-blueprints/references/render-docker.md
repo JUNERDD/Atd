@@ -22,13 +22,13 @@ Before deploying a built or prebuilt image, read `references/render-docker/deplo
 
 ## Blueprint Configuration
 
-| Field | Role |
-|-------|------|
-| `dockerfilePath` | Path to the Dockerfile (default `./Dockerfile`) |
-| `dockerContext` | Build context directory (what is sent to the daemon) |
-| `dockerCommand` | Overrides the container `CMD` after the image is built |
-| `image.url` | Image reference for `runtime: image` (registry/repo:tag or digest) |
-| `image.creds` | Dashboard-stored credential reference for a private prebuilt image |
+| Field                | Role                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `dockerfilePath`     | Path to the Dockerfile (default `./Dockerfile`)                                         |
+| `dockerContext`      | Build context directory (what is sent to the daemon)                                    |
+| `dockerCommand`      | Overrides the container `CMD` after the image is built                                  |
+| `image.url`          | Image reference for `runtime: image` (registry/repo:tag or digest)                      |
+| `image.creds`        | Dashboard-stored credential reference for a private prebuilt image                      |
 | `registryCredential` | Dashboard-stored credential reference for private base images used by `runtime: docker` |
 
 Example sketch (values illustrative):
@@ -100,12 +100,12 @@ Prebuilt-image services do not automatically deploy when a mutable registry tag 
 
 ## References
 
-| Document | Contents |
-|----------|----------|
-| `references/render-docker/dockerfile-patterns.md` | Multi-stage templates (Node, Python, Go, Ruby, Rust, static sites) |
-| `references/render-docker/registry-setup.md` | Docker Hub, GHCR, ECR, Artifact Registry + Blueprint wiring |
-| `references/render-docker/optimization-guide.md` | Layer order, `.dockerignore`, BuildKit cache mounts, debugging |
-| `references/render-docker/deployments.md` | Deploy triggers, lifecycle, health checks, shutdown, and verification |
+| Document                                          | Contents                                                              |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| `references/render-docker/dockerfile-patterns.md` | Multi-stage templates (Node, Python, Go, Ruby, Rust, static sites)    |
+| `references/render-docker/registry-setup.md`      | Docker Hub, GHCR, ECR, Artifact Registry + Blueprint wiring           |
+| `references/render-docker/optimization-guide.md`  | Layer order, `.dockerignore`, BuildKit cache mounts, debugging        |
+| `references/render-docker/deployments.md`         | Deploy triggers, lifecycle, health checks, shutdown, and verification |
 
 ## Related Skills
 
@@ -114,6 +114,7 @@ Prebuilt-image services do not automatically deploy when a mutable registry tag 
 - **render-web-services** — Web service behavior, health checks, and HTTP edge cases
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

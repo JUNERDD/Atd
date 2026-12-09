@@ -72,14 +72,14 @@ mysql://<user>:<password>@<host>:25060/<database>?ssl-mode=REQUIRED
 
 ## Constraints and Defaults
 
-| Constraint | Details |
-|------------|---------|
-| Port | **25060** (not standard 3306) |
-| SSL | Required (`ssl-mode=REQUIRED`) |
-| Default database | `defaultdb` — cannot be deleted |
-| Default user | `doadmin` — cannot be deleted |
-| Trusted sources | Supported |
-| Admin users | **Cannot create additional admins** — only `doadmin` has full privileges |
+| Constraint       | Details                                                                  |
+| ---------------- | ------------------------------------------------------------------------ |
+| Port             | **25060** (not standard 3306)                                            |
+| SSL              | Required (`ssl-mode=REQUIRED`)                                           |
+| Default database | `defaultdb` — cannot be deleted                                          |
+| Default user     | `doadmin` — cannot be deleted                                            |
+| Trusted sources  | Supported                                                                |
+| Admin users      | **Cannot create additional admins** — only `doadmin` has full privileges |
 
 ---
 
@@ -89,10 +89,10 @@ MySQL 8+ uses `caching_sha2_password` by default. Some older applications (PHP 7
 
 **Change via Console**: Databases → my-mysql → Users & Databases → More → Edit Password Encryption
 
-| Encryption | Compatibility |
-|------------|---------------|
+| Encryption              | Compatibility                 |
+| ----------------------- | ----------------------------- |
 | `caching_sha2_password` | MySQL 8+ default, more secure |
-| `mysql_native_password` | Legacy, for older PHP/apps |
+| `mysql_native_password` | Legacy, for older PHP/apps    |
 
 ---
 

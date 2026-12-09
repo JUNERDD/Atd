@@ -69,16 +69,16 @@ Enabling the managed pool restarts the database and causes a few minutes of unav
 
 ## SSL/TLS summary
 
-| Path | TLS |
-|------|-----|
-| Internal (Render private network) | Not required |
-| External | TLS 1.2+ required; use `sslmode=require` (or stricter) in clients |
+| Path                              | TLS                                                               |
+| --------------------------------- | ----------------------------------------------------------------- |
+| Internal (Render private network) | Not required                                                      |
+| External                          | TLS 1.2+ required; use `sslmode=require` (or stricter) in clients |
 
 ## Common connection issues
 
-| Symptom | Likely cause | Mitigation |
-|---------|----------------|------------|
-| Higher latency than expected | App on Render using **external** URL | Switch to **internal** URL for that service |
-| SSL / certificate errors | External URL without TLS or wrong `sslmode` | Use `?sslmode=require` and a TLS-capable client |
-| “Too many connections” / pool exhausted | Hitting **max_connections** | Reduce pool size per instance, add pooling, scale RAM/plan, or add **read replicas** for read-heavy load |
-| Wrong database after `CREATE DATABASE` | URL still points at old DB name | Update connection string path to the new database name |
+| Symptom                                 | Likely cause                                | Mitigation                                                                                               |
+| --------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Higher latency than expected            | App on Render using **external** URL        | Switch to **internal** URL for that service                                                              |
+| SSL / certificate errors                | External URL without TLS or wrong `sslmode` | Use `?sslmode=require` and a TLS-capable client                                                          |
+| “Too many connections” / pool exhausted | Hitting **max_connections**                 | Reduce pool size per instance, add pooling, scale RAM/plan, or add **read replicas** for read-heavy load |
+| Wrong database after `CREATE DATABASE`  | URL still points at old DB name             | Update connection string path to the new database name                                                   |

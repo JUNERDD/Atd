@@ -39,17 +39,17 @@ Need to run code in isolation?
 
 ## Comparison Table
 
-| Dimension | AWS Lambda | DO App Sandbox |
-|-----------|------------|----------------|
-| Cold start | 100-1000ms (optimized) | ~30s raw, ~50ms with pool |
-| Max duration | 15 minutes (hard limit) | Unlimited |
-| Billing | Per 1ms | Per hour (~$0.01-0.03) |
-| State persistence | None | During sandbox lifetime |
-| Shell access | No | Yes (full bash) |
-| Package install | At build time only | At runtime |
-| Custom images | Yes (ECR) | Yes (any registry) |
-| Network egress | VPC config required | Direct internet |
-| Concurrency | 1000+ per region | Limited by pool size |
+| Dimension         | AWS Lambda              | DO App Sandbox            |
+| ----------------- | ----------------------- | ------------------------- |
+| Cold start        | 100-1000ms (optimized)  | ~30s raw, ~50ms with pool |
+| Max duration      | 15 minutes (hard limit) | Unlimited                 |
+| Billing           | Per 1ms                 | Per hour (~$0.01-0.03)    |
+| State persistence | None                    | During sandbox lifetime   |
+| Shell access      | No                      | Yes (full bash)           |
+| Package install   | At build time only      | At runtime                |
+| Custom images     | Yes (ECR)               | Yes (any registry)        |
+| Network egress    | VPC config required     | Direct internet           |
+| Concurrency       | 1000+ per region        | Limited by pool size      |
 
 ---
 
@@ -79,7 +79,7 @@ sandbox.exec("cat /tmp/file.txt")  # Can read it later
 sandbox.delete()  # Always delete when done
 ```
 
-**Note:** State persists within a single sandbox's lifetime. Sandboxes are single-use—once deleted, state is gone. Hot pools provide fast acquisition of *new* sandboxes, not state reuse.
+**Note:** State persists within a single sandbox's lifetime. Sandboxes are single-use—once deleted, state is gone. Hot pools provide fast acquisition of _new_ sandboxes, not state reuse.
 
 ### Interactive/Iterative Workflows
 
@@ -174,13 +174,13 @@ Sandbox wins for: Long, stateful, iterative workflows
 
 ## Decision Matrix
 
-| Your Workload | Recommendation |
-|---------------|----------------|
-| API endpoint (< 30s response) | Lambda |
-| AI code interpreter | Sandbox (hot pool) |
-| Multi-step agent workflow | Sandbox |
-| ETL job (> 15 min) | Sandbox |
-| High-traffic webhook | Lambda |
-| Development/testing environment | Sandbox |
-| Batch processing (many short tasks) | Lambda |
-| Interactive debugging | Sandbox |
+| Your Workload                       | Recommendation     |
+| ----------------------------------- | ------------------ |
+| API endpoint (< 30s response)       | Lambda             |
+| AI code interpreter                 | Sandbox (hot pool) |
+| Multi-step agent workflow           | Sandbox            |
+| ETL job (> 15 min)                  | Sandbox            |
+| High-traffic webhook                | Lambda             |
+| Development/testing environment     | Sandbox            |
+| Batch processing (many short tasks) | Lambda             |
+| Interactive debugging               | Sandbox            |

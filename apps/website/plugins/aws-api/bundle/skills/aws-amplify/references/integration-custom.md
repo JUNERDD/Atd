@@ -60,47 +60,79 @@ Only when the user says, before the app exists, that it will call an AWS service
 **Trust policy.** One role per environment, like the roles the CLI creates. It trusts the Amplify Gen 3 service principal, `amplifygen3.amazonaws.com`, for this account's app and one environment (`aws:SourceAccount`, `aws:SourceArn`). Show the user this document, since `create-role` below reads it from `trust.json`. The ARNs come from the app name, so pick the name now.
 
 ```json
-{"Version": "2012-10-17", "Statement": [{
-  "Effect": "Allow",
-  "Principal": {"Service": "amplifygen3.amazonaws.com"},
-  "Action": "sts:AssumeRole",
-  "Condition": {"StringEquals": {
-    "aws:SourceAccount": "<account>",
-    "aws:SourceArn": "arn:aws:amplifygen3:<region>:<account>:app/<app>/environment/<env>"
-  }}
-}]}
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "amplifygen3.amazonaws.com" },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "<account>",
+          "aws:SourceArn": "arn:aws:amplifygen3:<region>:<account>:app/<app>/environment/<env>"
+        }
+      }
+    }
+  ]
+}
 ```
 
 **Permissions.** Every app needs the build log statements: the role writes each deployment's build log. An app with server code also needs the environment's `runtime-logs.local` group, which holds middleware output too, and the cache pair, which the framework adapters call for `revalidateTag` and on-demand revalidation. Build and runtime logging stop without their statements. Add the target service's own statements on top, scoped to its resource ARN, such as the one table or queue.
 
 ```json
-{"Version": "2012-10-17", "Statement": [
-  {"Sid": "PushLogs", "Effect": "Allow",
-   "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
-   "Resource": [
-     "arn:aws:logs:<region>:<account>:log-group:/aws/amplifygen3/<app>/build:log-stream:*",
-     "arn:aws:logs:<region>:<account>:log-group:/aws/amplifygen3/<app>/<env>/runtime-logs.local:log-stream:*"]},
-  {"Sid": "CreateLogGroups", "Effect": "Allow",
-   "Action": "logs:CreateLogGroup",
-   "Resource": [
-     "arn:aws:logs:<region>:<account>:log-group:/aws/amplifygen3/<app>/build:*",
-     "arn:aws:logs:<region>:<account>:log-group:/aws/amplifygen3/<app>/<env>/runtime-logs.local:*"]},
-  {"Sid": "CacheInvalidation", "Effect": "Allow",
-   "Action": ["amplifygen3:StartCacheRevalidation", "amplifygen3:ResetCache"],
-   "Resource": "arn:aws:amplifygen3:<region>:<account>:app/<app>/environment/<env>/deployment/*"}
-]}
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PushLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": [
+        "arn:aws:logs:<region>:<account>:log-group:/aws/amplifygen3/<app>/build:log-stream:*",
+        "arn:aws:logs:<region>:<account>:log-group:/aws/amplifygen3/<app>/<env>/runtime-logs.local:log-stream:*"
+      ]
+    },
+    {
+      "Sid": "CreateLogGroups",
+      "Effect": "Allow",
+      "Action": "logs:CreateLogGroup",
+      "Resource": [
+        "arn:aws:logs:<region>:<account>:log-group:/aws/amplifygen3/<app>/build:*",
+        "arn:aws:logs:<region>:<account>:log-group:/aws/amplifygen3/<app>/<env>/runtime-logs.local:*"
+      ]
+    },
+    {
+      "Sid": "CacheInvalidation",
+      "Effect": "Allow",
+      "Action": ["amplifygen3:StartCacheRevalidation", "amplifygen3:ResetCache"],
+      "Resource": "arn:aws:amplifygen3:<region>:<account>:app/<app>/environment/<env>/deployment/*"
+    }
+  ]
+}
 ```
 
 An app with a backend needs two more: `amplifygen3:Connect` (deployed server code reaching the backend) and `signin:CreateOAuth2Token` (its database tokens).
 
 ```json
-{"Version": "2012-10-17", "Statement": [
-  {"Sid": "BackendConnect", "Effect": "Allow", "Action": "amplifygen3:Connect",
-   "Resource": "arn:aws:amplifygen3:<region>:<account>:app/<app>/environment/<env>/branch/*",
-   "Condition": {"StringEquals": {"aws:ResourceAccount": "<account>"}}},
-  {"Sid": "BackendDatabaseToken", "Effect": "Allow", "Action": "signin:CreateOAuth2Token",
-   "Resource": "arn:aws:signin:<region>:<account>:service-principal/amplifygen3.amazonaws.com"}
-]}
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "BackendConnect",
+      "Effect": "Allow",
+      "Action": "amplifygen3:Connect",
+      "Resource": "arn:aws:amplifygen3:<region>:<account>:app/<app>/environment/<env>/branch/*",
+      "Condition": { "StringEquals": { "aws:ResourceAccount": "<account>" } }
+    },
+    {
+      "Sid": "BackendDatabaseToken",
+      "Effect": "Allow",
+      "Action": "signin:CreateOAuth2Token",
+      "Resource": "arn:aws:signin:<region>:<account>:service-principal/amplifygen3.amazonaws.com"
+    }
+  ]
+}
 ```
 
 **Then roles, app, attach, connect.** Fill in `<env>` once per environment and create a role for each:
@@ -121,16 +153,16 @@ The connect succeeds first try. `create` still makes its `PowerUserAccess` roles
 
 ### Connect flags (`connect custom`)
 
-| Flag | Notes |
-|---|---|
-| `--name` | Required. Unique in the account and Region. |
-| `--arn` | **Optional** for this type. Full ARN of any AWS resource. Omit it for a service with no AWS resource. |
-| `--integ-env-var KEY=VALUE` | Plaintext variable. Repeatable. The value can't be empty: `KEY=` fails before anything is changed (exit 252, `Value for environment variable 'KEY' cannot be empty.`). To remove a variable, use `aws amplifygen3 integration edit --name <name> --integ-env-var-unset KEY`. |
-| `--integ-secret-env-var KEY` | Key only, repeatable. The value comes from `--integ-secret-env-file`. Stored `SENSITIVE`. |
-| `--integ-secret-env-file` | Dotenv file (`KEY=VALUE` per line, `#` comments, quoted values). Read **only** for the keys named by `--integ-secret-env-var`; every other key is ignored, so a project `.env` can be passed safely. It must be a regular file: a pipe (`<(...)`, or `/dev/stdin` after `\|`) is refused (`--integ-secret-env-file not found: /dev/fd/63.`). |
-| `--prefix` | Uppercase snake_case prefix on every variable this integration deploys. Must accompany the env-var flags; a prefix alone has nothing to rename for this type. Typed form only. |
-| `--tags` | `key=value,key=value` on the integration configuration. Typed form only. |
-| `--env` | Optional. Defaults to `preview`. Repeat `-e`/`--env` for several environments; comma-separated lists are rejected. |
+| Flag                         | Notes                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--name`                     | Required. Unique in the account and Region.                                                                                                                                                                                                                                                                                                  |
+| `--arn`                      | **Optional** for this type. Full ARN of any AWS resource. Omit it for a service with no AWS resource.                                                                                                                                                                                                                                        |
+| `--integ-env-var KEY=VALUE`  | Plaintext variable. Repeatable. The value can't be empty: `KEY=` fails before anything is changed (exit 252, `Value for environment variable 'KEY' cannot be empty.`). To remove a variable, use `aws amplifygen3 integration edit --name <name> --integ-env-var-unset KEY`.                                                                 |
+| `--integ-secret-env-var KEY` | Key only, repeatable. The value comes from `--integ-secret-env-file`. Stored `SENSITIVE`.                                                                                                                                                                                                                                                    |
+| `--integ-secret-env-file`    | Dotenv file (`KEY=VALUE` per line, `#` comments, quoted values). Read **only** for the keys named by `--integ-secret-env-var`; every other key is ignored, so a project `.env` can be passed safely. It must be a regular file: a pipe (`<(...)`, or `/dev/stdin` after `\|`) is refused (`--integ-secret-env-file not found: /dev/fd/63.`). |
+| `--prefix`                   | Uppercase snake_case prefix on every variable this integration deploys. Must accompany the env-var flags; a prefix alone has nothing to rename for this type. Typed form only.                                                                                                                                                               |
+| `--tags`                     | `key=value,key=value` on the integration configuration. Typed form only.                                                                                                                                                                                                                                                                     |
+| `--env`                      | Optional. Defaults to `preview`. Repeat `-e`/`--env` for several environments; comma-separated lists are rejected.                                                                                                                                                                                                                           |
 
 `--id` is **not accepted** for `custom` — a bare id carries no service, region, or account, so there is no way to build an ARN from it. Pass `--arn` instead.
 
@@ -148,7 +180,7 @@ When a custom integration is the choice (see the top of this file):
 const client = createServiceClient({
   url: process.env.SERVICE_URL!,
   apiKey: process.env.SERVICE_API_KEY!,
-})
+});
 ```
 
 ## Secrets
@@ -176,6 +208,6 @@ Edits take effect on the next deployment to a connected environment. The resourc
 - **`Integration 'X' not found`** / **`Integration 'X' already exists, ...`**: [troubleshooting-errors.md](troubleshooting-errors.md#integration-connect-errors).
 - **`✗ <env>: Integration type 'custom' does not support scoped permissions and cannot be connected to an environment whose role permission mode is SCOPED`** (exit 255, after `✗ Created Custom integration '<name>', but could not connect it to any environment`, with `(<arn>)` after the name when `--arn` was passed): every custom integration, ARN or not, needs the environment in `full` mode. With the user's go-ahead, `aws amplifygen3 env edit --env <env> --role-permissions-mode full`, then `aws amplifygen3 integration connect --name <name> -e <env>`; the integration already exists, so don't re-run the typed form. The note printed after it (`integration '<name>' was created but is not connected to any environment`) gives that connect command, and `integ delete` to remove the integration instead.
 - **`Invalid AWS resource ARN`** — `--arn` must be shaped `arn:<partition>:<service>:<region>:<account>:<resource>`. Region and account may be empty (`arn:aws:s3:::bucket`), the rest may not.
-- **`--integ-secret-env-var requires --integ-secret-env-file`** / **`Secret env var 'X' has no value`** — name the key *and* include it in the dotenv file.
+- **`--integ-secret-env-var requires --integ-secret-env-file`** / **`Secret env var 'X' has no value`** — name the key _and_ include it in the dotenv file.
 - **`--integ-secret-env-file is read only for the keys named via --integ-secret-env-var`** — a file on its own does nothing; name the secret keys, and pass plaintext values with `--integ-env-var`.
 - **Variables missing at runtime** — confirm the integration is connected to that environment (`aws amplifygen3 integration get --name <name>`) and redeploy.

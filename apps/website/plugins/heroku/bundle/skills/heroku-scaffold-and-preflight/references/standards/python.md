@@ -1,6 +1,6 @@
 # Python Coding Standards
 
-*Idiomatic Python: readable, explicit, and simple*
+_Idiomatic Python: readable, explicit, and simple_
 
 ---
 
@@ -16,17 +16,20 @@
 ## Code Style
 
 ### Formatting
+
 - Use `ruff format` — line length 88, enforced
 - Use `ruff check` with rules: `E`, `F`, `I`, `N`, `S`, `UP`
 - Run both before every commit — never commit with lint errors
 
 ### Naming
+
 - `snake_case` for functions, variables, modules
 - `PascalCase` for classes
 - `SCREAMING_SNAKE_CASE` for module-level constants
 - Prefix private helpers with `_`; avoid double-underscore unless you need name mangling
 
 ### Type hints
+
 - Always annotate function signatures (parameters + return type)
 - Use `from __future__ import annotations` for forward references
 - Prefer `X | None` over `Optional[X]` (Python 3.10+)
@@ -62,22 +65,26 @@ def test_catalog_calls_query_filter(mock_db):
 ## Code Quality
 
 ### Functions
+
 - One responsibility per function — if you need "and" to describe it, split it
 - Keep functions short — if it doesn't fit on a screen, reconsider the design
 - No side effects in functions that return values
 
 ### Error handling
+
 - Never silence exceptions with bare `except:` or `except Exception: pass`
 - Use specific exception types
 - Fail loudly at system boundaries; log with context
 
 ### Security
+
 - Never hardcode secrets — read from `os.environ` only
 - Validate all external input at the boundary
 - Use `ruff S` rules — they catch common security anti-patterns
 - Database: always use parameterized queries, never string interpolation
 
 ### Dependencies
+
 - Pin versions in `requirements.txt`
 - Separate dev dependencies (testing, linting) from runtime dependencies
 - Prefer packages with active maintenance and small dependency trees

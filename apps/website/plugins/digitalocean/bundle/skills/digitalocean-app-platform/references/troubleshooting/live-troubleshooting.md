@@ -126,6 +126,7 @@ print("IMPORTANT: Commit fix to repository and deploy properly!")
 The SDK uses `pexpect` to detect command completion. If commands timeout:
 
 **Supported prompts:**
+
 - `sandbox@host:/path$ `
 - `devcontainer@host:/path$ `
 - `user@host:/path$ ` or `#`
@@ -133,12 +134,14 @@ The SDK uses `pexpect` to detect command completion. If commands timeout:
 **If your container uses a custom prompt:**
 
 Option 1 - Modify SDK:
+
 ```python
 # In do_app_sandbox/executor.py
 PROMPT_PATTERNS.append(re.compile(rb"myapp> "))
 ```
 
 Option 2 - Modify container:
+
 ```bash
 export PS1='\u@\h:\w\$ '
 ```

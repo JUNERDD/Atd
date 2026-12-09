@@ -7,15 +7,15 @@ storage, and deploys.
 
 ## When to use which
 
-| Situation | Command |
-|---|---|
-| New app from this directory, deploy now | `fly launch` |
-| New app, inspect config before deploying | `fly launch --no-deploy`, review, then `fly deploy` |
-| Prebuilt image, no source | `fly launch --image <ref> --name <app> --org <org> --region <code>` |
-| App already exists on Fly, no local `fly.toml` | `fly config save -a <app>` then `fly deploy` |
-| Only the app record, no config or deploy | `fly apps create <name> -o <org>` |
-| Second app from the same directory | `fly launch --copy-config --name <new>` |
-| Clone a GitHub repo and launch it | `fly launch --from <repo-url> --into <dir>` |
+| Situation                                      | Command                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| New app from this directory, deploy now        | `fly launch`                                                        |
+| New app, inspect config before deploying       | `fly launch --no-deploy`, review, then `fly deploy`                 |
+| Prebuilt image, no source                      | `fly launch --image <ref> --name <app> --org <org> --region <code>` |
+| App already exists on Fly, no local `fly.toml` | `fly config save -a <app>` then `fly deploy`                        |
+| Only the app record, no config or deploy       | `fly apps create <name> -o <org>`                                   |
+| Second app from the same directory             | `fly launch --copy-config --name <new>`                             |
+| Clone a GitHub repo and launch it              | `fly launch --from <repo-url> --into <dir>`                         |
 
 `fly launch` on a directory that already has `fly.toml` offers to reuse the
 settings; `--copy-config` accepts that non-interactively.
@@ -35,31 +35,31 @@ settings; `--copy-config` accepts that non-interactively.
 
 Useful flags:
 
-| Flag | Effect |
-|---|---|
-| `--name <app>` | App name. Omit to be prompted; `--generate-name` always generates one. |
-| `-o, --org <slug>` | Organization. |
-| `-r, --region <code>` | Primary region, from `fly platform regions`. |
-| `--no-deploy` | Write config and create the app, stop before deploying. |
-| `--now` | Deploy without the confirmation prompt. |
-| `-y, --yes` | Accept every confirmation. |
-| `-i, --image <ref>` | Deploy an existing image instead of building. |
-| `--dockerfile <path>` | Use a specific Dockerfile. |
-| `--internal-port <n>` | Set `internal_port` for the generated services. |
-| `--ha` / `--ha=false` | Create a second Machine for redundancy (default true for apps with services). |
-| `--vm-size`, `--vm-cpus`, `--vm-memory`, `--vm-cpu-kind` | Initial Machine shape. |
-| `--volume <name:/path>` | Mount a volume. `--volume-initial-size <GB>` sizes it. |
-| `--db` / `--no-db` | Provision or skip a Postgres database. |
-| `--no-redis`, `--no-object-storage` | Skip those prompts. |
-| `--no-public-ips` | Do not allocate public IPs (internal apps). |
-| `--flycast` | Allocate a private Flycast IPv6 instead. |
-| `--no-github-workflow` | Skip generating a GitHub Actions deploy workflow. |
-| `-e KEY=VAL` | Set environment variables in `fly.toml`. |
-| `--secret KEY=VAL` | Set secrets on the new app (values never echoed). |
-| `--build-arg`, `--build-secret`, `--build-target` | Build-time inputs. |
-| `--attach` | Attach the new app to the current one. |
-| `--path <dir>` | Launch a subdirectory. |
-| `--json` / `--yaml` | Generate the config in JSON or YAML instead of TOML. |
+| Flag                                                     | Effect                                                                        |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `--name <app>`                                           | App name. Omit to be prompted; `--generate-name` always generates one.        |
+| `-o, --org <slug>`                                       | Organization.                                                                 |
+| `-r, --region <code>`                                    | Primary region, from `fly platform regions`.                                  |
+| `--no-deploy`                                            | Write config and create the app, stop before deploying.                       |
+| `--now`                                                  | Deploy without the confirmation prompt.                                       |
+| `-y, --yes`                                              | Accept every confirmation.                                                    |
+| `-i, --image <ref>`                                      | Deploy an existing image instead of building.                                 |
+| `--dockerfile <path>`                                    | Use a specific Dockerfile.                                                    |
+| `--internal-port <n>`                                    | Set `internal_port` for the generated services.                               |
+| `--ha` / `--ha=false`                                    | Create a second Machine for redundancy (default true for apps with services). |
+| `--vm-size`, `--vm-cpus`, `--vm-memory`, `--vm-cpu-kind` | Initial Machine shape.                                                        |
+| `--volume <name:/path>`                                  | Mount a volume. `--volume-initial-size <GB>` sizes it.                        |
+| `--db` / `--no-db`                                       | Provision or skip a Postgres database.                                        |
+| `--no-redis`, `--no-object-storage`                      | Skip those prompts.                                                           |
+| `--no-public-ips`                                        | Do not allocate public IPs (internal apps).                                   |
+| `--flycast`                                              | Allocate a private Flycast IPv6 instead.                                      |
+| `--no-github-workflow`                                   | Skip generating a GitHub Actions deploy workflow.                             |
+| `-e KEY=VAL`                                             | Set environment variables in `fly.toml`.                                      |
+| `--secret KEY=VAL`                                       | Set secrets on the new app (values never echoed).                             |
+| `--build-arg`, `--build-secret`, `--build-target`        | Build-time inputs.                                                            |
+| `--attach`                                               | Attach the new app to the current one.                                        |
+| `--path <dir>`                                           | Launch a subdirectory.                                                        |
+| `--json` / `--yaml`                                      | Generate the config in JSON or YAML instead of TOML.                          |
 
 Flags after `--` go to the framework scanner.
 

@@ -155,10 +155,10 @@ Conclude the report with a summary table:
 ```markdown
 ## Summary
 
-| # | Finding | Severity   | Recommendation            | Expected Impact   |
-| - | ------- | ---------- | ------------------------- | ----------------- |
-| 1 | {title} | {severity} | {one-line recommendation} | {one-line impact} |
-| 2 | {title} | {severity} | {one-line recommendation} | {one-line impact} |
+| #   | Finding | Severity   | Recommendation            | Expected Impact   |
+| --- | ------- | ---------- | ------------------------- | ----------------- |
+| 1   | {title} | {severity} | {one-line recommendation} | {one-line impact} |
+| 2   | {title} | {severity} | {one-line recommendation} | {one-line impact} |
 ```
 
 ## GUC Comparison Table

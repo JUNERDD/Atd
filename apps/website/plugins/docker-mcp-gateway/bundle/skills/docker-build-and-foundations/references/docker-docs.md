@@ -16,6 +16,7 @@ claim.
 ## When to use this skill
 
 Activate this skill when:
+
 - The user asks how a Docker product works, which command, flag, setting, or
   file field to use, or whether a capability exists.
 - The answer depends on facts that change between releases: CLI syntax, new
@@ -30,6 +31,7 @@ Activate this skill when:
 ## Do not use this skill when
 
 Do not use this skill when:
+
 - The task is a generic software task that only mentions Docker in passing,
   such as fixing application code that happens to run in a container. Answer
   that directly.

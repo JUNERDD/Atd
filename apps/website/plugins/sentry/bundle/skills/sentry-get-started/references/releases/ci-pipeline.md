@@ -21,7 +21,7 @@ does nothing:
    previous release and `HEAD`. A shallow clone (CI default) has nothing to walk — on
    GitHub Actions that means `fetch-depth: 0`.
 2. **Build**, with the release name baked in (see [`tagging.md`](tagging.md)).
-3. **Create the release and upload artifacts** — source maps or debug files, from *this*
+3. **Create the release and upload artifacts** — source maps or debug files, from _this_
    build.
 4. **Associate commits.**
 5. **Finalize** the release.
@@ -57,9 +57,9 @@ sentryVitePlugin({
     // create:    true  — creates the release in Sentry
     // finalize:  true  — finalizes when the build ends
     // setCommits: { auto: true } — associates commits
-    deploy: {env: 'production'},
+    deploy: { env: 'production' },
   },
-})
+});
 ```
 
 The defaults do the right thing: `inject`, `create`, and `finalize` are all `true`, and
@@ -88,7 +88,7 @@ deploy in one step:
 ```yaml
 - uses: actions/checkout@v4
   with:
-    fetch-depth: 0          # required: commit association needs history
+    fetch-depth: 0 # required: commit association needs history
 
 # ... your build steps here ...
 
@@ -100,8 +100,8 @@ deploy in one step:
     SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
   with:
     environment: production
-    release: ${{ github.sha }}   # optional; defaults to the triggering commit SHA
-    sourcemaps: ./dist          # only if you have JS source maps to upload
+    release: ${{ github.sha }} # optional; defaults to the triggering commit SHA
+    sourcemaps: ./dist # only if you have JS source maps to upload
 ```
 
 The action’s default release name is the GitHub SHA that triggered the workflow — fine,
@@ -210,12 +210,12 @@ nothing else — and **`author_email`** is what makes the suggested assignee res
 The SDK build plugins on these platforms upload **artifacts** but do not manage
 releases, with one exception:
 
-| Platform | Release object |
-| --- | --- |
+| Platform       | Release object                                                                                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Flutter / Dart | `sentry_dart_plugin` handles it — `release` defaults to `name@version` from `pubspec.yaml` and `commits` defaults to `auto`. `ignore_missing: true` is available for rewritten history. |
-| Android | The Gradle plugin uploads mappings and source bundles only. Create the release from CI with Path B or C, using the same `packageName@versionName+versionCode` string the SDK tags. |
-| Apple / Cocoa | The Xcode build phase uploads dSYMs only. Same: create the release from CI. |
-| React Native | The bundled `sentry-cli` build integration creates the release for default names. Custom `release`/`dist` values break it — then it’s Path C, plus manual source map upload. |
+| Android        | The Gradle plugin uploads mappings and source bundles only. Create the release from CI with Path B or C, using the same `packageName@versionName+versionCode` string the SDK tags.      |
+| Apple / Cocoa  | The Xcode build phase uploads dSYMs only. Same: create the release from CI.                                                                                                             |
+| React Native   | The bundled `sentry-cli` build integration creates the release for default names. Custom `release`/`dist` values break it — then it’s Path C, plus manual source map upload.            |
 
 ## Related
 

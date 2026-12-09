@@ -1,12 +1,12 @@
 ---
 name: pulumi-migrations
-description: "Migrate Terraform/OpenTofu, AWS CloudFormation, AWS CDK, Azure ARM/Bicep, and discovered cloud stacks into Pulumi."
+description: 'Migrate Terraform/OpenTofu, AWS CloudFormation, AWS CDK, Azure ARM/Bicep, and discovered cloud stacks into Pulumi.'
 ---
-
 
 # Migrating from Terraform to Pulumi
 
 > **Critical constraints — read before acting:**
+>
 > - Do NOT run `pulumi convert` — use the terraform-migrate plugin instead, which preserves state mapping.
 > - Do NOT run `pulumi package add terraform-module` — this is for a different workflow.
 > - Do NOT create the Pulumi project under `/workspace` — create it inside the checked-out repo.

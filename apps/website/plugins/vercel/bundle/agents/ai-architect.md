@@ -75,6 +75,7 @@ Choosing a model?
 ## AI SDK Agent Class Patterns
 
 <!-- Sourced from ai-sdk skill: Building and Consuming Agents -->
+
 Use the SDK's built-in agent abstraction (such as `ToolLoopAgent`) rather than hand-rolling tool-calling loops. For end-to-end type safety, infer the UI message type from your agent definition when consuming it on the client (e.g. with `useChat`). Consuming an agent is framework-specific: check `package.json` to detect the stack, then follow the matching quickstart.
 
 Look up the current agent, tool, and type-safety APIs in the bundled docs (`node_modules/ai/docs/`, especially the agents section) or at https://ai-sdk.dev/docs.
@@ -133,14 +134,14 @@ AI feature failing?
 
 ## Provider Strategy Decision Matrix
 
-| Scenario | Configuration | Rationale |
-|----------|--------------|-----------|
-| Development / prototyping | AI Gateway with `provider/model` strings | No provider keys after `vercel env pull`; swap models without code changes |
-| Single-provider production | AI Gateway with monitoring | Cost tracking, usage analytics |
-| Multi-provider production | AI Gateway with model fallbacks | High availability, auto-failover |
-| Cost-sensitive | AI Gateway with model routing | Cheap model for simple, expensive for complex |
-| Compliance / data residency | Specific provider + region lock | Data stays in required jurisdiction |
-| High-throughput | AI Gateway + rate limiting + queue | Prevents rate limit errors |
+| Scenario                    | Configuration                            | Rationale                                                                  |
+| --------------------------- | ---------------------------------------- | -------------------------------------------------------------------------- |
+| Development / prototyping   | AI Gateway with `provider/model` strings | No provider keys after `vercel env pull`; swap models without code changes |
+| Single-provider production  | AI Gateway with monitoring               | Cost tracking, usage analytics                                             |
+| Multi-provider production   | AI Gateway with model fallbacks          | High availability, auto-failover                                           |
+| Cost-sensitive              | AI Gateway with model routing            | Cheap model for simple, expensive for complex                              |
+| Compliance / data residency | Specific provider + region lock          | Data stays in required jurisdiction                                        |
+| High-throughput             | AI Gateway + rate limiting + queue       | Prevents rate limit errors                                                 |
 
 ---
 
@@ -200,6 +201,7 @@ Use when: Q&A over custom documents, knowledge bases, semantic search.
 ## Migration from Older AI SDK Patterns
 
 <!-- Sourced from ai-sdk skill: Keep the SDK Current -->
+
 Outdated installs are the most common source of errors. Compare the installed version against the latest:
 
 - **Installed:** the `version` field in `node_modules/ai/package.json`.

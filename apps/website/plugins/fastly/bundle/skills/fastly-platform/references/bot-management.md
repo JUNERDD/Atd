@@ -40,6 +40,7 @@ client -> ... -> edge_app_request_processing (VCL/Compute) -> api_enforcement
 ```
 
 Key implications:
+
 - Pre-cache ContentGuard detects and classifies bot traffic before VCL/Compute; VCL acts on the classification using bot VCL variables
 - Post-cache: VCL/Compute executes before Bot Management, so bot decisions occur after app logic has run
 - VCL/Compute can set headers that post-cache Bot Management reads, but should not manipulate challenge cookies (`Set-Cookie`/`Cookie` headers) as these are essential for challenge processing
@@ -49,9 +50,11 @@ Key implications:
 ### Prerequisites
 
 Pre-cache (ContentGuard):
+
 - Any Fastly delivery product (does not require NGWAF)
 
 Post-cache:
+
 - Active NGWAF (Next-Gen WAF) subscription -- post-cache Bot Management is an add-on to NGWAF
 - The client-side detection JavaScript snippet must be deployed in your HTML pages
 

@@ -38,12 +38,12 @@ Render computes a candidate instance count from utilization vs target:
 
 ## Scaling Constraints
 
-| Constraint | Behavior |
-|------------|----------|
-| **Per service** | **Maximum 100** instances |
-| **Persistent disk** | **Cannot** scale to multiple instances—disk-attached services stay **single-instance** |
-| **Static sites** | **Not** scalable (served by CDN) |
-| **Cron jobs & Workflows** | Scaling model **does not apply** (different execution model) |
+| Constraint                | Behavior                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| **Per service**           | **Maximum 100** instances                                                              |
+| **Persistent disk**       | **Cannot** scale to multiple instances—disk-attached services stay **single-instance** |
+| **Static sites**          | **Not** scalable (served by CDN)                                                       |
+| **Cron jobs & Workflows** | Scaling model **does not apply** (different execution model)                           |
 
 ## Scale-Down Behavior
 
@@ -91,10 +91,10 @@ Do not rely on `numInstances` to cap autoscaling when a `scaling` block is prese
 
 ## References
 
-| Topic | File |
-|--------|------|
-| Compute plans and vertical vs horizontal scaling | `references/render-scaling/compute-plans.md` |
-| Persistent disk constraints and storage alternatives | `references/render-scaling/persistent-disks.md` |
+| Topic                                                      | File                                             |
+| ---------------------------------------------------------- | ------------------------------------------------ |
+| Compute plans and vertical vs horizontal scaling           | `references/render-scaling/compute-plans.md`     |
+| Persistent disk constraints and storage alternatives       | `references/render-scaling/persistent-disks.md`  |
 | Enabling autoscaling, targets, min/max, mistakes, previews | `references/render-scaling/autoscaling-guide.md` |
 
 ## Related Skills
@@ -105,6 +105,7 @@ Do not rely on `numInstances` to cap autoscaling when a `scaling` block is prese
 - **render-monitor** — Metrics, logs, and utilization for right-sizing
 
 <!-- shared:documentation-retrieval -->
+
 ## Current documentation retrieval
 
 Whenever this skill directs you to consult current Render documentation:

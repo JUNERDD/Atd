@@ -8,18 +8,88 @@ The dashboard runs these queries, in this order. Read the fields as written, wit
 
 ```json
 [
-  {"id": "new_customers", "type": "sql", "window": "both", "sql": "New customers"},
-  {"id": "successful_payments", "type": "sql", "window": "both", "sql": "Successful payments"},
-  {"id": "checkout_sessions", "type": "sql", "window": "both", "sql": "Checkout Sessions"},
-  {"id": "payment_volume", "type": "sql", "window": "both", "sql": "Payment volume"},
-  {"id": "average_order_value", "type": "sql", "window": "both", "sql": "Average order value"},
-  {"id": "payment_volume_by_country", "type": "sql", "window": "both", "sql": "Payment volume by country", "skip_if_days_over": 31},
-  {"id": "mrr", "type": "metric", "window": "current", "params": {"name": "revenue.mrr", "starts_at": "{CUR_START}", "ends_at": "{CUR_END_INCL}", "granularity": "day", "timezone": "{TZ}"}},
-  {"id": "arr", "type": "metric", "window": "current", "params": {"name": "revenue.arr", "starts_at": "{CUR_START}", "ends_at": "{CUR_END_INCL}", "granularity": "day", "timezone": "{TZ}"}},
-  {"id": "mrr_comparison", "type": "metric", "window": "comparison", "skip_without_comparison": true, "params": {"name": "revenue.mrr", "starts_at": "{CMP_START}", "ends_at": "{CMP_END_INCL}", "granularity": "day", "timezone": "{TZ}"}},
-  {"id": "mrr_growth", "type": "metric", "window": "current", "params": {"name": "revenue_growth.mrr", "starts_at": "{CUR_START}", "ends_at": "{CUR_END_INCL}", "granularity": "day", "timezone": "{TZ}", "group_by": ["change_type"]}},
-  {"id": "mrr_growth_comparison", "type": "metric", "window": "comparison", "skip_without_comparison": true, "params": {"name": "revenue_growth.mrr", "starts_at": "{CMP_START}", "ends_at": "{CMP_END_INCL}", "granularity": "day", "timezone": "{TZ}"}},
-  {"id": "first_activity", "type": "sql", "window": "none", "only_if_no_data": true, "sql": "First activity"}
+  { "id": "new_customers", "type": "sql", "window": "both", "sql": "New customers" },
+  { "id": "successful_payments", "type": "sql", "window": "both", "sql": "Successful payments" },
+  { "id": "checkout_sessions", "type": "sql", "window": "both", "sql": "Checkout Sessions" },
+  { "id": "payment_volume", "type": "sql", "window": "both", "sql": "Payment volume" },
+  { "id": "average_order_value", "type": "sql", "window": "both", "sql": "Average order value" },
+  {
+    "id": "payment_volume_by_country",
+    "type": "sql",
+    "window": "both",
+    "sql": "Payment volume by country",
+    "skip_if_days_over": 31
+  },
+  {
+    "id": "mrr",
+    "type": "metric",
+    "window": "current",
+    "params": {
+      "name": "revenue.mrr",
+      "starts_at": "{CUR_START}",
+      "ends_at": "{CUR_END_INCL}",
+      "granularity": "day",
+      "timezone": "{TZ}"
+    }
+  },
+  {
+    "id": "arr",
+    "type": "metric",
+    "window": "current",
+    "params": {
+      "name": "revenue.arr",
+      "starts_at": "{CUR_START}",
+      "ends_at": "{CUR_END_INCL}",
+      "granularity": "day",
+      "timezone": "{TZ}"
+    }
+  },
+  {
+    "id": "mrr_comparison",
+    "type": "metric",
+    "window": "comparison",
+    "skip_without_comparison": true,
+    "params": {
+      "name": "revenue.mrr",
+      "starts_at": "{CMP_START}",
+      "ends_at": "{CMP_END_INCL}",
+      "granularity": "day",
+      "timezone": "{TZ}"
+    }
+  },
+  {
+    "id": "mrr_growth",
+    "type": "metric",
+    "window": "current",
+    "params": {
+      "name": "revenue_growth.mrr",
+      "starts_at": "{CUR_START}",
+      "ends_at": "{CUR_END_INCL}",
+      "granularity": "day",
+      "timezone": "{TZ}",
+      "group_by": ["change_type"]
+    }
+  },
+  {
+    "id": "mrr_growth_comparison",
+    "type": "metric",
+    "window": "comparison",
+    "skip_without_comparison": true,
+    "params": {
+      "name": "revenue_growth.mrr",
+      "starts_at": "{CMP_START}",
+      "ends_at": "{CMP_END_INCL}",
+      "granularity": "day",
+      "timezone": "{TZ}"
+    }
+  },
+  {
+    "id": "first_activity",
+    "type": "sql",
+    "window": "none",
+    "only_if_no_data": true,
+    "sql": "First activity"
+  }
 ]
 ```
 
@@ -35,15 +105,15 @@ The dashboard runs these queries, in this order. Read the fields as written, wit
 
 Every query uses these placeholders. CUR is the current window and CMP is the comparison window. SQL takes UTC instants as `YYYY-MM-DD HH:MM:SS`, and metric requests take them as `YYYY-MM-DDTHH:MM:SSZ`.
 
-| Placeholder | Value | Example |
-| --- | --- | --- |
-| `{CUR_START}` | The current window’s start | `2026-11-06 08:00:00` |
-| `{CUR_END}` | The current window’s exclusive SQL end: now, or the next local midnight | `2026-11-14 00:27:04` |
+| Placeholder      | Value                                                                                      | Example                |
+| ---------------- | ------------------------------------------------------------------------------------------ | ---------------------- |
+| `{CUR_START}`    | The current window’s start                                                                 | `2026-11-06 08:00:00`  |
+| `{CUR_END}`      | The current window’s exclusive SQL end: now, or the next local midnight                    | `2026-11-14 00:27:04`  |
 | `{CUR_END_INCL}` | The current window’s inclusive metric end: now, or 1 second before the next local midnight | `2026-11-14T00:27:04Z` |
-| `{CMP_START}` | The comparison window’s start | `2025-11-28 08:00:00` |
-| `{CMP_END}` | The comparison window’s exclusive SQL end | `2025-12-02 08:00:00` |
-| `{CMP_END_INCL}` | The comparison window’s inclusive metric end | `2025-12-02T07:59:59Z` |
-| `{TZ}` | The IANA time zone | `America/Los_Angeles` |
+| `{CMP_START}`    | The comparison window’s start                                                              | `2025-11-28 08:00:00`  |
+| `{CMP_END}`      | The comparison window’s exclusive SQL end                                                  | `2025-12-02 08:00:00`  |
+| `{CMP_END_INCL}` | The comparison window’s inclusive metric end                                               | `2025-12-02T07:59:59Z` |
+| `{TZ}`           | The IANA time zone                                                                         | `America/Los_Angeles`  |
 
 The comparison must come before the current window, so the SQL’s `CASE` split works. With no comparison, set `{CMP_START}` and `{CMP_END}` to `{CUR_START}`, an empty range, so the SQL keeps one shape, and send no comparison metric request.
 

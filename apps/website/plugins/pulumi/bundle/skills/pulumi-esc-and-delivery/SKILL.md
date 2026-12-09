@@ -1,8 +1,7 @@
 ---
 name: pulumi-esc-and-delivery
-description: "Manage secrets and dynamic OIDC credentials with Pulumi ESC, Delivery pipelines, Automation API, and Context API."
+description: 'Manage secrets and dynamic OIDC credentials with Pulumi ESC, Delivery pipelines, Automation API, and Context API.'
 ---
-
 
 # Pulumi ESC (Environments, Secrets, and Configuration)
 
@@ -93,7 +92,7 @@ values:
 
 Use the `fn::open::pulumi-stacks` provider to consume another stack's outputs. The
 `stacks` and `network` keys below are arbitrary names you choose. Once the function
-resolves, it *replaces* `stacks.network` with the named stack's outputs — so the
+resolves, it _replaces_ `stacks.network` with the named stack's outputs — so the
 output names (`vpcId`, `subnetIds`) do not appear in the static YAML; they come from
 whatever the producer stack exports. Two things are easy to get wrong:
 
@@ -109,8 +108,8 @@ values:
   stacks:
     fn::open::pulumi-stacks:
       stacks:
-        network:                 # arbitrary local name for the referenced stack
-          stack: my-project/dev  # producer stack to read outputs from
+        network: # arbitrary local name for the referenced stack
+          stack: my-project/dev # producer stack to read outputs from
   pulumiConfig:
     # vpcId / subnetIds are whatever the producer stack exports; after the function
     # resolves they are available directly under `stacks.network` (no `.outputs.`).
@@ -160,7 +159,7 @@ When helping users:
 3. **Fetch relevant documentation**: Use the web-fetch to get specific examples or syntax from the official docs
 4. **Provide step-by-step guidance**: Walk through the process with specific commands
 5. **Validate**: Help them test with `pulumi env get` or `pulumi preview`
-  a. Only use `pulumi env open` when the full resolved values are needed, but use cautiously as it reveals secrets.
+   a. Only use `pulumi env open` when the full resolved values are needed, but use cautiously as it reveals secrets.
 
 ### Example: Helping with AWS OIDC Setup
 

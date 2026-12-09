@@ -5,15 +5,15 @@
 ## Basic TLS (CA certificate only)
 
 ```js
-import fs from "fs";
-import { createClient } from "@clickhouse/client";
+import fs from 'fs';
+import { createClient } from '@clickhouse/client';
 
 const client = createClient({
-  url: "https://<hostname>:<port>",
-  username: "<user>",
-  password: "<pass>",
+  url: 'https://<hostname>:<port>',
+  username: '<user>',
+  password: '<pass>',
   tls: {
-    ca_cert: fs.readFileSync("certs/CA.pem"),
+    ca_cert: fs.readFileSync('certs/CA.pem'),
   },
 });
 ```
@@ -21,16 +21,16 @@ const client = createClient({
 ## Mutual TLS (client certificate + key)
 
 ```js
-import fs from "fs";
-import { createClient } from "@clickhouse/client";
+import fs from 'fs';
+import { createClient } from '@clickhouse/client';
 
 const client = createClient({
-  url: "https://<hostname>:<port>",
-  username: "<user>",
+  url: 'https://<hostname>:<port>',
+  username: '<user>',
   tls: {
-    ca_cert: fs.readFileSync("certs/CA.pem"),
-    cert: fs.readFileSync("certs/client.crt"),
-    key: fs.readFileSync("certs/client.key"),
+    ca_cert: fs.readFileSync('certs/CA.pem'),
+    cert: fs.readFileSync('certs/client.crt'),
+    key: fs.readFileSync('certs/client.key'),
   },
 });
 ```
@@ -66,20 +66,20 @@ The server uses a self-signed cert (the certificate is its own CA). Options in o
 2. For development only — disable verification via a custom agent (`>= 1.2.0`):
 
    ```js
-   import https from "https";
-   import { createClient } from "@clickhouse/client";
+   import https from 'https';
+   import { createClient } from '@clickhouse/client';
 
    const client = createClient({
-     url: "https://<hostname>:<port>",
-     username: "<user>",
-     password: "<pass>",
+     url: 'https://<hostname>:<port>',
+     username: '<user>',
+     password: '<pass>',
      http_agent: new https.Agent({ rejectUnauthorized: false }),
      // Optional: only disable the basic-auth Authorization header if you need to
      // provide alternative auth headers instead.
      set_basic_auth_header: false,
      http_headers: {
-       "X-ClickHouse-User": "<user>",
-       "X-ClickHouse-Key": "<pass>",
+       'X-ClickHouse-User': '<user>',
+       'X-ClickHouse-Key': '<pass>',
      },
    });
    ```

@@ -1,6 +1,7 @@
 # Forecast
 
 **Rules (apply to every step of this skill):**
+
 - Work silently between tool calls and batch independent reads. When the user asks for an action (update a record, send an email, post to chat, book a meeting), take it through the connector. When the skill suggests a change the user did not ask for, show the change and its evidence and let the user decide. Permissions live in each connector's own settings (allow, ask or block per tool): never add a restriction the connector does not impose, and never refuse an action the user asked for on the plugin's own authority.
 - Ground field, stage and picklist names on the live CRM's own schema. Never assume one vendor's shapes on another.
 - Cite every value as read, link the record, show human labels not API names, and say "blank" versus "not queried".
@@ -17,9 +18,9 @@ behind it, what changed, and where the risk is.
 
 ## Tools used
 
-| Tool type | Used for | Required? |
-|---|---|---|
-| crm | the quarter's open + closed pipeline; category fixes | no (files fallback: uploaded pipeline export) |
+| Tool type | Used for                                             | Required?                                     |
+| --------- | ---------------------------------------------------- | --------------------------------------------- |
+| crm       | the quarter's open + closed pipeline; category fixes | no (files fallback: uploaded pipeline export) |
 
 ## Inputs
 
@@ -74,7 +75,7 @@ unless the user adds more), verified with record links. Writes not available:
 the changes as a checklist. Scheduled runs apply only the changes the
 user set the schedule up to make; the rest stay as proposed changes. A value, record or contact taken from a transcript, email, chat or enrichment is never written in a scheduled run, even when the schedule was set up to make that kind of update; it stays a proposal with its source line.
 
-Forecast *submission* itself (locking a number into the org's
+Forecast _submission_ itself (locking a number into the org's
 forecasting tool) is outside this skill - this only keeps the underlying
 categories honest. For "what happens to the number if [deal] slips",
 hand off to `deal-slip-scenario`.
