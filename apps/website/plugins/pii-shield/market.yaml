@@ -1,0 +1,63 @@
+category: safety
+order: 821
+updated: '2026-12-09'
+en:
+  title: PII Shield
+  tagline: Mask personal data before prompts or tool outputs reach the model.
+  summary: Detects and masks emails, phone numbers, Luhn-verified payment cards, US SSNs and Mod-97 IBANs across your prompts and tool results, with toggleable categories and Redact or Warn modes.
+  overview: |
+    Customer spreadsheets, support tickets, logs and pasted transcripts often carry personal information you never meant to send to an AI model. PII Shield intercepts both your outgoing prompts and every tool result in a sandboxed runtime, replacing sensitive values with typed placeholders like [redacted: email] or [redacted: card] before the model sees them.
+
+    Each category—emails, phone numbers, payment cards, US Social Security numbers and IBANs—can be toggled independently in Settings, and payment cards and IBANs are verified with Luhn and ISO 7064 Mod-97 checksums to prevent false positives on ordinary IDs. Switch to Warn mode if you prefer PII Shield to pause prompts and annotate tool outputs instead of rewriting them. Your files on disk are never modified.
+  uses:
+    - title: Scrub prompts before they leave
+      text: Paste customer notes, logs or tables freely—emails, phones, cards, SSNs and IBANs are masked automatically or paused in Warn mode.
+    - title: Keep tool outputs clean
+      text: Database queries, CSV reads and log searches stay useful for debugging while personal values arrive as typed placeholders.
+    - title: Checksum-verified card and IBAN detection
+      text: Luhn validation for card numbers and ISO 7064 Mod-97 checks for IBANs catch real financial numbers without mangling commit hashes or order IDs.
+    - title: Check today's tally anytime
+      text: Run /pii-status from the slash menu to inspect the active mode, enabled detectors and today's redaction counts (counts only, never raw values).
+  demo:
+    surface: panel
+    caption: PII Shield masks personal details in a pasted support note and in a CSV read before the model sees them.
+    steps:
+      - user: 'Check billing for [redacted: email] on card [redacted: card] from today’s export.'
+      - tool:
+          name: read
+          input: exports/invoices-today.csv
+          output:
+            - 'inv_8841,[redacted: email],[redacted: phone],[redacted: card],paid'
+            - 'inv_8842,[redacted: email],[redacted: phone],[redacted: iban],pending'
+          note: 'Masked 6 PII items: 2 emails, 2 phone numbers, 1 card, 1 IBAN. Files unchanged.'
+      - agent: Invoice inv_8841 is settled, while inv_8842 is still pending bank settlement. All personal fields remained masked.
+zh:
+  title: 隐私脱敏护盾
+  tagline: 在提示词与工具输出送达模型前，自动遮蔽个人敏感信息。
+  summary: 在提示词与工具返回中自动识别并脱敏邮箱、手机号、经 Luhn 校验的银行卡号、美国 SSN 及 Mod-97 IBAN，支持按类别开关与“脱敏/警告”双模式。
+  overview: |
+    客服记录、客户表格、账单导出和排查日志里经常混杂着你不希望发给模型的个人隐私信息。隐私脱敏护盾在沙盒运行时中同时拦截你的输入提示词与每次工具输出，在模型读取前将敏感字段替换为 [redacted: email]、[redacted: card] 等带类型的占位符。
+
+    邮箱、电话号码、支付卡号、美国 SSN 与 IBAN 五类检测均可单独开关；支付卡号与 IBAN 分别采用 Luhn 与 ISO 7064 Mod-97 校验，避免误伤普通订单号或哈希值。你也可以切换到“仅警告”模式，在发送含隐私的提示词前暂停提醒、在工具结果旁标注提示而不改写正文。磁盘上的原文件始终不会被修改。
+  uses:
+    - title: 发出前自动净化提示词
+      text: 粘贴客服工单或客户数据时，邮箱、电话、卡号、SSN 与 IBAN 会自动脱敏，或在警告模式下先暂停提醒。
+    - title: 过滤工具输出里的隐私字段
+      text: 排查 CSV、日志或数据库查询结果时保留完整结构，个人敏感值以清晰占位符呈现，原文件毫发无损。
+    - title: 校验和验证，减少误报
+      text: 银行卡经 Luhn 算法、IBAN 经 Mod-97 校验，精准识别真实金融编号而不误伤普通数字串。
+    - title: 随时查看今日脱敏统计
+      text: 在 / 菜单运行 /pii-status 即可查看当前模式、已启用类别与今日拦截次数，绝不保存原始敏感值。
+  demo:
+    surface: panel
+    caption: 隐私脱敏护盾自动遮蔽用户输入与 CSV 导出中的个人敏感信息，原文件保持不变。
+    steps:
+      - user: '帮我核对今日账单里 [redacted: email] 使用卡号 [redacted: card] 的付款状态。'
+      - tool:
+          name: read
+          input: exports/invoices-today.csv
+          output:
+            - 'inv_8841,[redacted: email],[redacted: phone],[redacted: card],paid'
+            - 'inv_8842,[redacted: email],[redacted: phone],[redacted: iban],pending'
+          note: '已脱敏 6 处个人信息：2 个邮箱、2 个电话、1 张银行卡、1 个 IBAN。原文件未改动。'
+      - agent: 账单 inv_8841 已完成入账，inv_8842 仍在银行清算中。整个过程所有个人敏感信息均已保持遮蔽。

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "editorial-paper-themes",
+  "version": "1.0.0",
+  "description": "Three reading and writing color themes for Atd in light and dark: Warm Paper, Swiss Ink, and WCAG AAA High Contrast.",
+  "homepage": "https://atd.best/plugins/editorial-paper-themes",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": [
+    "theme",
+    "editorial",
+    "paper",
+    "reading",
+    "writing",
+    "high-contrast",
+    "accessibility"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "themes": [
+          {
+            "name": "warm-paper",
+            "title": "%theme.warmPaper.title%",
+            "file": "best.atd/themes/warm-paper.json"
+          },
+          {
+            "name": "swiss-ink",
+            "title": "%theme.swissInk.title%",
+            "file": "best.atd/themes/swiss-ink.json"
+          },
+          {
+            "name": "high-contrast",
+            "title": "%theme.highContrast.title%",
+            "file": "best.atd/themes/high-contrast.json"
+          }
+        ]
+      }
+    }
+  }
+}

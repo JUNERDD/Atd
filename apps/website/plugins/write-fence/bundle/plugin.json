@@ -1,0 +1,72 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "write-fence",
+  "version": "1.0.0",
+  "description": "Adds a one-click Read-Only Mode menu bar toggle and glob-based protected path guardrails that block or ask before write, edit, or mutating shell tool calls.",
+  "homepage": "https://atd.best/plugins/write-fence",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["safety", "read-only", "guardrails", "menu-bar", "protected-paths", "hooks"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "runtime": {
+        "entry": "runtime/index.mjs",
+        "resident": true
+      },
+      "locales": "locales",
+      "permissions": {
+        "hooks": [
+          {
+            "event": "tool.before",
+            "mode": "policy",
+            "priority": 60
+          }
+        ],
+        "capabilities": [
+          {
+            "op": "status.set",
+            "purpose": "%cap.status%"
+          },
+          {
+            "op": "notifications.show",
+            "purpose": "%cap.notifications%"
+          }
+        ]
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        },
+        "commands": [
+          {
+            "name": "toggle-read-only",
+            "title": "%cmd.toggle.title%",
+            "description": "%cmd.toggle.desc%",
+            "argumentHint": "[on|off]",
+            "symbol": "lock.fill",
+            "handler": {
+              "kind": "runtime",
+              "fn": "toggleReadOnly"
+            },
+            "placements": ["slash"]
+          }
+        ],
+        "statusItems": [
+          {
+            "name": "fence-state",
+            "title": "%status.title%",
+            "symbol": "lock.open",
+            "command": "toggle-read-only"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+category: design
+order: 911
+updated: '2026-12-09'
+en:
+  title: Design Token Studio
+  tagline: Floating glass palette studio for WCAG contrast and Atd theme JSON.
+  summary: Open a floating glass Design Token Studio panel inside Atd to tune light and dark color palettes, verify live WCAG AA/AAA contrast, preview Atd components, and copy valid 19-token theme JSON.
+  overview: |
+    Design Token Studio brings an interactive, self-contained color workstation into Atd as a native floating glass panel. Pick a starter preset or tweak any of Atd's 19 theme tokens and panel background tint/tone controls, inspect a live miniature Atd UI preview, and watch every foreground/surface contrast ratio update in real time—including Atd's translucent glass readable floor.
+
+    When a pair dips below WCAG AA 4.5:1, click Auto-Fix to nudge lightness without losing your hue, then copy clean, schema-compliant theme JSON ready for any Atd theme plugin. Paired with the bundled wcag-theme-authoring skill, Atd's agent can also help generate or audit accessible palettes on demand.
+  uses:
+    - title: Check WCAG AA and AAA contrast live
+      text: Inspect exact contrast ratios across background, card, muted, primary, destructive, and translucent glass surfaces as you drag any swatch.
+    - title: Preview light and dark palettes side by side
+      text: Edit light and dark appearances independently inside a floating glass panel that stays handy beside your editor or Atd conversation.
+    - title: Export valid Atd 19-token theme JSON
+      text: Copy schema-compliant JSON—including panelBackground tint and tone bounds—straight into a theme plugin without hand-checking token names.
+    - title: Guide the agent with accessible theme craft
+      text: Includes the wcag-theme-authoring skill so Atd can audit token contrast, check hex allowlists, and design accessible color systems.
+  demo:
+    surface: panel
+    caption: Launch /open-token-studio to open the floating glass studio, verify contrast ratios, and copy valid Atd theme JSON.
+    steps:
+      - command:
+          title: /open-token-studio
+          hint: Open the floating Design Token Studio panel
+      - list:
+          title: Design Token Studio · Live Contrast
+          rows:
+            - title: Foreground on Background
+              meta: '#1a1b21 on #fbfbfc · 16.9:1 (AAA)'
+            - title: Muted Text on Translucent Panel
+              meta: '#545863 on glass floor · 5.4:1 (AA)'
+            - title: Primary Button Text
+              meta: '#ffffff on #3b5ccc · 6.2:1 (AA)'
+              action: Copy Theme JSON
+      - agent: 'Your palette passes WCAG AA across all light and dark pairs (minimum 5.4:1). Ready to drop into best.atd/themes/.'
+zh:
+  title: 设计令牌工作室
+  tagline: 悬浮毛玻璃配色工作台：实时校验 WCAG 对比度并导出 Atd 主题 JSON。
+  summary: 在 Atd 内打开悬浮玻璃面板调校浅色与深色色板，实时计算 WCAG AA/AAA 对比度与半透明玻璃底线，预览组件效果并一键复制合规的 19 项主题令牌 JSON。
+  overview: |
+    设计令牌工作室以原生悬浮毛玻璃面板的形式，为 Atd 带来零网络依赖的本地色彩工作台。你可以从内置预设出发，自由微调 Atd 的全部 19 个颜色令牌及面板背景色调/明度，在实时组件预览中观察效果，并即时查看每组前景与背景的 WCAG 2.2 对比度——含 Atd 半透明玻璃可读性底线校验。
+
+    当任意配色低于 4.5:1 时，可一键自动微调明度修复对比度，再直接复制符合 Atd 规范的主题 JSON 文件。配套的 wcag-theme-authoring 技能也能让智能体帮你设计与审查无障碍配色方案。
+  uses:
+    - title: 实时校验 WCAG AA 与 AAA 对比度
+      text: 拖动任意色块即刻计算正文、次级文字、按钮与玻璃面板上的精准对比度，避免配色上线后被拦截。
+    - title: 独立调校浅色与深色双套色板
+      text: 在不抢占焦点的悬浮毛玻璃窗口里随时切换昼夜模式预览，方便对照编辑器或对话面板微调。
+    - title: 一键导出规范的 19 项主题 JSON
+      text: 自动输出完整且符合令牌白名单与 panelBackground 范围的 JSON，免去手写校验麻烦。
+    - title: 配套无障碍主题设计技能
+      text: 内置 wcag-theme-authoring 技能，让智能体帮你生成、审校并修复高可读性的界面配色体系。
+  demo:
+    surface: panel
+    caption: 运行 /open-token-studio 打开悬浮配色工作台，实时检查对比度并复制 Atd 主题 JSON。
+    steps:
+      - command:
+          title: /open-token-studio
+          hint: 打开悬浮毛玻璃设计令牌工作室
+      - list:
+          title: 设计令牌工作室 · 对比度实时校验
+          rows:
+            - title: 正文文字 / 主背景
+              meta: '#1a1b21 / #fbfbfc · 16.9:1（AAA）'
+            - title: 次级文字 / 玻璃面板底线
+              meta: '#545863 / 玻璃底线 · 5.4:1（AA）'
+            - title: 主按钮文字 / 主强调色
+              meta: '#ffffff / #3b5ccc · 6.2:1（AA）'
+              action: 复制主题 JSON
+      - agent: '当前浅色与深色全组配色均已通过 WCAG AA 校验（最低 5.4:1），可直接保存至 best.atd/themes/ 使用。'

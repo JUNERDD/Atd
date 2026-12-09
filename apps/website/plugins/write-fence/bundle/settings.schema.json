@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "properties": {
+    "defaultReadOnly": {
+      "type": "boolean",
+      "title": "%settings.defaultReadOnly.title%",
+      "description": "%settings.defaultReadOnly.desc%",
+      "default": false
+    },
+    "readOnlyAction": {
+      "type": "string",
+      "title": "%settings.readOnlyAction.title%",
+      "description": "%settings.readOnlyAction.desc%",
+      "oneOf": [
+        { "const": "block", "title": "%settings.action.block%" },
+        { "const": "ask", "title": "%settings.action.ask%" }
+      ],
+      "default": "block"
+    },
+    "protectedPaths": {
+      "type": "string",
+      "title": "%settings.protectedPaths.title%",
+      "description": "%settings.protectedPaths.desc%",
+      "default": ".github/workflows/**, migrations/**, infra/**",
+      "maxLength": 4000,
+      "examples": [".github/workflows/**, migrations/**, infra/**, pnpm-lock.yaml"]
+    },
+    "protectedAction": {
+      "type": "string",
+      "title": "%settings.protectedAction.title%",
+      "description": "%settings.protectedAction.desc%",
+      "oneOf": [
+        { "const": "ask", "title": "%settings.action.ask%" },
+        { "const": "block", "title": "%settings.action.block%" }
+      ],
+      "default": "ask"
+    }
+  }
+}

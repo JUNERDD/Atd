@@ -1,0 +1,8 @@
+{
+  "prereq.python3.label": "Python 3 (python3)",
+  "prereq.python3.hint": "Python’s built-in csv, json, and sqlite3 modules work immediately; optionally install duckdb or pandas for Parquet and large-file speedups.",
+  "cmd.profile.title": "Profile local dataset",
+  "cmd.profile.desc": "Inspect schema, row count, null rates, duplicates, cardinality, and numeric quantiles of a local data file.",
+  "cmd.sql.title": "Load & query with local SQL",
+  "cmd.sql.desc": "Import local CSV/TSV/JSONL/Parquet files into SQLite or DuckDB and run verified SQL queries offline."
+}

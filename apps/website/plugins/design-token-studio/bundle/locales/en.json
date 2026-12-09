@@ -1,0 +1,5 @@
+{
+  "surface.title": "Design Token Studio",
+  "cmd.open.title": "Open Design Token Studio",
+  "cmd.open.desc": "Open the floating glass palette studio to check WCAG contrast and export Atd theme JSON."
+}

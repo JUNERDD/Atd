@@ -1,0 +1,8 @@
+{
+  "prereq.python3.label": "Python 3（python3）",
+  "prereq.python3.hint": "Python 内置的 csv、json 与 sqlite3 模块开箱即用；如需处理 Parquet 或超大文件，可选装 duckdb 或 pandas。",
+  "cmd.profile.title": "剖析本地数据集",
+  "cmd.profile.desc": "检查本地数据文件的表结构、总行数、缺失率、重复键、唯一值基数及数值分位数。",
+  "cmd.sql.title": "导入本地 SQL 分析",
+  "cmd.sql.desc": "将本地 CSV/TSV/JSONL/Parquet 导入 SQLite 或 DuckDB，并在本地执行可验证的 SQL 查询。"
+}

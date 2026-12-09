@@ -1,0 +1,52 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "design-token-studio",
+  "version": "1.0.0",
+  "description": "Floating glass Design Token Studio panel for live WCAG AA/AAA contrast verification, light/dark Atd palette previews, and valid 19-token theme JSON export, paired with a WCAG theme authoring skill.",
+  "homepage": "https://atd.best/plugins/design-token-studio",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["design", "tokens", "wcag", "contrast", "theme", "accessibility", "surface"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "surfaces": [
+          {
+            "name": "token-studio",
+            "kind": "panel",
+            "document": "best.atd/surfaces/token-studio.html",
+            "title": "%surface.title%",
+            "material": "glass",
+            "window": {
+              "width": 520,
+              "height": 640,
+              "minWidth": 420,
+              "minHeight": 500
+            }
+          }
+        ],
+        "commands": [
+          {
+            "name": "open-token-studio",
+            "title": "%cmd.open.title%",
+            "description": "%cmd.open.desc%",
+            "symbol": "paintpalette",
+            "handler": {
+              "kind": "surface",
+              "surface": "token-studio"
+            },
+            "placements": ["slash", "launchRow"]
+          }
+        ]
+      }
+    }
+  }
+}

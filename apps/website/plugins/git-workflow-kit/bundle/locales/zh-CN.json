@@ -1,0 +1,12 @@
+{
+  "rule.forcePush": "强制推送会改写远端提交历史，可能影响协作者；若需更新个人特性分支，建议优先使用 --force-with-lease。",
+  "rule.hardReset": "git reset --hard 会永久丢弃尚未提交的工作区与暂存区改动。",
+  "rule.cleanUntracked": "git clean -f 会永久删除未跟踪文件，且无法通过 Git 恢复。",
+  "rule.directPushMain": "直接推送到 main 或 master 会绕过拉取请求评审，请确认是否确有必要。",
+  "cmd.commit.title": "起草规范提交信息",
+  "cmd.commit.desc": "仅检查当前暂存区改动，起草符合 Conventional Commits 规范的提交标题与正文。",
+  "cmd.split.title": "拆分原子提交",
+  "cmd.split.desc": "将混合的工作区改动按职责分组，给出清晰的原子提交批次与暂存建议。",
+  "cmd.pr.title": "生成 PR 摘要",
+  "cmd.pr.desc": "基于当前分支差异生成简洁的 PR 标题、变更摘要、风险点与验证清单。"
+}

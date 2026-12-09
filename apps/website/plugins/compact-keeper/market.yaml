@@ -1,0 +1,67 @@
+category: developer
+order: 842
+updated: '2026-12-09'
+en:
+  title: Compact Keeper
+  tagline: Keep decisions, changed files, and test evidence across /compact.
+  summary: Injects structured preservation rules via Atd's compact.before hook whenever you compact a long conversation, keeping task contracts, modified files, test evidence, and ruled-out paths intact.
+  overview: |
+    Long coding and research sessions eventually need compaction, yet generic summaries often drop the exact user constraints, file paths, failing error lines, or dead-end experiments you spent twenty minutes uncovering. Compact Keeper hooks into Atd's compact.before event to inject a crisp, configurable preservation checklist right before compaction summarizes your thread.
+
+    Toggle individual sections—task contract, modified files and work state, verification evidence, ruled-out approaches, and dropping recoverable logs—in Settings, or add your own standing compaction note. Run /compact-rules anytime to check which sections are active and how much of the 2,000-character instruction budget they use.
+  uses:
+    - title: Preserve the task contract and user decisions
+      text: Keeps the current goal, explicit constraints, style preferences, and user approvals intact across compactions without drifting.
+    - title: Retain modified files and exact test results
+      text: Carries forward every created, edited, or deleted file path along with recent build/test commands and exact unresolved error locations.
+    - title: Stop retrying failed approaches
+      text: Records dead ends and why they were ruled out so the agent never wastes turns re-exploring abandoned fixes after compaction.
+    - title: Tailor rules with a custom standing note
+      text: Toggle each section independently and append project-specific compaction guidance in Settings, previewable via /compact-rules.
+  demo:
+    surface: panel
+    caption: When you run /compact on a long thread, Compact Keeper injects your structured preservation checklist automatically.
+    steps:
+      - command:
+          title: /compact
+          hint: Compact conversation history to free context
+      - agent: 'Compact Keeper injected 5 preservation directives (task contract, modified files, test evidence, ruled-out approaches, drop raw dumps). Summary kept 4 edited paths, 2 passing suites, and the ruled-out caching approach.'
+      - command:
+          title: /compact-rules
+          hint: Inspect active Compact Keeper preservation checklist
+      - notification:
+          device: mac
+          title: Compact Keeper · 5 sections active
+          body: 'Task contract, Modified files, Test evidence, Ruled-out paths, Drop raw output (812 / 2000 chars).'
+zh:
+  title: 压缩记忆守护
+  tagline: 对话压缩时自动保留任务约定、改动文件、测试结论与已排除方案。
+  summary: 通过 Atd 的 compact.before 钩子在手动压缩长对话前注入结构化保留指令，确保任务目标、改动清单、验证证据与已否决路线不丢失，并支持按项开关与自定义备注。
+  overview: |
+    长时间编码或调研会话在上下文变长后需要压缩，但通用摘要往往容易丢掉关键约束、已改文件路径、具体报错位置或已经验证走不通的方案。压缩记忆守护借助 Atd 的 compact.before 钩子，在你执行对话压缩前自动注入一份结构化保留清单。
+
+    你可以在插件设置中按需开启或关闭各项保留规则——任务约定、改动文件与进度、构建测试证据、已排除方案以及丢弃可恢复的冗长日志——还可以追加团队或个人专属的压缩备注。随时运行 /compact-rules 即可确认生效条目与字数占用。
+  uses:
+    - title: 完整保留任务目标与用户决策
+      text: 跨轮压缩后依然紧扣最初需求、明确限制条件与你做过的关键取舍，不偏离方向。
+    - title: 记住改过的文件与验证结果
+      text: 逐一留存新建、修改、删除的文件路径，以及最近执行过的构建/测试命令与未解决报错位置。
+    - title: 不再重复踩已经排除的坑
+      text: 明确记下放弃过的方案及原因，避免压缩后智能体重新尝试已经证伪的路线。
+    - title: 灵活按项开关与追加备注
+      text: 五大核心规则均可独立开关，并支持补充自定义压缩指令，用 /compact-rules 一键查看当前配置。
+  demo:
+    surface: panel
+    caption: 手动执行 /compact 压缩长对话时，压缩记忆守护会自动注入结构化保留规则。
+    steps:
+      - command:
+          title: /compact
+          hint: 压缩对话历史以释放上下文窗口
+      - agent: '压缩记忆守护已注入 5 条保留指令（任务约定、改动文件、验证证据、已排除路线、丢弃原始日志）。摘要完整保留了 4 个修改文件、2 组测试结果及已否决的缓存方案。'
+      - command:
+          title: /compact-rules
+          hint: 查看当前生效的压缩保留规则
+      - notification:
+          device: mac
+          title: 压缩记忆守护 · 已启用 5 项规则
+          body: '任务约定、改动文件、测试证据、已排除方案、丢弃原始输出（812 / 2000 字符）。'

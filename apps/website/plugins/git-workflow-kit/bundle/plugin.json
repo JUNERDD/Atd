@@ -1,0 +1,108 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "git-workflow-kit",
+  "version": "1.0.0",
+  "description": "Declarative Git workflow toolkit with safety rules, /commit, /split-commits, and /pr-brief commands, a diff-auditor subagent, and a Git craft skill.",
+  "homepage": "https://atd.best/plugins/git-workflow-kit",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["git", "commits", "pull-request", "code-review", "rules", "subagent"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "rules": [
+          {
+            "name": "force-push",
+            "tool": "bash",
+            "match": {
+              "command": "\\bgit\\s[^;&|\\n]*\\bpush\\b[^;&|\\n]*\\s(?:--force(?![-\\w])|-[a-zA-Z]*f[a-zA-Z]*(?=\\s|$)|\\+[\\w./-]+)"
+            },
+            "effect": "ask",
+            "reason": "%rule.forcePush%"
+          },
+          {
+            "name": "hard-reset",
+            "tool": "bash",
+            "match": {
+              "command": "\\bgit\\s[^;&|\\n]*\\breset\\b[^;&|\\n]*\\s--hard\\b"
+            },
+            "effect": "ask",
+            "reason": "%rule.hardReset%"
+          },
+          {
+            "name": "clean-untracked",
+            "tool": "bash",
+            "match": {
+              "command": "\\bgit\\s[^;&|\\n]*\\bclean\\b[^;&|\\n]*\\s-[a-zA-Z]*f"
+            },
+            "effect": "ask",
+            "reason": "%rule.cleanUntracked%"
+          },
+          {
+            "name": "direct-push-main",
+            "tool": "bash",
+            "match": {
+              "command": "\\bgit\\s[^;&|\\n]*\\bpush\\b[^;&|\\n]*\\s(?:origin|upstream)\\s+(?:[\\w./-]+:)?(?:refs/heads/)?(?:main|master)(?=\\s|$|[;&|)])"
+            },
+            "effect": "ask",
+            "reason": "%rule.directPushMain%"
+          }
+        ],
+        "commands": [
+          {
+            "name": "commit",
+            "title": "%cmd.commit.title%",
+            "description": "%cmd.commit.desc%",
+            "argumentHint": "[optional scope or focus]",
+            "symbol": "checkmark.circle",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/commit.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "split-commits",
+            "title": "%cmd.split.title%",
+            "description": "%cmd.split.desc%",
+            "argumentHint": "[optional grouping guidance]",
+            "symbol": "rectangle.split.3x1",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/split-commits.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "pr-brief",
+            "title": "%cmd.pr.title%",
+            "description": "%cmd.pr.desc%",
+            "argumentHint": "[base branch, default main]",
+            "symbol": "arrow.triangle.pull",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/pr-brief.md"
+            },
+            "placements": ["slash"]
+          }
+        ],
+        "agents": [
+          {
+            "name": "diff-auditor",
+            "description": "Audits staged, unstaged, or branch Git diffs for behavioral regressions, missing edge cases, leftover debug code, and unintended scope before commit or push.",
+            "file": "agents/diff-auditor.md",
+            "tools": ["read", "grep", "find", "ls", "bash"]
+          }
+        ]
+      }
+    }
+  }
+}

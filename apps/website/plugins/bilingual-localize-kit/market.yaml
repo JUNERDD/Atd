@@ -1,0 +1,63 @@
+category: business
+order: 955
+updated: '2026-12-09'
+en:
+  title: Bilingual Localize Kit
+  tagline: Idiomatic EN ↔ ZH product copy localization and i18n catalog audits.
+  summary: Localize UI strings, docs, and release notes between natural English and Simplified Chinese from any selection or slash command, while auditing i18n JSON/YAML catalogs for key and placeholder parity.
+  overview: |
+    Machine-literal UI translations break placeholders, bloat button labels, and sound stiff to native users. Bilingual Localize Kit equips Atd with standing localization quality rules, two focused skills (en-zh-localization and i18n-catalog-parity), and instant commands for both product writers and engineers.
+
+    Highlight copy anywhere on your Mac and trigger /localize-copy from the selection toolbar—or invoke it from the slash menu—for idiomatic English or Simplified Chinese that preserves interpolation variables, punctuation conventions, and UI length budgets. Run /i18n-audit on any repository to find missing keys, mismatched variables, and untranslated literals across locale files.
+  uses:
+    - title: Localize selected text from any app
+      text: Highlight product copy, release notes, or marketing strings and run /localize-copy from the selection toolbar for natural EN ↔ ZH localization.
+    - title: Protect interpolation variables and markup
+      text: Standing instructions ensure placeholders, HTML/Markdown tags, brand names, CLI flags, and code identifiers stay untouched.
+    - title: Audit i18n catalogs for exact key parity
+      text: Run /i18n-audit to catch missing or extra keys, broken pluralization, mismatched variable names, and leaked raw English strings across JSON or YAML catalogs.
+    - title: Respect UI length and typography craft
+      text: Follows native CJK/Latin spacing, full-width punctuation, concise button labels, and consistent product terminology rather than literal word-for-word translation.
+  demo:
+    surface: panel
+    caption: Run /localize-copy on selected UI copy and /i18n-audit to verify key and placeholder parity across locales.
+    steps:
+      - command:
+          title: /localize-copy
+          hint: Localize selected text or pasted copy between EN and ZH
+      - user: 'Save and connect · We’ll test your API key before enabling {{name}}.'
+      - agent: '保存并连接 · 我们会先验证你的 API 密钥，再启用 {{name}}。（保留占位符与按钮简短节奏）'
+      - command:
+          title: /i18n-audit
+          hint: Audit locale JSON/YAML catalogs for missing keys and broken placeholders
+      - agent: 'Audited 6 locale pairs: 1 missing key in zh-CN/settings.json (sync.retryHint) and 1 placeholder mismatch (count vs total) in tasks.json.'
+zh:
+  title: 中英双语本地化套件
+  tagline: 地道的中英产品文案本地化与 i18n 词条一致性审查。
+  summary: 支持在任意应用划词或斜杠菜单调用 /localize-copy 完成自然流畅的中英产品本地化，并通过 /i18n-audit 排查词条缺失、占位符错配与未翻译硬编码。
+  overview: |
+    生硬直译的界面文案常常破坏变量占位符、拉长按钮宽度，并带有明显的机翻腔。中英双语本地化套件为 Atd 配备了常驻本地化质量规则、两项专业技能（en-zh-localization 与 i18n-catalog-parity）以及两条即用命令，兼顾产品文案与工程词条维护。
+
+    在 Mac 任意应用中选中一段文案，即可从划词工具栏直接触发 /localize-copy（也可在 / 菜单运行），输出自然地道、严格保留变量占位符与版面节奏的中英文译文；在代码库中运行 /i18n-audit，可快速核查各语言 JSON/YAML 词条键集合与占位符是否完全对齐。
+  uses:
+    - title: 任意应用划词即刻本地化
+      text: 选中产品文案、更新日志或帮助文档后在划词工具栏一键触发 /localize-copy，获得符合母语习惯的中英互译。
+    - title: 严守变量占位符与代码标记
+      text: 常驻规则确保插值变量、Markdown 语法、品牌专名、命令行参数与代码标识符原样保留、不被误译。
+    - title: 自动化审查多语言词条一致性
+      text: 运行 /i18n-audit 迅速定位缺失或多余词条键、变量名不一致、复数遗漏以及漏抽离的硬编码字符串。
+    - title: 贴合界面排版与中英混排规范
+      text: 自动兼顾按钮字数预算、全半角标点、中英文与数字间的清爽节奏以及产品术语前后统一。
+  demo:
+    surface: panel
+    caption: 通过划词 /localize-copy 输出地道产品译文，并用 /i18n-audit 检查多语言词条键与占位符对齐。
+    steps:
+      - command:
+          title: /localize-copy
+          hint: 将选中或粘贴的产品文案在自然中英文之间本地化
+      - user: 'Save and connect · We’ll test your API key before enabling {{name}}.'
+      - agent: '保存并连接 · 我们会先验证你的 API 密钥，再启用 {{name}}。（完整保留占位符并匹配按钮简短风格）'
+      - command:
+          title: /i18n-audit
+          hint: 审计多语言 JSON/YAML 词条的键集合与占位符一致性
+      - agent: '已审查 6 组多语言文件：zh-CN/settings.json 缺失 1 个键（sync.retryHint），tasks.json 存在 1 处变量名不一致（count 与 total）。'

@@ -1,0 +1,71 @@
+category: safety
+order: 822
+updated: '2026-12-09'
+en:
+  title: Write Fence
+  tagline: Menu bar Read-Only Mode toggle plus protected path boundaries.
+  summary: Guard your workspace with a live menu bar Read-Only toggle and glob-based protected paths that block or ask before file edits, writes, or mutating shell commands run.
+  overview: |
+    Sometimes you want the agent to inspect a production repo, diagnose logs, or plan a refactor without touching a single file. Write Fence puts a Read-Only switch right in your macOS menu bar: click it (or run /toggle-read-only) to freeze writes, edits, and mutating shell commands while keeping reads, searches, git diffs, and checks flowing freely.
+
+    Even when Read-Only Mode is off, Write Fence watches the protected path globs you configure—such as .github/workflows/**, migrations/**, and infra/**—and asks or refuses before any tool modifies them.
+  uses:
+    - title: Freeze edits in one click
+      text: Click the menu bar indicator or type /toggle-read-only to lock the workspace for safe read-only exploration and code review.
+    - title: Protect critical directories permanently
+      text: Guard CI workflows, database migrations, lockfiles, or Terraform configs with custom globs that prompt or block even when editing is enabled.
+    - title: Inspect shell mutations too
+      text: Catches file writes hidden inside bash commands—output redirects, rm, mv, cp, sed -i, tee, and state-changing git subcommands.
+    - title: Clear visual status at a glance
+      text: The macOS menu bar badge shows whether Write Fence is currently Locked or Open so you never forget which mode you are in.
+  demo:
+    surface: panel
+    caption: With Read-Only Mode toggled on from the menu bar, Write Fence blocks a file edit while letting inspection continue.
+    steps:
+      - status:
+          text: Read-Only
+          label: Write Fence active — click to unlock
+      - user: Audit migrations/0042_billing.sql and fix any missing index.
+      - tool:
+          name: read
+          input: migrations/0042_billing.sql
+          output:
+            - 'CREATE TABLE billing_events (id uuid PRIMARY KEY, org_id uuid NOT NULL);'
+      - blocked:
+          title: Edit migrations/0042_billing.sql blocked
+          reason: Write Fence Read-Only Mode is active. Click the menu bar lock or run /toggle-read-only to allow edits.
+      - agent: Read-Only Mode is active, so I didn’t modify migrations/0042_billing.sql. Here is the exact index statement you can apply once unlocked.
+zh:
+  title: 写入围栏
+  tagline: 菜单栏一键切换只读模式，并按路径规则守住关键目录。
+  summary: 通过 macOS 菜单栏状态栏一键开启只读模式，结合通配符受保护路径，在文件写入、编辑或变更型终端命令执行前自动拦截或询问确认。
+  overview: |
+    当你只想让智能体排查线上代码库、分析日志或制定重构方案，而不希望它改动磁盘上任何文件时，写入围栏会在 macOS 菜单栏提供一个常驻只读开关：点击图标（或运行 /toggle-read-only）即可立即冻结所有写入、编辑和变更型终端命令，同时放行只读查看、搜索与 git diff。
+
+    即使关闭只读模式，写入围栏仍会持续守护你配置的受保护路径（如 .github/workflows/**、migrations/**、infra/**），任何工具试图改动这些路径时都会先询问确认或直接拒绝。
+  uses:
+    - title: 一键进入安全只读模式
+      text: 点击菜单栏图标或运行 /toggle-read-only，即可在代码审查、排障和方案评审期间全面禁止文件改动。
+    - title: 长期守住敏感目录与配置
+      text: 通过自定义通配符保护 CI 流水线、数据库迁移脚本、基础设施代码或锁文件，日常开发下同样生效。
+    - title: 连同终端写操作一并识别
+      text: 不仅拦截文件写入与编辑工具，也能识别 bash 中的重定向、rm、mv、cp、sed -i、tee 及变更型 git 命令。
+    - title: 菜单栏状态一目了然
+      text: 菜单栏实时显示当前处于“只读”还是“可写”状态，避免忘记解锁或误以为已锁定。
+  demo:
+    surface: panel
+    caption: 从菜单栏开启只读模式后，写入围栏拦截了对迁移脚本的修改，同时允许正常读取分析。
+    steps:
+      - status:
+          text: 只读
+          label: 写入围栏已锁定——点击解锁
+      - user: 检查 migrations/0042_billing.sql 并补上缺失的索引。
+      - tool:
+          name: read
+          input: migrations/0042_billing.sql
+          output:
+            - 'CREATE TABLE billing_events (id uuid PRIMARY KEY, org_id uuid NOT NULL);'
+      - blocked:
+          title: 已阻止编辑 migrations/0042_billing.sql
+          reason: 写入围栏只读模式已开启。点击菜单栏锁图标或运行 /toggle-read-only 后再允许修改。
+      - agent: 当前处于只读模式，我未改动 migrations/0042_billing.sql。以下为建议补充的索引语句，解锁后即可应用。

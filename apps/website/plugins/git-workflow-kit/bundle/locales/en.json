@@ -1,0 +1,12 @@
+{
+  "rule.forcePush": "A force push overwrites remote commit history that collaborators may rely on. Prefer --force-with-lease on your own feature branch.",
+  "rule.hardReset": "git reset --hard discards uncommitted working-tree and index edits permanently.",
+  "rule.cleanUntracked": "git clean -f permanently removes untracked files that are not recoverable from Git.",
+  "rule.directPushMain": "Pushing directly to main or master bypasses pull request review. Confirm if intentional.",
+  "cmd.commit.title": "Draft Conventional Commit",
+  "cmd.commit.desc": "Inspect staged changes and draft a clean Conventional Commit subject and body without touching unstaged work.",
+  "cmd.split.title": "Split commits",
+  "cmd.split.desc": "Group a mixed working tree into clean, logical atomic commit batches with suggested staging commands.",
+  "cmd.pr.title": "Draft PR brief",
+  "cmd.pr.desc": "Generate a concise pull request title, summary, risk notes, and verification checklist from the current branch diff."
+}

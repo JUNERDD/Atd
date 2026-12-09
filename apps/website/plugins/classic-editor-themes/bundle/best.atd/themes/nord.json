@@ -1,0 +1,51 @@
+{
+  "light": {
+    "background": "#f5f7fa",
+    "foreground": "#242933",
+    "card": "#ffffff",
+    "popover": "#f8fafc",
+    "primary": "#42638a",
+    "primary-foreground": "#ffffff",
+    "secondary": "#e5e9f0",
+    "muted": "#eceff4",
+    "muted-foreground": "#4c566a",
+    "accent": "#dfe7f1",
+    "destructive": "#b43d48",
+    "border": "#2e34401c",
+    "input": "#2e344020",
+    "ring": "#4c729c",
+    "chart-1": "#5e81ac",
+    "chart-2": "#4f8a7c",
+    "chart-3": "#b08239",
+    "chart-4": "#bf616a",
+    "chart-5": "#8b6689"
+  },
+  "dark": {
+    "background": "#222732",
+    "foreground": "#eceff4",
+    "card": "#292f3c",
+    "popover": "#242934",
+    "primary": "#88c0d0",
+    "primary-foreground": "#1b2029",
+    "secondary": "#323949",
+    "muted": "#2e3440",
+    "muted-foreground": "#bac4d6",
+    "accent": "#343e52",
+    "destructive": "#df7a83",
+    "border": "#eceff41a",
+    "input": "#eceff424",
+    "ring": "#88c0d0",
+    "chart-1": "#88c0d0",
+    "chart-2": "#a3be8c",
+    "chart-3": "#ebcb8b",
+    "chart-4": "#d08770",
+    "chart-5": "#b48ead"
+  },
+  "panelBackground": {
+    "tone": {
+      "light": 246,
+      "dark": 34
+    },
+    "tint": "blue"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "token-meter",
+  "version": "1.0.0",
+  "description": "Live macOS menu bar token counter, per-model breakdown host view, and daily usage threshold alerts powered by non-blocking observe hooks.",
+  "homepage": "https://atd.best/plugins/token-meter",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["tokens", "usage", "telemetry", "menu-bar", "models", "developer"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "runtime": {
+        "entry": "runtime/index.mjs",
+        "resident": true
+      },
+      "locales": "locales",
+      "permissions": {
+        "hooks": [
+          {
+            "event": "turn.end",
+            "mode": "observe"
+          },
+          {
+            "event": "run.end",
+            "mode": "observe"
+          },
+          {
+            "event": "model.select",
+            "mode": "observe"
+          }
+        ],
+        "capabilities": [
+          {
+            "op": "status.set",
+            "purpose": "%cap.status%"
+          },
+          {
+            "op": "notifications.show",
+            "purpose": "%cap.notifications%"
+          },
+          {
+            "op": "ui.open",
+            "purpose": "%cap.uiOpen%"
+          }
+        ]
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        },
+        "views": [
+          {
+            "name": "meter",
+            "title": "%view.title%",
+            "description": "%view.desc%"
+          }
+        ],
+        "commands": [
+          {
+            "name": "open-meter",
+            "title": "%cmd.open.title%",
+            "description": "%cmd.open.desc%",
+            "symbol": "chart.bar",
+            "handler": {
+              "kind": "view",
+              "view": "meter"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "reset-meter",
+            "title": "%cmd.reset.title%",
+            "description": "%cmd.reset.desc%",
+            "symbol": "arrow.counterclockwise",
+            "handler": {
+              "kind": "runtime",
+              "fn": "resetMeter"
+            },
+            "placements": ["slash"]
+          }
+        ],
+        "statusItems": [
+          {
+            "name": "usage-meter",
+            "title": "%status.title%",
+            "symbol": "chart.bar",
+            "command": "open-meter"
+          }
+        ]
+      }
+    }
+  }
+}

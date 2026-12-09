@@ -1,0 +1,6 @@
+{
+  "cmd.claims.title": "Audit claims & citations",
+  "cmd.claims.desc": "Verify factual assertions, numbers, and citations in a draft against primary sources and flag overclaimed conclusions.",
+  "cmd.methods.title": "Review research methods",
+  "cmd.methods.desc": "Critique study design, baselines, statistical tests, confounding risks, and validity threats in a paper or evaluation plan."
+}

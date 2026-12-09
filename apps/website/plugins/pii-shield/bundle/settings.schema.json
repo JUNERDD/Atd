@@ -1,0 +1,45 @@
+{
+  "type": "object",
+  "properties": {
+    "mode": {
+      "type": "string",
+      "title": "%settings.mode.title%",
+      "description": "%settings.mode.desc%",
+      "oneOf": [
+        { "const": "redact", "title": "%settings.mode.redact%" },
+        { "const": "warn", "title": "%settings.mode.warn%" }
+      ],
+      "default": "redact"
+    },
+    "detectEmail": {
+      "type": "boolean",
+      "title": "%settings.detectEmail.title%",
+      "description": "%settings.detectEmail.desc%",
+      "default": true
+    },
+    "detectPhone": {
+      "type": "boolean",
+      "title": "%settings.detectPhone.title%",
+      "description": "%settings.detectPhone.desc%",
+      "default": true
+    },
+    "detectCard": {
+      "type": "boolean",
+      "title": "%settings.detectCard.title%",
+      "description": "%settings.detectCard.desc%",
+      "default": true
+    },
+    "detectSsn": {
+      "type": "boolean",
+      "title": "%settings.detectSsn.title%",
+      "description": "%settings.detectSsn.desc%",
+      "default": true
+    },
+    "detectIban": {
+      "type": "boolean",
+      "title": "%settings.detectIban.title%",
+      "description": "%settings.detectIban.desc%",
+      "default": true
+    }
+  }
+}

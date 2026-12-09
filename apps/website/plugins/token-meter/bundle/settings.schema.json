@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "properties": {
+    "alertThresholdTokens": {
+      "type": "integer",
+      "title": "%settings.threshold.title%",
+      "description": "%settings.threshold.desc%",
+      "default": 500000,
+      "minimum": 0,
+      "maximum": 100000000
+    },
+    "includeCacheTokens": {
+      "type": "boolean",
+      "title": "%settings.includeCache.title%",
+      "description": "%settings.includeCache.desc%",
+      "default": true
+    },
+    "showInMenuBar": {
+      "type": "boolean",
+      "title": "%settings.menuBar.title%",
+      "description": "%settings.menuBar.desc%",
+      "default": true
+    }
+  }
+}

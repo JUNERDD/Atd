@@ -1,0 +1,37 @@
+category: appearance
+order: 801
+updated: '2026-12-09'
+en:
+  title: Classic Editor Themes
+  tagline: Six beloved coding palettes for Atd, tuned for light and dark glass.
+  summary: Six classic developer color themes—Nord, Catppuccin, Rosé Pine, Tokyo Night, Gruvbox and Solarized—each crafted for light and dark appearances with verified contrast over Atd's translucent panel.
+  overview: |
+    Classic Editor Themes brings six iconic developer palettes to Atd's task panel, Settings and floating surfaces: Nord's arctic blues, Catppuccin's soft pastels, Rosé Pine's muted dusk tones, Tokyo Night's neon indigo, Gruvbox's warm retro earth and Solarized's balanced cyan and amber. Every palette ships both a light and a dark appearance tuned to stay readable over translucent glass.
+
+    After enabling the plugin, pick any theme in Settings › General › Color theme. Light and dark continue to follow General › Theme, and each theme suggests a matching panel tint and tone while respecting any Panel background choices you have already customized.
+  uses:
+    - title: Match Atd to your code editor
+      text: Carry Nord, Catppuccin, Rosé Pine, Tokyo Night, Gruvbox or Solarized from your IDE and terminal into your Atd workspace.
+    - title: Switch seamlessly from day to night
+      text: Every theme includes a carefully paired light and dark palette—from Catppuccin Latte to Mocha and Solarized Light to Dark.
+    - title: Readable over translucent glass
+      text: Foreground, secondary text and accent fills are calibrated to pass Atd's 4.5:1 WCAG AA contrast check over both opaque and glass surfaces.
+    - title: Zero code, instant activation
+      text: Pure declarative color tokens with no runtime, no permissions and no changes to typography, blur or window layout.
+zh:
+  title: 经典编辑器配色
+  tagline: 六套经典编程配色，为 Atd 浅色与深色玻璃界面精细调校。
+  summary: 收录 Nord、Catppuccin、Rosé Pine、Tokyo Night、Gruvbox 与 Solarized 六套经典开发者配色，每套均含浅色与深色外观，在半透明面板上保持清晰对比度。
+  overview: |
+    经典编辑器配色将六套广受喜爱的编程调色盘带入 Atd 的任务面板、设置窗口与浮动界面：Nord 的极地霜蓝、Catppuccin 的柔和粉彩、Rosé Pine 的暮色蔷薇、Tokyo Night 的夜空靛蓝、Gruvbox 的复古暖棕以及 Solarized 的舒缓青琥珀。每套方案都提供浅色与深色双版本，并针对半透明玻璃背景重新校准文字可读性。
+
+    启用插件后，在“设置 › 通用 › 颜色主题”中即可切换。明暗外观仍跟随“通用 › 主题”；每套主题也会建议相配的面板色调与深浅，同时始终优先保留你自己调整过的“面板背景”设置。
+  uses:
+    - title: 与你的编辑器保持一致
+      text: 把熟悉的 Nord、Catppuccin、Rosé Pine、Tokyo Night、Gruvbox 或 Solarized 配色从终端和 IDE 延续到 Atd。
+    - title: 昼夜切换自然衔接
+      text: 每套主题都配有完整的浅色与深色版本，从 Catppuccin Latte 到 Mocha，或 Solarized 浅色到深色一键切换。
+    - title: 玻璃质感下依旧清晰
+      text: 主文字、次级说明与高亮按钮均经 WCAG AA 4.5:1 对比度校准，在纯色与半透明面板上同样易读。
+    - title: 纯声明式配置，零权限开销
+      text: 不含任何运行时代码，不申请额外权限，只更换颜色令牌，保留 Atd 原有的字体、模糊质感与布局。

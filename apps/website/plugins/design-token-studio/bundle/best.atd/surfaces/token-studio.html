@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design Token Studio</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ui-bg: rgba(248, 248, 250, 0.82);
+        --ui-card: rgba(255, 255, 255, 0.72);
+        --ui-fg: #14151a;
+        --ui-muted: #585b66;
+        --ui-border: rgba(20, 21, 26, 0.12);
+        --ui-chip: rgba(20, 21, 26, 0.06);
+        --ui-accent: #2f5bd3;
+        --ui-pass-bg: rgba(22, 163, 74, 0.14);
+        --ui-pass-fg: #146c35;
+        --ui-aaa-bg: rgba(37, 99, 235, 0.14);
+        --ui-aaa-fg: #1d4ed8;
+        --ui-fail-bg: rgba(220, 38, 38, 0.14);
+        --ui-fail-fg: #b91c1c;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ui-bg: rgba(24, 25, 30, 0.82);
+          --ui-card: rgba(34, 36, 43, 0.72);
+          --ui-fg: #f2f3f7;
+          --ui-muted: #aeb3c0;
+          --ui-border: rgba(255, 255, 255, 0.12);
+          --ui-chip: rgba(255, 255, 255, 0.08);
+          --ui-accent: #7aa2ff;
+          --ui-pass-bg: rgba(34, 197, 94, 0.18);
+          --ui-pass-fg: #86efac;
+          --ui-aaa-bg: rgba(96, 165, 250, 0.2);
+          --ui-aaa-fg: #93c5fd;
+          --ui-fail-bg: rgba(248, 113, 113, 0.2);
+          --ui-fail-fg: #fca5a5;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background: transparent;
+        color: var(--ui-fg);
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+        font-size: 13px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app {
+        min-height: 100vh;
+        background: var(--ui-bg);
+        padding: 14px 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .brand span {
+        font-size: 11px;
+        color: var(--ui-muted);
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      select,
+      button,
+      input[type='text'] {
+        font: inherit;
+        color: inherit;
+      }
+
+      .select,
+      .btn {
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 7px;
+        border: 1px solid var(--ui-border);
+        background: var(--ui-card);
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .btn:hover,
+      .select:hover {
+        border-color: color-mix(in srgb, var(--ui-fg) 26%, transparent);
+      }
+
+      .btn-primary {
+        background: var(--ui-accent);
+        color: #ffffff;
+        border-color: transparent;
+        font-weight: 500;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .btn-primary {
+          color: #0f131f;
+        }
+      }
+
+      .segmented {
+        display: inline-flex;
+        padding: 2px;
+        border-radius: 8px;
+        background: var(--ui-chip);
+        border: 1px solid var(--ui-border);
+      }
+
+      .segmented button {
+        border: 0;
+        background: transparent;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ui-muted);
+        cursor: pointer;
+      }
+
+      .segmented button.active {
+        background: var(--ui-card);
+        color: var(--ui-fg);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
+
+      .section {
+        background: var(--ui-card);
+        border: 1px solid var(--ui-border);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .section-title {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ui-muted);
+      }
+
+      /* Live miniature Atd preview */
+      .preview-shell {
+        border-radius: 10px;
+        padding: 12px;
+        border: 1px solid var(--p-border);
+        background: var(--p-background);
+        color: var(--p-foreground);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition:
+          background-color 120ms ease,
+          color 120ms ease;
+      }
+
+      .preview-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .preview-card {
+        background: var(--p-card);
+        border: 1px solid var(--p-border);
+        border-radius: 8px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .preview-muted-pill {
+        background: var(--p-muted);
+        color: var(--p-muted-foreground);
+        border-radius: 6px;
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+
+      .preview-accent-row {
+        background: var(--p-accent);
+        color: var(--p-foreground);
+        border-radius: 6px;
+        padding: 5px 8px;
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .preview-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .preview-cta {
+        background: var(--p-primary);
+        color: var(--p-primary-foreground);
+        border: 0;
+        border-radius: 6px;
+        padding: 5px 10px;
+        font-size: 12px;
+        font-weight: 500;
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-ring) 35%, transparent);
+      }
+
+      .preview-sec {
+        background: var(--p-secondary);
+        color: var(--p-foreground);
+        border: 1px solid var(--p-border);
+        border-radius: 6px;
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+
+      .preview-danger {
+        color: var(--p-destructive);
+        font-size: 11px;
+        font-weight: 600;
+        margin-left: auto;
+      }
+
+      .chart-bar {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 4px;
+        height: 7px;
+      }
+
+      .chart-bar span {
+        border-radius: 99px;
+        display: block;
+      }
+
+      /* Contrast scorecard */
+      .contrast-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .contrast-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        background: var(--ui-chip);
+        font-size: 11px;
+      }
+
+      .contrast-name {
+        color: var(--ui-fg);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .badge {
+        font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .badge.pass {
+        background: var(--ui-pass-bg);
+        color: var(--ui-pass-fg);
+      }
+      .badge.aaa {
+        background: var(--ui-aaa-bg);
+        color: var(--ui-aaa-fg);
+      }
+      .badge.fail {
+        background: var(--ui-fail-bg);
+        color: var(--ui-fail-fg);
+      }
+
+      /* Token editor grid */
+      .token-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 10px;
+      }
+
+      .token-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 4px 6px;
+        border-radius: 7px;
+        border: 1px solid var(--ui-border);
+        background: color-mix(in srgb, var(--ui-bg) 55%, transparent);
+      }
+
+      .token-item label {
+        font-size: 11px;
+        color: var(--ui-muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .token-inputs {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+
+      .swatch {
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        border: 1px solid var(--ui-border);
+        border-radius: 5px;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .hex {
+        width: 72px;
+        font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+        font-size: 11px;
+        padding: 2px 5px;
+        border-radius: 5px;
+        border: 1px solid var(--ui-border);
+        background: transparent;
+      }
+
+      .panel-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+        align-items: end;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        font-size: 11px;
+        color: var(--ui-muted);
+      }
+
+      .field input[type='range'] {
+        width: 100%;
+        margin: 2px 0;
+      }
+
+      pre.json-out {
+        margin: 0;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid var(--ui-border);
+        background: color-mix(in srgb, var(--ui-bg) 75%, transparent);
+        font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+        font-size: 11px;
+        max-height: 150px;
+        overflow: auto;
+        white-space: pre;
+        user-select: all;
+      }
+
+      .status-line {
+        font-size: 11px;
+        color: var(--ui-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div class="brand">
+          <h1>Design Token Studio</h1>
+          <span>Atd 19-token palette &amp; WCAG 2.2 glass contrast</span>
+        </div>
+        <div class="controls">
+          <select id="preset" class="select" aria-label="Starter preset">
+            <option value="indigo">Preset: Indigo</option>
+            <option value="moss">Preset: Moss</option>
+            <option value="nord">Preset: Nord</option>
+            <option value="warm-paper">Preset: Warm Paper</option>
+            <option value="high-contrast">Preset: High Contrast AAA</option>
+          </select>
+          <div class="segmented" role="tablist" aria-label="Appearance mode">
+            <button type="button" id="mode-light" class="active">Light</button>
+            <button type="button" id="mode-dark">Dark</button>
+          </div>
+        </div>
+      </header>
+
+      <section class="section">
+        <div class="section-head">
+          <span class="section-title">Live Atd Surface Preview</span>
+          <span id="overall-badge" class="badge pass">PASS</span>
+        </div>
+        <div id="preview" class="preview-shell">
+          <div class="preview-row">
+            <strong style="font-size: 13px">Task Panel Preview</strong>
+            <span class="preview-muted-pill">muted-foreground</span>
+          </div>
+          <div class="preview-card">
+            <div style="font-size: 12px; font-weight: 500">Card surface &amp; body typography</div>
+            <div style="font-size: 11.5px; color: var(--p-muted-foreground)">
+              Secondary text stays legible over card, muted, and translucent glass panels.
+            </div>
+            <div class="preview-accent-row">
+              <span>Selected row (accent wash)</span>
+              <span style="font-size: 11px; color: var(--p-muted-foreground)">⌘K</span>
+            </div>
+            <div class="preview-actions">
+              <span class="preview-cta">Primary Action</span>
+              <span class="preview-sec">Secondary</span>
+              <span class="preview-danger">Destructive alert</span>
+            </div>
+          </div>
+          <div class="chart-bar" id="chart-bar">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <span class="section-title">WCAG 2.2 Contrast Audit (4.5:1 AA · 7:1 AAA)</span>
+          <button type="button" id="btn-fix" class="btn">Auto-Fix AA</button>
+        </div>
+        <div id="contrast-grid" class="contrast-grid"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <span class="section-title">Theme Tokens (<span id="editing-mode">light</span>)</span>
+        </div>
+        <div id="token-grid" class="token-grid"></div>
+        <div class="panel-row">
+          <label class="field">
+            Panel Tint
+            <select id="panel-tint" class="select">
+              <option value="neutral">neutral</option>
+              <option value="graphite">graphite</option>
+              <option value="blue">blue</option>
+              <option value="purple">purple</option>
+              <option value="green">green</option>
+              <option value="sand">sand</option>
+              <option value="rose">rose</option>
+              <option value="accent">accent</option>
+            </select>
+          </label>
+          <label class="field">
+            Light Tone (<span id="tone-light-val">251</span>)
+            <input id="tone-light" type="range" min="224" max="255" step="1" value="251" />
+          </label>
+          <label class="field">
+            Dark Tone (<span id="tone-dark-val">20</span>)
+            <input id="tone-dark" type="range" min="0" max="64" step="1" value="20" />
+          </label>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <span class="section-title">Atd 19-Token JSON</span>
+          <div class="controls">
+            <span id="copy-status" class="status-line"></span>
+            <button type="button" id="btn-copy" class="btn btn-primary">Copy JSON</button>
+          </div>
+        </div>
+        <pre id="json-out" class="json-out"></pre>
+      </section>
+    </main>
+
+    <script>
+      const OPAQUE_TOKENS = [
+        'background',
+        'foreground',
+        'card',
+        'popover',
+        'primary',
+        'primary-foreground',
+        'secondary',
+        'muted',
+        'muted-foreground',
+        'accent',
+        'destructive',
+        'chart-1',
+        'chart-2',
+        'chart-3',
+        'chart-4',
+        'chart-5',
+      ];
+      const ALPHA_TOKENS = ['border', 'input', 'ring'];
+      const ALL_TOKENS = [...OPAQUE_TOKENS, ...ALPHA_TOKENS];
+
+      const PRESETS = {
+        indigo: {
+          light: {
+            background: '#fbfbfc',
+            foreground: '#1a1b21',
+            card: '#ffffff',
+            popover: '#ffffff',
+            primary: '#5960d0',
+            'primary-foreground': '#ffffff',
+            secondary: '#f3f4f7',
+            muted: '#f3f4f7',
+            'muted-foreground': '#5a5d67',
+            accent: '#ebecf9',
+            destructive: '#c4363d',
+            border: '#1a1b2114',
+            input: '#1a1b2117',
+            ring: '#5960d0',
+            'chart-1': '#5960d0',
+            'chart-2': '#2c976a',
+            'chart-3': '#c59222',
+            'chart-4': '#cb464d',
+            'chart-5': '#2392aa',
+          },
+          dark: {
+            background: '#0d0e11',
+            foreground: '#f3f4f6',
+            card: '#131418',
+            popover: '#131418',
+            primary: '#5960d0',
+            'primary-foreground': '#ffffff',
+            secondary: '#18191e',
+            muted: '#18191e',
+            'muted-foreground': '#b5b9c4',
+            accent: '#1c1d2d',
+            destructive: '#e4605f',
+            border: '#ffffff14',
+            input: '#ffffff1c',
+            ring: '#7a80e2',
+            'chart-1': '#7a80e2',
+            'chart-2': '#50b185',
+            'chart-3': '#e9c25a',
+            'chart-4': '#e4605f',
+            'chart-5': '#36adc5',
+          },
+          panelBackground: { tone: { light: 251, dark: 13 }, tint: 'graphite' },
+        },
+        moss: {
+          light: {
+            background: '#fcfcf9',
+            foreground: '#35372f',
+            card: '#ffffff',
+            popover: '#fcfcf9',
+            primary: '#2a6c4c',
+            'primary-foreground': '#ffffff',
+            secondary: '#f3f3ee',
+            muted: '#f3f3ee',
+            'muted-foreground': '#5b5d54',
+            accent: '#e9f1ea',
+            destructive: '#a54a43',
+            border: '#35372f1a',
+            input: '#35372f17',
+            ring: '#2a6c4c',
+            'chart-1': '#2f7656',
+            'chart-2': '#628440',
+            'chart-3': '#357689',
+            'chart-4': '#a67940',
+            'chart-5': '#ab6150',
+          },
+          dark: {
+            background: '#141513',
+            foreground: '#dad7cb',
+            card: '#1a1b18',
+            popover: '#1a1b18',
+            primary: '#5c9a7b',
+            'primary-foreground': '#10110f',
+            secondary: '#20211d',
+            muted: '#20211d',
+            'muted-foreground': '#bcb8aa',
+            accent: '#1d2722',
+            destructive: '#d07b71',
+            border: '#dad7cb17',
+            input: '#dad7cb1f',
+            ring: '#5c9a7b',
+            'chart-1': '#5c9a7b',
+            'chart-2': '#8bab69',
+            'chart-3': '#579f96',
+            'chart-4': '#c49c6c',
+            'chart-5': '#cd8f7f',
+          },
+          panelBackground: { tone: { light: 253, dark: 20 }, tint: 'neutral' },
+        },
+        nord: {
+          light: {
+            background: '#f5f7fa',
+            foreground: '#242933',
+            card: '#ffffff',
+            popover: '#f8fafc',
+            primary: '#42638a',
+            'primary-foreground': '#ffffff',
+            secondary: '#e5e9f0',
+            muted: '#eceff4',
+            'muted-foreground': '#4c566a',
+            accent: '#dfe7f1',
+            destructive: '#b43d48',
+            border: '#2e34401c',
+            input: '#2e344020',
+            ring: '#4c729c',
+            'chart-1': '#5e81ac',
+            'chart-2': '#4f8a7c',
+            'chart-3': '#b08239',
+            'chart-4': '#bf616a',
+            'chart-5': '#8b6689',
+          },
+          dark: {
+            background: '#222732',
+            foreground: '#eceff4',
+            card: '#292f3c',
+            popover: '#242934',
+            primary: '#88c0d0',
+            'primary-foreground': '#1b2029',
+            secondary: '#323949',
+            muted: '#2e3440',
+            'muted-foreground': '#bac4d6',
+            accent: '#343e52',
+            destructive: '#df7a83',
+            border: '#eceff41a',
+            input: '#eceff424',
+            ring: '#88c0d0',
+            'chart-1': '#88c0d0',
+            'chart-2': '#a3be8c',
+            'chart-3': '#ebcb8b',
+            'chart-4': '#d08770',
+            'chart-5': '#b48ead',
+          },
+          panelBackground: { tone: { light: 246, dark: 34 }, tint: 'blue' },
+        },
+        'warm-paper': {
+          light: {
+            background: '#faf6ee',
+            foreground: '#2b2620',
+            card: '#fffdf9',
+            popover: '#fcf9f2',
+            primary: '#7c4a1d',
+            'primary-foreground': '#ffffff',
+            secondary: '#f0eadf',
+            muted: '#f2ece1',
+            'muted-foreground': '#595248',
+            accent: '#ede3d2',
+            destructive: '#b3382c',
+            border: '#2b26201a',
+            input: '#2b262020',
+            ring: '#8f5928',
+            'chart-1': '#8f5928',
+            'chart-2': '#466f55',
+            'chart-3': '#3b6580',
+            'chart-4': '#a04843',
+            'chart-5': '#7a5b82',
+          },
+          dark: {
+            background: '#1a1714',
+            foreground: '#ece6dc',
+            card: '#221e1a',
+            popover: '#1f1c18',
+            primary: '#d9a566',
+            'primary-foreground': '#1a1612',
+            secondary: '#2b2621',
+            muted: '#28231e',
+            'muted-foreground': '#c2b9ac',
+            accent: '#342d25',
+            destructive: '#e57368',
+            border: '#ece6dc1a',
+            input: '#ece6dc24',
+            ring: '#d9a566',
+            'chart-1': '#d9a566',
+            'chart-2': '#7fb08e',
+            'chart-3': '#7aa8c7',
+            'chart-4': '#e08479',
+            'chart-5': '#b89ac4',
+          },
+          panelBackground: { tone: { light: 248, dark: 24 }, tint: 'sand' },
+        },
+        'high-contrast': {
+          light: {
+            background: '#ffffff',
+            foreground: '#000000',
+            card: '#ffffff',
+            popover: '#ffffff',
+            primary: '#003ea8',
+            'primary-foreground': '#ffffff',
+            secondary: '#ededed',
+            muted: '#f0f0f0',
+            'muted-foreground': '#3b3b3b',
+            accent: '#e3edff',
+            destructive: '#9e0010',
+            border: '#0000004d',
+            input: '#00000059',
+            ring: '#003ea8',
+            'chart-1': '#003ea8',
+            'chart-2': '#005c38',
+            'chart-3': '#7a3b00',
+            'chart-4': '#8f0047',
+            'chart-5': '#4b1f8c',
+          },
+          dark: {
+            background: '#000000',
+            foreground: '#ffffff',
+            card: '#0d0d0d',
+            popover: '#0a0a0a',
+            primary: '#ffd447',
+            'primary-foreground': '#000000',
+            secondary: '#1c1c1c',
+            muted: '#1a1a1a',
+            'muted-foreground': '#e4e4e4',
+            accent: '#242424',
+            destructive: '#ff8585',
+            border: '#ffffff59',
+            input: '#ffffff66',
+            ring: '#ffd447',
+            'chart-1': '#ffd447',
+            'chart-2': '#75f0b3',
+            'chart-3': '#7cc4ff',
+            'chart-4': '#ff9ec7',
+            'chart-5': '#caa6ff',
+          },
+          panelBackground: { tone: { light: 255, dark: 0 }, tint: 'neutral' },
+        },
+      };
+
+      const clone = (obj) => JSON.parse(JSON.stringify(obj));
+      let theme = clone(PRESETS.indigo);
+      let mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+      const HEX6 = /^#[0-9a-fA-F]{6}$/;
+      const HEX8 = /^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$/;
+
+      function toLinear(c) {
+        const v = c / 255;
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      }
+
+      function parseRgb(hex) {
+        const n = parseInt(hex.slice(1, 7), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function luminance(hex) {
+        const [r, g, b] = parseRgb(hex);
+        return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+      }
+
+      function ratio(l1, l2) {
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function contrastHex(a, b) {
+        return ratio(luminance(a), luminance(b));
+      }
+
+      // Mirrors Atd's translucent glass readable-floor check (`contrast.ts`).
+      function overGlass(textHex, appearance, toneByte) {
+        const secLum = luminance(appearance === 'dark' ? '#b4b4b4' : '#636363');
+        const limit =
+          appearance === 'dark' ? (secLum + 0.05) / 4.6 - 0.05 : 4.6 * (secLum + 0.05) - 0.05;
+        const tLum = luminance(textHex);
+        const low = appearance === 'dark' ? 0 : limit;
+        const high = appearance === 'dark' ? limit : 1;
+        const translucent = tLum >= high ? ratio(tLum, high) : tLum <= low ? ratio(tLum, low) : 1;
+        const toneHex = '#' + toneByte.toString(16).padStart(2, '0').repeat(3);
+        return Math.min(translucent, ratio(tLum, luminance(toneHex)));
+      }
+
+      function auditMode(appearance) {
+        const t = theme[appearance];
+        const tone = theme.panelBackground.tone[appearance];
+        return [
+          { label: 'fg / background', value: contrastHex(t.foreground, t.background) },
+          { label: 'fg / card', value: contrastHex(t.foreground, t.card) },
+          { label: 'fg / muted', value: contrastHex(t.foreground, t.muted) },
+          { label: 'fg / accent', value: contrastHex(t.foreground, t.accent) },
+          { label: 'primary text', value: contrastHex(t['primary-foreground'], t.primary) },
+          { label: 'muted / background', value: contrastHex(t['muted-foreground'], t.background) },
+          { label: 'muted / card', value: contrastHex(t['muted-foreground'], t.card) },
+          {
+            label: 'muted / glass floor',
+            value: overGlass(t['muted-foreground'], appearance, tone),
+          },
+        ];
+      }
+
+      function blendToward(hex, target, step) {
+        const [r, g, b] = parseRgb(hex);
+        const [tr, tg, tb] = parseRgb(target);
+        const mix = (a, b2) => Math.max(0, Math.min(255, Math.round(a + (b2 - a) * step)));
+        return (
+          '#' +
+          [mix(r, tr), mix(g, tg), mix(b, tb)].map((n) => n.toString(16).padStart(2, '0')).join('')
+        );
+      }
+
+      function autoFixContrast() {
+        for (const m of ['light', 'dark']) {
+          const t = theme[m];
+          const toward = m === 'light' ? '#000000' : '#ffffff';
+          const tone = theme.panelBackground.tone[m];
+          for (let i = 0; i < 40; i += 1) {
+            const minFg = Math.min(
+              contrastHex(t.foreground, t.background),
+              contrastHex(t.foreground, t.card),
+              contrastHex(t.foreground, t.muted),
+              contrastHex(t.foreground, t.accent),
+              overGlass(t.foreground, m, tone),
+            );
+            if (minFg >= 4.6) break;
+            t.foreground = blendToward(t.foreground, toward, 0.12);
+          }
+          for (let i = 0; i < 40; i += 1) {
+            const minMuted = Math.min(
+              contrastHex(t['muted-foreground'], t.background),
+              contrastHex(t['muted-foreground'], t.card),
+              contrastHex(t['muted-foreground'], t.muted),
+              overGlass(t['muted-foreground'], m, tone),
+            );
+            if (minMuted >= 4.6) break;
+            t['muted-foreground'] = blendToward(t['muted-foreground'], toward, 0.12);
+          }
+          const whiteRatio = contrastHex('#ffffff', t.primary);
+          const blackRatio = contrastHex('#101114', t.primary);
+          t['primary-foreground'] = whiteRatio >= blackRatio ? '#ffffff' : '#101114';
+          for (let i = 0; i < 30; i += 1) {
+            if (contrastHex(t['primary-foreground'], t.primary) >= 4.6) break;
+            const shift = t['primary-foreground'] === '#ffffff' ? '#000000' : '#ffffff';
+            t.primary = blendToward(t.primary, shift, 0.1);
+          }
+        }
+        render();
+      }
+
+      function render() {
+        const t = theme[mode];
+        document.getElementById('mode-light').classList.toggle('active', mode === 'light');
+        document.getElementById('mode-dark').classList.toggle('active', mode === 'dark');
+        document.getElementById('editing-mode').textContent = mode;
+
+        const preview = document.getElementById('preview');
+        for (const token of ALL_TOKENS) {
+          preview.style.setProperty(`--p-${token}`, t[token]);
+        }
+        const chartSpans = document.querySelectorAll('#chart-bar span');
+        for (let i = 0; i < 5; i += 1) {
+          chartSpans[i].style.background = t[`chart-${i + 1}`];
+        }
+
+        const checks = auditMode(mode);
+        const bothMin = Math.min(
+          ...auditMode('light').map((c) => c.value),
+          ...auditMode('dark').map((c) => c.value),
+        );
+        const badge = document.getElementById('overall-badge');
+        if (bothMin >= 7.0) {
+          badge.className = 'badge aaa';
+          badge.textContent = `AAA · ${bothMin.toFixed(1)}:1`;
+        } else if (bothMin >= 4.5) {
+          badge.className = 'badge pass';
+          badge.textContent = `AA · ${bothMin.toFixed(1)}:1`;
+        } else {
+          badge.className = 'badge fail';
+          badge.textContent = `FAIL · ${bothMin.toFixed(1)}:1`;
+        }
+
+        const contrastGrid = document.getElementById('contrast-grid');
+        contrastGrid.innerHTML = '';
+        for (const item of checks) {
+          const row = document.createElement('div');
+          row.className = 'contrast-row';
+          const name = document.createElement('span');
+          name.className = 'contrast-name';
+          name.textContent = item.label;
+          const pill = document.createElement('span');
+          const grade = item.value >= 7 ? 'aaa' : item.value >= 4.5 ? 'pass' : 'fail';
+          pill.className = `badge ${grade}`;
+          pill.textContent = `${item.value.toFixed(2)}:1`;
+          row.append(name, pill);
+          contrastGrid.appendChild(row);
+        }
+
+        const tokenGrid = document.getElementById('token-grid');
+        tokenGrid.innerHTML = '';
+        for (const token of ALL_TOKENS) {
+          const allowAlpha = ALPHA_TOKENS.includes(token);
+          const item = document.createElement('div');
+          item.className = 'token-item';
+
+          const label = document.createElement('label');
+          label.textContent = token;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'token-inputs';
+
+          const picker = document.createElement('input');
+          picker.type = 'color';
+          picker.className = 'swatch';
+          picker.value = t[token].slice(0, 7);
+          picker.setAttribute('aria-label', `${token} color`);
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.className = 'hex';
+          input.value = t[token];
+          input.maxLength = allowAlpha ? 9 : 7;
+          input.spellcheck = false;
+
+          picker.addEventListener('input', () => {
+            const suffix = allowAlpha && t[token].length === 9 ? t[token].slice(7) : '';
+            t[token] = picker.value.toLowerCase() + suffix;
+            input.value = t[token];
+            renderLiveOnly();
+          });
+
+          input.addEventListener('change', () => {
+            const val = input.value.trim().toLowerCase();
+            const ok = allowAlpha ? HEX8.test(val) : HEX6.test(val);
+            if (ok) {
+              t[token] = val;
+              picker.value = val.slice(0, 7);
+              renderLiveOnly();
+            } else {
+              input.value = t[token];
+            }
+          });
+
+          wrap.append(picker, input);
+          item.append(label, wrap);
+          tokenGrid.appendChild(item);
+        }
+
+        document.getElementById('panel-tint').value = theme.panelBackground.tint;
+        document.getElementById('tone-light').value = String(theme.panelBackground.tone.light);
+        document.getElementById('tone-dark').value = String(theme.panelBackground.tone.dark);
+        document.getElementById('tone-light-val').textContent = String(
+          theme.panelBackground.tone.light,
+        );
+        document.getElementById('tone-dark-val').textContent = String(
+          theme.panelBackground.tone.dark,
+        );
+        document.getElementById('json-out').textContent = JSON.stringify(theme, null, 2);
+      }
+
+      function renderLiveOnly() {
+        const t = theme[mode];
+        const preview = document.getElementById('preview');
+        for (const token of ALL_TOKENS) preview.style.setProperty(`--p-${token}`, t[token]);
+        const chartSpans = document.querySelectorAll('#chart-bar span');
+        for (let i = 0; i < 5; i += 1) chartSpans[i].style.background = t[`chart-${i + 1}`];
+
+        const checks = auditMode(mode);
+        const bothMin = Math.min(
+          ...auditMode('light').map((c) => c.value),
+          ...auditMode('dark').map((c) => c.value),
+        );
+        const badge = document.getElementById('overall-badge');
+        badge.className = `badge ${bothMin >= 7 ? 'aaa' : bothMin >= 4.5 ? 'pass' : 'fail'}`;
+        badge.textContent = `${bothMin >= 7 ? 'AAA' : bothMin >= 4.5 ? 'AA' : 'FAIL'} · ${bothMin.toFixed(1)}:1`;
+
+        const contrastGrid = document.getElementById('contrast-grid');
+        contrastGrid.innerHTML = '';
+        for (const item of checks) {
+          const row = document.createElement('div');
+          row.className = 'contrast-row';
+          const name = document.createElement('span');
+          name.className = 'contrast-name';
+          name.textContent = item.label;
+          const pill = document.createElement('span');
+          pill.className = `badge ${item.value >= 7 ? 'aaa' : item.value >= 4.5 ? 'pass' : 'fail'}`;
+          pill.textContent = `${item.value.toFixed(2)}:1`;
+          row.append(name, pill);
+          contrastGrid.appendChild(row);
+        }
+        document.getElementById('json-out').textContent = JSON.stringify(theme, null, 2);
+      }
+
+      document.getElementById('preset').addEventListener('change', (e) => {
+        const key = e.target.value;
+        if (PRESETS[key]) {
+          theme = clone(PRESETS[key]);
+          render();
+        }
+      });
+
+      document.getElementById('mode-light').addEventListener('click', () => {
+        mode = 'light';
+        render();
+      });
+      document.getElementById('mode-dark').addEventListener('click', () => {
+        mode = 'dark';
+        render();
+      });
+      document.getElementById('btn-fix').addEventListener('click', autoFixContrast);
+
+      document.getElementById('panel-tint').addEventListener('change', (e) => {
+        theme.panelBackground.tint = e.target.value;
+        renderLiveOnly();
+      });
+
+      document.getElementById('tone-light').addEventListener('input', (e) => {
+        const n = Math.max(224, Math.min(255, Number(e.target.value) || 248));
+        theme.panelBackground.tone.light = n;
+        document.getElementById('tone-light-val').textContent = String(n);
+        renderLiveOnly();
+      });
+
+      document.getElementById('tone-dark').addEventListener('input', (e) => {
+        const n = Math.max(0, Math.min(64, Number(e.target.value) || 20));
+        theme.panelBackground.tone.dark = n;
+        document.getElementById('tone-dark-val').textContent = String(n);
+        renderLiveOnly();
+      });
+
+      document.getElementById('btn-copy').addEventListener('click', async () => {
+        const text = JSON.stringify(theme, null, 2);
+        const status = document.getElementById('copy-status');
+        try {
+          await navigator.clipboard.writeText(text);
+          status.textContent = 'Copied to clipboard';
+        } catch {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand('copy');
+          document.body.removeChild(area);
+          status.textContent = 'Copied to clipboard';
+        }
+        setTimeout(() => {
+          status.textContent = '';
+        }, 2400);
+      });
+
+      render();
+    </script>
+  </body>
+</html>

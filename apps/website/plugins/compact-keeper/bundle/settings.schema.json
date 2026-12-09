@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "properties": {
+    "keepTaskContract": {
+      "type": "boolean",
+      "title": "%settings.keepTaskContract.title%",
+      "description": "%settings.keepTaskContract.desc%",
+      "default": true
+    },
+    "keepModifiedFiles": {
+      "type": "boolean",
+      "title": "%settings.keepModifiedFiles.title%",
+      "description": "%settings.keepModifiedFiles.desc%",
+      "default": true
+    },
+    "keepVerification": {
+      "type": "boolean",
+      "title": "%settings.keepVerification.title%",
+      "description": "%settings.keepVerification.desc%",
+      "default": true
+    },
+    "keepRuledOut": {
+      "type": "boolean",
+      "title": "%settings.keepRuledOut.title%",
+      "description": "%settings.keepRuledOut.desc%",
+      "default": true
+    },
+    "dropRecoverable": {
+      "type": "boolean",
+      "title": "%settings.dropRecoverable.title%",
+      "description": "%settings.dropRecoverable.desc%",
+      "default": true
+    },
+    "customNote": {
+      "type": "string",
+      "title": "%settings.customNote.title%",
+      "description": "%settings.customNote.desc%",
+      "maxLength": 600,
+      "examples": ["Always preserve open API contract versions and pending migration IDs."]
+    }
+  }
+}
