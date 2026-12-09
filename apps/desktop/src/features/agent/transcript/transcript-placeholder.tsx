@@ -54,11 +54,31 @@ function TurnPlaceholder({
               <Skeleton className="size-4 rounded-md" />
               <Skeleton className="size-4 rounded-md" />
               <Skeleton className="size-4 rounded-md" />
+              <Skeleton className="size-4 rounded-md" />
+              <Skeleton className="size-4 rounded-md" />
             </>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+/** Two placeholder turns (an earlier turn and the last one), shared across transcript fallbacks. */
+function TranscriptTurns({ actions }: { actions: boolean }) {
+  return (
+    <>
+      <TurnPlaceholder
+        bubble="short"
+        answer={['full', 'fourFifths']}
+        actions={actions ? 'hidden' : 'none'}
+      />
+      <TurnPlaceholder
+        bubble="long"
+        answer={['full', 'full', 'twoThirds']}
+        actions={actions ? 'shown' : 'none'}
+      />
+    </>
   );
 }
 
@@ -77,16 +97,7 @@ export function TranscriptPlaceholder({
 }) {
   return (
     <LoadingPlaceholder label={label} className="gap-5">
-      <TurnPlaceholder
-        bubble="short"
-        answer={['full', 'fourFifths']}
-        actions={actions ? 'hidden' : 'none'}
-      />
-      <TurnPlaceholder
-        bubble="long"
-        answer={['full', 'full', 'twoThirds']}
-        actions={actions ? 'shown' : 'none'}
-      />
+      <TranscriptTurns actions={actions} />
     </LoadingPlaceholder>
   );
 }
@@ -106,7 +117,7 @@ export function ConversationPlaceholder({
     <div className={cn('conversation', className)}>
       <ScrollArea
         className="min-h-0 flex-1"
-        viewportClassName="overlay-footer-fade"
+        viewportClassName="overlay-footer-fade transcript-viewport"
         gutter="none"
         scrollShadow
       >
@@ -115,5 +126,36 @@ export function ConversationPlaceholder({
         </div>
       </ScrollArea>
     </div>
+  );
+}
+
+/**
+ * A subagent drill-in conversation while its view chunk loads, matching `ChildTranscriptView`:
+ * `.child-header` (`LayerHeader`'s 47px row with back button, breadcrumb, and bottom hairline)
+ * over the scroll area with actionless turns (`actions={false}`).
+ */
+export function ChildConversationPlaceholder({ label }: { label: string }) {
+  return (
+    <LoadingPlaceholder label={label} className="conversation child-conversation">
+      <div className="child-header">
+        <Skeleton className="-ml-1.5 size-7 shrink-0 rounded-2xl" />
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <TextPlaceholder width="full" className="w-20 min-w-0 shrink" />
+          <TextPlaceholder width="full" className="w-28 min-w-0 shrink" />
+        </div>
+      </div>
+      <ScrollArea
+        className="min-h-0 flex-1"
+        viewportClassName="overlay-footer-fade transcript-viewport"
+        gutter="none"
+        scrollShadow
+      >
+        <div className="conversation-messages">
+          <div className="flex min-w-0 flex-col gap-5">
+            <TranscriptTurns actions={false} />
+          </div>
+        </div>
+      </ScrollArea>
+    </LoadingPlaceholder>
   );
 }

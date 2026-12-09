@@ -13,7 +13,12 @@ import {
   CollapsibleTrigger,
 } from '@atd/ui/components/collapsible';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
-import { Spinner } from '@atd/ui/components/spinner';
+import { Skeleton } from '@atd/ui/components/skeleton';
+import {
+  LoadingPlaceholder,
+  TextPlaceholder,
+  type LineWidth,
+} from '../../../components/loading-placeholder';
 import { formatContextWindow, formatTokenCount } from '../../providers/context-window';
 import './context-usage.css';
 
@@ -110,10 +115,7 @@ export function ContextUsageDetail({
       ) : breakdown ? (
         <ContextRows breakdown={breakdown} />
       ) : (
-        <p className="m-0 flex items-center gap-2 text-muted-foreground">
-          <Spinner />
-          {t('composer.context.detail.loading')}
-        </p>
+        <ContextUsagePlaceholder label={t('composer.context.detail.loading')} />
       )}
     </div>
   );
@@ -231,6 +233,39 @@ function ContextRows({ breakdown }: { breakdown: ContextBreakdown }) {
         )}
       </div>
     </ScrollArea>
+  );
+}
+
+const CONTEXT_PLACEHOLDER_WIDTHS: readonly LineWidth[] = [
+  'threeFifths',
+  'half',
+  'twoThirds',
+  'twoFifths',
+  'half',
+];
+
+/** Bar and 5 category rows at `.context-rows` geometry so the popover holds its height while loading. */
+function ContextUsagePlaceholder({ label }: { label: string }) {
+  return (
+    <LoadingPlaceholder label={label} className="gap-3">
+      <Skeleton className="h-1.5 w-full shrink-0 rounded-full" />
+      <div className="-mr-3 -ml-1.5">
+        <div className="context-rows grid gap-x-3 pr-1.5">
+          {CONTEXT_PLACEHOLDER_WIDTHS.map((width, index) => (
+            <Row key={index}>
+              <Skeleton className="size-2.5 rounded-sm" />
+              <TextPlaceholder width={width} />
+              <div className="flex h-5 items-center justify-end">
+                <Skeleton className="h-3 w-10 rounded-full" />
+              </div>
+              <div className="flex h-5 items-center justify-end">
+                <Skeleton className="h-3 w-11 rounded-full" />
+              </div>
+            </Row>
+          ))}
+        </div>
+      </div>
+    </LoadingPlaceholder>
   );
 }
 
