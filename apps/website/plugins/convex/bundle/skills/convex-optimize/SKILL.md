@@ -1,8 +1,6 @@
 ---
 name: convex-optimize
-description: 'Audit and optimize Convex application performance, index usage, security boundaries, and operational reliability.'
-license: Apache-2.0
-source: https://github.com/convex/agent-skills
+description: "Optimize Convex performance, read/write limits, OCC contention, bundle size, and cloud spend with live insights and code review."
 ---
 
 <!-- GENERATED from convex-agents content/capabilities/optimize.json — do not edit by hand. -->
@@ -25,3 +23,17 @@ The remediation WORKFLOW for an existing app: open with a scored assessment, the
 - Delegate the audit to launch-readiness (the findings-bus scorer); don't re-implement reviewer/advisor/insights inline — optimize's job is acting on the report (observability), not re-scoring.
 - Prioritize security and data-loss risks above style, following launch-readiness's ordering.
 - Never auto-land changes on someone's existing prod app; re-assess after applying and show the score moved.
+
+## Bundled References
+
+Read the matching reference file on demand for detailed upstream guidance:
+
+- [`references/convex-advisor.md`](references/convex-advisor.md) — Root-cause 72h deployment insights (read limits, OCC retries, failures)
+- [`references/convex-insights.md`](references/convex-insights.md) — Interpret live Convex deployment metrics and hotspots
+- [`references/convex-reviewer.md`](references/convex-reviewer.md) — Static code review for Convex anti-patterns and missing indexes
+- [`references/convex-bundle-size.md`](references/convex-bundle-size.md) — Reduce Convex backend bundle size and cold-start overhead
+- [`references/convex-cost.md`](references/convex-cost.md) — Audit and reduce Convex function calls, bandwidth, and storage cost
+
+---
+
+*Adapted from convex/agent-skills (Apache-2.0) and convex/convex-agent-plugins (MIT).*

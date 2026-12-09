@@ -1,22 +1,24 @@
 category: developer
 order: 119
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Firebase
-  tagline: Manage Firebase projects, Functions, Hosting, and Security Rules.
-  summary: Connects Atd to Firebase’s official 30+ project tools using your local Firebase login, paired with official Firebase basics and Security Rules audit skills.
+  tagline: Build with Firebase MCP, 15 official skills, and Rules Author agent.
+  summary: Connects Atd to Firebase’s official CLI MCP server with all 15 official Firebase Agent Skills across 5 suites plus the specialist firestore-rules-author subagent.
   overview: |-
-    Build and operate Firebase apps faster from Atd. Powered by the official `firebase-tools` toolkit, this plugin reuses your existing `firebase login` session so you can inspect projects, query Firestore, read Cloud Functions logs, check Crashlytics issues, and validate Security Rules.
+    Build, secure, and operate Firebase apps faster from Atd. Powered by the official `firebase-tools` MCP server, this plugin reuses your existing `firebase login` session to inspect projects, Firestore, Cloud Functions logs, App Hosting, and Crashlytics.
 
-    Bundled official Firebase skills reinforce emulator-first testing and strict Security Rules auditing before shipping to production.
+    Bundled official Firebase skills cover all 15 upstream playbooks—Auth, Firestore, Data Connect, App Hosting, SSR, Remote Config, Crashlytics, Analytics, and Firebase AI Logic—paired with the dedicated `firestore-rules-author` specialist subagent for airtight Security Rules.
   uses:
-    - title: Audit Firestore & Storage rules
-      text: Spot overly broad read/write rules, missing auth checks, and schema validation gaps early.
-    - title: Inspect Functions and Hosting
-      text: Read Cloud Functions logs, check Hosting channels, and verify project configuration in one place.
-    - title: Track Crashlytics and releases
-      text: Surface top mobile crash clusters and link stack traces straight back to your workspace.
+    - title: Author and audit Firestore Security Rules
+      text: Delegate firestore.rules authoring to the specialist firestore-rules-author agent and run adversarial audits.
+    - title: Build with Firestore & Data Connect
+      text: Model Firestore collections, indexes, and PostgreSQL-backed Firebase Data Connect GraphQL schemas cleanly.
+    - title: Deploy App Hosting, SSR, and Functions
+      text: Ship full-stack SSR apps on App Hosting, classic Hosting channels, and Cloud Functions codebases.
+    - title: Integrate AI Logic and track Crashlytics
+      text: Add Gemini via Firebase AI Logic with App Check, configure Remote Config, and inspect Crashlytics stacks.
   demo:
     surface: panel
     caption: Atd audits Firestore Security Rules and checks Firebase Functions logs.
@@ -31,19 +33,21 @@ en:
       - agent: firestore.rules compiles cleanly, but /profiles/{uid} uses allow read instead of allow get, letting any signed-in user enumerate all profiles. Want me to tighten it?
 zh:
   title: Firebase
-  tagline: 管理 Firebase 项目、云函数、托管与安全规则审计。
-  summary: 复用本机 firebase login 登录态连接 30+ 官方工具，并内置 Firebase 开发与安全规则审计技能。
+  tagline: 接入 Firebase 官方 MCP、全部 15 项技能与安全规则专家子智能体。
+  summary: 复用本机 firebase login 连接官方 MCP，内置覆盖全部 15 项官方技能的 5 套指南及 firestore-rules-author 专家子智能体。
   overview: |-
-    在 Atd 中高效构建和运维 Firebase 应用。插件通过官方 `firebase-tools` 工具套件直接复用你本机的登录态，支持管理项目初始化、Hosting、Firestore、Cloud Functions 日志与 Crashlytics 崩溃排查。
+    在 Atd 中高效构建、加固并运维 Firebase 应用。插件通过官方 `firebase-tools` MCP 服务复用你本机的登录态，支持操作项目、Firestore、Cloud Functions 日志、App Hosting 与 Crashlytics。
 
-    同时附带官方 Firebase 开源技能，在编写或发布前强化模拟器本地验证与安全规则严格审计。
+    内置全部 15 项 Firebase 官方开源技能，涵盖 Auth、Firestore、Data Connect、App Hosting/SSR、Remote Config、Crashlytics、Analytics 与 Firebase AI Logic，并附带专职 `firestore-rules-author` 安全规则子智能体。
   uses:
-    - title: 严格审计安全规则
-      text: 自动识别过于宽松的读写权限、缺失身份校验与字段篡改风险。
-    - title: 排查云函数与托管部署
-      text: 查看 Cloud Functions 运行日志、Hosting 预览通道与项目配置。
-    - title: 结合 Crashlytics 追踪崩溃
-      text: 在对话中检索移动端高频崩溃堆栈并关联到本地代码。
+    - title: 专家级编写与审计安全规则
+      text: 调用 firestore-rules-author 子智能体编写严密的 firestore.rules，杜绝越权与列表枚举漏洞。
+    - title: 规范建模 Firestore 与 Data Connect
+      text: 依据官方指南设计 Firestore 集合索引与基于 PostgreSQL/GraphQL 的 Data Connect 方案。
+    - title: 部署 App Hosting、SSR 与云函数
+      text: 顺畅搭建 App Hosting 全栈 SSR、预览通道及可维护的 Cloud Functions 代码库。
+    - title: 集成 Firebase AI Logic 与崩溃排查
+      text: 结合 App Check 接入 Gemini AI Logic、配置 Remote Config，并在对话中定位 Crashlytics 堆栈。
   demo:
     surface: panel
     caption: 智能体校验并审计 Firestore 安全规则中的过度开放风险。

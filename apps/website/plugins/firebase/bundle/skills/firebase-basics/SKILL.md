@@ -1,16 +1,205 @@
 ---
 name: firebase-basics
-description: Guides core Firebase project setup, Hosting, Cloud Functions, Firestore, Authentication, and emulator-first development workflows.
-license: Apache-2.0
+description: "Core Firebase project setup, emulators, Authentication, Remote Config, Analytics, Crashlytics, and Apple Xcode integration."
 ---
 
-# Firebase Development Basics
+# Prerequisites
 
-Adapted from the official Firebase Agent Skills repository (`https://github.com/firebase/agent-skills`, Apache-2.0, Copyright Google LLC).
+Complete these setup steps before proceeding:
 
-## Core Practices
+1. **Local Environment Setup:** Verify the environment is properly set up so we
+   can use Firebase tools:
 
-- **Verify project context**: Confirm the active Firebase project alias (`.firebaserc`) and `firebase.json` targets before running deployments or inspecting production logs.
-- **Use Local Emulator Suite first**: Develop and test Firestore rules, Authentication flows, Cloud Functions, and Hosting rewrites against local emulators before pushing to live environments.
-- **Keep client and admin SDKs separated**: Never ship service account credentials or Firebase Admin SDK code in client bundles; enforce access control through Security Rules and server-side token verification.
-- **Targeted deploys**: Deploy only the changed surfaces (for example `--only hosting` or `--only firestore:rules`) rather than running blanket full-project deploys.
+   - Run `npx -y firebase-tools@latest --version` to check if the Firebase CLI
+     is installed.
+   - Verify if the Firebase MCP server is installed using your existing tools.
+   - **CRITICAL**: Before configuring any extensions or agent environments
+     below, you MUST read
+     [references/local-env-setup.md](references/local-env-setup.md).
+   - **DO NOT SKIP** this step: if 'firebase-basics' is the only Firebase skill
+     available to you, you must follow the reference for your agent environment
+     to set up the full suite of Firebase skills:
+     - **Gemini CLI**: Review
+       [references/setup/gemini_cli.md](references/setup/gemini_cli.md)
+     - **Antigravity**: Review
+       [references/setup/antigravity.md](references/setup/antigravity.md)
+     - **Android Studio**: Review
+       [references/setup/android_studio.md](references/setup/android_studio.md)
+     - **Claude Code**: Review
+       [references/setup/claude_code.md](references/setup/claude_code.md)
+     - **Cursor**: Review
+       [references/setup/cursor.md](references/setup/cursor.md)
+     - **GitHub Copilot**: Review
+       [references/setup/github_copilot.md](references/setup/github_copilot.md)
+     - **Other Agents**: Review
+       [references/setup/other_agents.md](references/setup/other_agents.md)
+
+1. **Authentication:** Ensure you are logged in to Firebase so that commands
+   have the correct permissions. Run `npx -y firebase-tools@latest login:list`
+   first; if not logged in, run `npx -y firebase-tools@latest login`. For
+   environments without a browser (e.g., remote shells), use
+   `npx -y firebase-tools@latest login --no-localhost`.
+
+   - The command should output the current user.
+   - If you are not logged in, follow the interactive instructions from this
+     command to authenticate.
+
+1. **Active Project:** Most Firebase tasks require an active project context.
+
+   > [!IMPORTANT] **For Agents:** If no Project ID was provided, you MUST pause
+   > and ask the developer if they prefer to:
+   >
+   > 1. **Provide an existing Firebase Project ID**, or
+   > 1. **Create a new Firebase project**.
+
+   - **If using an existing Project ID:**
+
+     1. Check the current project with `npx -y firebase-tools@latest use` (if
+        `firebase.json` is missing at the project root, create `{}` first).
+
+     1. If the command outputs `Active Project: <project-id>`, confirm with the
+        user if this is the intended project.
+
+     1. If not, or if no project is active, set the project provided by the
+        user:
+
+        ```bash
+        npx -y firebase-tools@latest use <PROJECT_ID>
+        ```
+
+   - **If creating a new project:** Run the following command to create it:
+
+     ```bash
+     npx -y firebase-tools@latest projects:create <project-id> --display-name "<display-name>"
+     ```
+
+     *Note: The `<project-id>` must be 6-30 characters, lowercase, and can
+     contain digits and hyphens. It must be globally unique.*
+
+# Firebase Usage Principles
+
+Adhere to these principles:
+
+1. **Use npx for CLI commands:** To ensure you always use the latest version of
+   the Firebase CLI, always prepend commands with `npx -y firebase-tools@latest`
+   instead of just `firebase`. For example, use
+   `npx -y firebase-tools@latest --version`. NEVER suggest the naked `firebase`
+   command as an alternative.
+1. **Prioritize official knowledge:** For any Firebase-related knowledge,
+   consult the `developerknowledge_search_documents` MCP tool first. When the
+   MCP tool is unavailable, use your web-fetching or web-search tooling to read
+   the Firebase documentation index at `https://firebase.google.com/docs/llms.txt`
+   (or a product-specific index at
+   `https://firebase.google.com/docs/{product}/llms.txt`) and append `.md`
+   to any documentation page URL to retrieve clean Markdown before falling back
+   to general web search or your internal knowledge base. Including "Firebase"
+   in your search query significantly improves relevance.
+1. **Follow Agent Skills for implementation guidance:** Skills provide
+   opinionated workflows (CUJs), security rules, and best practices. Always
+   consult them to understand *how* to implement Firebase features correctly
+   instead of relying on general knowledge.
+1. **Use Firebase MCP Server tools instead of direct API calls:** Whenever you
+   need to interact with remote Firebase APIs (such as fetching Crashlytics logs
+   or executing Data Connect queries), use the tools provided by the Firebase
+   MCP Server instead of attempting manual API calls.
+1. **Keep Plugin / Agent Skills updated:** Since Firebase best practices evolve
+   quickly, regularly check for and install updates to their Firebase plugin or
+   Agent Skills. Similarly, if you encounter issues with outdated tools or
+   commands, follow the steps below based on your agent environment:
+   - **Antigravity**: Follow
+     [references/refresh/antigravity.md](references/refresh/antigravity.md)
+   - **Gemini CLI**: Follow
+     [references/refresh/gemini-cli.md](references/refresh/gemini-cli.md)
+   - **Claude Code**: Follow
+     [references/refresh/claude.md](references/refresh/claude.md)
+   - **Cursor**: Follow
+     [references/refresh/other-agents.md](references/refresh/other-agents.md)
+   - **Android Studio**: Follow
+     [references/refresh/android_studio.md](references/refresh/android_studio.md)
+   - **Others**: Follow
+     [references/refresh/other-agents.md](references/refresh/other-agents.md)
+1. **Automate Config File Retrieval:** When setting up iOS or Android apps, do
+   NOT direct users to the Firebase Console to download `google-services.json`
+   or `GoogleService-Info.plist`. Instead, use the Firebase CLI to fetch the
+   config programmatically:
+   - For Android:
+     `npx -y firebase-tools@latest apps:sdkconfig ANDROID <APP_ID> --project <PROJECT_ID>`
+   - For iOS:
+     `npx -y firebase-tools@latest apps:sdkconfig IOS <APP_ID> --project <PROJECT_ID>`
+     Save the output to the appropriate location (e.g.,
+     `app/google-services.json` for Android, or a path to be linked by
+     `xcode-project-setup` for iOS).
+
+# References
+
+- **Initialize Firebase:** See
+  [references/firebase-service-init.md](references/firebase-service-init.md)
+  when you need to initialize new Firebase services using the CLI.
+- **Exploring Commands:** See
+  [references/firebase-cli-guide.md](references/firebase-cli-guide.md) to
+  discover and understand CLI functionality.
+- **SDK Setup:** For detailed guides on adding Firebase to your app:
+  - **Web**: See [references/web_setup.md](references/web_setup.md)
+  - **Android**: See [references/android_setup.md](references/android_setup.md)
+  - **iOS**: See [references/ios_setup.md](references/ios_setup.md)
+- **Firebase Official Documentation**
+  - **Documentation index (`llms.txt`)**: Use your web-fetching tooling to read [https://firebase.google.com/docs/llms.txt](https://firebase.google.com/docs/llms.txt) (or product-specific indexes at `https://firebase.google.com/docs/{product}/llms.txt`).
+  - **Markdown versions of each page (`*.md`)**: Append `.md` to any documentation page URL to retrieve clean Markdown (for example, [https://firebase.google.com/docs/web/setup.md](https://firebase.google.com/docs/web/setup.md)).
+
+# Common Issues
+
+- **Login Issues:** If the browser fails to open during the login step, use
+  `npx -y firebase-tools@latest login --no-localhost` instead.
+
+- **Genkit:** If using Genkit, install the skills:
+
+  ```bash
+  npx skills add genkit-ai/skills
+  ```
+
+## Bundled References
+
+Read the matching reference file on demand for detailed upstream guidance:
+
+- [`references/android-setup.md`](references/android-setup.md) — firebase-basics: android-setup
+- [`references/firebase-cli-guide.md`](references/firebase-cli-guide.md) — firebase-basics: firebase-cli-guide
+- [`references/firebase-service-init.md`](references/firebase-service-init.md) — firebase-basics: firebase-service-init
+- [`references/flutter-setup.md`](references/flutter-setup.md) — firebase-basics: flutter-setup
+- [`references/ios-setup.md`](references/ios-setup.md) — firebase-basics: ios-setup
+- [`references/local-env-setup.md`](references/local-env-setup.md) — firebase-basics: local-env-setup
+- [`references/refresh-android-studio.md`](references/refresh-android-studio.md) — firebase-basics: refresh-android-studio
+- [`references/refresh-antigravity.md`](references/refresh-antigravity.md) — firebase-basics: refresh-antigravity
+- [`references/refresh-claude.md`](references/refresh-claude.md) — firebase-basics: refresh-claude
+- [`references/refresh-gemini-cli.md`](references/refresh-gemini-cli.md) — firebase-basics: refresh-gemini-cli
+- [`references/refresh-other-agents.md`](references/refresh-other-agents.md) — firebase-basics: refresh-other-agents
+- [`references/setup-android-studio.md`](references/setup-android-studio.md) — firebase-basics: setup-android-studio
+- [`references/setup-antigravity.md`](references/setup-antigravity.md) — firebase-basics: setup-antigravity
+- [`references/setup-claude-code.md`](references/setup-claude-code.md) — firebase-basics: setup-claude-code
+- [`references/setup-cursor.md`](references/setup-cursor.md) — firebase-basics: setup-cursor
+- [`references/setup-gemini-cli.md`](references/setup-gemini-cli.md) — firebase-basics: setup-gemini-cli
+- [`references/setup-github-copilot.md`](references/setup-github-copilot.md) — firebase-basics: setup-github-copilot
+- [`references/setup-other-agents.md`](references/setup-other-agents.md) — firebase-basics: setup-other-agents
+- [`references/web-setup.md`](references/web-setup.md) — firebase-basics: web-setup
+- [`references/firebase-auth-basics.md`](references/firebase-auth-basics.md) — Firebase Authentication providers, tokens, and session patterns
+- [`references/firebase-auth-basics-client-sdk-android.md`](references/firebase-auth-basics-client-sdk-android.md) — firebase-auth-basics: firebase-auth-basics-client-sdk-android
+- [`references/firebase-auth-basics-client-sdk-web.md`](references/firebase-auth-basics-client-sdk-web.md) — firebase-auth-basics: firebase-auth-basics-client-sdk-web
+- [`references/firebase-auth-basics-flutter-setup.md`](references/firebase-auth-basics-flutter-setup.md) — firebase-auth-basics: firebase-auth-basics-flutter-setup
+- [`references/firebase-auth-basics-ios-setup.md`](references/firebase-auth-basics-ios-setup.md) — firebase-auth-basics: firebase-auth-basics-ios-setup
+- [`references/firebase-auth-basics-security-rules.md`](references/firebase-auth-basics-security-rules.md) — firebase-auth-basics: firebase-auth-basics-security-rules
+- [`references/firebase-remote-config-basics.md`](references/firebase-remote-config-basics.md) — Firebase Remote Config parameters, conditions, and rollouts
+- [`references/firebase-remote-config-basics-android-setup.md`](references/firebase-remote-config-basics-android-setup.md) — firebase-remote-config-basics: firebase-remote-config-basics-android-setup
+- [`references/firebase-remote-config-basics-ios-setup.md`](references/firebase-remote-config-basics-ios-setup.md) — firebase-remote-config-basics: firebase-remote-config-basics-ios-setup
+- [`references/firebase-analytics.md`](references/firebase-analytics.md) — Firebase Analytics event instrumentation and reporting
+- [`references/firebase-analytics-android-screen-views.md`](references/firebase-analytics-android-screen-views.md) — firebase-analytics: firebase-analytics-android-screen-views
+- [`references/firebase-analytics-android-setup.md`](references/firebase-analytics-android-setup.md) — firebase-analytics: firebase-analytics-android-setup
+- [`references/firebase-analytics-ios-screen-views.md`](references/firebase-analytics-ios-screen-views.md) — firebase-analytics: firebase-analytics-ios-screen-views
+- [`references/firebase-analytics-ios-setup.md`](references/firebase-analytics-ios-setup.md) — firebase-analytics: firebase-analytics-ios-setup
+- [`references/firebase-crashlytics.md`](references/firebase-crashlytics.md) — Investigate mobile crash clusters and symbolicated stack traces in Crashlytics
+- [`references/firebase-crashlytics-android-setup.md`](references/firebase-crashlytics-android-setup.md) — firebase-crashlytics: firebase-crashlytics-android-setup
+- [`references/firebase-crashlytics-ios-setup.md`](references/firebase-crashlytics-ios-setup.md) — firebase-crashlytics: firebase-crashlytics-ios-setup
+- [`references/firebase-crashlytics-web-setup.md`](references/firebase-crashlytics-web-setup.md) — firebase-crashlytics: firebase-crashlytics-web-setup
+- [`references/xcode-project-setup.md`](references/xcode-project-setup.md) — Configure Firebase SDKs and GoogleService-Info.plist in Xcode projects
+
+---
+
+*Adapted from firebase/agent-skills (Apache-2.0 License).*

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "dbt",
-  "version": "1.0.0",
-  "description": "Connect Atd to dbt Cloud using your account host and Keychain service token, bundled with Apache-2.0 official dbt skills for analytics engineering, MetricFlow semantic layer, job troubleshooting, and unit tests.",
+  "version": "1.1.0",
+  "description": "Connect Atd to dbt Cloud MCP with host validation and Keychain tokens, bundled with all 16 official dbt Labs skills across 5 suites (analytics engineering, MetricFlow, unit tests, troubleshooting, and upgrades).",
   "homepage": "https://docs.getdbt.com/docs/dbt-ai/about-mcp",
   "repository": "https://github.com/dbt-labs/dbt-agent-skills",
   "license": "Apache-2.0",
@@ -17,8 +17,8 @@
     "metricflow",
     "lineage",
     "sql",
-    "data",
-    "skills"
+    "dbt-mesh",
+    "unit-tests"
   ],
   "extensions": {
     "best.atd": {

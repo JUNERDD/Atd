@@ -1,8 +1,6 @@
 ---
 name: convex-design
-description: 'Architect production Convex schemas, indexes, server functions, scheduling, file storage, and real-time data flows.'
-license: Apache-2.0
-source: https://github.com/convex/agent-skills
+description: "Design Convex schemas, authentication, row-level authorization, billing, AI agents, crons, custom domains, and environment config."
 ---
 
 <!-- GENERATED from convex-agents content/capabilities/design.json — do not edit by hand. -->
@@ -29,3 +27,19 @@ Design and build production-grade Convex backends from plain-English product ask
 - DEGRADATION RULE — if the scaffold cannot run (non-interactive session, no network, a sandboxed temp dir, or the user just wants code, not an app): skip scaffolding and write a standard Convex project directly. ALL backend code goes under `convex/` (schema.ts, functions) — NEVER at the project root; Convex functions only run from the `convex/` directory. Write ZERO scaffold/documentation files (no START_HERE.md, ARCHITECTURE.md, MANIFEST.txt, README walls) unless explicitly asked. "Build me a backend" means code, not ceremony.
 - Data access + imports — before writing any convex/*.ts: never an unbounded `.collect()` on a table that can grow — use `.withIndex(...)` and `.paginate(...)`/`.take(n)`. Use an index, not `.filter()`, for anything that would be a SQL WHERE. Imports: `query`/`mutation`/`action`/`internalQuery`/`internalMutation`/`internalAction` come from `./_generated/server`; `api`/`internal` come from `./_generated/api`; NEVER import from `convex/server` in application code. `v.literal("exact value")` for fixed string/enum members, not a bare string. `"use node"` only at the top of action-only modules — never in a file that also exports a `query` or `mutation`.
 - SELF-VERIFY RULE — before declaring backend work done, verify it compiles and pushes: run `npx tsc --noEmit` and push it to a deployment. Prefer the project's existing one; otherwise `npx convex dev --once` when `npx convex whoami` succeeds, and `CONVEX_AGENT_MODE=anonymous npx convex dev --once` ONLY when it does not. Forcing anonymous on a signed-in user rebinds `.env.local` and costs them the persistent, publishable cloud deployment they expect. Fix every error it reports before finishing — one verify round catches the wrong-relative-import / duplicate-symbol / unbalanced-paren class that otherwise breaks the deploy.
+
+## Bundled References
+
+Read the matching reference file on demand for detailed upstream guidance:
+
+- [`references/convex-auth.md`](references/convex-auth.md) — Authentication architecture (Clerk, Auth0, Better Auth, Convex Auth)
+- [`references/convex-authz.md`](references/convex-authz.md) — Authorization audit and row-level access control patterns
+- [`references/convex-billing.md`](references/convex-billing.md) — Stripe and subscription billing integration on Convex
+- [`references/convex-agent.md`](references/convex-agent.md) — Building persistent AI agents with @convex-dev/agent
+- [`references/convex-crons.md`](references/convex-crons.md) — Scheduled jobs, cron intervals, and durable workflows
+- [`references/convex-domains.md`](references/convex-domains.md) — Custom domain setup and DNS routing for Convex deployments
+- [`references/convex-env.md`](references/convex-env.md) — Environment variable management across dev, preview, and prod
+
+---
+
+*Adapted from convex/agent-skills (Apache-2.0) and convex/convex-agent-plugins (MIT).*

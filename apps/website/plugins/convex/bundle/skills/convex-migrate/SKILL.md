@@ -1,8 +1,6 @@
 ---
 name: convex-migrate
-description: 'Plan and execute safe schema migrations and incremental data backfills on deployed Convex apps.'
-license: Apache-2.0
-source: https://github.com/convex/agent-skills
+description: "Plan, rehearse, and execute zero-downtime Convex schema migrations and production backups."
 ---
 
 <!-- GENERATED from convex-agents content/capabilities/migrate.json — do not edit by hand. -->
@@ -23,3 +21,14 @@ Change a deployed schema without breaking existing data: stage the schema change
 - Never tighten a validator before the backfill completes — it rejects existing rows and breaks the live app.
 - Add new fields as optional first, migrate, then require.
 - Verify row counts before and after.
+
+## Bundled References
+
+Read the matching reference file on demand for detailed upstream guidance:
+
+- [`references/convex-migrate-rehearse.md`](references/convex-migrate-rehearse.md) — Dry-run and rehearse data migrations against snapshot/preview environments
+- [`references/convex-backup.md`](references/convex-backup.md) — Snapshot exports, backups, and disaster recovery verification
+
+---
+
+*Adapted from convex/agent-skills (Apache-2.0) and convex/convex-agent-plugins (MIT).*

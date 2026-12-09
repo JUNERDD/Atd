@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "stripe",
-  "version": "1.0.0",
-  "description": "Connect Atd to Stripe to manage customers, products, prices, payment links, invoices, subscriptions, and refunds, paired with official MIT-licensed integration skills.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Stripe MCP with all 11 official Stripe skills across 5 suites, /explain-error and /test-cards slash commands, and the company-researcher Connect subagent.",
   "homepage": "https://docs.stripe.com/mcp",
   "repository": "https://github.com/stripe/ai",
   "license": "MIT",
@@ -10,5 +10,54 @@
     "name": "Stripe",
     "url": "https://stripe.com"
   },
-  "keywords": ["stripe", "payments", "billing", "subscriptions", "invoices", "fintech"]
+  "keywords": [
+    "stripe",
+    "payments",
+    "billing",
+    "connect",
+    "subscriptions",
+    "metronome",
+    "commands",
+    "agents"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "commands": [
+          {
+            "name": "explain-error",
+            "title": "Explain Stripe Error",
+            "description": "Explain a Stripe error code or message with causes, retry guidance, and error-handling code.",
+            "argumentHint": "[error_code or error_message]",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/explain-error.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "test-cards",
+            "title": "Stripe Test Cards",
+            "description": "Show Stripe test card numbers for success, 3DS, declines, and fraud scenarios.",
+            "argumentHint": "[scenario]",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/test-cards.md"
+            },
+            "placements": ["slash"]
+          }
+        ],
+        "agents": [
+          {
+            "name": "company-researcher",
+            "description": "Researches a company URL or business description to map its business model onto the Stripe Connect integration decision matrix.",
+            "file": "agents/company-researcher.md"
+          }
+        ]
+      }
+    }
+  }
 }

@@ -1,21 +1,23 @@
 category: design
 order: 607
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: shadcn/ui
-  tagline: Search registries, install blocks, and compose shadcn/ui.
-  summary: Browse official and community shadcn/ui registries locally, paired with the official MIT skill for accessible component composition.
+  tagline: Search registries, compose UI rules, and migrate Radix to Base UI.
+  summary: Official local shadcn/ui registry MCP server bundled with the full shadcn skill (7 rules + 6 guides) and the complete Radix-to-Base UI migration skill.
   overview: |-
-    Build consistent interfaces with real registry components instead of hand-coding boilerplate. This official package runs locally with zero API keys and pairs live shadcn/ui registry lookup with the official shadcn/ui engineering skill.
+    Build consistent interfaces with real registry components instead of hand-coding boilerplate. This official package runs locally with zero API keys and pairs live shadcn/ui registry lookup with upstream MIT engineering skills from `shadcn-ui/ui`.
 
-    Search components, blocks, and presets across configured registries, inspect real usage examples, and keep Tailwind classes, forms, and accessible dialog structures aligned with project conventions.
+    Ships the complete `shadcn` skill—including all 7 strict rule files (styling, forms, icons, composition, chat, Base vs. Radix, UI SDK) and CLI/registry/design-system guides—plus `migrate-radix-to-base` with all 9 primitive migration references.
   uses:
     - title: Search official and custom registries
       text: Discover ready-made UI primitives, dashboard blocks, and theme presets right from your repo.
-    - title: Install components cleanly
-      text: Look up exact registry dependencies and install matching primitives into your project directory.
-    - title: Compose accessible UI patterns
-      text: Follow official rules for forms, dialogs, tabs, semantic tokens, and Base UI or Radix slots.
+    - title: Enforce all 7 shadcn/ui engineering rules
+      text: Follow official rules for Tailwind semantic tokens, FieldGroup forms, icons, chat UIs, and composition.
+    - title: Build custom design systems & presets
+      text: Configure CLI presets, custom registries, DESIGN.md themes, and MCP registry workflows cleanly.
+    - title: Migrate projects from Radix to Base UI
+      text: Convert individual components or whole repositories to @base-ui/react with complete prop and class maps.
   demo:
     surface: panel
     caption: Search the shadcn/ui registry for a data-table block and wire it into a page.
@@ -30,19 +32,21 @@ en:
       - agent: I found the matching table primitives in @shadcn. I can install table and dropdown-menu now and wire up a filterable toolbar using your semantic tokens.
 zh:
   title: shadcn/ui
-  tagline: 检索官方与社区组件注册表，按规范组合 shadcn/ui 界面。
-  summary: 零密钥本地接入 shadcn/ui 组件注册表，并随包附带官方组件组合与无障碍编写技能。
+  tagline: 检索组件注册表、遵循官方规范，并支持 Radix 迁移 Base UI。
+  summary: 零密钥本地接入 shadcn/ui 注册表 MCP，内置完整 shadcn 技能（7 项规范 + 6 份指南）与 Radix 至 Base UI 迁移技能。
   overview: |-
-    直接使用经过验证的注册表组件，告别重复手写基础控件。本插件无需任何外部密钥，即可在本地检索官方与自定义 shadcn/ui 注册表，并结合官方技能确保代码风格与项目主题保持一致。
+    直接使用经过验证的注册表组件，告别重复手写基础控件。本插件无需任何外部密钥，即可在本地检索官方与自定义 shadcn/ui 注册表，并完整内置 `shadcn-ui/ui` 官方开源工程技能。
 
-    你可以按自然语言检索区块模板与组件源码、核查正确用法，并在编写表单、弹窗与语义化样式时遵循最佳实践。
+    包含全套 `shadcn` 技能（完整 7 份核心规范：样式、表单、图标、组合、聊天界面、Base/Radix 对比、UI SDK 及 CLI/注册表指南），并附带含 9 份组件映射手册的 `migrate-radix-to-base` 迁移技能。
   uses:
     - title: 检索官方与第三方组件源
-      text: 按需求查找现成的基础组件、页面区块与主题预设，直接查看真实示例。
-    - title: 规范写入项目目录
-      text: 准确核对依赖组件与项目配置，避免引入冲突样式或多余包裹层。
-    - title: 遵循无障碍与组合规范
-      text: 借助官方技能正确组合表单、弹窗、标签页与语义化色彩令牌。
+      text: 按需求查找现成的基础组件、页面区块与主题预设，直接查看真实使用示例。
+    - title: 严格遵循 7 项 shadcn/ui 规范
+      text: 在表单、图标、聊天界面、语义化色彩令牌与组件组合中落实官方最佳实践。
+    - title: 构建自定义设计系统与预设
+      text: 规范配置 CLI 预设、私有组件注册表、DESIGN.md 主题与 MCP 检索工作流。
+    - title: 平滑将 Radix 迁移至 Base UI
+      text: 依托 9 份完整映射参考手册，按单组件或整仓节奏将项目升级至 @base-ui/react。
   demo:
     surface: panel
     caption: 在 shadcn/ui 注册表中检索可筛选数据表格组件并集成到页面。

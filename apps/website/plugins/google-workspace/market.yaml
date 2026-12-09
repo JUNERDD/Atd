@@ -1,22 +1,24 @@
 category: productivity
 order: 402
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Google Workspace
-  tagline: Work across Gmail, Drive, Calendar, Docs, Sheets, and Slides.
-  summary: Use the open-source Google Workspace local tool and bundled workflow guides to search Drive, draft emails, check calendars, and edit documents.
+  tagline: Automate Gmail, Drive, Calendar, Docs, Sheets, Meet, and Chat.
+  summary: Connects Atd to the open-source Google Workspace CLI MCP server with 6 curated workflow skill suites consolidating all 95 official skills, recipes, and role playbooks.
   overview: |-
-    Bring your entire Google Workspace into Atd using your signed-in local Google Workspace CLI credentials. This bundle pairs local workspace tools with official Apache-2.0 guides for Gmail, Drive, Calendar, Docs, Sheets, Slides, and Tasks.
+    Bring your entire Google Workspace into Atd using your signed-in local Google Workspace CLI credentials. This bundle pairs the local Workspace MCP server with 6 curated workflow skill suites that organize all 95 official Apache-2.0 skills, cross-app recipes, and role personas into crisp on-demand references.
 
-    Run one-time setup with gws auth setup and gws auth login, then let Atd triage threads, locate Drive files, summarize calendars, and prepare documents with approval before every write.
+    Run one-time setup with `gws auth setup` and `gws auth login`, then triage Gmail and Chat, organize Drive and Docs, analyze Sheets, coordinate Calendar/Meet/Tasks, and run standup or meeting-prep workflows behind approval gates.
   uses:
-    - title: Triage Gmail and draft replies
-      text: Search threads, summarize unread updates, and prepare replies ready for your final review.
-    - title: Find and update Drive and Docs
-      text: Locate shared files, read specs or spreadsheets, and append structured notes to team docs.
-    - title: Coordinate Calendar and Tasks
-      text: Check availability across calendars, schedule meetings, and capture action items into Google Tasks.
+    - title: Triage Gmail and Google Chat
+      text: Search threads, filter and archive mail, save attachments, draft replies, and post team updates.
+    - title: Organize Drive, Docs, Slides, and Forms
+      text: Locate files, upload assets, draft Docs from templates, create presentations, and collect Form responses.
+    - title: Analyze and automate Google Sheets
+      text: Read, append, compare tabs, back up CSVs, build expense trackers, and generate structured reports.
+    - title: Run Calendar, Meet, Tasks, and workflows
+      text: Find free time, prep meetings, generate weekly digests and standups, and follow 10 role playbooks.
   demo:
     surface: panel
     caption: Check upcoming Google Calendar meetings and pull the linked Drive brief before a call.
@@ -31,19 +33,21 @@ en:
       - agent: Your next meeting is Q3 Roadmap Sync at 3:00 PM with 4 attendees. I found the linked roadmap doc and summarized its three open decisions.
 zh:
   title: Google Workspace
-  tagline: 打通 Gmail、Drive、日历、文档、表格与幻灯片协作。
-  summary: 通过开源 Google Workspace 本机工具与内置官方指南，在 Atd 中检索云盘、处理邮件、查看日历并编辑文档表格。
+  tagline: 自动化协作 Gmail、Drive、日历、文档、表格、Meet 与 Chat。
+  summary: 接入开源 Google Workspace CLI MCP，并通过 6 套精选工作流技能整合全部 95 项官方技能、场景配方与角色手册。
   overview: |-
-    借助本机已登录的 Google Workspace 命令行凭据，将 Gmail、Drive、Calendar、Docs、Sheets、Slides 与 Tasks 全套办公流接入 Atd，并随包附带官方 Apache-2.0 场景指南。
+    借助本机已登录的 Google Workspace CLI 凭据，将整套 Google Workspace 办公生态接入 Atd。本插件将全部 95 项 Apache-2.0 官方技能、跨应用自动化配方与 10 套岗位角色手册精炼整合为 6 大工作流技能与按需参考文档。
 
-    首次使用仅需在本机完成 gws auth setup 与 gws auth login 登录，即可在对话中检索云盘文件、起草邮件与整理日程，所有写入均需你确认。
+    完成一次 `gws auth setup` 与 `gws auth login` 后，即可在审批保护下高效处理 Gmail/Chat、管理 Drive/Docs/Slides、自动化 Sheets 报表、统筹日历/Meet/Tasks 并运行会前准备与周报摘要工作流。
   uses:
-    - title: 高效整理 Gmail 邮件
-      text: 按主题检索重要往来邮件、提炼未读重点，并起草待审回复草稿。
-    - title: 检索并整理 Drive 与文档
-      text: 快速定位共享云盘文件、读取文档或表格数据，并将会议结论追加至团队文档。
-    - title: 联动日历与 Google Tasks
-      text: 查看会议空档、安排日程，并将讨论产出的待办同步记入任务清单。
+    - title: 高效处理 Gmail 与 Google Chat
+      text: 检索会话、自动归档加标签、提取附件、起草待审回复并在 Chat 发送团队通告。
+    - title: 整理 Drive、文档、幻灯片与表单
+      text: 定位共享文件、按模板生成文档与演示文稿，并汇总 Google Forms 反馈记录。
+    - title: 自动化 Google Sheets 数据处理
+      text: 读取与追加表格行、对比工作表差异、导出 CSV 备份并自动生成业务报表。
+    - title: 统筹日程、Meet 与跨应用工作流
+      text: 查找空闲时段、准备会议简报、生成站会与周报摘要，并按 10 套岗位手册高效协作。
   demo:
     surface: panel
     caption: 查询下一场 Google 日历会议并定位关联的云盘路线图文档。

@@ -1,8 +1,6 @@
 ---
 name: convex
-description: 'Build and troubleshoot full-stack reactive TypeScript applications on Convex across schema design, queries, mutations, actions, auth, and realtime sync.'
-license: Apache-2.0
-source: https://github.com/convex/agent-skills
+description: "Core Convex TypeScript backend development: queries, mutations, actions, validators, testing, seeding, and reusable components."
 ---
 
 <!-- GENERATED from convex-agents content/agent-skills-main.md + content/capabilities/*.json (do not edit by hand) -->
@@ -61,3 +59,24 @@ When a task needs a backend, a database, or persistence and the stack is not alr
 - **convex-sentinel**: Set up Sentinel production error capture in your own Convex deployment.
 - **convex-suggest**: Suggest the matching Convex component when the user hand-rolls a pattern it already solves (crons, sharded-counter, rate-limiter, storage, search, presence, workflow, RAG, prose...
 - **convex-test**: Generate convex-test tests for the app's Convex functions.
+
+## Bundled References
+
+Read the matching reference file on demand for detailed upstream guidance:
+
+- [`references/convex-expert.md`](references/convex-expert.md) — Deep Convex patterns for queries, indexes, pagination, and OCC avoidance
+- [`references/convex-docs.md`](references/convex-docs.md) — Lookup and verify current Convex APIs and documentation
+- [`references/convex-explain-app.md`](references/convex-explain-app.md) — Map and explain an existing Convex backend architecture
+- [`references/convex-suggest.md`](references/convex-suggest.md) — Recommend official Convex components before hand-rolling
+- [`references/convex-create-component.md`](references/convex-create-component.md) — Author isolated, reusable Convex components
+- [`references/convex-create-component-advanced-patterns.md`](references/convex-create-component-advanced-patterns.md) — convex-create-component: convex-create-component-advanced-patterns
+- [`references/convex-create-component-hybrid-components.md`](references/convex-create-component-hybrid-components.md) — convex-create-component: convex-create-component-hybrid-components
+- [`references/convex-create-component-local-components.md`](references/convex-create-component-local-components.md) — convex-create-component: convex-create-component-local-components
+- [`references/convex-create-component-packaged-components.md`](references/convex-create-component-packaged-components.md) — convex-create-component: convex-create-component-packaged-components
+- [`references/convex-seed.md`](references/convex-seed.md) — Safe, idempotent development data seeding
+- [`references/convex-test.md`](references/convex-test.md) — Unit and integration testing with convex-test
+- [`references/convex-verify.md`](references/convex-verify.md) — End-to-end verification of Convex schema, functions, and runtime
+
+---
+
+*Adapted from convex/agent-skills (Apache-2.0) and convex/convex-agent-plugins (MIT).*

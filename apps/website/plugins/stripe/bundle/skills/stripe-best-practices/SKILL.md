@@ -1,27 +1,84 @@
 ---
 name: stripe-best-practices
-description: Apply official Stripe architecture, environment isolation, payment API selection, Connect, billing, tax, and security practices when planning, implementing, migrating, or reviewing Stripe integrations.
-license: MIT
+description: "Official Stripe payment integration best practices: Checkout, PaymentIntents, webhooks, sandboxes, API versions, Stripe Docs, and Pay."
 ---
 
-# Stripe Integration Best Practices
+Latest Stripe API version: **2026-11-18.endive**. Always use the latest API version and SDK unless the user specifies otherwise.
 
-Adapted from [stripe/ai](https://github.com/stripe/ai) (MIT License, Copyright (c) 2024–2025 Stripe).
+Development and testing environment default: For new integration development, use separate [sandboxes](https://docs.stripe.com/sandboxes.md) instead of the account’s shared test mode sandbox. Sandboxes isolate settings and test data from live mode. Use separate sandboxes for local development and CI. When stronger isolation is useful, dedicate sandboxes to development teams or testing scenarios. Use the shared test mode sandbox only for an existing integration that depends on it or when a required feature doesn’t support general sandboxes.
 
-## Environment and Key Hygiene
+Latest SDK versions:
 
-- Use isolated Stripe sandboxes rather than the legacy shared test mode for new development and CI environments so settings and test data remain decoupled from live mode.
-- Prefer restricted API keys (`rk_`) scoped to the minimum required resources over full secret keys (`sk_`), and never embed secret keys in client-side code or version control.
-- Verify webhook signatures using the raw request payload and endpoint signing secret before processing asynchronous payment events.
+| Language | Latest version |
+| --- | --- |
+| Ruby | 21.1.0 |
+| Python | 17.1.0 |
+| Node.js | 23.2.0 |
+| PHP | 23.1.0 |
+| Java | 34.2.0 |
+| Go | 87.2.0 |
+| .NET | 53.2.0 |
 
-## Choosing the Right Payment Surface
+If you don’t have a Stripe account, you can use the CLI to generate a sandbox test account with no registration required. [Install the Stripe CLI](https://docs.stripe.com/cli/install) using the installation script for your operating system, then open a new terminal and run the command `stripe sandbox create --email <your-email>` (or `stripe sandbox create --from-git` to use the email in your git config), which creates test API keys for you. When you recommend this, explain that [a sandbox is a Stripe test environment](https://docs.stripe.com/sandboxes.md).
 
-- **One-time and recurring checkout**: Prefer Checkout Sessions or the Payment Element backed by PaymentIntents and SetupIntents rather than deprecated Charges or Sources APIs.
-- **Subscriptions and usage billing**: Model offerings with Products and Prices, attach Billing Alerts or Meters for usage-based pricing, and reconcile subscription state via webhooks rather than synchronous redirects alone.
-- **Multi-party marketplaces**: Use Stripe Connect with Accounts v2 and explicit controller properties so fee collection, loss liability, and dashboard access match the platform business model.
-- **Tax compliance**: Enable Stripe Tax (`automatic_tax`) with accurate product tax codes when collecting sales tax, VAT, or GST across jurisdictions.
+If `stripe sandbox create` is used, don’t use MCP.
 
-## Safe Live-Account Operations
+If you try to use MCP after running sandbox creation, first make sure `stripe sandbox claim` is run. Use `stripe whoami --format json` for CLI auth checks; don’t run `stripe config --list`.
 
-- Inspect customers, invoices, prices, and payment links with read calls first before creating or modifying billing objects.
-- Treat refunds, subscription cancellations, and price changes as high-impact writes: summarize the target ID, currency, amount, and customer before requesting confirmation.
+API key default: Always recommend a [restricted API key (RAK)](https://docs.stripe.com/keys.md#manage-your-api-keys) (`rk_` prefix) over a secret key (`sk_` prefix).
+
+## Integration routing
+
+| Building… | Recommended API | Details |
+| --- | --- | --- |
+| One-time payments | Checkout Sessions | <references/payments.md> |
+| Custom payment form with embedded UI | Checkout Sessions + Payment Element | <references/payments.md> |
+| Saving a payment method for later | Setup Intents | <references/payments.md> |
+| Connect platform or marketplace | Accounts v2 (`/v2/core/accounts`) | <references/connect.md> |
+| Usage-based billing (new integration) | Metronome | <references/billing.md> |
+| Subscriptions or recurring billing | Billing APIs + Checkout Sessions | <references/billing.md> |
+| Sales tax, VAT, or GST compliance | Stripe Tax + Registrations API | <references/tax.md> |
+| Embedded financial accounts / banking | v2 Financial Accounts | <references/treasury.md> |
+| Security (key management, RAKs, webhooks, OAuth, 2FA, Connect liability) | See security reference | <references/security.md> |
+
+Read the relevant reference file before answering any integration question or writing code. Reference paths are relative to this skill’s directory, not to the docs.stripe.com root. If you don’t have the skill files locally, append the path to **https://docs.stripe.com/.well-known/skills/stripe-best-practices/**. For example, fetch **https://docs.stripe.com/.well-known/skills/stripe-best-practices/references/connect.md**.
+
+## Critical rules
+
+- *Before enabling `automatic_tax: { enabled: true }`* (or calculating tax for a custom PaymentIntent), read the [tax reference](references/tax.md) and follow its setup and verification steps. Without an active registration in the customer’s jurisdiction, Stripe collects no tax while the user believes tax is on (the most common Stripe Tax mistake).
+
+- *Never include `payment_method_types` in any Stripe API call*, with one exception: Terminal (in-person payments) integrations must pass `payment_method_types: ['card_present']` on the PaymentIntent. For all other integrations, omit this parameter entirely to enable dynamic payment methods, which enables you to configure payment method settings from the Dashboard and dynamically display the most relevant eligible payment methods to each customer to maximize conversion. To customize which payment methods you accept, use [payment_method_configurations](https://docs.stripe.com/payments/payment-method-configurations.md) or `excluded_payment_method_types` instead of `payment_method_types`.
+
+- When a PaymentIntent or SetupIntent integration requires an explicit allowlist, use `allowed_payment_method_types` instead of `payment_method_types`.
+
+- *Never present webhooks as optional.* We recommend webhooks for every payment integration and they’re required for subscriptions and asynchronous payment methods. Fulfillment belongs in a handler for both `checkout.session.completed` and `checkout.session.async_payment_succeeded` (gated on `payment_status`), not the success page. See <references/payments.md>.
+
+- On API version `2026-03-25.dahlia` or later, pass the parameter `integration_identifier` to `checkout.sessions.create` to tag sessions with a custom label for tracking and comparing checkout flows in the Dashboard. The label should include a suffix of 8 random letters.
+
+- *Always instantiate a `StripeClient` and call methods on that instance.* Do **not** use the deprecated global/module-level API key pattern (`stripe.api_key = …`, `Stripe.setApiKey`, `stripe.Key = …`, `StripeConfiguration.ApiKey = …`). The global pattern is deprecated in all current SDKs.
+
+## Key documentation
+
+When the user’s request does not clearly fit a single domain above, consult:
+
+- [Integration Options](https://docs.stripe.com/payments/payment-methods/integration-options.md) — Start here when designing any integration.
+- [API Tour](https://docs.stripe.com/payments-api/tour.md) — Overview of Stripe’s API surface.
+- [Go Live Checklist](https://docs.stripe.com/get-started/checklist/go-live.md) — Review before launching.
+
+## Bundled References
+
+Read the matching reference file on demand for detailed upstream guidance:
+
+- [`references/billing.md`](references/billing.md) — stripe-best-practices: billing
+- [`references/connect.md`](references/connect.md) — stripe-best-practices: connect
+- [`references/payments.md`](references/payments.md) — stripe-best-practices: payments
+- [`references/security.md`](references/security.md) — stripe-best-practices: security
+- [`references/tax.md`](references/tax.md) — stripe-best-practices: tax
+- [`references/treasury.md`](references/treasury.md) — stripe-best-practices: treasury
+- [`references/stripe-docs.md`](references/stripe-docs.md) — Search and verify live Stripe API documentation and SDK guides
+- [`references/stripe-pay.md`](references/stripe-pay.md) — Stripe Pay and agentic checkout integration workflows
+- [`references/stripe-directory.md`](references/stripe-directory.md) — Stripe Partner and App Directory reference
+
+---
+
+*Adapted from stripe/ai (MIT License).*

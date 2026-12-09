@@ -1,17 +1,57 @@
 ---
 name: web-design-guidelines
-description: Audits web interfaces against Vercel Web Interface Guidelines for accessibility, keyboard navigation, form ergonomics, visual hierarchy, and responsive layout resilience.
-license: MIT
+description: "Audit UI code for Web Interface Guidelines compliance, accessibility, UX ergonomics, and technical writing quality."
 ---
 
-# Web Interface Guidelines Review
+# Web Interface Guidelines
 
-Adapted from the official Vercel Agent Skills repository (`https://github.com/vercel-labs/agent-skills`, MIT License, Copyright Vercel, Inc.).
+Review files for compliance with Web Interface Guidelines.
 
-## Review Checklist
+## How It Works
 
-- **Accessibility and semantics**: Use native `<button>`, `<a>`, and form controls instead of clickable `<div>` elements. Ensure every icon-only control has an accessible name and every form input has a visible or programmatically associated label.
-- **Keyboard and focus**: Verify logical Tab order, visible focus rings (`focus-visible`), Escape-to-dismiss on overlays, and focus restoration when dialogs close.
-- **Forms and feedback**: Preserve user input on validation failure, show inline actionable error messages near the offending field, disable duplicate submission cleanly, and never block paste on password or token fields.
-- **Layout and responsiveness**: Prevent horizontal overflow across narrow and wide viewports, truncate or wrap long user-generated strings gracefully, and reserve image/media dimensions to avoid layout shift.
-- **Motion and polish**: Respect `prefers-reduced-motion`, keep transitions crisp and purposeful, and maintain clear contrast ratios in both light and dark modes.
+1. Read the bundled guidelines at [references/command.md](references/command.md)
+2. Read the specified files (or prompt user for files/pattern)
+3. Check against all rules in the guidelines
+4. Output findings in the terse `file:line` format
+
+## Guidelines Source
+
+The rules are bundled with this skill in the [references/command.md](references/command.md) file. Read that file before each review. Do not fetch rules from the network.
+
+The snapshot is pinned to a specific upstream commit:
+
+Source: https://github.com/vercel-labs/web-interface-guidelines/blob/434b7f91364665f2f733b310ec54809bf8f37937/command.md
+
+SHA-256: `d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234`
+
+The file contains all the rules and output format instructions.
+Where it says `$ARGUMENTS`, use the files or pattern the user asked to review.
+
+## Updating the Guidelines
+
+To update the snapshot to a newer upstream version:
+
+1. Get the latest commit SHA: `gh api repos/vercel-labs/web-interface-guidelines/commits/main --jq .sha`
+2. Download it: `curl -fsSL https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/<SHA>/command.md -o references/command.md`
+3. Review the changes, then update the Source URL and SHA-256 above (`shasum -a 256 references/command.md`)
+4. Regenerate `skills/web-design-guidelines.zip` so it matches the updated folder
+
+## Usage
+
+When a user provides a file or pattern argument:
+1. Read [references/command.md](references/command.md)
+2. Read the specified files
+3. Apply all rules from the guidelines
+4. Output findings using the format specified in the guidelines
+
+If no files specified, ask the user which files to review.
+
+## Bundled References
+
+Read the matching reference file on demand for detailed upstream guidance:
+
+- [`references/writing-guidelines.md`](references/writing-guidelines.md) — Vercel technical writing, docs style, and UX copy review guidelines
+
+---
+
+*Adapted from vercel-labs/agent-skills (MIT License).*

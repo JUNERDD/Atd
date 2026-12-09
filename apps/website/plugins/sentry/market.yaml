@@ -1,22 +1,24 @@
 category: developer
 order: 208
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Sentry
-  tagline: Inspect live stack traces, regressions, and traces right from Atd.
-  summary: Connects Atd to Sentry with one-click sign-in to pull production issues, stack frames, releases, and distributed traces, paired with official bug-finding and code-review skills.
+  tagline: Debug issues, instrument SDKs, fix stack traces, and manage alerts.
+  summary: Connects Atd to Sentry MCP with OAuth sign-in and 6 official Sentry product skills with hydrated SDK references for onboarding, issue debugging, instrumentation, source maps, releases, and alerts.
   overview: |-
-    Go straight from a production Sentry alert to a verified local fix. Sign in with your Sentry account to query unresolved issues, inspect breadcrumbs and release regressions, and trace slow spans directly next to your codebase.
+    Go straight from a production Sentry alert to a verified local fix—or instrument a new project end to end. Sign in with your Sentry account to query unresolved issues, inspect breadcrumbs and release regressions, and trace slow spans directly next to your codebase.
 
-    Includes Sentry open-source engineering skills for structured bug hunting and code review before you ship the fix.
+    Bundled official Sentry skills from `getsentry/sentry-for-ai` cover guided onboarding, live issue debugging with Seer, multi-signal SDK instrumentation (errors, tracing, logs, replay, AI/LLM monitoring), source maps & native debug symbols, CI/CD release tracking, and workflow alerts.
   uses:
-    - title: Investigate live stack traces
-      text: Pull exception details, affected users, tags, and breadcrumbs directly into your debugging session.
-    - title: Spot release regressions
-      text: Compare error spikes across releases to isolate the exact deploy that introduced a crash.
-    - title: Review fixes with engineering rigor
-      text: Use bundled Sentry code-review and bug-finding guidance to verify edge cases before merging.
+    - title: Debug live issues and stack traces
+      text: Pull exception details, breadcrumbs, traces, and logs, run Seer root-cause analysis, and ship verified fixes.
+    - title: Instrument errors, tracing, logs, and AI
+      text: Follow official hydrated Sentry SDK references to wire errors, performance spans, replay, crons, and LLM monitoring.
+    - title: Fix minified and native stack traces
+      text: Upload JS/TS source maps and native debug symbols (dSYM, ProGuard/R8, NDK, Dart, .NET PDBs) cleanly.
+    - title: Configure releases and workflow alerts
+      text: Associate commits and deploys in CI/CD and build priority alerts routed to Slack, PagerDuty, or Discord.
   demo:
     surface: panel
     caption: Ask Atd to inspect the top new Sentry issue from the latest release.
@@ -30,19 +32,21 @@ en:
       - agent: WEB-9812 is the top regression in 2.14.0 with 412 events in checkout summary rendering. Want me to fetch the stack trace and locate the exact file locally?
 zh:
   title: Sentry
-  tagline: 在 Atd 中直查线上报错堆栈、发布回归与链路追踪。
-  summary: 一键登录 Sentry，获取生产异常堆栈、版本回归与分布式链路数据，并附带官方开源的缺陷排查与代码评审技能。
+  tagline: 排查线上异常、接入多信号 SDK、修复堆栈并配置告警。
+  summary: 一键 OAuth 登录 Sentry MCP，内置 6 套 Sentry 官方产品技能与完整 SDK 参考手册，覆盖入门、排障、埋点、符号表、发布与告警。
   overview: |-
-    将线上告警到代码修复缩短为同一段对话。登录 Sentry 账号后，智能体可直接检索未解决异常、面包屑日志、受影响用户与版本回归情况，并对照本地源码快速定位缺陷。
+    在一段对话内完成从 Sentry 生产告警定位到本地验证修复，或从零为新项目接入全链路可观测性。登录 Sentry 账号后，智能体可直接检索未解决异常、面包屑日志、版本回归与慢链路跨度。
 
-    同时内置 Sentry 开源工程技能，协助你在提交修复补丁前系统性排查隐藏 Bug 与边界条件。
+    内置来自 `getsentry/sentry-for-ai` 的 6 套 Sentry 官方技能与完整参考文档，覆盖项目快速接入、结合 Seer 的线上故障定位、错误/追踪/日志/回放/AI 监控埋点、Source Map 与原生符号表上传、CI/CD Release 关联及工作流告警配置。
   uses:
-    - title: 深挖线上报错堆栈
-      text: 直接拉取异常堆栈、上下文标签、用户影响面与面包屑轨迹，快速还原现场。
-    - title: 锁定版本发布回归
-      text: 按 Release 对比异常激增趋势，精准识别引入崩溃的发布版本。
-    - title: 辅助审查修复补丁
-      text: 结合随包附带的 Sentry 缺陷排查与代码评审技能，降低二次回归风险。
+    - title: 端到端定位并修复线上异常
+      text: 拉取堆栈、面包屑、链路与日志，结合 Seer 根因分析在本地源码中落地可验证修复。
+    - title: 规范接入全信号与 AI 监控
+      text: 依托官方 SDK 参考手册快速配置错误监控、性能追踪、日志、会话回放与 LLM/Agent 监控。
+    - title: 还原混淆与原生崩溃堆栈
+      text: 规范配置 JS/TS Source Map 及 dSYM、ProGuard/R8、NDK、Dart、.NET PDB 符号表上传。
+    - title: 打通发布追踪与智能告警
+      text: 在 CI/CD 中关联 Release 与疑似提交，并构建推送至 Slack、PagerDuty 或 Discord 的告警规则。
   demo:
     surface: panel
     caption: 让 Atd 查询最新版本 2.14.0 中事件量最高的 Sentry 新增异常。

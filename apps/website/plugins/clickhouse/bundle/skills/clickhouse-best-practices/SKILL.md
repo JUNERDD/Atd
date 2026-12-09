@@ -1,8 +1,6 @@
 ---
 name: clickhouse-best-practices
-description: 'Apply ClickHouse schema design, MergeTree ordering keys, query tuning, and ingestion best practices when authoring or reviewing analytical workloads.'
-license: Apache-2.0
-source: https://github.com/ClickHouse/agent-skills
+description: "ClickHouse schema design, MergeTree ordering keys, query optimization, ingestion, and MCP query safety with full rule library."
 ---
 
 # ClickHouse Best Practices
@@ -15,7 +13,7 @@ Comprehensive guidance for ClickHouse covering schema design, query optimization
 
 **Before answering ClickHouse questions, follow this priority order:**
 
-1. **Check for applicable rules** in the `rules/` directory
+1. **Check for applicable rules** in the `references/` directory
 2. **If rules exist:** Apply rules that match the deployed ClickHouse version and cite them using "Per `rule-name`...". Verify evolving features against version-specific official documentation; do not override newer authoritative evidence with an older rule.
 3. **If no rule exists:** Use the LLM's ClickHouse knowledge or search documentation
 4. **If uncertain:** Use web search for current best practices
@@ -29,9 +27,9 @@ Comprehensive guidance for ClickHouse covering schema design, query optimization
 
 Before querying ClickHouse, agents must establish a connection and follow the discovery workflow:
 
-1. `rules/agent-connect-mcp.md` - Connection setup (MCP + CLI), credential discovery, output format selection
-2. `rules/agent-discovery-schema.md` - **CRITICAL**: 7-step schema discovery workflow
-3. `rules/agent-query-safety.md` - **CRITICAL**: LIMIT, timeouts, progressive exploration
+1. `references/agent-connect-mcp.md` - Connection setup (MCP + CLI), credential discovery, output format selection
+2. `references/agent-discovery-schema.md` - **CRITICAL**: 7-step schema discovery workflow
+3. `references/agent-query-safety.md` - **CRITICAL**: LIMIT, timeouts, progressive exploration
 
 **Every agent session should follow this sequence:**
 
@@ -44,7 +42,6 @@ Before querying ClickHouse, agents must establish a connection and follow the di
 ### Subagent architecture notes
 
 If your system dispatches ClickHouse tasks to specialized subagents:
-
 - **Schema discovery + query execution**: any model — the steps are procedural
 - **EXPLAIN analysis + query optimization**: benefits from mid-tier reasoning
 - **Schema design review against relevant rules**: benefits from mid-tier reasoning
@@ -57,18 +54,17 @@ If your system dispatches ClickHouse tasks to specialized subagents:
 
 **Read these rule files in order:**
 
-1. `rules/schema-pk-plan-before-creation.md` - ORDER BY is immutable
-2. `rules/schema-pk-cardinality-order.md` - Column ordering in keys
-3. `rules/schema-pk-prioritize-filters.md` - Filter column inclusion
-4. `rules/schema-types-native-types.md` - Proper type selection
-5. `rules/schema-types-minimize-bitwidth.md` - Numeric type sizing
-6. `rules/schema-types-lowcardinality.md` - LowCardinality usage
-7. `rules/schema-types-avoid-nullable.md` - Nullable vs DEFAULT
-8. `rules/schema-partition-low-cardinality.md` - Partition count limits
-9. `rules/schema-partition-lifecycle.md` - Partitioning purpose
+1. `references/schema-pk-plan-before-creation.md` - ORDER BY is immutable
+2. `references/schema-pk-cardinality-order.md` - Column ordering in keys
+3. `references/schema-pk-prioritize-filters.md` - Filter column inclusion
+4. `references/schema-types-native-types.md` - Proper type selection
+5. `references/schema-types-minimize-bitwidth.md` - Numeric type sizing
+6. `references/schema-types-lowcardinality.md` - LowCardinality usage
+7. `references/schema-types-avoid-nullable.md` - Nullable vs DEFAULT
+8. `references/schema-partition-low-cardinality.md` - Partition count limits
+9. `references/schema-partition-lifecycle.md` - Partitioning purpose
 
 **Check for:**
-
 - [ ] PRIMARY KEY / ORDER BY column order (low-to-high cardinality)
 - [ ] Data types match actual data ranges
 - [ ] LowCardinality applied to appropriate string columns
@@ -79,14 +75,13 @@ If your system dispatches ClickHouse tasks to specialized subagents:
 
 **Read these rule files:**
 
-1. `rules/query-join-choose-algorithm.md` - Algorithm selection
-2. `rules/query-join-filter-before.md` - Pre-join filtering
-3. `rules/query-join-use-any.md` - ANY vs regular JOIN
-4. `rules/query-index-skipping-indices.md` - Secondary index usage
-5. `rules/schema-pk-filter-on-orderby.md` - Filter alignment with ORDER BY
+1. `references/query-join-choose-algorithm.md` - Algorithm selection
+2. `references/query-join-filter-before.md` - Pre-join filtering
+3. `references/query-join-use-any.md` - ANY vs regular JOIN
+4. `references/query-index-skipping-indices.md` - Secondary index usage
+5. `references/schema-pk-filter-on-orderby.md` - Filter alignment with ORDER BY
 
 **Check for:**
-
 - [ ] Filters use ORDER BY prefix columns
 - [ ] JOINs filter tables before joining (not after)
 - [ ] Correct JOIN algorithm for table sizes
@@ -96,11 +91,11 @@ If your system dispatches ClickHouse tasks to specialized subagents:
 
 Read the relevant files directly:
 
-1. `rules/query-index-text-native.md` - Native postings, version baseline, granularity, legacy indexes
-2. `rules/query-index-text-semantics.md` - Full search operation map, correctness, phrases, and capability boundaries
-3. `rules/query-index-text-analysis.md` - Tokenizers, languages, normalization, stemming, and stop words
-4. `rules/query-index-text-plan.md` - Direct read, hints, fallback, and EXPLAIN evidence
-5. `rules/query-index-text-lifecycle.md` - Existing-part materialization and migration
+1. `references/query-index-text-native.md` - Native postings, version baseline, granularity, legacy indexes
+2. `references/query-index-text-semantics.md` - Full search operation map, correctness, phrases, and capability boundaries
+3. `references/query-index-text-analysis.md` - Tokenizers, languages, normalization, stemming, and stop words
+4. `references/query-index-text-plan.md` - Direct read, hints, fallback, and EXPLAIN evidence
+5. `references/query-index-text-lifecycle.md` - Existing-part materialization and migration
 
 For any full-text-search question, establish the search contract (tokens, substrings, phrases, language, fields, ranking), deployed version/build, and indexed expression. Native text indexes store row-ID postings: their large granularity does not restrict them to part-level decisions. Eligible predicates can be exact, candidate hints, or ordinary pruning; preserve the original match semantics.
 
@@ -115,14 +110,13 @@ Do not promise native BM25/fuzzy ranking, universal language segmentation, same-
 
 **Read these rule files:**
 
-1. `rules/insert-batch-size.md` - Batch sizing requirements
-2. `rules/insert-mutation-avoid-update.md` - UPDATE alternatives
-3. `rules/insert-mutation-avoid-delete.md` - DELETE alternatives
-4. `rules/insert-async-small-batches.md` - Async insert usage
-5. `rules/insert-optimize-avoid-final.md` - OPTIMIZE TABLE risks
+1. `references/insert-batch-size.md` - Batch sizing requirements
+2. `references/insert-mutation-avoid-update.md` - UPDATE alternatives
+3. `references/insert-mutation-avoid-delete.md` - DELETE alternatives
+4. `references/insert-async-small-batches.md` - Async insert usage
+5. `references/insert-optimize-avoid-final.md` - OPTIMIZE TABLE risks
 
 **Check for:**
-
 - [ ] Batch size 10K-100K rows per INSERT
 - [ ] No ALTER TABLE UPDATE for frequent changes
 - [ ] ReplacingMergeTree or CollapsingMergeTree for update patterns
@@ -159,22 +153,22 @@ Structure your response as follows:
 
 ## Rule Categories by Priority
 
-| Priority | Category                     | Impact   | Prefix              | Rule Count |
-| -------- | ---------------------------- | -------- | ------------------- | ---------- |
-| 1        | Primary Key Selection        | CRITICAL | `schema-pk-`        | 4          |
-| 2        | Data Type Selection          | CRITICAL | `schema-types-`     | 5          |
-| 3        | JOIN Optimization            | CRITICAL | `query-join-`       | 5          |
-| 4        | Insert Batching              | CRITICAL | `insert-batch-`     | 1          |
-| 5        | Mutation Avoidance           | CRITICAL | `insert-mutation-`  | 2          |
-| 6        | Partitioning Strategy        | HIGH     | `schema-partition-` | 4          |
-| 7        | Secondary and Text Indices   | HIGH     | `query-index-`      | 6          |
-| 8        | Materialized Views           | HIGH     | `query-mv-`         | 2          |
-| 9        | Async Inserts                | HIGH     | `insert-async-`     | 2          |
-| 10       | OPTIMIZE Avoidance           | HIGH     | `insert-optimize-`  | 1          |
-| 11       | JSON Usage                   | MEDIUM   | `schema-json-`      | 1          |
-| 12       | Agent Schema Discovery       | CRITICAL | `agent-discovery-`  | 1          |
-| 13       | Agent Query Safety           | CRITICAL | `agent-query-`      | 1          |
-| 14       | Agent Connectivity + Formats | HIGH     | `agent-connect-`    | 1          |
+| Priority | Category | Impact | Prefix | Rule Count |
+|----------|----------|--------|--------|------------|
+| 1 | Primary Key Selection | CRITICAL | `schema-pk-` | 4 |
+| 2 | Data Type Selection | CRITICAL | `schema-types-` | 5 |
+| 3 | JOIN Optimization | CRITICAL | `query-join-` | 5 |
+| 4 | Insert Batching | CRITICAL | `insert-batch-` | 1 |
+| 5 | Mutation Avoidance | CRITICAL | `insert-mutation-` | 2 |
+| 6 | Partitioning Strategy | HIGH | `schema-partition-` | 4 |
+| 7 | Secondary and Text Indices | HIGH | `query-index-` | 6 |
+| 8 | Materialized Views | HIGH | `query-mv-` | 2 |
+| 9 | Async Inserts | HIGH | `insert-async-` | 2 |
+| 10 | OPTIMIZE Avoidance | HIGH | `insert-optimize-` | 1 |
+| 11 | JSON Usage | MEDIUM | `schema-json-` | 1 |
+| 12 | Agent Schema Discovery | CRITICAL | `agent-discovery-` | 1 |
+| 13 | Agent Query Safety | CRITICAL | `agent-query-` | 1 |
+| 14 | Agent Connectivity + Formats | HIGH | `agent-connect-` | 1 |
 
 ---
 
@@ -284,7 +278,7 @@ This skill activates when you encounter:
 
 ## Rule File Structure
 
-Each rule file in `rules/` contains:
+Each rule file in `references/` contains:
 
 - **YAML frontmatter**: title, impact level, tags
 - **Brief explanation**: Why this rule matters
@@ -299,3 +293,51 @@ Each rule file in `rules/` contains:
 For the complete guide with all rules expanded inline: `AGENTS.md`
 
 Use `AGENTS.md` when you need to check multiple rules quickly without reading individual files.
+
+## Bundled References
+
+Read the matching reference file on demand for detailed upstream guidance:
+
+- [`references/-sections.md`](references/-sections.md) —  sections
+- [`references/agent-connect-mcp.md`](references/agent-connect-mcp.md) — agent connect mcp
+- [`references/agent-discovery-schema.md`](references/agent-discovery-schema.md) — agent discovery schema
+- [`references/agent-query-safety.md`](references/agent-query-safety.md) — agent query safety
+- [`references/insert-async-small-batches.md`](references/insert-async-small-batches.md) — insert async small batches
+- [`references/insert-batch-size.md`](references/insert-batch-size.md) — insert batch size
+- [`references/insert-format-native.md`](references/insert-format-native.md) — insert format native
+- [`references/insert-mutation-avoid-delete.md`](references/insert-mutation-avoid-delete.md) — insert mutation avoid delete
+- [`references/insert-mutation-avoid-update.md`](references/insert-mutation-avoid-update.md) — insert mutation avoid update
+- [`references/insert-optimize-avoid-final.md`](references/insert-optimize-avoid-final.md) — insert optimize avoid final
+- [`references/query-index-skipping-indices.md`](references/query-index-skipping-indices.md) — query index skipping indices
+- [`references/query-index-text-analysis.md`](references/query-index-text-analysis.md) — query index text analysis
+- [`references/query-index-text-lifecycle.md`](references/query-index-text-lifecycle.md) — query index text lifecycle
+- [`references/query-index-text-native.md`](references/query-index-text-native.md) — query index text native
+- [`references/query-index-text-plan.md`](references/query-index-text-plan.md) — query index text plan
+- [`references/query-index-text-semantics.md`](references/query-index-text-semantics.md) — query index text semantics
+- [`references/query-join-choose-algorithm.md`](references/query-join-choose-algorithm.md) — query join choose algorithm
+- [`references/query-join-consider-alternatives.md`](references/query-join-consider-alternatives.md) — query join consider alternatives
+- [`references/query-join-filter-before.md`](references/query-join-filter-before.md) — query join filter before
+- [`references/query-join-null-handling.md`](references/query-join-null-handling.md) — query join null handling
+- [`references/query-join-use-any.md`](references/query-join-use-any.md) — query join use any
+- [`references/query-mv-incremental.md`](references/query-mv-incremental.md) — query mv incremental
+- [`references/query-mv-refreshable.md`](references/query-mv-refreshable.md) — query mv refreshable
+- [`references/schema-json-when-to-use.md`](references/schema-json-when-to-use.md) — schema json when to use
+- [`references/schema-partition-lifecycle.md`](references/schema-partition-lifecycle.md) — schema partition lifecycle
+- [`references/schema-partition-low-cardinality.md`](references/schema-partition-low-cardinality.md) — schema partition low cardinality
+- [`references/schema-partition-query-tradeoffs.md`](references/schema-partition-query-tradeoffs.md) — schema partition query tradeoffs
+- [`references/schema-partition-start-without.md`](references/schema-partition-start-without.md) — schema partition start without
+- [`references/schema-pk-cardinality-order.md`](references/schema-pk-cardinality-order.md) — schema pk cardinality order
+- [`references/schema-pk-filter-on-orderby.md`](references/schema-pk-filter-on-orderby.md) — schema pk filter on orderby
+- [`references/schema-pk-plan-before-creation.md`](references/schema-pk-plan-before-creation.md) — schema pk plan before creation
+- [`references/schema-pk-prioritize-filters.md`](references/schema-pk-prioritize-filters.md) — schema pk prioritize filters
+- [`references/schema-types-avoid-nullable.md`](references/schema-types-avoid-nullable.md) — schema types avoid nullable
+- [`references/schema-types-enum.md`](references/schema-types-enum.md) — schema types enum
+- [`references/schema-types-lowcardinality.md`](references/schema-types-lowcardinality.md) — schema types lowcardinality
+- [`references/schema-types-minimize-bitwidth.md`](references/schema-types-minimize-bitwidth.md) — schema types minimize bitwidth
+- [`references/schema-types-native-types.md`](references/schema-types-native-types.md) — schema types native types
+- [`references/ref-text-search-feature-guide.md`](references/ref-text-search-feature-guide.md) — ref text search feature guide
+- [`references/ref-text-search-versions.md`](references/ref-text-search-versions.md) — ref text search versions
+
+---
+
+*Adapted from ClickHouse/agent-skills (Apache-2.0 License).*

@@ -1,22 +1,24 @@
 category: business
 order: 501
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Stripe
-  tagline: Manage payments, invoices, subscriptions, and refunds in Stripe.
-  summary: Connect your Stripe account with one-click sign-in to inspect customers, create payment links, review invoices, and follow official payment architecture practices.
+  tagline: Manage Stripe payments with official skills, commands, and agent.
+  summary: Connects Atd to Stripe MCP with one-click sign-in, all 11 official Stripe skills across 5 suites, /explain-error and /test-cards commands, and the Connect researcher agent.
   overview: |-
     Handle billing operations and payment integrations without jumping back and forth to the Stripe Dashboard. Sign in with your Stripe account to look up customers, inspect subscriptions, generate payment links, and check invoice or refund status right from your conversation.
 
-    This plugin also bundles Stripe's open-source best-practice guides for Checkout, subscriptions, Connect marketplaces, tax, and webhook safety. Every write action—such as issuing a refund or creating an invoice—asks for your approval before running.
+    Bundles all 11 official `stripe/ai` skills (Checkout, webhooks, Implementation Planner, Connect, Stripe Apps, Metronome usage billing), `/explain-error` and `/test-cards` slash commands, and the `company-researcher` subagent for mapping business models onto Stripe Connect.
   uses:
-    - title: Inspect customers and subscriptions
-      text: Look up customer profiles, active plans, upcoming renewals, and failed payments in seconds.
-    - title: Create payment links and invoices
-      text: Generate shareable checkout links or draft structured invoices with the right products and prices.
-    - title: Build safer payment integrations
-      text: Follow official guidance for isolated sandboxes, restricted keys, webhooks, and Stripe Connect.
+    - title: Inspect customers, invoices, and refunds
+      text: Look up customer profiles, active subscriptions, payment links, and overdue invoices with approval before writes.
+    - title: Architect Checkout, Connect, and billing
+      text: Plan end-to-end Stripe integrations, Connect account models, KYC verification fields, and Metronome usage billing.
+    - title: Run /explain-error and /test-cards
+      text: Decode Stripe API error codes with production retry handling and grab test card numbers for 3DS or declines.
+    - title: Research Connect fit with a subagent
+      text: Delegate company URL or business-model research to company-researcher to recommend the right Connect shape.
   demo:
     surface: panel
     caption: Check past-due invoices in Stripe and draft a follow-up payment link with approval.
@@ -31,19 +33,21 @@ en:
       - agent: Found 2 open invoices over $500. Northwind Labs ($850.00) is 2 days past due—want me to fetch its hosted payment link or customer details?
 zh:
   title: Stripe
-  tagline: 在 Atd 中管理 Stripe 支付、发票、订阅与退款。
-  summary: 一键登录你的 Stripe 账号，在对话中查询客户、生成收款链接、核对发票与订阅状态，并内置官方支付集成最佳实践。
+  tagline: 直连 Stripe 支付计费，内置官方全套技能、斜杠命令与研究子智能体。
+  summary: 一键登录 Stripe MCP，内置覆盖全部 11 项官方技能的 5 套指南、/explain-error 与 /test-cards 命令及 Connect 研究子智能体。
   overview: |-
-    无需反复切换 Stripe 后台，即可处理日常计费运营与支付集成。登录你的 Stripe 账号后，智能体可实时查询客户档案、订阅续费、账单发票与退款进度，并按需创建商品价格或收款链接。
+    无需反复切换 Stripe 后台，即可处理日常计费运营与支付架构设计。登录 Stripe 账号后，智能体可查询客户档案、订阅续费、账单发票与退款进度，所有写入操作均需你确认。
 
-    同时内置 Stripe 官方开源最佳实践指南，覆盖沙箱隔离、结账流程、订阅计费、Connect 平台与 Webhook 安全。所有退款、开票等写入操作在执行前都会先征求你的确认。
+    完整整合 `stripe/ai` 全部 11 项官方技能（支付最佳实践、实施规划、Connect 选型与 KYC、Stripe Apps、Metronome 用量计费），并内置 `/explain-error`、`/test-cards` 斜杠命令及 `company-researcher` 商业模式调研子智能体。
   uses:
-    - title: 快速查询客户与订阅
-      text: 即时查看客户资料、在用套餐、即将续费账单以及扣款失败原因。
-    - title: 生成收款链接与发票
-      text: 按指定商品与价格快速创建可分享结账链接或草拟客户发票。
-    - title: 遵循官方集成规范
-      text: 内置沙箱隔离、受限密钥、税务与 Webhook 验签等官方实践指引。
+    - title: 实时查询客户、账单与退款
+      text: 即时查看客户资料、在用订阅、收款链接与逾期发票，写入前均征求确认。
+    - title: 规划支付、Connect 与用量计费
+      text: 依托官方指南设计 Checkout、Webhook、Connect 资金流、合规核验字段与 Metronome 计费模型。
+    - title: 调用 /explain-error 与 /test-cards
+      text: 一键解析 Stripe 报错码并生成重试处理代码，快速获取 3DS 或拒付测试卡号。
+    - title: 用子智能体调研 Connect 方案
+      text: 将目标公司网址或业务描述交给 company-researcher 子智能体，自动推导匹配架构。
   demo:
     surface: panel
     caption: 查询 Stripe 近两周大额未付发票，并在确认后获取催款链接。

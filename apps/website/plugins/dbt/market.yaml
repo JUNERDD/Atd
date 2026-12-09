@@ -1,22 +1,24 @@
 category: data
 order: 341
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: dbt
-  tagline: Trace data lineage, debug dbt jobs, and query the Semantic Layer.
-  summary: Connects Atd to dbt Cloud with host validation and Keychain tokens, bundled with official dbt skills for modeling, MetricFlow, job triage, and unit testing.
+  tagline: Trace lineage, debug jobs, query MetricFlow, and upgrade dbt.
+  summary: Connects Atd to dbt Cloud MCP with Keychain tokens and all 16 official dbt Labs skills across 5 suites covering modeling, MetricFlow, unit tests, job triage, and upgrades.
   overview: |-
-    Bring dbt Discovery, lineage, job diagnostics, and the dbt Semantic Layer straight into Atd. Enter your dbt Cloud host and token once—with your token stored safely in macOS Keychain—to inspect upstream and downstream model impact, diagnose failing production runs, and query MetricFlow metrics.
+    Bring dbt Discovery, lineage, job diagnostics, and the dbt Semantic Layer straight into Atd. Enter your dbt Cloud host and token once—stored safely in macOS Keychain with host validation—to inspect upstream and downstream model impact, diagnose failing runs, and query MetricFlow metrics.
 
-    Bundled official dbt Labs skills also guide model layering, semantic YAML authoring, and unit-test coverage.
+    Bundled official dbt Labs skills cover all 16 upstream playbooks across analytics engineering, dbt Mesh, Mermaid DAG generation, MetricFlow semantic modeling, mocked unit tests, job troubleshooting, and dbt Core-to-v2/Fusion migrations.
   uses:
-    - title: Trace upstream & downstream lineage
-      text: Check which marts, exposures, and dashboards depend on a model before changing columns.
-    - title: Triage failing production jobs
-      text: Pull recent dbt Cloud job errors and test failures directly into your debugging thread.
-    - title: Query MetricFlow & author unit tests
-      text: Query governed Semantic Layer metrics and write mocked dbt unit tests using official guides.
+    - title: Model, document, and govern with dbt Mesh
+      text: Follow official dbt Labs practices for layering, state selectors, docs coverage, Mesh contracts, and Mermaid DAGs.
+    - title: Query MetricFlow and warehouse metadata
+      text: Build semantic models, answer natural-language metric questions, and inspect INFORMATION_SCHEMA safely.
+    - title: Triage failing production jobs & tests
+      text: Pull dbt Cloud job errors directly into chat and author mocked dbt unit tests for complex SQL logic.
+    - title: Upgrade dbt and migrate warehouses
+      text: Execute structured dbt Core-to-v2/Fusion upgrades and cross-platform SQL warehouse migrations.
   demo:
     surface: panel
     caption: Inspect downstream dbt lineage and troubleshoot a failed nightly job.
@@ -31,19 +33,21 @@ en:
       - agent: Prod Nightly failed on the not_null_fct_orders_customer_id test (14 null rows), blocking 3 downstream reporting models. Want me to inspect the upstream staging join?
 zh:
   title: dbt
-  tagline: 追踪上下游血缘、排查作业失败并调用 dbt 语义层。
-  summary: 通过官方域名校验与钥匙串令牌连接 dbt Cloud，并内置官方分析工程、MetricFlow 语义层、作业排障与单元测试技能。
+  tagline: 追踪血缘、排查作业、调用语义层并完成 dbt 版本迁移。
+  summary: 通过域名校验与钥匙串令牌连接 dbt Cloud MCP，内置覆盖全部 16 项官方技能的 5 套指南，涵盖建模、语义层、测试与升级。
   overview: |-
-    将 dbt 数据血缘、作业诊断与 MetricFlow 语义层完整接入 Atd。填写一次 dbt Cloud 访问域名与令牌（加密存于 macOS 钥匙串），即可在对话中评估字段变更影响范围、排查夜间生产作业失败并查询统一指标。
+    将 dbt 数据血缘、作业诊断与 MetricFlow 语义层完整接入 Atd。填写一次 dbt Cloud 访问域名与令牌（加密存于 macOS 钥匙串），即可评估字段变更影响范围、排查夜间作业失败并查询统一业务指标。
 
-    随附的 dbt Labs 官方技能还能指导分层建模、语义层 YAML 编写与单元测试覆盖。
+    随附的 dbt Labs 官方技能覆盖全部 16 项工程能力，涵盖分层建模、dbt Mesh、Mermaid 血缘图、MetricFlow 语义层、Mock 单元测试、生产排障以及 dbt Core v2 / 跨数仓迁移。
   uses:
-    - title: 追踪模型上下游血缘
-      text: 改动表字段前先查清受影响的下游 Mart 模型与业务报表暴露点。
-    - title: 快速排查生产作业报错
-      text: 直接拉取 dbt Cloud 失败日志与数据测试异常，缩短故障恢复时间。
-    - title: 调用语义层并编写单元测试
-      text: 查询 MetricFlow 统一指标，并按官方规范为关键模型补充 Mock 单元测试。
+    - title: 规范分析工程与 dbt Mesh 治理
+      text: 落实分层建模、state 增量选择、文档覆盖率审计、Mesh 模型契约与 Mermaid 血缘可视化。
+    - title: 构建并查询 MetricFlow 语义层
+      text: 编写语义模型与指标定义，用自然语言查询统一口径数据并核查元信息表。
+    - title: 排查生产作业并补齐单元测试
+      text: 直接拉取 dbt Cloud 失败日志定位根因，按官方模板为关键模型编写 Mock 单元测试。
+    - title: 平滑升级 dbt 与迁移数据仓库
+      text: 遵循官方迁移手册完成 dbt Core 至 v2/Fusion 升级与跨平台 SQL 方言改造。
   demo:
     surface: panel
     caption: 排查 dbt Cloud 夜间生产作业失败原因与受阻下游模型。

@@ -1,14 +1,93 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "vercel",
-  "version": "1.0.0",
-  "description": "Connect Atd to Vercel’s official remote platform and open-source React, Next.js, and Web Interface skills.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Vercel MCP with 6 official skill suites (React performance, composition, Web UI, Vercel platform, AI SDK, Vercel Optimize), 4 slash commands, and 3 specialist subagents.",
   "homepage": "https://vercel.com/docs/mcp/vercel-mcp",
-  "repository": "https://github.com/vercel-labs/agent-skills",
-  "license": "MIT",
+  "repository": "https://github.com/vercel/vercel-plugin",
+  "license": "Apache-2.0",
   "author": {
     "name": "Vercel",
     "url": "https://vercel.com"
   },
-  "keywords": ["vercel", "nextjs", "react", "deployments", "frontend", "hosting"]
+  "keywords": [
+    "vercel",
+    "nextjs",
+    "react",
+    "ai-sdk",
+    "deployments",
+    "performance",
+    "commands",
+    "agents"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "commands": [
+          {
+            "name": "bootstrap",
+            "title": "Bootstrap Vercel Project",
+            "description": "Link and bootstrap a new or partially configured repository on Vercel with preflight checks.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/bootstrap.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "deploy",
+            "title": "Deploy to Vercel",
+            "description": "Deploy the current project to preview or production with preflight safety checks and verification.",
+            "argumentHint": "[prod]",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/deploy.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "env",
+            "title": "Vercel Env Vars",
+            "description": "List, pull, add, remove, or diff Vercel environment variables without leaking secret values.",
+            "argumentHint": "[list|pull|add|rm|diff]",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/env.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "status",
+            "title": "Vercel Project Status",
+            "description": "Run a comprehensive project health check across recent deployments, env vars, and domains.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/status.md"
+            },
+            "placements": ["slash"]
+          }
+        ],
+        "agents": [
+          {
+            "name": "ai-architect",
+            "description": "Specializes in architecting AI-powered applications on Vercel: AI SDK patterns, AI Gateway providers, durable workflows, agents, and MCP integrations.",
+            "file": "agents/ai-architect.md"
+          },
+          {
+            "name": "deployment-expert",
+            "description": "Specializes in Vercel deployment strategies, build diagnostics, CI/CD pipelines, preview URLs, rollbacks, env vars, and domain configuration.",
+            "file": "agents/deployment-expert.md"
+          },
+          {
+            "name": "performance-optimizer",
+            "description": "Specializes in optimizing Vercel application performance: server tracing, Core Web Vitals, caching, rendering strategies, Fluid Compute, and bundle size.",
+            "file": "agents/performance-optimizer.md"
+          }
+        ]
+      }
+    }
+  }
 }

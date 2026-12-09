@@ -1,22 +1,24 @@
 category: developer
 order: 101
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Cloudflare
-  tagline: Manage Workers, KV, R2, D1, DNS, and edge apps right from Atd.
-  summary: Connects Atd to Cloudflare’s official unified platform with one-click account sign-in, paired with official Workers and architecture guidance.
+  tagline: Manage Workers, Durable Objects, Agents SDK, R2, D1, and KV.
+  summary: Connects Atd to Cloudflare’s official MCP server with 5 skill suites, 140+ references, and Workers rules covering Workers, Durable Objects, Agents SDK, and Wrangler.
   overview: |-
-    Build, inspect, and troubleshoot across the Cloudflare developer platform without leaving your conversation. Sign in with your Cloudflare account once and let Atd search APIs, check Workers deployments, inspect KV, R2, and D1 resources, or review DNS and AI Gateway settings.
+    Build, inspect, and troubleshoot across the Cloudflare developer platform without leaving your conversation. Sign in with your Cloudflare account once and let Atd inspect Workers deployments, KV, R2, and D1 resources, DNS, and AI Gateway settings.
 
-    Bundled official Cloudflare guidance helps the agent follow production Workers patterns—keeping compatibility dates fresh, enabling logs and traces, and choosing the right edge storage primitive while every action stays behind Atd’s confirmation gate.
+    Bundled official Cloudflare skills, Workers instruction rules, and over 140 deep references guide the agent across Workers best practices, stateful Durable Objects, Cloudflare Agents SDK, Wrangler CLI workflows, and full-stack framework deployments.
   uses:
     - title: Inspect Workers and edge storage
       text: Check deployed Workers, KV namespaces, R2 buckets, and D1 databases in seconds without clicking through the dashboard.
-    - title: Troubleshoot DNS and edge errors
-      text: Trace 52x origin failures, SSL modes, and routing rules directly alongside your application code.
-    - title: Build with official Workers guidance
-      text: Apply up-to-date Cloudflare patterns for bindings, streaming, observability, and regional database placement.
+    - title: Build stateful Durable Objects and agents
+      text: Follow official patterns for SQLite-backed Durable Objects, WebSockets, alarms, and the Cloudflare Agents SDK.
+    - title: Follow production Workers rules
+      text: Enforce fresh compatibility dates, logs and traces observability, binding type sync, and CPU profiling.
+    - title: Ship with Wrangler and frameworks
+      text: Configure wrangler.jsonc, manage secrets, and deploy Next.js, Astro, Vite, or React Router apps cleanly.
   demo:
     surface: panel
     caption: Atd checks a Cloudflare Worker deployment and inspects its R2 bucket bindings.
@@ -26,25 +28,27 @@ en:
           name: cloudflare:query_api
           input: worker="docs-edge" inspect="deployments,bindings"
           output:
-            - 'Latest deploy: 2026-12-08T07:42Z (active)'
+            - 'Latest deploy: 2026-12-09T07:42Z (active)'
             - 'Bindings: KV(DOCS_CACHE), R2(ASSETS_BUCKET)'
             - 'Warning: R2 bucket "assets-prod" missing CORS rule'
       - agent: The Worker is active with KV and R2 bindings, and R2 bucket assets-prod is missing its CORS rule. Want me to inspect recent logs or propose the binding fix?
 zh:
   title: Cloudflare
-  tagline: 在 Atd 中直接管理 Workers、KV、R2、D1 与 DNS 等边缘资源。
-  summary: 一键登录连接 Cloudflare 官方统一平台，同时内置官方 Workers 与边缘架构最佳实践技能。
+  tagline: 管理 Workers、Durable Objects、Agents SDK、R2、D1 与 KV。
+  summary: 一键登录连接 Cloudflare 官方 MCP，内置 5 套核心技能、140+ 份参考指南与 Workers 全局规范，覆盖边缘开发全栈。
   overview: |-
-    无需离开当前对话，即可跨 Cloudflare 开发者平台完成构建、巡检与排障。只需一键登录 Cloudflare 账号，就能让智能体查询接口、检查 Workers 部署状态、查看 KV / R2 / D1 资源，或核对 DNS 与 AI Gateway 配置。
+    无需离开当前对话，即可跨 Cloudflare 开发者平台完成构建、巡检与排障。一键登录 Cloudflare 账号后，就能检查 Workers 部署状态、查看 KV / R2 / D1 资源，或核对 DNS 与 AI Gateway 配置。
 
-    插件同时附带 Cloudflare 官方开源技能，在编写或审查 Workers 代码时自动落实兼容性日期、日志追踪与边缘存储选型建议，且每次调用均受 Atd 确认保护。
+    插件内置 Cloudflare 官方技能体系、Workers 全局工程规范与 140 余份深度参考文档，全面覆盖 Workers 最佳实践、Durable Objects 有状态服务、Agents SDK、Wrangler CLI 与全栈框架部署。
   uses:
     - title: 一站式巡检 Workers 与边缘存储
       text: 快速查看线上 Workers、KV 命名空间、R2 存储桶与 D1 数据库状态，免去反复切换控制台。
-    - title: 快速定位 DNS 与边缘报错
-      text: 结合代码上下文排查 52x 源站超时、SSL 模式与边缘路由问题。
-    - title: 内置官方 Workers 最佳实践
-      text: 在生成和审查边缘代码时自动遵循绑定类型、可观测性与流式响应规范。
+    - title: 构建 Durable Objects 与智能体
+      text: 遵循官方实践开发基于 SQLite、WebSocket 与定时任务的 Durable Objects 及 Agents SDK 应用。
+    - title: 自动落实 Workers 生产规范
+      text: 内置全局规范确保兼容性日期最新、日志追踪开启、绑定类型同步与性能剖析到位。
+    - title: 高效驾驭 Wrangler 与前端框架
+      text: 规范配置 wrangler.jsonc、管理密钥并顺畅部署 Next.js、Astro、Vite 等全栈应用。
   demo:
     surface: panel
     caption: 智能体检查 Cloudflare Worker 最新部署状态并排查 R2 绑定问题。
@@ -54,7 +58,7 @@ zh:
           name: cloudflare:query_api
           input: worker="docs-edge" inspect="deployments,bindings"
           output:
-            - 最新部署：2026-12-08T07:42Z（运行中）
+            - 最新部署：2026-12-09T07:42Z（运行中）
             - 已配置绑定：KV(DOCS_CACHE)、R2(ASSETS_BUCKET)
             - 提示：R2 存储桶 assets-prod 缺少 CORS 规则
       - agent: docs-edge 已正常部署并挂载了 KV 与 R2，但 assets-prod 缺少 CORS 规则。需要我继续拉取错误日志或准备修复配置吗？

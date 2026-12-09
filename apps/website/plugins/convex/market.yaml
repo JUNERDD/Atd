@@ -1,21 +1,23 @@
 category: data
 order: 318
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Convex
-  tagline: Inspect Convex reactive tables, functions, and logs locally.
-  summary: Runs Convex’s official local developer tools using your existing Convex login, bundled with official TypeScript design and migration guides.
+  tagline: Build, audit, migrate, and ship Convex reactive backends.
+  summary: Connects Atd to Convex’s local MCP server with 5 skill suites covering all 31 official skills plus 10 slash commands for audits, migrations, and safe deploys.
   overview: |-
-    Inspect live Convex tables, verify deployed server functions, and check execution logs without leaving Atd. It reuses your local Convex CLI session automatically—no manual API keys required.
+    Inspect live Convex tables, verify deployed server functions, and run structured operational workflows without leaving Atd. It reuses your local Convex CLI session automatically—no manual API keys required.
 
-    Bundled official Convex skills help the agent structure schemas, indexes, transactions, and zero-downtime data migrations cleanly on the first try.
+    Bundled official Convex skills (all 31 skills organized into 5 focused suites with 30 reference guides) and 10 slash commands like `/convex-advisor`, `/convex-authz`, `/deploy-guard`, `/launch-readiness`, and `/migrate` keep schemas, performance, and production deploys safe.
   uses:
-    - title: Inspect tables and indexes
-      text: Browse Convex tables, sample documents, and verify schema indexes against live deployments.
-    - title: Debug server functions and logs
-      text: Check recent query, mutation, and action runs when troubleshooting reactive flows.
-    - title: Design safe schema migrations
-      text: Follow official Convex patterns for index design, backfills, and performance audits.
+    - title: Inspect tables, functions, and insights
+      text: Browse live Convex tables, indexes, and 72h deployment insights directly from your task panel.
+    - title: Run operational slash commands
+      text: Trigger /convex-advisor, /convex-authz, /launch-readiness, /deploy-guard, /optimize, and /ship on demand.
+    - title: Design auth, billing, and agents
+      text: Apply official Convex guides for schema modeling, row-level authz, Stripe billing, crons, and components.
+    - title: Rehearse zero-downtime migrations
+      text: Plan, dry-run, and execute schema backfills, snapshot backups, and production rollouts safely.
   demo:
     surface: panel
     caption: Inspect Convex deployment tables and verify index coverage for a query.
@@ -29,19 +31,21 @@ en:
       - agent: messages has 14,220 documents with indexes by_channel and by_author_created. Queries filtering by channel and timestamp will benefit from a compound by_channel_created index.
 zh:
   title: Convex
-  tagline: 探查 Convex 响应式数据表与函数部署，内置官方工程技能。
-  summary: 复用本机 Convex 登录态直接查看表数据与部署状态，并内置官方 TypeScript 架构设计、迁移与性能审计技能。
+  tagline: 开发、审计、迁移并安全发布 Convex 响应式后端。
+  summary: 复用本机 Convex 登录态接入官方 MCP，内置覆盖全部 31 项官方技能的 5 套技能组及 10 个斜杠运维命令。
   overview: |-
-    在 Atd 中直接查看 Convex 响应式数据表、核验函数部署状态并排查运行日志。插件自动复用本机 Convex CLI 登录状态，无需手动配置密钥。
+    在 Atd 中直接查看 Convex 响应式数据表、核验函数部署并执行规范化运维流程。插件自动复用本机 Convex CLI 登录状态，无需手动配置密钥。
 
-    随附的官方技能涵盖 Schema 索引建模、数据回填迁移与性能优化，大幅减少代码返工。
+    随附覆盖全部 31 项官方 Convex 技能的 5 套精选技能组与 30 份参考指南，并内置 `/convex-advisor`、`/convex-authz`、`/deploy-guard`、`/launch-readiness`、`/migrate` 等 10 个斜杠命令，全面护航架构、性能与上线安全。
   uses:
-    - title: 查看实时数据表与索引
-      text: 浏览开发或生产部署中的表结构、样例文档与索引定义。
-    - title: 排查函数运行与日志
-      text: 核对 Query、Mutation 与 Action 部署及执行状态，加速排障。
-    - title: 规范架构设计与迁移
-      text: 遵循官方最佳实践完成安全表结构演进、回填与性能审查。
+    - title: 查看实时数据表与运行洞察
+      text: 浏览开发或生产部署中的表结构、索引定义与 72 小时函数性能洞察。
+    - title: 一键触发斜杠运维命令
+      text: 直接调用 /convex-advisor、/convex-authz、/launch-readiness、/deploy-guard 与 /ship。
+    - title: 规范鉴权、计费与组件设计
+      text: 遵循官方实践搭建 Schema 建模、行级权限审计、计费、定时任务与可复用组件。
+    - title: 演练零停机迁移与安全上线
+      text: 规范规划并预演数据回填迁移、快照备份与带目标防护的生产发布流程。
   demo:
     surface: panel
     caption: 探查本地 Convex 开发部署中的 messages 表与现有索引。

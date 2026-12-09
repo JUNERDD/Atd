@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "convex",
-  "version": "1.0.0",
-  "description": "Connect Atd to your local Convex project and Apache-2.0 official Convex engineering skills for reactive tables, functions, migrations, and optimization.",
+  "version": "1.1.0",
+  "description": "Connect Atd to your Convex MCP server with 5 curated skill suites covering all 31 official Convex skills plus 10 operational slash commands.",
   "homepage": "https://docs.convex.dev/ai/convex-mcp-server",
   "repository": "https://github.com/convex/agent-skills",
   "license": "Apache-2.0",
@@ -10,5 +10,125 @@
     "name": "Convex",
     "url": "https://www.convex.dev"
   },
-  "keywords": ["convex", "reactive", "database", "typescript", "backend", "data", "skills"]
+  "keywords": [
+    "convex",
+    "reactive",
+    "database",
+    "typescript",
+    "backend",
+    "migrations",
+    "commands",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "commands": [
+          {
+            "name": "convex-advisor",
+            "title": "Convex Advisor",
+            "description": "Analyze 72h deployment insights for read limits and OCC contention.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/convex-advisor.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "convex-authz",
+            "title": "Convex Authz Audit",
+            "description": "Audit public Convex functions for missing authentication and authorization checks.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/convex-authz.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "convex-cost",
+            "title": "Convex Cost Audit",
+            "description": "Analyze Convex bandwidth, storage, and function call cost drivers.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/convex-cost.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "convex-verify",
+            "title": "Convex Verify",
+            "description": "Verify Convex schema, generated types, functions, and tests end to end.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/convex-verify.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "deploy-guard",
+            "title": "Deploy Guard",
+            "description": "Classify and confirm the target Convex deployment before any deployment action.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/deploy-guard.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "explain-app",
+            "title": "Explain Convex App",
+            "description": "Inspect and summarize the schema, functions, and architecture of a Convex app.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/explain-app.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "launch-readiness",
+            "title": "Launch Readiness",
+            "description": "Run a scored pre-launch audit across security, scale, and observability.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/launch-readiness.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "migrate",
+            "title": "Convex Migrate",
+            "description": "Plan and run a safe, zero-downtime Convex schema or data migration.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/migrate.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "optimize",
+            "title": "Convex Optimize",
+            "description": "Audit and optimize a Convex app for performance, security, and observability.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/optimize.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "ship",
+            "title": "Convex Ship",
+            "description": "Run safety checks and ship changes cleanly to a Convex deployment.",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/ship.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
 }
