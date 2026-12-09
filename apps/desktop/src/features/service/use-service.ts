@@ -34,9 +34,11 @@ export function asMcpState(result: { servers: unknown[]; approvalNotice: boolean
 /** Keys of the service's lists; all sit under `bridgeKeys.serviceLists`. */
 export const serviceListKeys = {
   skills: [...bridgeKeys.serviceLists, 'skills'],
+  skill: (name: string, revision: string) => [...bridgeKeys.serviceLists, 'skill', name, revision],
   agents: [...bridgeKeys.serviceLists, 'agents'],
   roles: [...bridgeKeys.serviceLists, 'roles'],
   mcp: [...bridgeKeys.serviceLists, 'mcp'],
+  mcpServers: [...bridgeKeys.serviceLists, 'mcpServers'],
   plugins: bridgeKeys.plugins,
   plugin: (id: string) => [...bridgeKeys.plugins, id],
 } as const;

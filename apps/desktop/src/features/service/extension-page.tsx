@@ -113,7 +113,7 @@ export function ExtensionPage({
         backLabel={backLabel}
       />
       {!description && loadingDescription ? (
-        <div className="-mt-2" aria-hidden>
+        <div className="loading-placeholder-delayed -mt-2" aria-hidden>
           <TextPlaceholder width="twoThirds" />
         </div>
       ) : null}
@@ -141,8 +141,10 @@ export function ExtensionPage({
         <footer ref={footerRef} className="editor-footer overlay-footer">
           {loadingFooter && !ai && !note && !actions ? (
             <>
-              <Skeleton className="h-8 w-28 rounded-2xl" aria-hidden />
-              <div aria-hidden>
+              <span className="loading-placeholder-delayed inline-flex" aria-hidden>
+                <Skeleton className="h-8 w-28 rounded-2xl" />
+              </span>
+              <div className="loading-placeholder-delayed" aria-hidden>
                 <Skeleton className="h-8 w-20 rounded-2xl" />
                 <Skeleton className="h-8 w-24 rounded-2xl" />
               </div>

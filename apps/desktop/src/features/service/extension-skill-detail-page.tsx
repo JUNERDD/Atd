@@ -1,9 +1,12 @@
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
+import { wireServiceBridge } from '../../lib/bridge-cache';
 import { messageOf } from '../../lib/errors';
 import { lazyWithPreload } from '../../lib/lazy-with-preload';
+import { queryClient } from '../../lib/query-client';
 import {
   ExtensionDetailFields,
   ExtensionLoadError,
@@ -15,6 +18,7 @@ import { ExtensionRemoveButton } from './extension-remove-dialog';
 import { skillSourceLabelKey, type ExtensionSkillRow } from './extension-rows';
 import { SkillBuiltinStatus } from './extension-skill-builtin';
 import { SkillDetailPlaceholder, SkillFilesFallback } from './extension-skill-placeholder';
+import { serviceListKeys } from './use-service';
 
 // The file browser brings a tree, a diff renderer, and Markdown; the page starts loading them as
 // it opens, alongside the skill's details, so the files usually render without a loading frame.
@@ -25,37 +29,41 @@ const { Component: SkillFiles, preload: preloadSkillFiles } = lazyWithPreload(()
 type Loaded = { key: string; detail: ExtensionSkillDetail | null } | { key: string; error: string };
 
 /**
- * Reads one skill's record and folder listing when its page opens, and again when the catalog
- * reports a new revision (an update or restore made since). A reply for an earlier skill or
- * revision is ignored. `retry` reads again after a failure.
+ * Reads one skill's record and folder listing through the shared renderer query cache keyed by
+ * `(name, revision)` so revisiting an unchanged skill renders on frame 0 without placeholder
+ * jitter, while updates or restores with a new revision load fresh files.
  */
 function useSkillDetail(name: string | null, revision: string) {
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const key = name === null ? null : `${name}\n${revision}`;
+  const bridge = window.desktop?.service;
   useEffect(() => {
-    const bridge = window.desktop?.service;
-    if (name === null || key === null || !bridge) return;
-    // The file browser renders once the details arrive; fetch its code meanwhile.
-    void preloadSkillFiles();
-    let active = true;
-    bridge.skill(name).then(
-      (result) => {
-        if (active) setLoaded({ key, detail: asSkillDetail(result) });
+    if (name !== null && bridge) void preloadSkillFiles();
+  }, [bridge, name]);
+
+  const { data, error, refetch } = useQuery(
+    {
+      queryKey: serviceListKeys.skill(name ?? '', revision),
+      queryFn: async () => {
+        if (!bridge || name === null)
+          throw new Error('Open the desktop app to manage the service.');
+        wireServiceBridge(bridge);
+        return asSkillDetail(await bridge.skill(name));
       },
-      (error: unknown) => {
-        if (active) setLoaded({ key, error: messageOf(error) });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [name, key, attempt]);
-  const retry = useCallback(() => {
-    setLoaded(null);
-    setAttempt((value) => value + 1);
-  }, []);
-  return { loaded: loaded?.key === key ? loaded : null, retry };
+      enabled: name !== null && Boolean(bridge),
+      gcTime: Infinity,
+      meta: { errorToast: false },
+    },
+    queryClient,
+  );
+  const key = name === null ? null : `${name}\n${revision}`;
+  const loaded: Loaded | null =
+    key === null
+      ? null
+      : data !== undefined
+        ? { key, detail: data }
+        : error
+          ? { key, error: messageOf(error) }
+          : null;
+  return { loaded, retry: () => void refetch() };
 }
 
 /**

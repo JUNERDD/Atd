@@ -8,6 +8,9 @@
   min-width: 0;
   animation: loading-placeholder-in 200ms ease-out 100ms both;
 }
+.loading-placeholder-delayed {
+  animation: loading-placeholder-in 200ms ease-out 100ms both;
+}
 .loading-placeholder-shapes {
   display: contents;
 }
