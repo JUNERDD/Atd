@@ -22,6 +22,7 @@ import {
   layerOf,
   readPluginMarket,
   splitOverviewParagraphs,
+  validateAtdBundle,
   validateThemeDefinition,
 } from './plugins-validate.ts';
 import {
@@ -121,6 +122,7 @@ async function loadPlugin(root: string, slug: string, watch: (file: string) => v
       validateThemeDefinition(slug, component.name, component.definition);
     }
   }
+  validateAtdBundle(slug, normalized);
   const themes = deriveThemes(slug, normalized);
   for (const lang of ['en', 'zh'] as const) {
     if (!market[lang].demo && themes.length === 0) {

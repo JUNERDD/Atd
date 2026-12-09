@@ -10,7 +10,14 @@ import {
 } from '../model/atd.js';
 import { isRecord, report, type AdapterContext } from './context.js';
 import { readClosed, readClosedList } from './closed.js';
-import { loadHooks, loadInstructions, loadPresets, loadRules, loadThemes } from './atd-content.js';
+import {
+  loadAgents,
+  loadHooks,
+  loadInstructions,
+  loadPresets,
+  loadRules,
+  loadThemes,
+} from './atd-content.js';
 import { checkLocaleReferences, loadLocales } from './atd-locales.js';
 import { loadMcpAuth, loadMcpPolicies, loadPrerequisites } from './atd-mcp.js';
 import {
@@ -161,6 +168,7 @@ export async function loadAtdExtension(
   const contributes = raw.contributes ?? {};
   const section = (name: string) => `best.atd.contributes.${name}`;
   await loadInstructions(state, contributes.instructions, section('instructions'));
+  await loadAgents(state, contributes.agents, section('agents'));
   loadRules(state, contributes.rules, section('rules'));
   await loadThemes(state, contributes.themes, section('themes'));
   loadPresets(state, contributes.presets, section('presets'));

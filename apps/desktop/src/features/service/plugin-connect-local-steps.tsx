@@ -175,15 +175,20 @@ interface LocalStepProps {
 /** Flat approval row shown inside `.plugin-flow-group` when local prerequisites are satisfied. */
 export function LocalReadyStep({ c, canApprove, disabled = false, onCancel }: LocalStepProps) {
   const { t } = useTranslation('plugins');
+  const needsMcpApproval = (c.preview?.review.stdio.length ?? 0) > 0 || Boolean(c.serverId);
   const notes = [
     ...c.prereqs.flatMap((item) => (item.authHint ? [item.authHint] : [])),
-    ...(!canApprove ? [t('connect.local.noHostNote')] : []),
+    ...(needsMcpApproval && !canApprove ? [t('connect.local.noHostNote')] : []),
   ];
-  const label = c.busy
-    ? t('connect.local.allowing')
-    : c.installed
-      ? t('connect.local.reviewAndAllow')
-      : t('connect.local.addAndAllow');
+  const label = !needsMcpApproval
+    ? c.busy
+      ? t('connect.instant.adding')
+      : t('connect.local.add')
+    : c.busy
+      ? t('connect.local.allowing')
+      : c.installed
+        ? t('connect.local.reviewAndAllow')
+        : t('connect.local.addAndAllow');
   return (
     <FlowActionRow
       title={
@@ -197,7 +202,14 @@ export function LocalReadyStep({ c, canApprove, disabled = false, onCancel }: Lo
       description={
         <>
           {c.usesBundledRuntime ? <p>{t('connect.local.bundledDescription')}</p> : null}
-          <p>{t('connect.local.readyDescription', { name: c.title })}</p>
+          <p>
+            {t(
+              needsMcpApproval
+                ? 'connect.local.readyDescription'
+                : 'connect.local.readyCliDescription',
+              { name: c.title },
+            )}
+          </p>
         </>
       }
       note={
@@ -217,7 +229,7 @@ export function LocalReadyStep({ c, canApprove, disabled = false, onCancel }: Lo
       primary={{
         label,
         busy: c.busy,
-        disabled: !canApprove,
+        disabled: needsMcpApproval && !canApprove,
         onClick: () => void c.handleLocalAllow(),
       }}
     />

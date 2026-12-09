@@ -130,58 +130,10 @@ export function deriveTrust(review: PluginReviewSummary): PluginTrust {
   };
 }
 
-const SETTINGS_REF = /\$\{settings\.([A-Za-z_][A-Za-z0-9_]*)\}/g;
-
-interface OAuthClientLike {
-  clientId?: unknown;
-  clientSecretSetting?: unknown;
-}
-
-interface ExtendedAtdLike {
-  mcpAuth?: Record<string, OAuthClientLike>;
-  prerequisites?: readonly unknown[];
-}
-
 function requiredSettingKeys(plugin: NormalizedPlugin): string[] {
   const schema = plugin.atd?.settings?.schema;
   if (!Array.isArray(schema?.required)) return [];
   return schema.required.filter((key): key is string => typeof key === 'string' && key !== '');
-}
-
-function scanSettingsRefs(value: unknown, keys: Set<string>): void {
-  if (typeof value !== 'string') return;
-  for (const match of value.matchAll(SETTINGS_REF)) {
-    if (match[1]) keys.add(match[1]);
-  }
-}
-
-function scanOAuthRefs(oauth: OAuthClientLike | undefined, keys: Set<string>): void {
-  if (!oauth) return;
-  scanSettingsRefs(oauth.clientId, keys);
-  if (typeof oauth.clientSecretSetting === 'string' && oauth.clientSecretSetting !== '') {
-    keys.add(oauth.clientSecretSetting);
-  }
-}
-
-function mcpReferencedSettings(plugin: NormalizedPlugin): Set<string> {
-  const keys = new Set<string>();
-  for (const component of plugin.components) {
-    if (component.kind !== 'mcp') continue;
-    const { transport } = component;
-    if (transport.type === 'http') {
-      scanSettingsRefs(transport.url, keys);
-      for (const value of Object.values(transport.headers)) scanSettingsRefs(value, keys);
-      scanOAuthRefs(transport.oauth as OAuthClientLike | undefined, keys);
-    } else {
-      for (const arg of transport.args) scanSettingsRefs(arg, keys);
-      for (const value of Object.values(transport.env)) scanSettingsRefs(value, keys);
-    }
-  }
-  const mcpAuth = (plugin.atd as ExtendedAtdLike | undefined)?.mcpAuth;
-  if (mcpAuth) {
-    for (const auth of Object.values(mcpAuth)) scanOAuthRefs(auth, keys);
-  }
-  return keys;
 }
 
 function isLoopbackHttpUrl(raw: string): boolean {
@@ -200,18 +152,15 @@ export function deriveSetupKind(
 ): PluginSetupKind {
   const mcps = normalized.components.filter((component) => component.kind === 'mcp');
   const required = requiredSettingKeys(normalized);
-  const mcpRefs = mcpReferencedSettings(normalized);
-  const hasRequiredMcpSetting = required.some((key) => mcpRefs.has(key));
-  const hasApiOrMcp =
-    mcps.length > 0 ||
-    normalized.atd?.permissions.capabilities.some((cap) => cap.op === 'net.fetch') === true;
+  const hasPrerequisites = (normalized.atd?.prerequisites?.length ?? 0) > 0;
 
-  if (hasRequiredMcpSetting || (required.length > 0 && hasApiOrMcp)) return 'form';
+  if (required.length > 0) return 'form';
   if (
     mcps.some(
       (component) =>
         component.transport.type === 'stdio' || isLoopbackHttpUrl(component.transport.url),
-    )
+    ) ||
+    hasPrerequisites
   ) {
     return 'local';
   }
@@ -246,27 +195,23 @@ function localizedPrerequisiteText(
 export function derivePrerequisites(
   normalized: NormalizedPlugin,
 ): CatalogPluginPrerequisite[] | undefined {
-  const rawList = (normalized.atd as ExtendedAtdLike | undefined)?.prerequisites;
-  if (!Array.isArray(rawList) || rawList.length === 0) return undefined;
+  const rawList = normalized.atd?.prerequisites;
+  if (!rawList || rawList.length === 0) return undefined;
   const locales = normalized.atd?.locales;
   const items: CatalogPluginPrerequisite[] = [];
-  for (const raw of rawList) {
-    const entry = record(raw);
-    if (!entry || entry.kind !== 'binary') continue;
-    const command = typeof entry.command === 'string' ? entry.command.trim() : '';
+  for (const entry of rawList) {
+    const command = entry.command.trim();
     if (command === '') continue;
     const label = localizedPrerequisiteText(locales, entry.label);
     const authHint = localizedPrerequisiteText(locales, entry.authHint);
+    const installUrl = entry.installUrl?.trim();
+    const installCommand = entry.installCommand?.trim();
     items.push({
       kind: 'binary',
       command,
       ...(label ? { label } : {}),
-      ...(typeof entry.installUrl === 'string' && entry.installUrl.trim() !== ''
-        ? { installUrl: entry.installUrl.trim() }
-        : {}),
-      ...(typeof entry.installCommand === 'string' && entry.installCommand.trim() !== ''
-        ? { installCommand: entry.installCommand.trim() }
-        : {}),
+      ...(installUrl ? { installUrl } : {}),
+      ...(installCommand ? { installCommand } : {}),
       ...(authHint ? { authHint } : {}),
     });
   }

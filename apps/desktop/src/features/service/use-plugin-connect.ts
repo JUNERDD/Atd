@@ -8,6 +8,7 @@ import {
   approveAndConnectLocal,
   completeManualOAuth,
   ensurePluginInstalled,
+  formatConnectToast,
   humanizeFormError,
   installReviewedPlugin,
   prepareOAuthServer,
@@ -100,13 +101,13 @@ export function usePluginConnect(
     currentOptions.onDeferredToSettings?.();
   };
 
-  const finishConnected = async (nextStep: 'success' | 'tenantSuccess', toastText?: string) => {
+  const finishConnected = async (
+    nextStep: 'success' | 'tenantSuccess',
+    toast: 'connected' | 'added' | 'saved' = 'connected',
+  ) => {
     await invalidatePluginQueries().catch(() => undefined);
     const { title: currentTitle, t: translate, options: currentOptions } = latestRef.current;
-    showToast({
-      kind: 'info',
-      text: toastText ?? translate('connect.connectedToast', { name: currentTitle }),
-    });
+    showToast({ kind: 'info', text: formatConnectToast(translate, currentTitle, toast) });
     if (!aliveRef.current) return;
     currentOptions.onConnected?.();
     patch({ step: nextStep, busy: false, inlineError: '' });
@@ -230,8 +231,10 @@ export function usePluginConnect(
           patch({ storedSettings: outcome.detail.settings, cleared: new Set() });
         if (outcome.serverId) patch({ serverId: outcome.serverId });
         if (outcome.kind === 'deferredToSettings') return deferToPageEnable();
-        if (outcome.kind === 'ready') return finishConnected('success');
-        else if (outcome.kind === 'tenantLogin')
+        if (outcome.kind === 'ready') {
+          const toast = outcome.serverId ? 'connected' : added ? 'added' : 'saved';
+          return finishConnected('success', toast);
+        } else if (outcome.kind === 'tenantLogin')
           patch({ authOrigin: 'tenant', step: 'tenantLogin' });
         else if (outcome.kind === 'localReady') patch({ step: 'localReady' });
         else {
@@ -275,7 +278,7 @@ export function usePluginConnect(
       run(
         async () => {
           recordInstalled(await ensurePluginInstalled({ ...flowInput(), enable: true }));
-          await finishConnected('success', t('connect.addedToast', { name: title }));
+          await finishConnected('success', 'added');
         },
         () => patch({ inlineError: t('connect.loadError.description') }),
       ),
@@ -284,8 +287,7 @@ export function usePluginConnect(
         async () => {
           const res = await prepareOAuthServer(flowInput());
           recordInstalled(res);
-          if (!res.serverId)
-            return finishConnected('success', t('connect.addedToast', { name: title }));
+          if (!res.serverId) return finishConnected('success', 'added');
           await beginAuth('oauth', res.serverId, request.forceReauth === true);
         },
         () =>
@@ -300,7 +302,7 @@ export function usePluginConnect(
       return run(
         async () => {
           recordInstalled(await ensurePluginInstalled({ ...flowInput(), enable: true }));
-          await finishConnected('success', t('connect.addedToast', { name: title }));
+          await finishConnected('success', 'added');
         },
         () => patch({ inlineError: t('connect.loadError.description') }),
       );
@@ -338,10 +340,7 @@ export function usePluginConnect(
             return patch({ deniedReason: outcome.reason, step: 'localDenied' });
           if (outcome.kind === 'failed')
             return patch({ inlineError: t('connect.form.errors.unreachable') });
-          await finishConnected(
-            'success',
-            outcome.serverId ? undefined : t('connect.addedToast', { name: title }),
-          );
+          await finishConnected('success', outcome.serverId ? 'connected' : 'added');
         },
         () => patch({ inlineError: t('connect.form.errors.generic') }),
       ),

@@ -40,6 +40,15 @@ export function humanizeFormError(
   return t('connect.form.errors.generic');
 }
 
+export function formatConnectToast(
+  t: TFunction<'plugins'>,
+  title: string,
+  kind: 'connected' | 'added' | 'saved',
+): string {
+  if (kind === 'saved') return t('settings.saved');
+  return t(kind === 'added' ? 'connect.addedToast' : 'connect.connectedToast', { name: title });
+}
+
 export function validateConnectForm(
   fields: readonly SettingField[],
   draft: SettingDraft,

@@ -13,7 +13,7 @@ plugin/
   mcp.json                optional MCP servers
   locales/<lng>.json      optional translations of the manifest's texts and of atd.t
   best.atd/               optional home for the extension's larger files, such as themes
-  ...                     any other file plugin.json names: instructions, prompts, schemas
+  ...                     any other file plugin.json names: instructions, agents, prompts, schemas
 ```
 
 Paths in `plugin.json` are relative to the folder and cannot leave it. The build replaces `runtime/` and `surfaces/` with what it builds and copies everything else as written.
@@ -44,7 +44,7 @@ Paths in `plugin.json` are relative to the folder and cannot leave it. The build
 
 - Atd reads only the `best.atd` extension.
 - In the format itself it reads `skills/` and `mcp.json`.
-- Subagents, hook scripts and command folders of other plugin formats are not part of this format.
+- Hook scripts and command or agent folders of other plugin formats are not part of the base format; declare subagents, commands and hooks under `best.atd` instead.
 
 ### Skills and MCP servers
 
@@ -85,7 +85,7 @@ Paths in `plugin.json` are relative to the folder and cannot leave it. The build
 }
 ```
 
-- **`engines.atd`.** A semver range checked against Atd's plugin API version, which is `1.1.0`. A plugin whose range does not match, or is not a range, cannot be turned on. Write `^1.1.0` when the plugin relies on `1.1.0` capabilities (`${settings.KEY}` in `mcp.json`, `mcpAuth`, `mcpPolicies`, `prerequisites` or `helpUrl` in `settings.schema.json`), or `^1.0.0` when `1.0.0` suffices.
+- **`engines.atd`.** A semver range checked against Atd's plugin API version, which is `1.1.0`. A plugin whose range does not match, or is not a range, cannot be turned on. Write `^1.1.0` when the plugin relies on `1.1.0` capabilities (`contributes.agents`, `${settings.KEY}` in `mcp.json`, `mcpAuth`, `mcpPolicies`, `prerequisites` or `helpUrl` in `settings.schema.json`), or `^1.0.0` when `1.0.0` suffices.
 - **`runtime`.** Present only when the plugin has `runtime/index.ts`.
   - `entry` must be `runtime/index.mjs`, the file the build makes.
   - Leave `activation` out. A runtime starts when something needs it, and a run warms runtimes that have tools or hooks so they answer in time. `"activation": ["onRun"]` also warms it when any run starts.
@@ -124,6 +124,29 @@ Paths in `plugin.json` are relative to the folder and cannot leave it. The build
 - It guides the agent, but never grants a tool or an approval, and it does not override the user.
 - Each file holds at most 32768 characters. The run keeps at most 8 KiB of one plugin's instructions together and cuts the rest.
 - Knowledge the agent needs only for some tasks belongs in a skill instead.
+
+## Agents
+
+```json
+"agents": [
+  {
+    "name": "diff-auditor",
+    "description": "Audits git diffs for regressions and edge cases.",
+    "file": "agents/diff-auditor.md",
+    "tools": ["read", "grep", "find", "ls"],
+    "model": "inherit"
+  }
+]
+```
+
+A plugin may declare read-only subagents that the parent agent delegates to by `<plugin>:<name>`.
+
+- **`name`.** Item name, unique among the plugin's agents.
+- **`description`.** Non-empty plain text (1 to 4000 characters) telling the parent agent when to delegate to this subagent.
+- **`file`.** Plugin-relative path to a non-empty UTF-8 file of at most 200,000 characters; its trimmed contents become the subagent's system prompt.
+- **`tools`.** Optional list of up to 256 non-empty tool names (each at most 256 characters). Omit it or leave it empty to inherit the run's default subagent tool ceiling.
+- **`model`.** Optional model hint (1 to 256 characters, such as `inherit`). Atd runs subagents on the parent run's model, so the hint is kept in the normalized bundle and ignored at run time.
+- **Standalone subagents.** A plugin's subagent is read-only to the user, who can toggle it or duplicate it to Personal to edit it. A standalone subagent belongs in Personal agents (`create-subagent`), not a plugin.
 
 ## Rules
 

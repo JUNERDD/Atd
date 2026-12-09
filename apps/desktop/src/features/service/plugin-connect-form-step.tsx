@@ -37,11 +37,21 @@ export function FormConfigStep({
         toggle: c.toggleSecretClear,
       }
     : undefined;
-  const submitLabel = c.busy
-    ? t('connect.form.saving')
-    : onCancel
-      ? t('connect.form.saveChanges')
-      : t('connect.form.saveAndConnect');
+  const hasMcpServer =
+    Boolean(c.serverId) ||
+    (c.preview?.plugin.components.some((item) => item.kind === 'mcp') ?? false) ||
+    (c.detail?.items.some((item) => item.kind === 'mcp') ?? false);
+  const submitLabel = !hasMcpServer
+    ? c.busy
+      ? t('connect.form.savingOnly')
+      : onCancel || c.installed
+        ? t('connect.form.saveSettings')
+        : t('connect.form.saveAndAdd')
+    : c.busy
+      ? t('connect.form.saving')
+      : onCancel
+        ? t('connect.form.saveChanges')
+        : t('connect.form.saveAndConnect');
 
   return (
     <form

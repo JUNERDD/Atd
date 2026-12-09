@@ -65,6 +65,19 @@ export const RawInstructionSchema = Type.Object(
   closed,
 );
 
+export const RawAgentSchema = Type.Object(
+  {
+    name: Name,
+    description: Type.String({ minLength: 1, maxLength: 4000 }),
+    file: RelPathSchema,
+    tools: Type.Optional(
+      Type.Array(Type.String({ minLength: 1, maxLength: 256 }), { maxItems: 256 }),
+    ),
+    model: Type.Optional(Type.String({ minLength: 1, maxLength: 256 })),
+  },
+  closed,
+);
+
 export const RawRuleSchema = Type.Object(
   {
     name: Name,
@@ -251,6 +264,7 @@ export const RawAtdSchema = Type.Object(
       Type.Object(
         {
           instructions: Type.Optional(Type.Unknown()),
+          agents: Type.Optional(Type.Unknown()),
           rules: Type.Optional(Type.Unknown()),
           themes: Type.Optional(Type.Unknown()),
           tools: Type.Optional(Type.Unknown()),

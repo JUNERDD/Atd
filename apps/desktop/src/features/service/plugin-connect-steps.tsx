@@ -329,7 +329,7 @@ export function TenantLoginStep({ c, disabled = false }: StepProps) {
 
 export function ConnectSuccessStep({ c }: { c: ConnectController }) {
   const { t } = useTranslation('plugins');
-  const addedOnly = c.entry?.setupKind === 'instant' && !c.serverId;
+  const addedOnly = !c.serverId;
   return (
     <FlowActionRow
       title={

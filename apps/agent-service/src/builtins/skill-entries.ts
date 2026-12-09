@@ -338,5 +338,6 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // `plugin` tool op and the `atd plugin` command, and a folder the user owns is developed with
   // `atd plugin` and that skill or installed as built files. Version 3 adds host API 1.1.0:
   // `${settings.KEY}` in `mcp.json`, `helpUrl`, `mcpAuth`, `mcpPolicies` and `prerequisites`.
-  skill('create-plugin', 3, []),
+  // Version 4 documents `contributes.agents` for declarative subagents in `best.atd`.
+  skill('create-plugin', 4, []),
 ];
