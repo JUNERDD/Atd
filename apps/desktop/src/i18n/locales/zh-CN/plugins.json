@@ -275,10 +275,12 @@
     "back": "返回",
     "retry": "重新尝试",
     "addedToast": "已添加 {{name}}，现在可在对话中直接使用。",
-    "addedWithoutSignInToast": "已添加 {{name}}，你可以随时在设置中登录。",
     "connectedToast": "已连接 {{name}}。",
     "security": {
       "trigger": "安全说明",
+      "summary": "操作前确认 · 凭据存 Mac 钥匙串 · 随时可停用",
+      "more": "说明",
+      "less": "收起",
       "actions": "每次执行操作前都会先向你确认。",
       "credentials": "你的登录凭据和密钥会加密保存在 Mac 钥匙串中。",
       "control": "你可以随时在设置中断开连接或关闭 {{name}}。"
@@ -289,24 +291,37 @@
       "adding": "正在添加…"
     },
     "review": {
+      "title": "安装前确认权限",
+      "subtitle": "在沙盒中运行，开启插件时将确认以下权限。",
       "install": "安装 {{name}}",
       "installing": "正在安装…",
-      "installedToast": "已安装 {{name}}，准备好后可在设置中开启。"
+      "installedToast": "已安装 {{name}}，准备好后可在页面上方开启。"
+    },
+    "preinstall": {
+      "includedTitle": "包含内容",
+      "methodInstant": "即装即用",
+      "methodOauth": "OAuth 2.0",
+      "methodForm": "API 密钥",
+      "methodLocal": "本地进程 (Stdio)"
     },
     "oauth": {
       "addBody": "在浏览器中登录你的 {{name}} 账号，即可完成添加并连接。",
       "authBody": "在浏览器中登录你的 {{name}} 账号以完成连接。",
       "optionalNote": "你也可以先跳过登录以使用公开能力，或登录账号获取完整功能。",
       "addAndConnect": "添加并连接 {{name}}",
+      "addAndConnectShort": "添加并连接",
       "connect": "连接 {{name}}",
+      "signedOutTitle": "尚未登录 {{name}}",
+      "signInAction": "登录 {{name}}",
       "connecting": "正在打开浏览器…",
-      "addWithoutSignIn": "先添加，稍后登录",
       "skipSignIn": "先跳过登录"
     },
     "browser": {
       "title": "请在浏览器中完成登录…",
-      "description": "在 {{name}} 中批准访问后返回这里，此窗口会自动更新。",
+      "description": "在 {{name}} 中批准访问后返回这里，此页面会自动更新。",
       "reopen": "重新打开登录页",
+      "manualToggle": "未自动跳回？粘贴回跳链接或验证码",
+      "manualHide": "收起手动回跳",
       "manualLabel": "粘贴回跳链接或验证码",
       "manualPlaceholder": "粘贴浏览器中的链接或验证码",
       "manualSubmit": "完成登录"
@@ -318,7 +333,9 @@
     },
     "form": {
       "note": "你的连接信息将安全保存在本机。",
+      "keychainNote": "加密存本机钥匙串",
       "saveAndConnect": "保存并连接",
+      "saveChanges": "保存并验证",
       "saving": "正在连接…",
       "noFields": "无需填写额外连接信息。",
       "tenantSavedTitle": "信息已保存",
@@ -334,6 +351,10 @@
     },
     "local": {
       "checking": "正在检测本机运行 {{name}} 所需的环境…",
+      "statusReady": "已就绪",
+      "readyTitle": "本机环境已就绪",
+      "statusBundled": "内置",
+      "statusMissing": "未安装",
       "missingTitle": "请先安装所需工具",
       "missingDescription": "{{name}} 需要先在你的 Mac 上安装以下工具后才能运行。",
       "copyCommand": "复制命令",

@@ -4,7 +4,6 @@ import { Badge } from '@atd/ui/components/badge';
 import { Button } from '@atd/ui/components/button';
 import { showErrorToast } from '../../../components/toast-store';
 import { MarketplaceBrand } from '../../service/marketplace-brand';
-import { requestPluginConnect } from '../../service/plugin-connect-bus';
 import { pickMarketplaceText, useMarketplaceCatalog } from '../../service/use-marketplace-catalog';
 import { useServiceStatus } from '../../service/use-service';
 import { isValidPluginSlug } from './rehype-plugin-card';
@@ -40,7 +39,7 @@ export function PluginCardInline({ id }: { id?: string | undefined }) {
 
   function handleAdd() {
     if (!connected || !entry) return;
-    requestPluginConnect({ pluginId: entry.id, mode: 'add' });
+    void openPluginInSettings(entry.id);
   }
 
   return (

@@ -1,13 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { MarketplaceCatalogEntry } from '@atd/agent-contracts';
 import { serviceApi } from './extension-writes';
-import type { PluginConnectRequest } from './plugin-connect-bus';
-import { readMcpRow, type ConnectStep } from './plugin-connect-ops';
+import { readMcpRow, type ConnectStep, type PluginConnectTarget } from './plugin-connect-ops';
 import { loadConnectSession, type LoadedConnectSession } from './plugin-connect-session';
 
 const AUTH_POLL_MS = 1_500;
 const AUTH_TIMEOUT_MS = 5 * 60_000;
-const SUCCESS_CLOSE_MS = 800;
 
 /**
  * Watches a server waiting on browser OAuth via `extensions` events and periodic status checks.
@@ -71,12 +69,11 @@ export function watchBrowserAuth(
   };
 }
 
-/** Runs success auto-close timing and live browser-OAuth watching for the connect dialog. */
+/** Runs live browser-OAuth watching for the in-page plugin connect card. */
 export function useConnectStepWatchers(
   step: ConnectStep,
   serverId: string | null,
   callbacks: {
-    onSuccessClose: () => void;
     onAuthReady: (target: 'success' | 'tenantSuccess') => void;
     onAuthRetry: () => void;
   },
@@ -85,14 +82,6 @@ export function useConnectStepWatchers(
   useLayoutEffect(() => {
     callbacksRef.current = callbacks;
   });
-
-  useEffect(() => {
-    if (step !== 'success' && step !== 'tenantSuccess') return;
-    const timer = window.setTimeout(() => callbacksRef.current.onSuccessClose(), SUCCESS_CLOSE_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [step]);
 
   useEffect(() => {
     if ((step !== 'browser' && step !== 'tenantBrowser') || !serverId) return;
@@ -104,10 +93,10 @@ export function useConnectStepWatchers(
   }, [serverId, step]);
 }
 
-/** Loads the initial connect session once per open/retry, canceling cleanly on unmount. */
+/** Loads the initial connect session once per mount/retry, canceling cleanly on unmount. */
 export function useConnectSessionLoader(params: {
   initializedRef: RefObject<boolean>;
-  request: PluginConnectRequest;
+  request: PluginConnectTarget;
   entry: MarketplaceCatalogEntry | null;
   catalogLoading: boolean;
   language: string;

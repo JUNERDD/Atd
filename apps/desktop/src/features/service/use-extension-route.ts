@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { AppSummary } from '@atd/agent-contracts';
+import type { AppSummary, MarketplaceCatalogEntry } from '@atd/agent-contracts';
 import { useSettingsPageHistory } from '../settings/use-settings-page-history';
 import type { Extensions } from './use-extensions';
 
@@ -39,15 +39,20 @@ function routeAvailable(
   route: ExtensionRoute,
   extensions: Extensions,
   apps: readonly Pick<AppSummary, 'id'>[] | null,
+  catalogPlugins: readonly Pick<MarketplaceCatalogEntry, 'id'>[] | null,
 ): boolean {
   if (route.level === 'app') return !apps || apps.some((app) => app.id === route.appId);
+  const plugins = extensions.plugins.plugins;
+  if (route.level === 'plugin') {
+    if (!plugins || plugins.some((plugin) => plugin.id === route.pluginId)) return true;
+    return !catalogPlugins || catalogPlugins.some((entry) => entry.id === route.pluginId);
+  }
   const pluginId =
     route.level === 'install'
       ? route.updateOf
-      : route.level === 'plugin' || route.level === 'item'
+      : route.level === 'item'
         ? route.pluginId
         : undefined;
-  const plugins = extensions.plugins.plugins;
   if (pluginId !== undefined && plugins && !plugins.some((plugin) => plugin.id === pluginId))
     return false;
   if (route.level !== 'item') return true;
@@ -67,11 +72,12 @@ function routeAvailable(
 export function useExtensionRoute(
   extensions: Extensions,
   apps: readonly Pick<AppSummary, 'id'>[] | null,
+  catalogPlugins: readonly Pick<MarketplaceCatalogEntry, 'id'>[] | null,
 ) {
   // The list, plugin, item, app and install pages replace one another rather than nest.
   const { route, open, back, leave, replace, discard, reset } = useSettingsPageHistory(
     LIST,
-    (next) => routeAvailable(next, extensions, apps),
+    (next) => routeAvailable(next, extensions, apps, catalogPlugins),
     { exclusivePages: true },
   );
   /** Opens an item from the list (a search hit) with its plugin page behind it. */

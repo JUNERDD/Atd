@@ -17,6 +17,7 @@ import {
   type PluginSourceSpec,
 } from './plugin-rows';
 import { extensionWrite, serviceApi, SWITCH_KEY } from './extension-writes';
+import { serviceListKeys } from './use-service';
 
 /** A step whose failure the page shows in place (install, configure) instead of in a toast. */
 export type PluginResult<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -126,7 +127,10 @@ export function usePluginMutations() {
         inPlace(installPreview({ previewId })),
       uninstall: (id: string): Promise<boolean> =>
         remove({ id }).then(
-          () => true,
+          () => {
+            queryClient.removeQueries({ queryKey: serviceListKeys.plugin(id) });
+            return true;
+          },
           () => false,
         ),
     }),

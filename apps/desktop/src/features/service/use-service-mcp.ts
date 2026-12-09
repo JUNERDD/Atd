@@ -1,11 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { mutationOptions, useMutation, useMutationState } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import type { McpApprovalRequestResult } from '@atd/agent-contracts';
+import type {
+  MarketplaceCatalogEntry,
+  McpApprovalRequestResult,
+  PluginDetail,
+  PluginItem,
+  PluginSummary,
+} from '@atd/agent-contracts';
 import { messageOf } from '../../lib/errors';
 import { queryClient } from '../../lib/query-client';
+import type { ExtensionMcpConfig } from './extension-detail-rows';
+import type { ExtensionMcpRow } from './extension-rows';
 import { serviceApi } from './extension-writes';
+import { invalidatePluginQueries } from './plugin-connect-ops';
+import { isSignedOutRequiredOAuthRow } from './plugin-connect-session';
+import { mcpNeedsApproval } from './use-mcp-state-label';
 import { asMcpState, serviceListKeys, useServiceMcpState } from './use-service';
 import { readString } from './wire-read';
 
@@ -124,6 +135,27 @@ export function useServiceMcp() {
       step(serverId, () => serviceApi().mcpAuthStart(serverId).then(done), false),
     authComplete: (serverId: string, input: string) =>
       step(serverId, () => serviceApi().mcpAuthComplete(serverId, input).then(done)),
+    /** Clears stored OAuth credentials and disconnects the server; returns whether logout succeeded. */
+    logout: (serverId: string): Promise<boolean> => {
+      setIssue(serverId, null);
+      return runStep({
+        serverId,
+        run: async () => {
+          const result = await serviceApi().mcpLogout(serverId);
+          await invalidatePluginQueries();
+          return result.ok ? null : t('extensions.plugins.page.statusError');
+        },
+      }).then(
+        (issue) => {
+          setIssue(serverId, issue);
+          return issue === null;
+        },
+        (error: unknown) => {
+          setIssue(serverId, messageOf(error));
+          return false;
+        },
+      );
+    },
     /**
      * Shows the host's native confirmation for one server. An approval shows in the server's
      * state and a cancel changes nothing; only a confirmation that could not decide leaves a note.
@@ -152,4 +184,80 @@ export function useServiceMcp() {
       ),
     dismissApprovalNotice: () => dismissApprovalNotice(),
   };
+}
+
+/**
+ * Resolves OAuth capability and live signed-in state for a single-MCP plugin server so Row 1 and
+ * the header overflow menu stay in lockstep across catalog OAuth, BYOA/multi-tenant OAuth, and
+ * optional-auth servers.
+ */
+export function resolveSingleMcpOAuthState(
+  catalogEntry: MarketplaceCatalogEntry | null,
+  mcpRow: ExtensionMcpRow,
+  mcpConfig: ExtensionMcpConfig | null,
+  mcpItem: PluginItem | null,
+): { isOauth: boolean; isAuthOptional: boolean; oauthSignedIn: boolean } {
+  const isOauth =
+    catalogEntry?.setupKind === 'oauth' ||
+    mcpConfig?.auth === 'oauth' ||
+    mcpItem?.mcp?.oauth === true ||
+    mcpRow.oauthSignedIn === true;
+  const isAuthOptional = catalogEntry?.authOptional === true;
+  const oauthSignedIn =
+    mcpRow.oauthSignedIn === true ||
+    (isOauth && !isAuthOptional && mcpRow.state === 'ready' && mcpRow.oauthSignedIn !== false);
+  return { isOauth, isAuthOptional, oauthSignedIn };
+}
+
+/**
+ * One-shot cold-start HTTP probe for an installed, enabled catalog plugin whose server is still
+ * idle (`disconnected`): valid keychain credentials connect silently to `ready`; signed-out
+ * non-optional OAuth servers and explicitly logged-out servers are skipped so no futile 401
+ * roundtrip runs. Never auto-probes local/stdio.
+ */
+export function useColdStartMcpProbe({
+  connected,
+  plugin,
+  detail,
+  catalogEntry,
+  mcpServers,
+  loggedOutIds,
+}: {
+  connected: boolean;
+  plugin: PluginSummary | null;
+  detail: PluginDetail | null;
+  catalogEntry: MarketplaceCatalogEntry | null;
+  mcpServers: readonly ExtensionMcpRow[] | undefined;
+  loggedOutIds?: ReadonlySet<string> | undefined;
+}) {
+  const probedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!connected || !plugin?.enabled || !catalogEntry || !mcpServers) return;
+    if (catalogEntry.setupKind === 'form' && (plugin.needsConfig || !detail)) return;
+    if (catalogEntry.setupKind !== 'oauth' && catalogEntry.setupKind !== 'form') return;
+    const due = mcpServers.filter(
+      (r) =>
+        r.pluginId === plugin.id &&
+        !r.disabled &&
+        r.state === 'disconnected' &&
+        !isSignedOutRequiredOAuthRow(detail, catalogEntry, r, loggedOutIds) &&
+        !loggedOutIds?.has(r.serverId) &&
+        !mcpNeedsApproval(r.approval) &&
+        !probedRef.current.has(`${plugin.id}:${r.serverId}`),
+    );
+    if (due.length === 0) return;
+    for (const r of due) probedRef.current.add(`${plugin.id}:${r.serverId}`);
+    void Promise.allSettled(due.map((r) => serviceApi().mcpConnect(r.serverId))).finally(
+      () => void invalidatePluginQueries(),
+    );
+  }, [
+    catalogEntry,
+    connected,
+    detail,
+    loggedOutIds,
+    mcpServers,
+    plugin?.enabled,
+    plugin?.id,
+    plugin?.needsConfig,
+  ]);
 }

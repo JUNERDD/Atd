@@ -1,9 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MarketplaceCategory, McpAuthRequiredDetails } from '@atd/agent-contracts';
 import { emptyInput } from '../../../client/agent/task-schema';
 import { messageOf } from '../../../lib/errors';
-import { requestPluginConnect } from '../../service/plugin-connect-bus';
+import { watchBrowserAuth } from '../../service/plugin-connect-auth-watch';
 import { pickMarketplaceText, useMarketplaceCatalog } from '../../service/use-marketplace-catalog';
 import { useServiceMcpState } from '../../service/use-service';
 import { agentApi } from '../use-agent';
@@ -43,8 +43,9 @@ export function mcpAuthRequiredIn(steps: readonly ViewBlock[]): McpAuthRequiredD
 
 /**
  * Drives the 4-state inline transcript banner (`signIn` | `config` | `connected` | `resumed`)
- * for an MCP server that stopped on `auth_required` or `needs_config`. Follows live catalog and
- * MCP status updates so connecting from either the dialog or Settings flips the card to ready.
+ * for an MCP server that stopped on `auth_required` or `needs_config`. Starts browser OAuth
+ * directly for installed OAuth servers (watching until `ready`), or opens the plugin's Settings
+ * sub-page for configuration, installation, local launch approval, or manual redirect flows.
  */
 export function useMcpAuthBanner(details: McpAuthRequiredDetails, last = true): McpAuthBannerModel {
   const { t, i18n } = useTranslation('tasks');
@@ -53,6 +54,7 @@ export function useMcpAuthBanner(details: McpAuthRequiredDetails, last = true): 
   const task = useTaskTurns();
 
   const [connectedLocally, setConnectedLocally] = useState(false);
+  const [watchingAuth, setWatchingAuth] = useState(false);
   const [resumed, setResumed] = useState(false);
   const [pending, setPending] = useState(false);
   const [issue, setIssue] = useState<string | null>(null);
@@ -88,24 +90,57 @@ export function useMcpAuthBanner(details: McpAuthRequiredDetails, last = true): 
     state = details.reason === 'needs_config' ? 'config' : 'signIn';
   }
 
+  useEffect(() => {
+    if (!watchingAuth || liveReady) return;
+    return watchBrowserAuth(details.serverId, {
+      onReady: () => {
+        setWatchingAuth(false);
+        setConnectedLocally(true);
+      },
+      onRetry: () => setWatchingAuth(false),
+    });
+  }, [details.serverId, liveReady, watchingAuth]);
+
+  const openInSettings = useCallback(async () => {
+    try {
+      await window.desktop?.settings.openItem(
+        effectivePluginId
+          ? { section: 'extensions', plugin: effectivePluginId }
+          : { section: 'extensions', kind: 'mcp', name: details.serverId },
+      );
+    } catch (error) {
+      setIssue(messageOf(error));
+    }
+  }, [details.serverId, effectivePluginId]);
+
   const connect = useCallback(async () => {
     if (pending) return;
     setIssue(null);
-    const mode = state === 'config' ? 'config' : 'auth';
-    if (effectivePluginId) {
-      requestPluginConnect({
-        pluginId: effectivePluginId,
-        mode,
-        serverId: details.serverId,
-        onConnected: () => setConnectedLocally(true),
-      });
+    const needsSettingsPage =
+      state === 'config' ||
+      (catalogEntry !== undefined &&
+        (!catalogEntry.installed || catalogEntry.setupKind === 'local')) ||
+      mcpRow?.approval === 'required' ||
+      mcpRow?.approval === 'changed';
+    if (needsSettingsPage) {
+      await openInSettings();
       return;
     }
     const service = window.desktop?.service;
-    if (mode === 'auth' && service) {
+    if (service) {
       setPending(true);
       try {
-        await service.mcpAuthStart(details.serverId);
+        const auth: unknown = await service.mcpAuthStart(details.serverId);
+        const record =
+          typeof auth === 'object' && auth !== null ? (auth as Record<string, unknown>) : null;
+        if (record?.authenticated === true) {
+          await service.mcpConnect?.(details.serverId);
+          setConnectedLocally(true);
+        } else if (record?.mode === 'manual-redirect' && effectivePluginId) {
+          await openInSettings();
+        } else {
+          setWatchingAuth(true);
+        }
       } catch (error) {
         setIssue(messageOf(error));
       } finally {
@@ -113,16 +148,16 @@ export function useMcpAuthBanner(details: McpAuthRequiredDetails, last = true): 
       }
       return;
     }
-    try {
-      await window.desktop?.settings.openItem({
-        section: 'extensions',
-        kind: 'mcp',
-        name: details.serverId,
-      });
-    } catch (error) {
-      setIssue(messageOf(error));
-    }
-  }, [details.serverId, effectivePluginId, pending, state]);
+    await openInSettings();
+  }, [
+    catalogEntry,
+    details.serverId,
+    effectivePluginId,
+    mcpRow?.approval,
+    openInSettings,
+    pending,
+    state,
+  ]);
 
   const showResume = Boolean(task && last);
   const resumeDisabled = pending || Boolean(task?.busy);

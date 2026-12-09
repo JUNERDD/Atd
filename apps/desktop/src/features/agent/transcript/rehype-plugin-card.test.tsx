@@ -5,10 +5,6 @@ import type { MarketplaceCatalogEntry } from '@atd/agent-contracts';
 import type { DesktopBridge } from '../../../client/contract';
 import { bridgeKeys } from '../../../lib/bridge-cache';
 import { queryClient } from '../../../lib/query-client';
-import {
-  subscribePluginConnect,
-  type PluginConnectRequest,
-} from '../../service/plugin-connect-bus';
 import { MARKETPLACE_CATALOG_KEY } from '../../service/use-marketplace-catalog';
 import { StreamdownMarkdown } from './markdown';
 import {
@@ -179,9 +175,9 @@ describe('rehype-plugin-card', () => {
     expect(tree.children?.[3]).toEqual({ type: 'text', value: 'kept prose' });
   });
 
-  it('renders official catalog plugin cards in markdown and fires requestPluginConnect on Add', async () => {
+  it('renders official catalog plugin cards in markdown and opens Settings on Add', async () => {
     const user = userEvent.setup();
-    seedCatalog([
+    const { openItem } = seedCatalog([
       makeCatalogEntry({
         id: 'linear',
         title: { en: 'Linear', zh: 'Linear' },
@@ -189,23 +185,17 @@ describe('rehype-plugin-card', () => {
         installed: false,
       }),
     ]);
-    const requests: PluginConnectRequest[] = [];
-    const unsubscribe = subscribePluginConnect((request) => requests.push(request));
 
-    try {
-      const markdown = 'Before card.\n\n<plugin-card id="linear" />\n\nAfter card.';
-      render(<StreamdownMarkdown text={markdown} streaming={false} animated={false} />);
+    const markdown = 'Before card.\n\n<plugin-card id="linear" />\n\nAfter card.';
+    render(<StreamdownMarkdown text={markdown} streaming={false} animated={false} />);
 
-      expect(screen.getByText('Before card.')).toBeVisible();
-      expect(screen.getByText('After card.')).toBeVisible();
-      expect(screen.getByText('Linear')).toBeVisible();
-      expect(screen.getByText('Search and update issues.')).toBeVisible();
+    expect(screen.getByText('Before card.')).toBeVisible();
+    expect(screen.getByText('After card.')).toBeVisible();
+    expect(screen.getByText('Linear')).toBeVisible();
+    expect(screen.getByText('Search and update issues.')).toBeVisible();
 
-      await user.click(screen.getByRole('button', { name: 'Add Linear' }));
-      expect(requests).toEqual([{ pluginId: 'linear', mode: 'add' }]);
-    } finally {
-      unsubscribe();
-    }
+    await user.click(screen.getByRole('button', { name: 'Add Linear' }));
+    expect(openItem).toHaveBeenCalledWith({ section: 'extensions', plugin: 'linear' });
   });
 
   it('renders added state for installed catalog plugins and opens Settings on View', async () => {

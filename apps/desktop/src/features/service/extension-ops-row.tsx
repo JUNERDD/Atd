@@ -19,7 +19,6 @@ import '../../components/open-row.css';
 import type { ExtensionAttention, ExtensionAttentionCode } from './extension-filter-model';
 import { MarketplaceBrand } from './marketplace-brand';
 import { OpsRowSwitch, OpsStatusIndicator, PluginIcon, PluginOpsMenu } from './plugin-card';
-import { requestPluginConnect } from './plugin-connect-bus';
 import type { ExtensionItemKind } from './use-extension-route';
 import { usePluginLabels } from './use-plugin-labels';
 import { canConfirmMcpApproval } from './use-service-mcp';
@@ -92,16 +91,6 @@ export function ExtensionPluginOpsRow({
   const dimmed = plugin.toggleable && !plugin.enabled;
   const locked = !connected || busy;
 
-  const connectCatalog = (mode: 'auth' | 'config', serverId?: string) => {
-    if (!catalogEntry) return;
-    const resolvedServer = serverId ?? catalogEntry.mcpServerIds[0];
-    requestPluginConnect({
-      pluginId: catalogEntry.id,
-      mode,
-      ...(resolvedServer ? { serverId: resolvedServer } : {}),
-    });
-  };
-
   let quickAction: { label: string; disabled: boolean; onClick: () => void } | null = null;
   if (attention && attention.code !== 'unmigrated') {
     const label = t(ATTENTION_ACTION_KEY[attention.code]);
@@ -113,29 +102,30 @@ export function ExtensionPluginOpsRow({
       case 'config':
         quickAction = {
           label,
-          disabled: catalogEntry ? locked : false,
-          onClick: () =>
-            catalogEntry ? connectCatalog('config', attention.serverId) : onConfigure(),
+          disabled: false,
+          onClick: () => (catalogEntry ? onOpen() : onConfigure()),
         };
         break;
       case 'auth':
         quickAction = {
           label,
-          disabled: catalogEntry ? locked : false,
+          disabled: false,
           onClick: () => {
-            if (catalogEntry) connectCatalog('auth', attention.serverId);
-            else if (attention.serverId) onOpenItem('mcp', attention.serverId);
-            else onOpen();
+            if (catalogEntry || !attention.serverId) onOpen();
+            else onOpenItem('mcp', attention.serverId);
           },
         };
         break;
       case 'approval': {
-        const canApprove = Boolean(attention.serverId) && canConfirmMcpApproval();
+        const directApprove =
+          !catalogEntry && Boolean(attention.serverId) && canConfirmMcpApproval();
         quickAction = {
           label,
-          disabled: canApprove ? locked : false,
+          disabled: directApprove ? locked : false,
           onClick: () =>
-            canApprove && attention.serverId ? onRequestMcpApproval(attention.serverId) : onOpen(),
+            directApprove && attention.serverId
+              ? onRequestMcpApproval(attention.serverId)
+              : onOpen(),
         };
         break;
       }

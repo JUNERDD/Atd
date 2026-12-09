@@ -1,26 +1,45 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Check, CircleAlert, Copy, ExternalLink, Sparkles, Terminal } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Copy, ExternalLink, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { PluginInstallPreview } from '@atd/agent-contracts';
-import { Alert, AlertDescription, AlertTitle } from '@atd/ui/components/alert';
-import { Badge } from '@atd/ui/components/badge';
 import { Button } from '@atd/ui/components/button';
 import { showErrorToast } from '../../components/toast-store';
-import type { ApprovalDenialReason, PrerequisiteCheckItem } from './plugin-connect-ops';
+import type { PrerequisiteCheckItem } from './plugin-connect-ops';
 import {
   ConnectLoadingStep,
-  SecurityDetailsDisclosure,
+  FlowActionRow,
   StepInlineError,
+  type ConnectController,
 } from './plugin-connect-steps';
 import { PluginInstallPreviewView } from './plugin-install-preview';
-import { canConfirmMcpApproval } from './use-service-mcp';
+import './extension-overview.css';
 
 function openGuideLink(url: string) {
   const open = window.desktop?.agent?.openLink(url);
   if (open) void open.catch((error: unknown) => showErrorToast(error));
 }
 
-function PrerequisiteCard({ item }: { item: PrerequisiteCheckItem }) {
+function InstallGuideButton({ url, label }: { url: string; label: string }) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="xs"
+      className="text-muted-foreground hover:text-foreground"
+      onClick={() => openGuideLink(url)}
+    >
+      {label}
+      <ExternalLink data-icon="inline-end" aria-hidden="true" />
+    </Button>
+  );
+}
+
+function MissingPrerequisiteRow({
+  item,
+  showGuide,
+}: {
+  item: PrerequisiteCheckItem;
+  showGuide: boolean;
+}) {
   const { t } = useTranslation('plugins');
   const [copied, setCopied] = useState(false);
 
@@ -43,24 +62,31 @@ function PrerequisiteCard({ item }: { item: PrerequisiteCheckItem }) {
   const label = item.label || item.command;
   const { installCommand, installUrl } = item;
   return (
-    <li className="flex flex-col gap-2 rounded-2xl border bg-muted/30 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-medium text-foreground">{label}</span>
-        {item.label && item.label !== item.command ? (
-          <Badge variant="outline" className="font-mono text-xs">
-            {item.command}
-          </Badge>
-        ) : null}
+    <div className="plugin-flow-row-stack">
+      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="extension-status-dot" data-tone="amber" aria-hidden="true" />
+          <span className="font-medium text-foreground">{label}</span>
+          {item.label && item.label !== item.command ? (
+            <span className="font-mono text-muted-foreground">{item.command}</span>
+          ) : null}
+          {showGuide && installUrl ? (
+            <InstallGuideButton url={installUrl} label={t('connect.local.installGuide')} />
+          ) : null}
+        </div>
+        <span className="shrink-0 text-status-amber">{t('connect.local.statusMissing')}</span>
       </div>
       {installCommand ? (
-        <div className="flex items-center gap-2">
-          <code className="min-w-0 flex-1 rounded-xl border bg-background px-2.5 py-1.5 font-mono text-xs break-all text-foreground">
-            {installCommand}
-          </code>
+        <div className="plugin-cmd-bar">
+          <span className="font-mono text-xs text-muted-foreground select-none" aria-hidden="true">
+            $
+          </span>
+          <code className="plugin-cmd-code font-mono">{installCommand}</code>
           <Button
             type="button"
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="xs"
+            className="shrink-0"
             onClick={() => copyCommand(installCommand)}
           >
             {copied ? (
@@ -72,222 +98,212 @@ function PrerequisiteCard({ item }: { item: PrerequisiteCheckItem }) {
           </Button>
         </div>
       ) : null}
-      {installUrl ? (
-        <div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="text-muted-foreground hover:text-foreground"
-            onClick={() => openGuideLink(installUrl)}
-          >
-            {t('connect.local.installGuide')}
-            <ExternalLink data-icon="inline-end" aria-hidden="true" />
-          </Button>
-        </div>
-      ) : null}
       {item.authHint ? <p className="text-xs text-muted-foreground">{item.authHint}</p> : null}
-    </li>
-  );
-}
-
-/** Shown when one or more local prerequisite binaries are missing (`Connect / localMissing`). */
-export function LocalMissingStep({
-  name,
-  prereqs,
-}: {
-  name: string;
-  prereqs: readonly PrerequisiteCheckItem[];
-}) {
-  const { t } = useTranslation('plugins');
-  const missing = prereqs.filter((item) => !item.ready);
-  return (
-    <>
-      <Alert>
-        <Terminal aria-hidden="true" />
-        <AlertTitle>{t('connect.local.missingTitle')}</AlertTitle>
-        <AlertDescription>{t('connect.local.missingDescription', { name })}</AlertDescription>
-      </Alert>
-      <ul className="flex flex-col gap-2.5">
-        {missing.map((item) => (
-          <PrerequisiteCard key={item.command} item={item} />
-        ))}
-      </ul>
-    </>
-  );
-}
-
-/** Shown when local prerequisites are satisfied (`localReady` and bundled-runtime `localBundled`). */
-export function LocalReadyStep({
-  name,
-  prereqs,
-  usesBundledRuntime,
-  error,
-}: {
-  name: string;
-  prereqs: readonly PrerequisiteCheckItem[];
-  usesBundledRuntime: boolean;
-  error: string;
-}) {
-  const { t } = useTranslation('plugins');
-  const authHints = prereqs.flatMap((item) => (item.authHint ? [item.authHint] : []));
-  return (
-    <>
-      <p className="text-sm text-muted-foreground">
-        {t('connect.local.readyDescription', { name })}
-      </p>
-      {usesBundledRuntime ? (
-        <Alert>
-          <Sparkles aria-hidden="true" />
-          <AlertTitle>{t('connect.local.bundledTitle')}</AlertTitle>
-          <AlertDescription>{t('connect.local.bundledDescription')}</AlertDescription>
-        </Alert>
-      ) : null}
-      {authHints.map((hint) => (
-        <p key={hint} className="text-xs text-muted-foreground">
-          {hint}
-        </p>
-      ))}
-      <SecurityDetailsDisclosure name={name} />
-      {!canConfirmMcpApproval() ? (
-        <p className="text-xs text-muted-foreground">{t('connect.local.noHostNote')}</p>
-      ) : null}
-      <StepInlineError message={error} />
-    </>
-  );
-}
-
-/** Shown when native macOS LaunchApprovals confirmation was declined or interrupted (`localDenied`). */
-export function LocalDeniedStep({
-  name,
-  addedInSession,
-  reason,
-}: {
-  name: string;
-  addedInSession: boolean;
-  reason: ApprovalDenialReason | null;
-}) {
-  const { t } = useTranslation('plugins');
-  const detail =
-    reason === 'busy' || reason === 'changed' || reason === 'unavailable'
-      ? t(`connect.local.deniedReasons.${reason}`)
-      : addedInSession
-        ? t('connect.local.deniedAddedNote', { name })
-        : t('connect.local.deniedExistingNote', { name });
-  return (
-    <Alert>
-      <CircleAlert aria-hidden="true" />
-      <AlertTitle>{t('connect.local.deniedTitle')}</AlertTitle>
-      <AlertDescription>{detail}</AlertDescription>
-    </Alert>
-  );
-}
-
-/** Full permission-review preview shown inside the connect sheet for L2–L4 / permissioned bundles. */
-export function ConnectReviewStep({
-  preview,
-  error,
-}: {
-  preview: PluginInstallPreview | null;
-  error: string;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-4">
-      {preview ? <PluginInstallPreviewView preview={preview} /> : null}
-      <StepInlineError message={error} />
     </div>
   );
 }
 
-/** Renders the body of the four local-runtime connect steps. */
-export function LocalConnectBody({
-  step,
-  title,
-  addedInSession,
-  usesBundledRuntime,
-  prereqs,
-  inlineError,
-  deniedReason,
+/** Flat prerequisite checklist shown inside `.plugin-flow-group` when local binaries are missing. */
+export function LocalMissingStep({
+  c,
+  disabled = false,
 }: {
-  step: 'localCheck' | 'localMissing' | 'localReady' | 'localDenied';
-  title: string;
-  addedInSession: boolean;
-  usesBundledRuntime: boolean;
-  prereqs: readonly PrerequisiteCheckItem[];
-  inlineError: string;
-  deniedReason: ApprovalDenialReason | null;
+  c: ConnectController;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation('plugins');
-  if (step === 'localCheck')
-    return <ConnectLoadingStep text={t('connect.local.checking', { name: title })} />;
-  if (step === 'localMissing') return <LocalMissingStep name={title} prereqs={prereqs} />;
-  if (step === 'localReady') {
-    return (
-      <LocalReadyStep
-        name={title}
-        prereqs={prereqs}
-        usesBundledRuntime={usesBundledRuntime}
-        error={inlineError}
-      />
-    );
-  }
-  return <LocalDeniedStep name={title} addedInSession={addedInSession} reason={deniedReason} />;
-}
-
-/** Renders the footer actions of the four local-runtime connect steps. */
-export function LocalConnectFooter({
-  step,
-  busy,
-  installed,
-  canApprove,
-  close,
-  onRecheck,
-  onAllow,
-  outlineBtn,
-  primaryBtn,
-}: {
-  step: 'localCheck' | 'localMissing' | 'localReady' | 'localDenied';
-  busy: boolean;
-  installed: boolean;
-  canApprove: boolean;
-  close: () => void;
-  onRecheck: () => void;
-  onAllow: () => void;
-  outlineBtn: (label: string, onClick?: () => void, lockWhileBusy?: boolean) => ReactNode;
-  primaryBtn: (
-    label: string,
-    opts?: { onClick?: () => void; disabled?: boolean; form?: string },
-  ) => ReactNode;
-}) {
-  const { t } = useTranslation('plugins');
-  if (step === 'localCheck') return <>{outlineBtn(t('connect.cancel'), close, false)}</>;
-  if (step === 'localMissing') {
-    return (
-      <>
-        {outlineBtn(t('connect.cancel'))}
-        {primaryBtn(t('connect.local.checkAgain'), { onClick: onRecheck })}
-      </>
-    );
-  }
-  if (step === 'localReady') {
-    return (
-      <>
-        {outlineBtn(t('connect.cancel'))}
-        {primaryBtn(
-          busy
-            ? t('connect.local.allowing')
-            : installed
-              ? t('connect.local.reviewAndAllow')
-              : t('connect.local.addAndAllow'),
-          { disabled: !canApprove, onClick: onAllow },
-        )}
-      </>
-    );
-  }
+  const missingUrls = [
+    ...new Set(
+      c.prereqs.flatMap((item) => (!item.ready && item.installUrl ? [item.installUrl] : [])),
+    ),
+  ];
+  const sharedInstallUrl = missingUrls.length === 1 ? missingUrls[0] : null;
+  const showPerItemGuide = missingUrls.length > 1;
   return (
     <>
-      {outlineBtn(t('connect.later'))}
-      {primaryBtn(t('connect.local.reviewAgain'), { disabled: !canApprove, onClick: onAllow })}
+      <FlowActionRow
+        title={t('connect.local.missingTitle')}
+        description={t('connect.local.missingDescription', { name: c.title })}
+        leadingAction={
+          sharedInstallUrl ? (
+            <InstallGuideButton url={sharedInstallUrl} label={t('connect.local.installGuide')} />
+          ) : null
+        }
+        primary={{
+          label: t('connect.local.checkAgain'),
+          busy: c.busy,
+          disabled,
+          icon: <RefreshCw data-icon="inline-start" aria-hidden="true" />,
+          onClick: () => void c.handleRecheckPrereqs(),
+        }}
+      />
+      {c.prereqs.map((item) => {
+        if (!item.ready) {
+          return (
+            <MissingPrerequisiteRow key={item.command} item={item} showGuide={showPerItemGuide} />
+          );
+        }
+        const label = item.label || item.command;
+        return (
+          <div key={item.command} className="plugin-flow-row">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs">
+              <span className="extension-status-dot" data-tone="green" aria-hidden="true" />
+              <span className="text-foreground">{label}</span>
+              {item.label && item.label !== item.command ? (
+                <span className="font-mono text-muted-foreground">{item.command}</span>
+              ) : null}
+            </div>
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {item.via === 'bundled'
+                ? t('connect.local.statusBundled')
+                : t('connect.local.statusReady')}
+            </span>
+          </div>
+        );
+      })}
     </>
   );
+}
+
+interface LocalStepProps {
+  c: ConnectController;
+  canApprove: boolean;
+  disabled?: boolean;
+  onCancel?: () => void;
+}
+
+/** Flat approval row shown inside `.plugin-flow-group` when local prerequisites are satisfied. */
+export function LocalReadyStep({ c, canApprove, disabled = false, onCancel }: LocalStepProps) {
+  const { t } = useTranslation('plugins');
+  const notes = [
+    ...c.prereqs.flatMap((item) => (item.authHint ? [item.authHint] : [])),
+    ...(!canApprove ? [t('connect.local.noHostNote')] : []),
+  ];
+  const label = c.busy
+    ? t('connect.local.allowing')
+    : c.installed
+      ? t('connect.local.reviewAndAllow')
+      : t('connect.local.addAndAllow');
+  return (
+    <FlowActionRow
+      title={
+        <span className="flex items-center gap-2">
+          <span className="extension-status-dot" data-tone="green" aria-hidden="true" />
+          <span>
+            {c.usesBundledRuntime ? t('connect.local.bundledTitle') : t('connect.local.readyTitle')}
+          </span>
+        </span>
+      }
+      description={
+        <>
+          {c.usesBundledRuntime ? <p>{t('connect.local.bundledDescription')}</p> : null}
+          <p>{t('connect.local.readyDescription', { name: c.title })}</p>
+        </>
+      }
+      note={
+        notes.length > 0
+          ? notes.map((line) => (
+              <p key={line} className="mt-0.5 first:mt-0">
+                {line}
+              </p>
+            ))
+          : undefined
+      }
+      disabled={disabled}
+      error={c.inlineError}
+      secondary={
+        onCancel ? { label: t('connect.cancel'), disabled: c.busy, onClick: onCancel } : undefined
+      }
+      primary={{
+        label,
+        busy: c.busy,
+        disabled: !canApprove,
+        onClick: () => void c.handleLocalAllow(),
+      }}
+    />
+  );
+}
+
+/** Shown when native macOS LaunchApprovals confirmation was declined or interrupted (`localDenied`). */
+export function LocalDeniedStep({ c, canApprove, disabled = false, onCancel }: LocalStepProps) {
+  const { t } = useTranslation('plugins');
+  const reason = c.deniedReason;
+  const detail =
+    reason === 'busy' || reason === 'changed' || reason === 'unavailable'
+      ? t(`connect.local.deniedReasons.${reason}`)
+      : c.addedInSession
+        ? t('connect.local.deniedAddedNote', { name: c.title })
+        : t('connect.local.deniedExistingNote', { name: c.title });
+  return (
+    <FlowActionRow
+      title={t('connect.local.deniedTitle')}
+      description={detail}
+      note={!canApprove ? t('connect.local.noHostNote') : undefined}
+      disabled={disabled}
+      secondary={
+        onCancel ? { label: t('connect.cancel'), disabled: c.busy, onClick: onCancel } : undefined
+      }
+      primary={{
+        label: c.busy ? t('connect.local.allowing') : t('connect.local.reviewAgain'),
+        busy: c.busy,
+        disabled: !canApprove,
+        onClick: () => void c.handleLocalAllow(),
+      }}
+    />
+  );
+}
+
+/** Flat permission-review group shown inside `.plugin-flow-group` for L2–L4 / permissioned bundles. */
+export function ConnectReviewStep({
+  c,
+  disabled = false,
+}: {
+  c: ConnectController;
+  disabled?: boolean;
+}) {
+  const { t } = useTranslation('plugins');
+  const label = c.busy
+    ? t('connect.review.installing')
+    : t('connect.review.install', { name: c.title });
+  return (
+    <>
+      <FlowActionRow
+        title={t('connect.review.title')}
+        description={t('connect.review.subtitle')}
+        disabled={disabled}
+        primary={{
+          label,
+          busy: c.busy,
+          disabled: !c.preview,
+          onClick: () => void c.handleReviewInstall(),
+        }}
+      />
+      {c.preview || c.inlineError ? (
+        <div className="plugin-flow-row-stack">
+          {c.preview ? <PluginInstallPreviewView preview={c.preview} /> : null}
+          <StepInlineError message={c.inlineError} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** Renders the flat `.plugin-flow-group` rows for all four local-runtime connect steps. */
+export function LocalConnectSteps({
+  step,
+  ...props
+}: LocalStepProps & {
+  step: 'localCheck' | 'localMissing' | 'localReady' | 'localDenied';
+}) {
+  const { t } = useTranslation('plugins');
+  switch (step) {
+    case 'localCheck':
+      return <ConnectLoadingStep text={t('connect.local.checking', { name: props.c.title })} />;
+    case 'localMissing':
+      return <LocalMissingStep c={props.c} disabled={props.disabled === true} />;
+    case 'localReady':
+      return <LocalReadyStep {...props} />;
+    case 'localDenied':
+      return <LocalDeniedStep {...props} />;
+  }
 }

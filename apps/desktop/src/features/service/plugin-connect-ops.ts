@@ -1,21 +1,26 @@
-import type { TFunction } from 'i18next';
 import type {
   MarketplaceCatalogEntry,
   McpApprovalRequestResult,
   PluginDetail,
   PluginInstallPreview,
   PluginSettings,
-  PluginSettingsRequest,
   SettingField,
 } from '@atd/agent-contracts';
 import { bridgeKeys } from '../../lib/bridge-cache';
 import { queryClient } from '../../lib/query-client';
 import type { ExtensionMcpRow } from './extension-rows';
 import { serviceApi } from './extension-writes';
-import type { PluginConnectRequest } from './plugin-connect-bus';
-import { checkDraft, type SettingDraft, type SettingIssue } from './plugin-settings-draft';
+import { settingDraft, type SettingDraft, type SettingIssue } from './plugin-settings-draft';
 import { MARKETPLACE_CATALOG_KEY, pickMarketplaceText } from './use-marketplace-catalog';
 import { asMcpState } from './use-service';
+
+export interface PluginConnectTarget {
+  pluginId: string;
+  mode?: 'add' | 'auth' | 'config';
+  serverId?: string;
+  /** Forces fresh interactive browser OAuth (skipping silent token renewal) when `mode === 'auth'`. */
+  forceReauth?: boolean;
+}
 
 export type ConnectStep =
   | 'loading'
@@ -75,7 +80,7 @@ export interface ConnectState {
  * `loading` state that resizes and shifts the centered dialog on open.
  */
 export function resolveInitialConnectStep(
-  request: PluginConnectRequest,
+  request: PluginConnectTarget,
   entry: MarketplaceCatalogEntry | null,
 ): ConnectStep {
   if (
@@ -91,7 +96,7 @@ export function resolveInitialConnectStep(
 }
 
 export function initialConnectState(
-  request: PluginConnectRequest,
+  request: PluginConnectTarget,
   entry: MarketplaceCatalogEntry | null,
 ): ConnectState {
   return {
@@ -117,12 +122,11 @@ export function initialConnectState(
 }
 
 const LOCALE_REF = /^%([A-Za-z0-9._-]+)%$/;
-const BARE_COMMAND = /^[A-Za-z0-9._-]+$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function resolveLocaleText(locales: LocalesMap, text: string, language: string): string {
+export function resolveLocaleText(locales: LocalesMap, text: string, language: string): string {
   const key = LOCALE_REF.exec(text)?.[1];
   if (!key || !locales) return text;
   const base = language.split('-')[0] ?? language;
@@ -176,6 +180,111 @@ export function localizePreviewSchema(
   return { ...root, properties };
 }
 
+export function resolveConnectCopy(
+  entry: MarketplaceCatalogEntry | null,
+  detail: PluginDetail | null,
+  pluginId: string,
+  language: string,
+) {
+  const title = entry
+    ? pickMarketplaceText(entry.title, language)
+    : detail?.plugin.displayName || detail?.plugin.name || pluginId;
+  const tagline = entry
+    ? pickMarketplaceText(entry.tagline, language)
+    : detail?.plugin.description || '';
+  const summary = entry ? pickMarketplaceText(entry.summary, language) : tagline;
+  return { title, tagline, summary };
+}
+
+export function applyConnectField(
+  prev: ConnectState,
+  key: string,
+  value: string | boolean,
+): ConnectState {
+  const { [key]: _dropped, ...issues } = prev.issues;
+  return { ...prev, inlineError: '', draft: { ...prev.draft, [key]: value }, issues };
+}
+
+export function toggleConnectSecretClear(prev: ConnectState, key: string): ConnectState {
+  const cleared = new Set(prev.cleared);
+  if (!cleared.delete(key)) cleared.add(key);
+  return { ...prev, inlineError: '', cleared, draft: { ...prev.draft, [key]: '' } };
+}
+
+export function installedConnectPatch(res: {
+  detail: PluginDetail | null;
+  preview: PluginInstallPreview | null;
+  added: boolean;
+}): Partial<ConnectState> {
+  return {
+    detail: res.detail,
+    preview: res.added ? null : res.preview,
+    installed: true,
+    ...(res.added ? { addedInSession: true } : {}),
+  };
+}
+
+export function loadedConnectPatch(loaded: {
+  step: ConnectStep;
+  detail: PluginDetail | null;
+  preview: PluginInstallPreview | null;
+  installed: boolean;
+  serverId: string | null;
+  fields: SettingField[];
+  storedSettings: PluginSettings | null;
+  prereqs: PrerequisiteCheckItem[];
+}): Partial<ConnectState> {
+  return {
+    ...loaded,
+    draft: settingDraft(loaded.fields, (key) => loaded.storedSettings?.values[key]?.value),
+    issues: {},
+    cleared: new Set(),
+  };
+}
+
+export function cancelBrowserWaitState(prev: ConnectState): ConnectState {
+  return {
+    ...prev,
+    busy: false,
+    inlineError: '',
+    step: prev.authOrigin === 'tenant' ? 'tenantLogin' : 'account',
+  };
+}
+
+export function invalidatePluginQueries() {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: MARKETPLACE_CATALOG_KEY }),
+    queryClient.invalidateQueries({ queryKey: bridgeKeys.serviceLists }),
+  ]);
+}
+
+export async function readMcpRow(serverId: string): Promise<ExtensionMcpRow | undefined> {
+  return asMcpState(await serviceApi().mcpStatus()).servers.find((r) => r.serverId === serverId);
+}
+
+/** Resolves the primary server id for a plugin across explicit hint, detail, catalog, preview, and status. */
+export async function resolveServerId(
+  preferred: string | null,
+  pluginId: string,
+  detail: PluginDetail | null,
+  preview: PluginInstallPreview | null,
+  entry: MarketplaceCatalogEntry | null,
+): Promise<string | null> {
+  if (preferred) return preferred;
+  const fromDetail = detail?.items.find((item) => item.kind === 'mcp')?.name;
+  if (fromDetail) return fromDetail;
+  if (entry?.mcpServerIds[0]) return entry.mcpServerIds[0];
+  const httpComp = preview?.plugin.components.find(
+    (c) => c.kind === 'mcp' && c.transport.type === 'http',
+  );
+  const anyComp = httpComp ?? preview?.plugin.components.find((c) => c.kind === 'mcp');
+  if (anyComp) return `${pluginId}:${anyComp.name}`;
+  const status = asMcpState(await serviceApi().mcpStatus());
+  return status.servers.find((row) => row.pluginId === pluginId)?.serverId ?? null;
+}
+
+const BARE_COMMAND = /^[A-Za-z0-9._-]+$/;
+
 function safeHttpsUrl(value: string | undefined): string | undefined {
   if (!value) return undefined;
   try {
@@ -186,7 +295,8 @@ function safeHttpsUrl(value: string | undefined): string | undefined {
   }
 }
 
-function prerequisitesOf(
+/** Extracts localized local prerequisite metadata from catalog, preview, or stdio commands. */
+export function prerequisitesOf(
   entry: MarketplaceCatalogEntry | null,
   preview: PluginInstallPreview | null,
   language: string,
@@ -225,124 +335,4 @@ function prerequisitesOf(
     seen.add(command);
     return [{ command }];
   });
-}
-
-export function resolveConnectCopy(
-  entry: MarketplaceCatalogEntry | null,
-  detail: PluginDetail | null,
-  pluginId: string,
-  language: string,
-) {
-  const title = entry
-    ? pickMarketplaceText(entry.title, language)
-    : detail?.plugin.displayName || detail?.plugin.name || pluginId;
-  const tagline = entry
-    ? pickMarketplaceText(entry.tagline, language)
-    : detail?.plugin.description || '';
-  const summary = entry ? pickMarketplaceText(entry.summary, language) : tagline;
-  return { title, tagline, summary };
-}
-
-export function applyConnectField(
-  prev: ConnectState,
-  key: string,
-  value: string | boolean,
-): ConnectState {
-  const { [key]: _dropped, ...issues } = prev.issues;
-  return { ...prev, inlineError: '', draft: { ...prev.draft, [key]: value }, issues };
-}
-
-export function toggleConnectSecretClear(prev: ConnectState, key: string): ConnectState {
-  const cleared = new Set(prev.cleared);
-  if (!cleared.delete(key)) cleared.add(key);
-  return { ...prev, inlineError: '', cleared, draft: { ...prev.draft, [key]: '' } };
-}
-
-export function invalidatePluginQueries() {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: MARKETPLACE_CATALOG_KEY }),
-    queryClient.invalidateQueries({ queryKey: bridgeKeys.serviceLists }),
-  ]);
-}
-
-export async function readMcpRow(serverId: string): Promise<ExtensionMcpRow | undefined> {
-  return asMcpState(await serviceApi().mcpStatus()).servers.find((r) => r.serverId === serverId);
-}
-
-/** Resolves the primary server id for a plugin across explicit hint, detail, catalog, preview, and status. */
-export async function resolveServerId(
-  preferred: string | null,
-  pluginId: string,
-  detail: PluginDetail | null,
-  preview: PluginInstallPreview | null,
-  entry: MarketplaceCatalogEntry | null,
-): Promise<string | null> {
-  if (preferred) return preferred;
-  const fromDetail = detail?.items.find((item) => item.kind === 'mcp')?.name;
-  if (fromDetail) return fromDetail;
-  if (entry?.mcpServerIds[0]) return entry.mcpServerIds[0];
-  const httpComp = preview?.plugin.components.find(
-    (c) => c.kind === 'mcp' && c.transport.type === 'http',
-  );
-  const anyComp = httpComp ?? preview?.plugin.components.find((c) => c.kind === 'mcp');
-  if (anyComp) return `${pluginId}:${anyComp.name}`;
-  const status = asMcpState(await serviceApi().mcpStatus());
-  return status.servers.find((row) => row.pluginId === pluginId)?.serverId ?? null;
-}
-
-export async function checkLocalPrerequisites(
-  entry: MarketplaceCatalogEntry | null,
-  preview: PluginInstallPreview | null,
-  language: string,
-): Promise<{ items: PrerequisiteCheckItem[]; allReady: boolean }> {
-  const meta = prerequisitesOf(entry, preview, language);
-  if (meta.length === 0) return { items: [], allReady: true };
-  const response = await serviceApi().checkPluginPrerequisites(meta.map((item) => item.command));
-  const byCmd = new Map(response.results.map((item) => [item.command, item]));
-  const items: PrerequisiteCheckItem[] = meta.map((item) => {
-    const hit = byCmd.get(item.command);
-    return { ...item, ready: hit?.ready ?? false, ...(hit?.via ? { via: hit.via } : {}) };
-  });
-  return { items, allReady: items.every((item) => item.ready) };
-}
-
-/** Translates technical connect failures into plain, jargon-free guidance for the form step. */
-export function humanizeFormError(
-  error: unknown,
-  fields: readonly SettingField[],
-  t: TFunction<'plugins'>,
-): string {
-  const raw = error instanceof Error ? error.message : '';
-  const hasSecret = fields.some((field) => field.control === 'text' && field.secret);
-  if (/401|unauthorized|invalid.?token|invalid.?key|bad credentials|authentication/i.test(raw)) {
-    return hasSecret ? t('connect.form.errors.rejected') : t('connect.form.errors.denied');
-  }
-  if (/403|forbidden|access denied/i.test(raw)) return t('connect.form.errors.denied');
-  if (/timeout|timed out|etimedout/i.test(raw)) return t('connect.form.errors.timeout');
-  if (/enotfound|econnrefused|ehostunreach|unreachable|fetch failed|invalid url|host/i.test(raw)) {
-    return t('connect.form.errors.unreachable');
-  }
-  return t('connect.form.errors.generic');
-}
-
-export function validateConnectForm(
-  fields: readonly SettingField[],
-  draft: SettingDraft,
-  cleared: ReadonlySet<string>,
-  storedSettings: PluginSettings | null,
-): {
-  values: PluginSettingsRequest['values'];
-  issues: Record<string, SettingIssue>;
-  firstIssueKey: string | null;
-} {
-  const isSet = (key: string) => storedSettings?.values[key]?.set === true;
-  const checked = checkDraft(fields, draft, (key) => isSet(key) && !cleared.has(key));
-  const firstIssueKey = fields.find((field) => checked.issues[field.key])?.key ?? null;
-  const values: PluginSettingsRequest['values'] = {};
-  for (const field of fields) {
-    if (Object.hasOwn(checked.values, field.key)) {
-      values[field.key] = checked.values[field.key] ?? null;
-    }
-  }
-  return { values, issues: checked.issues, firstIssueKey };
 }

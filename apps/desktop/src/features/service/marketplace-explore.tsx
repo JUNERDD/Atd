@@ -1,7 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Blocks, Info, Search, Unplug, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { MarketplaceCatalogEntry } from '@atd/agent-contracts';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@atd/ui/components/alert';
 import { Button } from '@atd/ui/components/button';
 import {
@@ -14,19 +13,15 @@ import {
 } from '@atd/ui/components/empty';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { LoadingPlaceholder } from '../../components/loading-placeholder';
-import { showErrorToast, showToast } from '../../components/toast-store';
-import { bridgeKeys } from '../../lib/bridge-cache';
+import { showToast } from '../../components/toast-store';
 import { queryClient } from '../../lib/query-client';
 import { ExtensionLoadError } from './extension-detail-fields';
 import type { ExploreShelfFilter } from './extension-filter-model';
-import { serviceApi } from './extension-writes';
 import { MarketplaceShelf, MarketplaceShelfPlaceholder } from './marketplace-shelf';
 import { PluginUninstallDialog } from './plugin-card';
-import { asInstallPreview } from './plugin-rows';
 import {
   groupMarketplaceShelves,
   MARKETPLACE_CATALOG_KEY,
-  pickMarketplaceText,
   rankMarketplaceEntries,
   useMarketplaceCatalog,
 } from './use-marketplace-catalog';
@@ -61,7 +56,7 @@ function ExploreEmpty({
 /**
  * The Explore view of Settings › Extensions (Figma `5164:1050`): cached/offline notice banner,
  * real-time search across title/tagline/summary/id, category and hide-installed filtering, featured
- * shelves with `+ See N more` expansion, zero-modal instant add, and empty filter/search recovery.
+ * shelves with `+ See N more` expansion, unified plugin sub-page navigation, and empty recovery.
  */
 export function MarketplaceExplore({
   query,
@@ -72,7 +67,6 @@ export function MarketplaceExplore({
   onResetFilters,
   onClearSearch,
   onOpenPlugin,
-  onReviewInstall,
   onUninstallPlugin,
 }: {
   query: string;
@@ -83,13 +77,11 @@ export function MarketplaceExplore({
   onResetFilters: () => void;
   onClearSearch: () => void;
   onOpenPlugin: (pluginId: string) => void;
-  onReviewInstall: (pluginId: string) => void;
   onUninstallPlugin: (pluginId: string) => Promise<boolean>;
 }) {
   const { t, i18n } = useTranslation('settings');
   const language = i18n.resolvedLanguage ?? i18n.language;
   const catalog = useMarketplaceCatalog();
-  const [installingIds, setInstallingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [uninstalling, setUninstalling] = useState<{ id: string; name: string } | null>(null);
 
   const trimmedQuery = query.trim();
@@ -115,44 +107,6 @@ export function MarketplaceExplore({
   );
 
   const groupedShelves = useMemo(() => groupMarketplaceShelves(visibleEntries), [visibleEntries]);
-
-  async function handleInstantAdd(entry: MarketplaceCatalogEntry) {
-    if (installingIds.has(entry.id)) return;
-    setInstallingIds((current) => new Set(current).add(entry.id));
-    try {
-      const preview = asInstallPreview(
-        await serviceApi().previewPlugin({ kind: 'catalog', id: entry.id }),
-      );
-      if (
-        preview.plugin.atd?.runtime !== undefined ||
-        preview.review.capabilities.length > 0 ||
-        preview.review.hooks.length > 0 ||
-        preview.review.stdio.length > 0
-      ) {
-        onReviewInstall(entry.id);
-        return;
-      }
-      await serviceApi().installPlugin(preview.previewId, true);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: MARKETPLACE_CATALOG_KEY }),
-        queryClient.invalidateQueries({ queryKey: bridgeKeys.serviceLists }),
-      ]);
-      showToast({
-        kind: 'info',
-        text: t('extensions.marketplace.addedToast', {
-          name: pickMarketplaceText(entry.title, language),
-        }),
-      });
-    } catch (error) {
-      showErrorToast(error);
-    } finally {
-      setInstallingIds((current) => {
-        const next = new Set(current);
-        next.delete(entry.id);
-        return next;
-      });
-    }
-  }
 
   function handleUninstallConfirm() {
     const target = uninstalling;
@@ -297,10 +251,7 @@ export function MarketplaceExplore({
             showTitle={shelf === 'all'}
             searching={searching}
             connected={connected}
-            installingIds={installingIds}
-            onInstantAdd={(entry) => void handleInstantAdd(entry)}
             onOpenPlugin={onOpenPlugin}
-            onReviewInstall={onReviewInstall}
             onUninstall={(id, name) => setUninstalling({ id, name })}
           />
         ))}

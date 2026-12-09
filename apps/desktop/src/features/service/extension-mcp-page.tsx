@@ -16,6 +16,7 @@ import type { ExtensionMcpConfig } from './extension-detail-rows';
 import { ExtensionPage, type ExtensionPageBadge } from './extension-page';
 import { ExtensionRemoveButton } from './extension-remove-dialog';
 import type { ExtensionMcpRow } from './extension-rows';
+import { PluginMcpToolsPanel } from './plugin-mcp-tools-panel';
 import { useMcpConfig } from './use-mcp-config';
 import { useMcpStateLabel } from './use-mcp-state-label';
 
@@ -80,20 +81,32 @@ function McpUnkeptSection({ config }: { config: ExtensionMcpConfig }) {
 }
 
 /** A plugin server's connection as facts: it cannot be edited, only duplicated to Personal. */
-function McpConnectionFacts({ config }: { config: ExtensionMcpConfig | null }) {
+function McpConnectionFacts({
+  config,
+  row,
+}: {
+  config: ExtensionMcpConfig | null;
+  row?: ExtensionMcpRow | undefined;
+}) {
   const { t } = useTranslation('settings');
-  if (!config) return null;
+  const transport = config?.transport ?? row?.transport ?? null;
+  const endpoint = config
+    ? config.transport === 'stdio'
+      ? [config.command, ...config.args].filter(Boolean).join(' ')
+      : config.url
+    : (row?.endpoint ?? '');
+  if (!transport && !endpoint) return null;
   const fields: DetailField[] = [
-    { label: t('extensions.transport'), value: config.transport, mono: true },
-    ...(config.transport === 'stdio'
+    ...(transport ? [{ label: t('extensions.transport'), value: transport, mono: true }] : []),
+    ...(endpoint
       ? [
           {
-            label: t('extensions.command'),
-            value: [config.command, ...config.args].join(' '),
+            label: transport === 'stdio' ? t('extensions.command') : t('extensions.url'),
+            value: endpoint,
             mono: true,
           },
         ]
-      : [{ label: t('extensions.url'), value: config.url, mono: true }]),
+      : []),
   ];
   return (
     <ExtensionDetailSection label={t('extensions.mcpPage.connectionSection')}>
@@ -110,7 +123,7 @@ function McpDetailsPage({ serverId, ...props }: McpPageProps & { serverId: strin
   const { t } = useTranslation('settings');
   const stateLabel = useMcpStateLabel();
   const row = props.rows.find((item) => item.serverId === serverId);
-  const { loaded, retry } = useMcpConfig(serverId, Boolean(row));
+  const { loaded, retry } = useMcpConfig(row?.readOnly ? null : serverId, Boolean(row));
   const config = loaded && 'config' in loaded ? loaded.config : null;
   const tone: ExtensionPageBadge['tone'] =
     row?.state === 'error'
@@ -153,7 +166,18 @@ function McpDetailsPage({ serverId, ...props }: McpPageProps & { serverId: strin
         }
       >
         {status}
-        <McpConnectionFacts config={config} />
+        <McpConnectionFacts config={config} row={row} />
+        {row.state === 'ready' && row.toolCount > 0 ? (
+          <ExtensionDetailSection label={t('extensions.plugins.page.singleMcp.tools')}>
+            <div className="plugin-flow-group">
+              <PluginMcpToolsPanel
+                serverId={serverId}
+                revision={row.configRevision}
+                toolCount={row.toolCount}
+              />
+            </div>
+          </ExtensionDetailSection>
+        ) : null}
         <McpAccessFacts />
       </ExtensionPage>
     );

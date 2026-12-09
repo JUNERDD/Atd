@@ -5,10 +5,6 @@ import type { MarketplaceCatalogEntry, McpAuthRequiredDetails } from '@atd/agent
 import type { DesktopBridge } from '../../../client/contract';
 import { bridgeKeys } from '../../../lib/bridge-cache';
 import { queryClient } from '../../../lib/query-client';
-import {
-  subscribePluginConnect,
-  type PluginConnectRequest,
-} from '../../service/plugin-connect-bus';
 import { MARKETPLACE_CATALOG_KEY } from '../../service/use-marketplace-catalog';
 import { serviceListKeys, type ServiceMcpState } from '../../service/use-service';
 import type { ViewBlock } from './adapter';
@@ -73,11 +69,20 @@ function setupBridges(options: {
   plugins?: MarketplaceCatalogEntry[];
   mcp?: ServiceMcpState;
   mcpAuthStart?: ReturnType<typeof vi.fn>;
+  mcpConnect?: ReturnType<typeof vi.fn>;
+  mcpStatus?: ReturnType<typeof vi.fn>;
 }) {
   const submit = vi.fn(async () => ({}));
   const openItem = vi.fn(async () => {});
   const mcpAuthStart = options.mcpAuthStart ?? vi.fn(async () => ({}));
+  const mcpConnect = options.mcpConnect ?? vi.fn(async () => ({}));
   const mcpState: ServiceMcpState = options.mcp ?? { servers: [], approvalNotice: false };
+  const mcpStatus = options.mcpStatus ?? vi.fn(async () => mcpState);
+  const listeners = new Set<(event: { type: string }) => void>();
+  const onChange = vi.fn((listener: (event: { type: string }) => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  });
   const plugins = options.plugins ?? [];
 
   window.desktop = {
@@ -91,9 +96,10 @@ function setupBridges(options: {
         stale: false,
         plugins,
       })),
-      mcpStatus: vi.fn(async () => mcpState),
+      mcpStatus,
       mcpAuthStart,
-      onChange: vi.fn(() => () => {}),
+      mcpConnect,
+      onChange,
     },
     settings: { openItem },
   } as unknown as DesktopBridge;
@@ -106,7 +112,34 @@ function setupBridges(options: {
     plugins,
   });
   queryClient.setQueryData(serviceListKeys.mcp, mcpState);
-  return { submit, openItem, mcpAuthStart };
+  return {
+    submit,
+    openItem,
+    mcpAuthStart,
+    mcpConnect,
+    emitServiceChange: (event: { type: string }) => {
+      for (const listener of listeners) listener(event);
+    },
+  };
+}
+
+function makeMcpRow(
+  serverId: string,
+  state: 'ready' | 'auth_required' | 'disconnected',
+  pluginId = '',
+) {
+  return {
+    serverId,
+    state,
+    lastError: '',
+    disabled: false,
+    approval: 'notRequired' as const,
+    toolCount: state === 'ready' ? 2 : 0,
+    resourceCount: 0,
+    promptCount: 0,
+    pluginId,
+    readOnly: Boolean(pluginId),
+  };
 }
 
 function makeTaskTurns(overrides: Partial<TaskTurns> = {}): TaskTurns {
@@ -171,7 +204,14 @@ describe('McpAuthBanners', () => {
 
   it('handles signIn -> connected -> resumed flow end to end', async () => {
     const user = userEvent.setup();
-    const { submit } = setupBridges({
+    let serverState: 'auth_required' | 'disconnected' = 'auth_required';
+    const mcpAuthStart = vi.fn(async () => ({ authenticated: false, mode: 'oauth' }));
+    const mcpConnect = vi.fn(async () => ({}));
+    const mcpStatus = vi.fn(async () => ({
+      approvalNotice: false,
+      servers: [makeMcpRow('linear:mcp', serverState, 'linear')],
+    }));
+    const { submit, emitServiceChange } = setupBridges({
       plugins: [
         makeCatalogEntry({
           id: 'linear',
@@ -179,62 +219,56 @@ describe('McpAuthBanners', () => {
           mcpServerIds: ['linear:mcp'],
         }),
       ],
+      mcpAuthStart,
+      mcpConnect,
+      mcpStatus,
     });
-    const requests: PluginConnectRequest[] = [];
-    const unsubscribe = subscribePluginConnect((request) => requests.push(request));
 
-    try {
-      const steps = [
-        makeAuthStep('c1', {
-          type: 'mcpAuthRequired',
-          pluginId: 'linear',
-          serverId: 'linear:mcp',
-          reason: 'auth_required',
-        }),
-      ];
-      render(
-        <TaskTurnsContext value={makeTaskTurns()}>
-          <McpAuthBanners steps={steps} last />
-        </TaskTurnsContext>,
-      );
-
-      expect(screen.getByText('Sign in to Linear to continue')).toBeVisible();
-      await user.click(screen.getByRole('button', { name: 'Connect Linear' }));
-      expect(requests).toHaveLength(1);
-      expect(requests[0]).toMatchObject({
+    const steps = [
+      makeAuthStep('c1', {
+        type: 'mcpAuthRequired',
         pluginId: 'linear',
-        mode: 'auth',
         serverId: 'linear:mcp',
-      });
+        reason: 'auth_required',
+      }),
+    ];
+    render(
+      <TaskTurnsContext value={makeTaskTurns()}>
+        <McpAuthBanners steps={steps} last />
+      </TaskTurnsContext>,
+    );
 
-      act(() => {
-        requests[0]?.onConnected?.();
-      });
+    expect(screen.getByText('Sign in to Linear to continue')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Connect Linear' }));
+    expect(mcpAuthStart).toHaveBeenCalledWith('linear:mcp');
 
-      expect(screen.getByText('Linear is connected')).toBeVisible();
-      const resumeButton = screen.getByRole('button', { name: 'Resume task' });
-      expect(resumeButton).toBeVisible();
+    serverState = 'disconnected';
+    act(() => {
+      emitServiceChange({ type: 'extensions' });
+    });
 
-      await user.click(resumeButton);
-      expect(submit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          taskId: 'task-1',
-          policy: null,
-          input: expect.objectContaining({
-            text: 'Linear is connected now. Please continue the previous task.',
-          }),
+    expect(await screen.findByText('Linear is connected')).toBeVisible();
+    expect(mcpConnect).toHaveBeenCalledWith('linear:mcp');
+    const resumeButton = screen.getByRole('button', { name: 'Resume task' });
+    expect(resumeButton).toBeVisible();
+
+    await user.click(resumeButton);
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taskId: 'task-1',
+        policy: null,
+        input: expect.objectContaining({
+          text: 'Linear is connected now. Please continue the previous task.',
         }),
-      );
-      expect(screen.getByText('Resumed with Linear')).toBeVisible();
-      expect(screen.queryByRole('button', { name: 'Resume task' })).toBeNull();
-    } finally {
-      unsubscribe();
-    }
+      }),
+    );
+    expect(screen.getByText('Resumed with Linear')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Resume task' })).toBeNull();
   });
 
-  it('handles config state and requests PluginConnectDialog in config mode', async () => {
+  it('handles config state and opens the plugin page in Settings', async () => {
     const user = userEvent.setup();
-    setupBridges({
+    const { openItem } = setupBridges({
       plugins: [
         makeCatalogEntry({
           id: 'databricks',
@@ -246,35 +280,24 @@ describe('McpAuthBanners', () => {
         }),
       ],
     });
-    const requests: PluginConnectRequest[] = [];
-    const unsubscribe = subscribePluginConnect((request) => requests.push(request));
 
-    try {
-      const steps = [
-        makeAuthStep('c1', {
-          type: 'mcpAuthRequired',
-          pluginId: 'databricks',
-          serverId: 'databricks:mcp',
-          reason: 'needs_config',
-        }),
-      ];
-      render(
-        <TaskTurnsContext value={makeTaskTurns()}>
-          <McpAuthBanners steps={steps} last />
-        </TaskTurnsContext>,
-      );
-
-      expect(screen.getByText('Add Databricks connection details to continue')).toBeVisible();
-      await user.click(screen.getByRole('button', { name: 'Enter details' }));
-      expect(requests).toHaveLength(1);
-      expect(requests[0]).toMatchObject({
+    const steps = [
+      makeAuthStep('c1', {
+        type: 'mcpAuthRequired',
         pluginId: 'databricks',
-        mode: 'config',
         serverId: 'databricks:mcp',
-      });
-    } finally {
-      unsubscribe();
-    }
+        reason: 'needs_config',
+      }),
+    ];
+    render(
+      <TaskTurnsContext value={makeTaskTurns()}>
+        <McpAuthBanners steps={steps} last />
+      </TaskTurnsContext>,
+    );
+
+    expect(screen.getByText('Add Databricks connection details to continue')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Enter details' }));
+    expect(openItem).toHaveBeenCalledWith({ section: 'extensions', plugin: 'databricks' });
   });
 
   it('reflects live ready MCP state and falls back to mcpAuthStart for personal servers', async () => {
@@ -284,30 +307,8 @@ describe('McpAuthBanners', () => {
       mcp: {
         approvalNotice: false,
         servers: [
-          {
-            serverId: 'personal-ready',
-            state: 'ready',
-            lastError: '',
-            disabled: false,
-            approval: 'notRequired',
-            toolCount: 2,
-            resourceCount: 0,
-            promptCount: 0,
-            pluginId: '',
-            readOnly: false,
-          },
-          {
-            serverId: 'personal-oauth',
-            state: 'auth_required',
-            lastError: '',
-            disabled: false,
-            approval: 'notRequired',
-            toolCount: 0,
-            resourceCount: 0,
-            promptCount: 0,
-            pluginId: '',
-            readOnly: false,
-          },
+          makeMcpRow('personal-ready', 'ready'),
+          makeMcpRow('personal-oauth', 'auth_required'),
         ],
       },
       mcpAuthStart,

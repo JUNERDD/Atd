@@ -116,6 +116,10 @@
   border-radius: 999px;
 }
 
+.extension-status-dot[data-tone='green'] {
+  background: var(--ata-status-progress);
+}
+
 .extension-status-dot[data-tone='amber'] {
   background: var(--ata-status-warning);
 }
@@ -126,6 +130,11 @@
 
 .extension-status-dot[data-tone='red'] {
   background: var(--destructive);
+}
+
+.extension-status-dot[data-tone='muted'] {
+  background: var(--muted-foreground);
+  opacity: 0.55;
 }
 
 .extension-filter-trigger {

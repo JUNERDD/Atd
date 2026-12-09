@@ -1,329 +1,346 @@
-import { useState } from 'react';
-import { CheckCircle2, ChevronDown, CircleAlert, ShieldCheck } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+import { CheckCircle2, CircleAlert, ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { MarketplaceCategory, PluginSettings, SettingField } from '@atd/agent-contracts';
-import { Alert, AlertDescription, AlertTitle } from '@atd/ui/components/alert';
 import { Button } from '@atd/ui/components/button';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@atd/ui/components/collapsible';
-import { DialogDescription, DialogHeader, DialogTitle } from '@atd/ui/components/dialog';
 import { Input } from '@atd/ui/components/input';
-import { Label } from '@atd/ui/components/label';
 import { Spinner } from '@atd/ui/components/spinner';
-import { MarketplaceBrand } from './marketplace-brand';
-import type { SettingDraft, SettingIssue } from './plugin-settings-draft';
-import { SettingFields } from './plugin-settings-fields';
+import type { usePluginConnect } from './use-plugin-connect';
 
-/** Fixed sheet header (`App / Plugin connection identity · Rhea`, Figma `5195:2699`). */
-export function PluginConnectIdentity({
+export type ConnectController = ReturnType<typeof usePluginConnect>;
+
+interface StepProps {
+  c: ConnectController;
+  disabled?: boolean;
+  onCancel?: () => void;
+}
+
+interface ActionButton {
+  label: string;
+  busy?: boolean;
+  disabled?: boolean;
+  icon?: ReactNode;
+  type?: 'button' | 'submit';
+  onClick?: () => void;
+}
+
+export function PrimaryStepButton({
+  label,
+  busy = false,
+  disabled = false,
   icon,
-  category,
-  title,
-  tagline,
-}: {
-  icon: string | null;
-  category?: MarketplaceCategory | undefined;
-  title: string;
-  tagline: string;
-}) {
+  type = 'button',
+  onClick,
+}: ActionButton) {
   return (
-    <DialogHeader>
-      <div className="flex min-w-0 items-center gap-3">
-        <MarketplaceBrand icon={icon} category={category} name={title} size="md" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <DialogTitle className="text-pretty whitespace-normal">{title}</DialogTitle>
-          {tagline ? (
-            <DialogDescription className="text-pretty whitespace-normal">
-              {tagline}
-            </DialogDescription>
-          ) : (
-            <DialogDescription className="sr-only">{title}</DialogDescription>
-          )}
-        </div>
-      </div>
-    </DialogHeader>
+    <Button
+      type={type}
+      size="sm"
+      disabled={busy || disabled}
+      aria-busy={busy || undefined}
+      onClick={onClick}
+    >
+      {busy ? <Spinner data-icon="inline-start" /> : icon}
+      {label}
+    </Button>
   );
 }
 
 export function StepInlineError({ message }: { message: string }) {
   if (!message) return null;
   return (
-    <Alert variant="destructive">
+    <p role="alert" className="settings-inline-error">
       <CircleAlert aria-hidden="true" />
-      <AlertDescription>{message}</AlertDescription>
-    </Alert>
+      <span>{message}</span>
+    </p>
   );
 }
 
-/** Collapsible "Security details" disclosure (`Connect / security`), shared across setup flows. */
-export function SecurityDetailsDisclosure({ name }: { name: string }) {
-  const { t } = useTranslation('plugins');
-  const [open, setOpen] = useState(false);
+export function FlowActionRow({
+  title,
+  description,
+  note,
+  icon,
+  disabled = false,
+  leadingAction,
+  secondary,
+  primary,
+  error,
+}: {
+  title: ReactNode;
+  description: ReactNode;
+  note?: ReactNode;
+  icon?: ReactNode;
+  disabled?: boolean;
+  leadingAction?: ReactNode;
+  secondary?: ActionButton | undefined;
+  primary?: ActionButton | undefined;
+  error?: string | undefined;
+}) {
+  const hasActions = Boolean(leadingAction || secondary || primary);
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="rounded-2xl border bg-muted/30">
-      <CollapsibleTrigger asChild>
-        <button
-          type="button"
-          className="group/security flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-          <span className="flex-1">{t('connect.security.trigger')}</span>
-          <ChevronDown
-            className="size-4 shrink-0 transition-transform group-data-[state=open]/security:rotate-180"
-            aria-hidden="true"
-          />
-        </button>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="border-t px-3 py-2.5 text-xs text-muted-foreground">
-        <ul className="flex flex-col gap-1.5">
-          <li>{t('connect.security.actions')}</li>
-          <li>{t('connect.security.credentials')}</li>
-          <li>{t('connect.security.control', { name })}</li>
-        </ul>
-      </CollapsibleContent>
-    </Collapsible>
+    <>
+      <div className="plugin-flow-row">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          {icon}
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium text-foreground">{title}</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">{description}</div>
+            {note ? <div className="mt-1 text-xs text-muted-foreground">{note}</div> : null}
+          </div>
+        </div>
+        {hasActions ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {leadingAction}
+            {secondary ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={Boolean(disabled || primary?.busy || secondary.disabled)}
+                onClick={secondary.onClick}
+              >
+                {secondary.label}
+              </Button>
+            ) : null}
+            {primary ? (
+              <PrimaryStepButton {...primary} disabled={Boolean(disabled || primary.disabled)} />
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      {error ? (
+        <div className="plugin-flow-row">
+          <StepInlineError message={error} />
+        </div>
+      ) : null}
+    </>
   );
 }
 
 export function ConnectLoadingStep({ text }: { text: string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-2xl border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-      <Spinner />
-      <span>{text}</span>
+    <div className="plugin-flow-row">
+      <div className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
+        <Spinner />
+        <span>{text}</span>
+      </div>
     </div>
   );
 }
 
-export function ConnectLoadErrorStep({ name }: { name: string }) {
+export function ConnectLoadErrorStep({ c, disabled = false, onCancel }: StepProps) {
   const { t } = useTranslation('plugins');
   return (
-    <Alert variant="destructive">
-      <CircleAlert aria-hidden="true" />
-      <AlertTitle>{t('connect.loadError.title', { name })}</AlertTitle>
-      <AlertDescription>{t('connect.loadError.description')}</AlertDescription>
-    </Alert>
+    <FlowActionRow
+      title={t('connect.loadError.title', { name: c.title })}
+      description={t('connect.loadError.description')}
+      icon={<CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />}
+      disabled={disabled}
+      secondary={onCancel ? { label: t('connect.cancel'), onClick: onCancel } : undefined}
+      primary={{ label: t('connect.retry'), busy: c.busy, onClick: c.retryLoad }}
+    />
   );
 }
 
-export function InstantAddStep({
-  name,
-  summary,
-  error,
-}: {
-  name: string;
-  summary: string;
-  error: string;
-}) {
+export function InstantAddStep({ c, disabled = false }: StepProps) {
   const { t } = useTranslation('plugins');
   return (
-    <>
-      <p className="text-sm text-muted-foreground">
-        {summary || t('connect.instant.body', { name })}
-      </p>
-      <SecurityDetailsDisclosure name={name} />
-      <StepInlineError message={error} />
-    </>
+    <FlowActionRow
+      title={t('connect.instant.action', { name: c.title })}
+      description={c.summary || t('connect.instant.body', { name: c.title })}
+      disabled={disabled}
+      error={c.inlineError}
+      primary={{
+        label: c.busy
+          ? t('connect.instant.adding')
+          : t('connect.instant.action', { name: c.title }),
+        busy: c.busy,
+        onClick: () => void c.handleInstantAdd(),
+      }}
+    />
   );
 }
 
-export function OAuthAccountStep({
-  name,
-  installed,
-  authOptional,
-  error,
-}: {
-  name: string;
-  installed: boolean;
-  authOptional: boolean;
-  error: string;
-}) {
+export function OAuthAccountStep({ c, disabled = false, onCancel }: StepProps) {
   const { t } = useTranslation('plugins');
+  const installed = c.installed;
+  const authOptional = c.entry?.authOptional === true;
+  const secondary =
+    !installed && authOptional
+      ? {
+          label: t('connect.oauth.skipSignIn'),
+          onClick: () => void c.handleOAuthSkip(),
+        }
+      : installed && onCancel
+        ? { label: t('connect.cancel'), onClick: onCancel }
+        : undefined;
   return (
-    <>
-      <p className="text-sm text-muted-foreground">
-        {installed ? t('connect.oauth.authBody', { name }) : t('connect.oauth.addBody', { name })}
-      </p>
-      {!installed && authOptional ? (
-        <p className="text-xs text-muted-foreground">{t('connect.oauth.optionalNote')}</p>
-      ) : null}
-      <SecurityDetailsDisclosure name={name} />
-      <StepInlineError message={error} />
-    </>
+    <FlowActionRow
+      title={
+        installed
+          ? t('connect.oauth.signedOutTitle', { name: c.title })
+          : t('connect.oauth.addAndConnect', { name: c.title })
+      }
+      description={
+        installed
+          ? t('connect.oauth.authBody', { name: c.title })
+          : t('connect.oauth.addBody', { name: c.title })
+      }
+      note={!installed && authOptional ? t('connect.oauth.optionalNote') : undefined}
+      disabled={disabled}
+      error={c.inlineError}
+      secondary={secondary}
+      primary={{
+        label: c.busy
+          ? t('connect.oauth.connecting')
+          : installed
+            ? t('connect.oauth.signInAction', { name: c.title })
+            : t('connect.oauth.addAndConnectShort'),
+        busy: c.busy,
+        onClick: () => void c.handleOAuthPrimary(),
+      }}
+    />
   );
 }
 
 export function BrowserWaitingStep({
-  name,
-  authMode,
-  busy,
-  onCompleteManual,
-}: {
-  name: string;
-  authMode: string;
-  busy: boolean;
-  onCompleteManual: (input: string) => void;
-}) {
+  c,
+  disabled = false,
+  onCancel,
+  onReopen,
+}: StepProps & { onCancel: () => void; onReopen?: () => void }) {
   const { t } = useTranslation('plugins');
+  const manualFormId = useId();
+  const [manualOpen, setManualOpen] = useState(false);
   const [manualInput, setManualInput] = useState('');
+  const locked = c.busy || disabled;
   return (
-    <>
-      <div className="flex items-start gap-3 rounded-2xl border bg-muted/30 p-4">
-        <Spinner className="mt-0.5 shrink-0" />
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-sm font-medium text-foreground">{t('connect.browser.title')}</p>
-          <p className="text-sm text-muted-foreground">
-            {t('connect.browser.description', { name })}
-          </p>
-        </div>
-      </div>
-      {authMode === 'manual-redirect' ? (
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!busy && manualInput.trim()) onCompleteManual(manualInput);
-          }}
-        >
-          <Label htmlFor="plugin-connect-manual-auth">{t('connect.browser.manualLabel')}</Label>
-          <div className="flex items-center gap-2">
-            <Input
-              id="plugin-connect-manual-auth"
-              value={manualInput}
-              disabled={busy}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={t('connect.browser.manualPlaceholder')}
-              onChange={(event) => setManualInput(event.target.value)}
-            />
-            <Button type="submit" size="sm" disabled={busy || !manualInput.trim()}>
-              {t('connect.browser.manualSubmit')}
-            </Button>
+    <div className="plugin-flow-row-stack">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <Spinner className="shrink-0 text-status-blue" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-foreground">{t('connect.browser.title')}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {t('connect.browser.description', { name: c.title })}
+            </p>
           </div>
-        </form>
-      ) : null}
-    </>
-  );
-}
-
-export function RetrySignInStep({
-  name,
-  addedInSession,
-}: {
-  name: string;
-  addedInSession: boolean;
-}) {
-  const { t } = useTranslation('plugins');
-  return (
-    <Alert>
-      <CircleAlert aria-hidden="true" />
-      <AlertTitle>{t('connect.retryStep.title')}</AlertTitle>
-      <AlertDescription>
-        {addedInSession
-          ? t('connect.retryStep.addedNote', { name })
-          : t('connect.retryStep.existingNote')}
-      </AlertDescription>
-    </Alert>
-  );
-}
-
-export function FormConfigStep({
-  formId,
-  fields,
-  draft,
-  issues,
-  cleared,
-  storedSettings,
-  busy,
-  error,
-  onChange,
-  onToggleClear,
-  onSubmit,
-}: {
-  formId: string;
-  fields: readonly SettingField[];
-  draft: SettingDraft;
-  issues: Readonly<Record<string, SettingIssue>>;
-  cleared: ReadonlySet<string>;
-  storedSettings: PluginSettings | null;
-  busy: boolean;
-  error: string;
-  onChange: (key: string, value: string | boolean) => void;
-  onToggleClear: (key: string) => void;
-  onSubmit: () => void;
-}) {
-  const { t } = useTranslation('plugins');
-  const secrets = storedSettings
-    ? {
-        isSet: (key: string) => storedSettings.values[key]?.set === true,
-        cleared,
-        toggle: onToggleClear,
-      }
-    : undefined;
-  return (
-    <form
-      id={formId}
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!busy) onSubmit();
-      }}
-    >
-      {fields.length ? (
-        <div className="flex flex-col gap-3.5">
-          <SettingFields
-            fields={fields}
-            draft={draft}
-            issues={issues}
-            idPrefix={formId}
-            disabled={false}
-            pending={busy}
-            {...(secrets ? { secrets } : {})}
-            onChange={onChange}
-          />
         </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t('connect.form.noFields')}</p>
-      )}
-      <p className="text-xs text-muted-foreground">{t('connect.form.note')}</p>
-      <StepInlineError message={error} />
-    </form>
-  );
-}
-
-export function TenantLoginStep({ name, error }: { name: string; error: string }) {
-  const { t } = useTranslation('plugins');
-  return (
-    <>
-      <Alert>
-        <CheckCircle2 aria-hidden="true" />
-        <AlertTitle>{t('connect.form.tenantSavedTitle')}</AlertTitle>
-        <AlertDescription>{t('connect.form.tenantSavedBody', { name })}</AlertDescription>
-      </Alert>
-      <SecurityDetailsDisclosure name={name} />
-      <StepInlineError message={error} />
-    </>
-  );
-}
-
-export function ConnectSuccessStep({ name, addedOnly }: { name: string; addedOnly: boolean }) {
-  const { t } = useTranslation('plugins');
-  return (
-    <div className="flex items-start gap-3 rounded-2xl border bg-muted/30 p-4">
-      <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-      <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-sm font-medium text-foreground">
-          {addedOnly
-            ? t('connect.success.addedTitle', { name })
-            : t('connect.success.title', { name })}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {t('connect.success.description', { name })}
-        </p>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button type="button" variant="ghost" size="sm" disabled={locked} onClick={onCancel}>
+            {t('connect.cancel')}
+          </Button>
+          {onReopen ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={locked}
+              onClick={onReopen}
+            >
+              {t('connect.browser.reopen')}
+              <ExternalLink data-icon="inline-end" aria-hidden="true" />
+            </Button>
+          ) : null}
+        </div>
       </div>
+      {c.authMode === 'manual-redirect' ? (
+        <>
+          <button
+            type="button"
+            className="self-start rounded-sm text-xs text-muted-foreground underline-offset-2 transition-colors outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            aria-expanded={manualOpen}
+            aria-controls={manualFormId}
+            onClick={() => setManualOpen((open) => !open)}
+          >
+            {manualOpen ? t('connect.browser.manualHide') : t('connect.browser.manualToggle')}
+          </button>
+          {manualOpen ? (
+            <form
+              id={manualFormId}
+              className="flex items-center gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!locked && manualInput.trim()) void c.handleManualAuthComplete(manualInput);
+              }}
+            >
+              <Input
+                value={manualInput}
+                disabled={locked}
+                autoComplete="off"
+                spellCheck={false}
+                aria-label={t('connect.browser.manualLabel')}
+                placeholder={t('connect.browser.manualPlaceholder')}
+                onChange={(event) => setManualInput(event.target.value)}
+              />
+              <Button type="submit" size="sm" disabled={locked || !manualInput.trim()}>
+                {t('connect.browser.manualSubmit')}
+              </Button>
+            </form>
+          ) : null}
+        </>
+      ) : null}
     </div>
+  );
+}
+
+export function RetrySignInStep({ c, disabled = false, onCancel }: StepProps) {
+  const { t } = useTranslation('plugins');
+  const secondary =
+    c.authOrigin === 'tenant'
+      ? { label: t('connect.back'), onClick: c.backToForm }
+      : onCancel
+        ? { label: t('connect.cancel'), onClick: onCancel }
+        : undefined;
+  return (
+    <FlowActionRow
+      title={t('connect.retryStep.title')}
+      description={
+        c.addedInSession
+          ? t('connect.retryStep.addedNote', { name: c.title })
+          : t('connect.retryStep.existingNote')
+      }
+      disabled={disabled}
+      secondary={secondary}
+      primary={{ label: t('connect.retry'), busy: c.busy, onClick: () => void c.handleRetryAuth() }}
+    />
+  );
+}
+
+export function TenantLoginStep({ c, disabled = false }: StepProps) {
+  const { t } = useTranslation('plugins');
+  return (
+    <FlowActionRow
+      title={t('connect.form.tenantSavedTitle')}
+      description={t('connect.form.tenantSavedBody', { name: c.title })}
+      disabled={disabled}
+      error={c.inlineError}
+      secondary={{ label: t('connect.back'), onClick: c.backToForm }}
+      primary={{
+        label: c.busy
+          ? t('connect.oauth.connecting')
+          : t('connect.form.tenantLogin', { name: c.title }),
+        busy: c.busy,
+        onClick: () => void c.handleTenantLogin(),
+      }}
+    />
+  );
+}
+
+export function ConnectSuccessStep({ c }: { c: ConnectController }) {
+  const { t } = useTranslation('plugins');
+  const addedOnly = c.entry?.setupKind === 'instant' && !c.serverId;
+  return (
+    <FlowActionRow
+      title={
+        addedOnly
+          ? t('connect.success.addedTitle', { name: c.title })
+          : t('connect.success.title', { name: c.title })
+      }
+      description={t('connect.success.description', { name: c.title })}
+      icon={
+        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-status-green" aria-hidden="true" />
+      }
+    />
   );
 }

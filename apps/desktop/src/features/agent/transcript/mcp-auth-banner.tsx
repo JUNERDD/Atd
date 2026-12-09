@@ -10,7 +10,7 @@ import { mcpAuthRequiredIn, useMcpAuthBanner } from './use-mcp-auth-banner';
 
 /**
  * Inline lazy-connect card at the foot of a turn when a service call stopped on sign-in or missing
- * configuration. Guides the user through sign-in / config via `PluginConnectDialog`, flips to
+ * configuration. Starts OAuth directly or opens the plugin's Settings sub-page, flips to
  * connected once ready, and offers one-click task resume.
  */
 function McpAuthBanner({ details, last }: { details: McpAuthRequiredDetails; last: boolean }) {

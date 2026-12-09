@@ -100,7 +100,7 @@ export function ExtensionOverview({
   onOpenItem: (pluginId: string, kind: ExtensionItemKind, name: string) => void;
   /** Opens one app's page (`ExtensionAppPage`). */
   onOpenApp: (appId: string) => void;
-  onInstall: (installSlug?: string) => void;
+  onInstall: () => void;
   onUpdate: (id: string) => void;
   onCreate: (kind: PersonalCreateKind) => void;
 }) {
@@ -242,7 +242,6 @@ export function ExtensionOverview({
           onResetFilters={onResetExploreFilters}
           onClearSearch={clearSearch}
           onOpenPlugin={(id) => onOpenPlugin(id)}
-          onReviewInstall={(slug) => onInstall(slug)}
           onUninstallPlugin={pluginMutations.uninstall}
         />
       ) : (

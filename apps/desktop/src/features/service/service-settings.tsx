@@ -29,6 +29,7 @@ import {
 import { useExtensionAiSession } from './use-extension-ai-session';
 import { useExtensionRoute } from './use-extension-route';
 import { useExtensions } from './use-extensions';
+import { useMarketplaceCatalog } from './use-marketplace-catalog';
 import { usePluginItemActions } from './use-plugin-item-actions';
 import { usePluginLabels } from './use-plugin-labels';
 
@@ -73,9 +74,11 @@ export function ServiceSettings({
   });
   const extensions = useExtensions();
   const apps = useApps();
+  const catalog = useMarketplaceCatalog();
   const { route, open, back, leave, replace, discard, reset, openItem } = useExtensionRoute(
     extensions,
     apps.apps,
+    catalog.catalog ? catalog.plugins : null,
   );
   const [linked, setLinked] = useState(0);
   if (activeItem && activeItem.nonce !== linked) {
@@ -94,7 +97,7 @@ export function ServiceSettings({
     reset(
       'previewId' in activeReview
         ? { level: 'install', previewId: activeReview.previewId, nonce: activeReview.nonce }
-        : { level: 'install', installSlug: activeReview.installSlug, nonce: activeReview.nonce },
+        : { level: 'plugin', pluginId: activeReview.installSlug, nonce: activeReview.nonce },
     );
   }
   const [linkedApps, setLinkedApps] = useState(0);
@@ -157,9 +160,7 @@ export function ServiceSettings({
             open({ level: 'plugin', pluginId, ...(focus ? { focus } : {}) })
           }
           onOpenItem={(pluginId, kind, name) => openItem({ pluginId, kind, name })}
-          onInstall={(installSlug?: string) =>
-            open(installSlug ? { level: 'install', installSlug } : { level: 'install' })
-          }
+          onInstall={() => open({ level: 'install' })}
           onUpdate={(updateOf) => open({ level: 'install', updateOf })}
           onCreate={create}
         />

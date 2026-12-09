@@ -1,0 +1,302 @@
+/*
+ * Unified plugin secondary page (Scheme A) styles: borderless identity header, calm grouped
+ * flow rows with hairline dividers, terminal command bar, quiet notice banners, pre-install
+ * summary, security note, and metadata footer. Keeps focus rings unclipped by avoiding
+ * `overflow: hidden` on `.plugin-flow-group`.
+ */
+
+.plugin-subpage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.plugin-page-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 680px;
+  padding: 4px 3px 24px;
+}
+
+.plugin-identity-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plugin-identity-main {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.plugin-identity-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.plugin-identity-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.plugin-identity-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.plugin-identity-version {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  opacity: 0.8;
+}
+
+.plugin-identity-tagline {
+  margin: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.plugin-identity-tagline[data-clamped='true'] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.plugin-identity-trailing {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.plugin-flow-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--ata-surface-card);
+}
+
+.plugin-flow-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px 14px;
+}
+
+.plugin-flow-row-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+.plugin-flow-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+  padding: 9px 14px;
+  background: var(--ata-surface-detail);
+}
+
+:is(.plugin-flow-row, .plugin-flow-row-stack, .plugin-flow-footer-row, .plugin-tools-panel)
+  + :is(.plugin-flow-row, .plugin-flow-row-stack, .plugin-flow-footer-row, .plugin-tools-panel) {
+  border-top: 1px solid var(--border);
+}
+
+.plugin-flow-group > :first-child,
+.plugin-flow-group > :first-child > .open-row-button,
+.plugin-flow-group > :first-child > .plugin-flow-row-toggle {
+  border-top-left-radius: calc(var(--radius-2xl) - 1px);
+  border-top-right-radius: calc(var(--radius-2xl) - 1px);
+}
+
+.plugin-flow-group > :last-child,
+.plugin-flow-group > :last-child > .open-row-button,
+.plugin-flow-group > :last-child > .plugin-flow-row-toggle {
+  border-bottom-left-radius: calc(var(--radius-2xl) - 1px);
+  border-bottom-right-radius: calc(var(--radius-2xl) - 1px);
+}
+
+.plugin-flow-row-disclosure > :not(.plugin-flow-row-toggle) {
+  position: relative;
+  pointer-events: none;
+}
+
+.plugin-flow-row-disclosure [data-slot='item-actions'] {
+  pointer-events: auto;
+}
+
+.plugin-flow-row-toggle {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: var(--pointer, pointer);
+  outline: none;
+  transition: background-color 120ms ease;
+}
+
+.plugin-flow-row-disclosure:hover > .plugin-flow-row-toggle,
+.plugin-flow-row-toggle:focus-visible {
+  background: var(--ata-surface-ghost-hover);
+}
+
+.plugin-flow-row-toggle:focus-visible {
+  outline: 1px solid var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
+}
+
+.plugin-flow-row-interactive {
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.plugin-flow-row-interactive:hover {
+  background: var(--ata-surface-ghost-hover);
+}
+
+.plugin-cmd-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--ata-code-surface);
+}
+
+.plugin-cmd-code {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground);
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.plugin-cmd-code::-webkit-scrollbar {
+  display: none;
+}
+
+.plugin-notice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  border-radius: var(--radius-xl);
+  font-size: 12px;
+  line-height: 18px;
+  background: var(--ata-surface-raised-wash);
+  color: var(--muted-foreground);
+}
+
+.plugin-notice-bar[data-tone='blue'] {
+  background: color-mix(in oklab, var(--status-blue) 12%, transparent);
+  color: var(--foreground);
+}
+
+.plugin-preinstall-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.plugin-security-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+
+.plugin-meta-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+
+.plugin-tools-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--ata-surface-detail);
+}
+
+.plugin-tools-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--muted-foreground);
+}
+
+.plugin-tools-item {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.plugin-tools-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}

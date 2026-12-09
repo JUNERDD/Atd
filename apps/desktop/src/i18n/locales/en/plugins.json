@@ -275,10 +275,12 @@
     "back": "Back",
     "retry": "Try again",
     "addedToast": "Added {{name}}. You can use it in your conversations now.",
-    "addedWithoutSignInToast": "Added {{name}}. You can sign in anytime in Settings.",
     "connectedToast": "{{name}} is connected.",
     "security": {
       "trigger": "Security details",
+      "summary": "Confirms before acting · Credentials stay in Mac Keychain · Turn off anytime",
+      "more": "Details",
+      "less": "Hide",
       "actions": "Every action asks for your confirmation before it runs.",
       "credentials": "Your sign-in and keys stay encrypted in your Mac’s keychain.",
       "control": "You can disconnect or turn off {{name}} anytime in Settings."
@@ -289,24 +291,37 @@
       "adding": "Adding…"
     },
     "review": {
+      "title": "Review permissions before installing",
+      "subtitle": "Runs in a sandbox. Atd asks for these permissions when you turn it on.",
       "install": "Install {{name}}",
       "installing": "Installing…",
-      "installedToast": "Installed {{name}}. Turn it on in Settings when you’re ready."
+      "installedToast": "Installed {{name}}. Turn it on above when you’re ready."
+    },
+    "preinstall": {
+      "includedTitle": "What’s included",
+      "methodInstant": "Ready on install",
+      "methodOauth": "OAuth 2.0",
+      "methodForm": "API key",
+      "methodLocal": "Local process (Stdio)"
     },
     "oauth": {
       "addBody": "Sign in to your {{name}} account in your browser to add and connect it.",
       "authBody": "Sign in to your {{name}} account in your browser to connect it.",
       "optionalNote": "You can skip sign-in for now to start with public access, or sign in for full access.",
       "addAndConnect": "Add and connect {{name}}",
+      "addAndConnectShort": "Add and connect",
       "connect": "Connect {{name}}",
+      "signedOutTitle": "Not signed in to {{name}}",
+      "signInAction": "Sign in to {{name}}",
       "connecting": "Opening browser…",
-      "addWithoutSignIn": "Add without signing in",
       "skipSignIn": "Skip sign-in for now"
     },
     "browser": {
       "title": "Finish signing in in your browser…",
-      "description": "Approve access in {{name}}, then come back here. This window updates automatically.",
+      "description": "Approve access in {{name}}, then come back here. This page updates automatically.",
       "reopen": "Open sign-in page",
+      "manualToggle": "Didn’t return automatically? Paste redirect link or code",
+      "manualHide": "Hide manual sign-in",
       "manualLabel": "Paste the redirect link or code",
       "manualPlaceholder": "Paste link or code from your browser",
       "manualSubmit": "Complete sign-in"
@@ -318,7 +333,9 @@
     },
     "form": {
       "note": "Your details are saved securely on this Mac.",
+      "keychainNote": "Encrypted in Mac Keychain",
       "saveAndConnect": "Save and connect",
+      "saveChanges": "Save and verify",
       "saving": "Connecting…",
       "noFields": "No connection details are needed.",
       "tenantSavedTitle": "Details saved",
@@ -334,6 +351,10 @@
     },
     "local": {
       "checking": "Checking what {{name}} needs on this Mac…",
+      "statusReady": "Ready",
+      "readyTitle": "Local environment is ready",
+      "statusBundled": "Built-in",
+      "statusMissing": "Not installed",
       "missingTitle": "Install required tool first",
       "missingDescription": "{{name}} needs the following installed on your Mac before it can run.",
       "copyCommand": "Copy command",

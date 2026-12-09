@@ -39,7 +39,6 @@ import { useApps } from './features/apps/use-apps';
 import { useConsentArrivals } from './features/apps/use-consent-arrivals';
 import { HomeView } from './features/home-screen/home-view';
 import { useHomeKeys } from './features/home-screen/use-home-keys';
-import { PluginConnectDialog } from './features/service/plugin-connect-dialog';
 import { ServiceBanner } from './features/service/service-banner';
 import { ServiceStarting } from './features/service/service-starting';
 import { useServiceStarting } from './features/service/use-service-starting';
@@ -323,7 +322,6 @@ export function App() {
           </>
         )}
         <PanelModalHost snapshot={snapshot} view={view} ready={!starting} />
-        <PluginConnectDialog />
         <ToastHost top={65} />
       </main>
     </TooltipProvider>

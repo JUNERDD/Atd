@@ -9,7 +9,6 @@ import {
 } from '@atd/ui/components/dropdown-menu';
 import { HighlightedText } from '@atd/ui/components/highlighted-text';
 import { Skeleton } from '@atd/ui/components/skeleton';
-import { Spinner } from '@atd/ui/components/spinner';
 import type { FieldsMatch } from '@atd/ui/lib/fuzzy-match';
 import { IconButton } from '../../components/icon-button';
 import { ItemContextMenu, ItemMenuItem, ItemMenuSeparator } from '../../components/item-menu';
@@ -18,7 +17,6 @@ import { showErrorToast, showToast } from '../../components/toast-store';
 import '../../components/list-card.css';
 import '../../components/open-row.css';
 import { MarketplaceBrand } from './marketplace-brand';
-import { requestPluginConnect } from './plugin-connect-bus';
 import { pickMarketplaceText, type MarketplaceMatchField } from './use-marketplace-catalog';
 
 const MARKETPLACE_PLUGIN_BASE_URL = 'https://atd.best/plugins/';
@@ -45,19 +43,13 @@ export function MarketplaceCard({
   entry,
   match = null,
   connected,
-  installing,
-  onInstantAdd,
   onOpenPlugin,
-  onReviewInstall,
   onUninstall,
 }: {
   entry: MarketplaceCatalogEntry;
   match?: FieldsMatch<MarketplaceMatchField> | null | undefined;
   connected: boolean;
-  installing: boolean;
-  onInstantAdd: (entry: MarketplaceCatalogEntry) => void;
   onOpenPlugin: (pluginId: string) => void;
-  onReviewInstall: (pluginId: string) => void;
   onUninstall: (pluginId: string, name: string) => void;
 }) {
   const { t, i18n } = useTranslation('settings');
@@ -73,49 +65,9 @@ export function MarketplaceCard({
         ? t('extensions.marketplace.approveAction')
         : t('extensions.marketplace.connectAction');
 
-  function handleAdd() {
-    if (!connected || installing) return;
-    if (entry.layer > 1) {
-      onReviewInstall(entry.id);
-      return;
-    }
-    if (entry.setupKind === 'instant') {
-      onInstantAdd(entry);
-      return;
-    }
-    requestPluginConnect({ pluginId: entry.id, mode: 'add' });
-  }
-
-  function handleConnect() {
-    if (!connected) return;
-    const serverId = entry.mcpServerIds[0];
-    requestPluginConnect({
-      pluginId: entry.id,
-      mode: entry.connectionState === 'needs_config' ? 'config' : 'auth',
-      ...(serverId ? { serverId } : {}),
-    });
-  }
-
-  function handleAttentionAction() {
-    if (!connected) return;
-    if (entry.connectionState === 'needs_approval') {
-      onOpenPlugin(entry.id);
-      return;
-    }
-    handleConnect();
-  }
-
-  function handleOpenCard() {
-    if (entry.installed) {
-      onOpenPlugin(entry.id);
-      return;
-    }
-    if (!connected || installing) return;
-    if (entry.layer > 1) {
-      onReviewInstall(entry.id);
-      return;
-    }
-    requestPluginConnect({ pluginId: entry.id, mode: 'add' });
+  function openPluginPage() {
+    if (!entry.installed && !connected) return;
+    onOpenPlugin(entry.id);
   }
 
   function handleCopyLink() {
@@ -143,7 +95,7 @@ export function MarketplaceCard({
       {entry.installed ? (
         <>
           {waitingConnect ? (
-            <ItemMenuItem disabled={!connected} onSelect={handleAttentionAction}>
+            <ItemMenuItem disabled={!connected} onSelect={openPluginPage}>
               <Link2 />
               {attentionLabel}
             </ItemMenuItem>
@@ -154,7 +106,7 @@ export function MarketplaceCard({
           </ItemMenuItem>
         </>
       ) : (
-        <ItemMenuItem disabled={!connected || installing} onSelect={handleAdd}>
+        <ItemMenuItem disabled={!connected} onSelect={openPluginPage}>
           <Plus />
           {t('extensions.marketplace.addLabel')}
         </ItemMenuItem>
@@ -187,17 +139,12 @@ export function MarketplaceCard({
   const action = !entry.installed ? (
     <IconButton
       variant="outline"
-      label={
-        installing
-          ? t('extensions.marketplace.addingAction', { name: title })
-          : t('extensions.marketplace.addAction', { name: title })
-      }
+      label={t('extensions.marketplace.addAction', { name: title })}
       tooltip={false}
-      disabled={!connected || installing}
-      aria-busy={installing || undefined}
-      onClick={handleAdd}
+      disabled={!connected}
+      onClick={openPluginPage}
     >
-      {installing ? <Spinner /> : <Plus />}
+      <Plus />
     </IconButton>
   ) : waitingConnect ? (
     <Button
@@ -206,7 +153,7 @@ export function MarketplaceCard({
       size="xs"
       className="rounded-2xl text-status-amber"
       disabled={!connected}
-      onClick={handleAttentionAction}
+      onClick={openPluginPage}
     >
       {attentionLabel}
     </Button>
@@ -228,7 +175,7 @@ export function MarketplaceCard({
   );
 
   return (
-    <li className="list-card-cell" aria-busy={installing || undefined}>
+    <li className="list-card-cell">
       <ItemContextMenu menu={menu}>
         <div className="extension-store-card open-row flex-1">
           <button
@@ -239,8 +186,8 @@ export function MarketplaceCard({
                 ? t('extensions.viewDetailsFor', { name: title })
                 : t('extensions.marketplace.addAction', { name: title })
             }
-            disabled={!entry.installed && (!connected || installing)}
-            onClick={handleOpenCard}
+            disabled={!entry.installed && !connected}
+            onClick={openPluginPage}
           />
           <MarketplaceBrand icon={entry.icon} category={entry.category} name={title} size="md" />
           <div className="min-w-0 flex-1">

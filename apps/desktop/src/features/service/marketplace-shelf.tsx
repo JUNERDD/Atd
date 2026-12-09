@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { MarketplaceCatalogEntry } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
 import { LabelPlaceholder } from './extension-detail-fields';
 import { MarketplaceCard, MarketplaceCardPlaceholder } from './marketplace-card';
@@ -32,10 +31,7 @@ export function MarketplaceShelf({
   showTitle = true,
   searching = false,
   connected,
-  installingIds,
-  onInstantAdd,
   onOpenPlugin,
-  onReviewInstall,
   onUninstall,
 }: {
   title: string;
@@ -44,10 +40,7 @@ export function MarketplaceShelf({
   showTitle?: boolean;
   searching?: boolean;
   connected: boolean;
-  installingIds: ReadonlySet<string>;
-  onInstantAdd: (entry: MarketplaceCatalogEntry) => void;
   onOpenPlugin: (pluginId: string) => void;
-  onReviewInstall: (pluginId: string) => void;
   onUninstall: (pluginId: string, name: string) => void;
 }) {
   const { t } = useTranslation('settings');
@@ -73,10 +66,7 @@ export function MarketplaceShelf({
             entry={entry}
             match={match}
             connected={connected}
-            installing={installingIds.has(entry.id)}
-            onInstantAdd={onInstantAdd}
             onOpenPlugin={onOpenPlugin}
-            onReviewInstall={onReviewInstall}
             onUninstall={onUninstall}
           />
         ))}

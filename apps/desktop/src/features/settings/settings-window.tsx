@@ -16,7 +16,6 @@ import { ToastHost } from '../../components/toast';
 import { useAppLanguage } from '../../i18n/use-app-language';
 import { useAppTheme } from '../../theme/plugin-theme/apply';
 import '../agent/agent.css';
-import { PluginConnectDialog } from '../service/plugin-connect-dialog';
 import { PluginConsentHost } from '../service/plugin-consent-host';
 import { GeneralSettings } from './general-settings';
 import { LanguageSelector } from './language-selector';
@@ -97,7 +96,6 @@ export function SettingsWindow() {
     showMemory,
     showAutomation,
     showExtension,
-    showPlugin,
   } = useSettingsSection(recording, unsaved.guard.confirmLeave);
   preloadSettingsSection(section);
   const layout = useSyncExternalStore(subscribeLayout, getLayout);
@@ -316,7 +314,6 @@ export function SettingsWindow() {
                     onDiscard={unsaved.discard}
                   />
                   <PluginConsentHost />
-                  <PluginConnectDialog onOpenPlugin={showPlugin} />
                   <ToastHost top={52} />
                 </SettingsUnsavedChangesContext>
               </SettingsPageHistoryContext>

@@ -4,21 +4,45 @@ import {
   type PluginDetail,
   type PluginInstallPreview,
   type PluginSettings,
+  type PluginSummary,
   type SettingField,
 } from '@atd/agent-contracts';
+import type { ExtensionMcpConfig } from './extension-detail-rows';
 import type { ExtensionMcpRow } from './extension-rows';
 import { serviceApi } from './extension-writes';
-import type { PluginConnectRequest } from './plugin-connect-bus';
 import {
-  checkLocalPrerequisites,
   hasZeroReviewPermissions,
   localizePreviewSchema,
+  prerequisitesOf,
   readMcpRow,
   resolveServerId,
   type ConnectStep,
+  type PluginConnectTarget,
   type PrerequisiteCheckItem,
 } from './plugin-connect-ops';
-import { asInstallPreview, asPluginDetail } from './plugin-rows';
+import {
+  asInstallPreview,
+  asPluginDetail,
+  pluginIncompatible,
+  pluginNeedsReview,
+} from './plugin-rows';
+import { mcpNeedsApproval } from './use-mcp-state-label';
+
+export async function checkLocalPrerequisites(
+  entry: MarketplaceCatalogEntry | null,
+  preview: PluginInstallPreview | null,
+  language: string,
+): Promise<{ items: PrerequisiteCheckItem[]; allReady: boolean }> {
+  const meta = prerequisitesOf(entry, preview, language);
+  if (meta.length === 0) return { items: [], allReady: true };
+  const response = await serviceApi().checkPluginPrerequisites(meta.map((item) => item.command));
+  const byCmd = new Map(response.results.map((item) => [item.command, item]));
+  const items: PrerequisiteCheckItem[] = meta.map((item) => {
+    const hit = byCmd.get(item.command);
+    return { ...item, ready: hit?.ready ?? false, ...(hit?.via ? { via: hit.via } : {}) };
+  });
+  return { items, allReady: items.every((item) => item.ready) };
+}
 
 export interface LoadedConnectSession {
   step: ConnectStep;
@@ -31,21 +55,119 @@ export interface LoadedConnectSession {
   prereqs: PrerequisiteCheckItem[];
 }
 
+const CREDENTIAL_HEADER = /authorization|api[-_]?key|token|secret/i;
+
+function httpOAuthAllowed(
+  explicitOAuth: boolean,
+  headerNames: readonly string[],
+  hasSecret: boolean,
+): boolean {
+  return explicitOAuth || (!headerNames.some((h) => CREDENTIAL_HEADER.test(h)) && !hasSecret);
+}
+
+/**
+ * Whether an MCP server authenticates via browser OAuth rather than static/secret headers or stdio.
+ * Checks preview components, installed `PluginItem.mcp`, live `ExtensionMcpConfig`, then schema shape.
+ */
+export function isPluginMcpOAuthCapable(
+  detail: PluginDetail | null,
+  serverId?: string | null,
+  preview?: PluginInstallPreview | null,
+  config?: ExtensionMcpConfig | null,
+  fieldsOverride?: readonly SettingField[],
+): boolean {
+  const fields =
+    fieldsOverride ?? (detail?.settings ? settingFields(detail.settings.schema).fields : []);
+  const secretKeys = fields
+    .filter((field) => field.control === 'text' && field.secret)
+    .map((field) => field.key);
+  const hasSecret = secretKeys.length > 0;
+
+  const previewMcp = preview?.plugin.components.filter((c) => c.kind === 'mcp') ?? [];
+  const manifestName = preview?.plugin.manifest.name ?? '';
+  const matchedPreview =
+    previewMcp.find(
+      (c) =>
+        c.name === serverId ||
+        `${manifestName}:${c.name}` === serverId ||
+        (detail !== null && `${detail.plugin.id}:${c.name}` === serverId),
+    ) ?? previewMcp[0];
+  if (matchedPreview) {
+    const { transport } = matchedPreview;
+    return (
+      transport.type === 'http' &&
+      httpOAuthAllowed(transport.oauth !== undefined, Object.keys(transport.headers), hasSecret)
+    );
+  }
+
+  const detailMcp = detail?.items.filter((item) => item.kind === 'mcp') ?? [];
+  const detailItem =
+    detailMcp.find((item) => item.name === serverId || item.localName === serverId) ?? detailMcp[0];
+  if (detailItem?.mcp) {
+    return (
+      detailItem.mcp.transport === 'http' &&
+      httpOAuthAllowed(detailItem.mcp.oauth, detailItem.mcp.headerNames, hasSecret)
+    );
+  }
+
+  if (config) {
+    return (
+      config.transport !== 'stdio' &&
+      (config.auth === 'oauth' || config.auth === 'none') &&
+      httpOAuthAllowed(config.auth === 'oauth', config.headerNames, hasSecret)
+    );
+  }
+
+  if (!hasSecret) return true;
+  return (
+    secretKeys.length === 1 &&
+    secretKeys[0] === 'clientSecret' &&
+    fields.some((field) => field.control === 'text' && !field.secret && field.key === 'clientId')
+  );
+}
+
+/**
+ * Whether an enabled MCP row is a known non-optional OAuth server with no Keychain token
+ * (`oauthSignedIn === false`): requires explicit OAuth certainty (`setupKind === 'oauth'`, bundle
+ * `mcp.oauth === true`, or explicit logout in this visit) so public HTTP `form` plugins like
+ * ReadMe are never misclassified before a live 401.
+ */
+export function isSignedOutRequiredOAuthRow(
+  detail: PluginDetail | null,
+  catalogEntry: MarketplaceCatalogEntry | null,
+  row: ExtensionMcpRow,
+  loggedOutIds?: ReadonlySet<string>,
+): boolean {
+  if (row.oauthSignedIn !== false || catalogEntry?.authOptional === true) return false;
+  if (catalogEntry?.setupKind === 'oauth') return true;
+  if (loggedOutIds?.has(row.serverId)) return true;
+  return (
+    detail?.items.some((i) => i.kind === 'mcp' && i.name === row.serverId && i.mcp?.oauth) ?? false
+  );
+}
+
 function pickConnectFlow(
   mode: 'add' | 'auth' | 'config',
   installed: boolean,
   entry: MarketplaceCatalogEntry | null,
+  detail: PluginDetail | null,
+  serverId: string | null,
   row: ExtensionMcpRow | undefined,
+  forceReauth = false,
 ): 'instant' | 'oauth' | 'form' | 'local' {
+  if (forceReauth) return 'oauth';
   if (mode === 'config') return 'form';
   const needsApproval =
     entry?.connectionState === 'needs_approval' ||
-    row?.approval === 'required' ||
-    row?.approval === 'changed';
-  if (mode === 'auth') return entry?.setupKind === 'local' || needsApproval ? 'local' : 'oauth';
-  if (installed) {
-    if (entry?.connectionState === 'needs_config') return 'form';
-    return entry?.setupKind === 'local' || needsApproval ? 'local' : 'oauth';
+    (row !== undefined && mcpNeedsApproval(row.approval));
+  if (mode === 'auth' || installed) {
+    if (entry?.setupKind === 'local' || needsApproval) return 'local';
+    const hasForm = Boolean(detail?.settings) || entry?.setupKind === 'form';
+    const needsForm =
+      detail?.plugin.needsConfig ||
+      entry?.connectionState === 'needs_config' ||
+      !isPluginMcpOAuthCapable(detail, serverId);
+    return hasForm && needsForm ? 'form' : 'oauth';
   }
   return entry?.setupKind ?? 'oauth';
 }
@@ -56,13 +178,13 @@ function pickConnectFlow(
  * lands on `step: 'review'` regardless of `mode` or flow so permission review is never skipped.
  */
 export async function loadConnectSession(
-  request: PluginConnectRequest,
+  request: PluginConnectTarget,
   entry: MarketplaceCatalogEntry | null,
   language: string,
 ): Promise<LoadedConnectSession> {
   const mode = request.mode ?? 'add';
   const detail =
-    entry?.installed || mode === 'auth' || mode === 'config' || !entry
+    entry?.installed || mode !== 'add' || !entry
       ? await serviceApi()
           .plugin(request.pluginId)
           .then(asPluginDetail)
@@ -76,7 +198,7 @@ export async function loadConnectSession(
     : (request.serverId ?? entry?.mcpServerIds[0] ?? null);
   const row =
     mode === 'auth' && serverId ? await readMcpRow(serverId).catch(() => undefined) : undefined;
-  const flow = pickConnectFlow(mode, installed, entry, row);
+  const flow = pickConnectFlow(mode, installed, entry, detail, serverId, row, request.forceReauth);
   const base = {
     detail,
     preview: null,
@@ -88,20 +210,19 @@ export async function loadConnectSession(
   };
 
   let preview: PluginInstallPreview | null = null;
-  const fetchPreview = async () => {
-    if (!preview) {
-      preview = asInstallPreview(
-        await serviceApi().previewPlugin({ kind: 'catalog', id: request.pluginId }),
-      );
-    }
-    return preview;
-  };
+  const fetchPreview = async () =>
+    (preview ??= asInstallPreview(
+      await serviceApi().previewPlugin({ kind: 'catalog', id: request.pluginId }),
+    ));
+
+  const reviewFor = (loaded: PluginInstallPreview | null): LoadedConnectSession | null =>
+    !installed && loaded && !hasZeroReviewPermissions(loaded)
+      ? { ...base, preview: loaded, step: 'review' }
+      : null;
 
   if (!installed && (entry === null || entry.layer > 1)) {
-    const loadedPreview = await fetchPreview();
-    if (!hasZeroReviewPermissions(loadedPreview)) {
-      return { ...base, preview: loadedPreview, step: 'review' };
-    }
+    const review = reviewFor(await fetchPreview());
+    if (review) return review;
   }
 
   if (flow === 'instant' || flow === 'oauth') {
@@ -112,27 +233,16 @@ export async function loadConnectSession(
     let schema = storedSettings?.schema;
     if (!schema) {
       const loadedPreview = await fetchPreview();
-      if (!installed && !hasZeroReviewPermissions(loadedPreview)) {
-        return { ...base, preview: loadedPreview, step: 'review' };
-      }
-      schema = localizePreviewSchema(
-        loadedPreview.plugin.atd?.settings?.schema ?? {},
-        loadedPreview.plugin.atd?.locales,
-        language,
-      );
+      const review = reviewFor(loadedPreview);
+      if (review) return review;
+      const { atd } = loadedPreview.plugin;
+      schema = localizePreviewSchema(atd?.settings?.schema ?? {}, atd?.locales, language);
     }
-    return {
-      ...base,
-      preview,
-      storedSettings,
-      fields: settingFields(schema).fields,
-      step: 'form',
-    };
+    return { ...base, preview, storedSettings, fields: settingFields(schema).fields, step: 'form' };
   }
-  const localPreview = !installed || !entry?.prerequisites?.length ? await fetchPreview() : null;
-  if (!installed && localPreview !== null && !hasZeroReviewPermissions(localPreview)) {
-    return { ...base, preview: localPreview, step: 'review' };
-  }
+  const localPreview = !installed ? await fetchPreview() : null;
+  const review = reviewFor(localPreview);
+  if (review) return review;
   const checked = await checkLocalPrerequisites(entry, localPreview, language);
   return {
     ...base,
@@ -140,4 +250,68 @@ export async function loadConnectSession(
     prereqs: checked.items,
     step: checked.allReady ? 'localReady' : 'localMissing',
   };
+}
+
+/**
+ * Resolves whether an installed plugin currently needs the top-of-page connection/setup card on
+ * `ExtensionPluginPage`, and which connect mode (`auth` | `config`) should drive it.
+ */
+export function resolveInstalledConnectTarget(
+  plugin: PluginSummary,
+  detail: PluginDetail,
+  catalogEntry: MarketplaceCatalogEntry | null,
+  mcpRows: readonly ExtensionMcpRow[],
+  loggedOutIds?: ReadonlySet<string>,
+): PluginConnectTarget | null {
+  if (
+    !plugin.enabled ||
+    pluginIncompatible(plugin) ||
+    pluginNeedsReview(plugin) ||
+    plugin.origin !== 'installed' ||
+    Boolean(plugin.app)
+  )
+    return null;
+  const target = (mode: 'auth' | 'config', serverId?: string): PluginConnectTarget => ({
+    pluginId: plugin.id,
+    mode,
+    ...(serverId ? { serverId } : {}),
+  });
+  const canConfigure = Boolean(detail.settings) || catalogEntry?.setupKind === 'form';
+  if ((plugin.needsConfig || catalogEntry?.connectionState === 'needs_config') && canConfigure) {
+    return target('config');
+  }
+  const pluginRows = mcpRows.filter((row) => row.pluginId === plugin.id);
+  const enabledRows = pluginRows.filter((row) => !row.disabled);
+  const unloaded = pluginRows.length === 0;
+  const fallbackId = catalogEntry?.mcpServerIds[0];
+  const approvalRow = enabledRows.find(
+    (r) => mcpNeedsApproval(r.approval) || r.state === 'approval_required',
+  );
+  if (approvalRow || (unloaded && catalogEntry?.connectionState === 'needs_approval')) {
+    return target('auth', approvalRow?.serverId ?? fallbackId);
+  }
+  const authRow = enabledRows.find((r) => r.state === 'auth_required');
+  if (authRow || (unloaded && catalogEntry?.connectionState === 'auth_required')) {
+    const serverId = authRow?.serverId ?? fallbackId;
+    if (isPluginMcpOAuthCapable(detail, serverId)) return target('auth', serverId);
+    return canConfigure ? target('config', serverId) : null;
+  }
+  const catalogOAuthRequired = catalogEntry?.setupKind === 'oauth' && !catalogEntry.authOptional;
+  const pendingOAuth = enabledRows.find(
+    (r) =>
+      (r.state === 'disconnected' || r.state === 'error') &&
+      (catalogOAuthRequired || isSignedOutRequiredOAuthRow(detail, catalogEntry, r, loggedOutIds)),
+  );
+  if (
+    pendingOAuth ||
+    (unloaded &&
+      catalogOAuthRequired &&
+      catalogEntry.mcpServerIds.length > 0 &&
+      catalogEntry.connectionState !== 'ready')
+  ) {
+    return target('auth', pendingOAuth?.serverId ?? fallbackId);
+  }
+  const formError =
+    catalogEntry?.setupKind === 'form' ? enabledRows.find((r) => r.state === 'error') : undefined;
+  return formError ? target('config', formError.serverId) : null;
 }

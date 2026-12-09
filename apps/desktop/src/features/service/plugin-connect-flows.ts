@@ -3,52 +3,69 @@ import type {
   MarketplaceCatalogEntry,
   PluginDetail,
   PluginInstallPreview,
+  PluginSettings,
   PluginSettingsRequest,
   SettingField,
 } from '@atd/agent-contracts';
-import { asMcpConfig, type ExtensionMcpConfig } from './extension-detail-rows';
+import { asMcpConfig } from './extension-detail-rows';
 import { serviceApi } from './extension-writes';
 import {
   hasZeroReviewPermissions,
-  humanizeFormError,
   invalidatePluginQueries,
   readMcpRow,
   resolveServerId,
-  validateConnectForm,
   type ApprovalDenialReason,
 } from './plugin-connect-ops';
+import { isPluginMcpOAuthCapable } from './plugin-connect-session';
 import { asInstallPreview, asPluginDetail } from './plugin-rows';
+import { checkDraft, type SettingDraft, type SettingIssue } from './plugin-settings-draft';
 import { readPluginPermissions } from './use-plugin-consents';
 
-export { humanizeFormError, validateConnectForm };
+/** Translates technical connect failures into plain, jargon-free guidance for the form step. */
+export function humanizeFormError(
+  error: unknown,
+  fields: readonly SettingField[],
+  t: TFunction<'plugins'>,
+): string {
+  const raw = error instanceof Error ? error.message : '';
+  const hasSecret = fields.some((field) => field.control === 'text' && field.secret);
+  if (/401|unauthorized|invalid.?token|invalid.?key|bad credentials|authentication/i.test(raw)) {
+    return hasSecret ? t('connect.form.errors.rejected') : t('connect.form.errors.denied');
+  }
+  if (/403|forbidden|access denied/i.test(raw)) return t('connect.form.errors.denied');
+  if (/timeout|timed out|etimedout/i.test(raw)) return t('connect.form.errors.timeout');
+  if (/enotfound|econnrefused|ehostunreach|unreachable|fetch failed|invalid url|host/i.test(raw)) {
+    return t('connect.form.errors.unreachable');
+  }
+  return t('connect.form.errors.generic');
+}
+
+export function validateConnectForm(
+  fields: readonly SettingField[],
+  draft: SettingDraft,
+  cleared: ReadonlySet<string>,
+  storedSettings: PluginSettings | null,
+): {
+  values: PluginSettingsRequest['values'];
+  issues: Record<string, SettingIssue>;
+  firstIssueKey: string | null;
+} {
+  const isSet = (key: string) => storedSettings?.values[key]?.set === true;
+  const checked = checkDraft(fields, draft, (key) => isSet(key) && !cleared.has(key));
+  const firstIssueKey = fields.find((field) => checked.issues[field.key])?.key ?? null;
+  const values: PluginSettingsRequest['values'] = {};
+  for (const field of fields) {
+    if (Object.hasOwn(checked.values, field.key)) {
+      values[field.key] = checked.values[field.key] ?? null;
+    }
+  }
+  return { values, issues: checked.issues, firstIssueKey };
+}
 
 function hasErrorCode(error: unknown, expected: string, pattern: RegExp): boolean {
   if (typeof error === 'object' && error !== null && Reflect.get(error, 'code') === expected)
     return true;
   return error instanceof Error && pattern.test(error.message);
-}
-
-function isOAuthCapable(
-  config: ExtensionMcpConfig | null,
-  preview: PluginInstallPreview | null,
-  fields: readonly SettingField[],
-): boolean {
-  if (
-    preview?.plugin.components.some(
-      (c) => c.kind === 'mcp' && c.transport.type === 'http' && c.transport.oauth !== undefined,
-    )
-  ) {
-    return true;
-  }
-  const hasSecret = fields.some((field) => field.control === 'text' && field.secret);
-  if (!config) return !hasSecret;
-  if (config.transport === 'stdio') return false;
-  if (config.auth === 'oauth') return true;
-  if (config.auth !== 'none') return false;
-  if (config.headerNames.some((h) => /authorization|api[-_]?key|token|secret/i.test(h))) {
-    return false;
-  }
-  return !hasSecret;
 }
 
 export interface ConnectFlowInput {
@@ -207,7 +224,7 @@ export async function saveAndProbeForm(
       const config =
         list.servers.flatMap((row) => asMcpConfig(row) ?? []).find((c) => c.serverId === target) ??
         null;
-      if (isOAuthCapable(config, preview, input.fields)) {
+      if (isPluginMcpOAuthCapable(saved, target, preview, config, input.fields)) {
         return {
           outcome: { kind: 'tenantLogin', detail: saved, serverId: target },
           preview,
@@ -300,8 +317,10 @@ export async function completeManualOAuth(serverId: string, input: string): Prom
 }
 
 /** Starts OAuth for `serverId`, connecting immediately if already authenticated. */
-export async function startMcpBrowserAuth(serverId: string) {
-  const auth = await serviceApi().mcpAuthStart(serverId);
+export async function startMcpBrowserAuth(serverId: string, options?: { force?: boolean }) {
+  const auth = options?.force
+    ? await serviceApi().mcpAuthStart(serverId, { force: true })
+    : await serviceApi().mcpAuthStart(serverId);
   if (auth.authenticated) await serviceApi().mcpConnect(serverId);
   return auth;
 }
