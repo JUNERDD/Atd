@@ -134,6 +134,8 @@ export function MarketplaceBrand({
           src={resolved.url}
           width={px}
           height={px}
+          loading="lazy"
+          decoding="async"
           className={cn('object-contain', markSize)}
           alt=""
         />

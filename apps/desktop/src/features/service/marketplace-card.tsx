@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Check, Ellipsis, ExternalLink, Info, Link, Link2, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MarketplaceCatalogEntry } from '@atd/agent-contracts';
@@ -53,6 +54,8 @@ export function MarketplaceCard({
   onUninstall: (pluginId: string, name: string) => void;
 }) {
   const { t, i18n } = useTranslation('settings');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [dropdownMounted, setDropdownMounted] = useState(false);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const title = pickMarketplaceText(entry.title, language);
   const tagline = pickMarketplaceText(entry.tagline, language);
@@ -64,6 +67,11 @@ export function MarketplaceCard({
       : entry.connectionState === 'needs_approval'
         ? t('extensions.marketplace.approveAction')
         : t('extensions.marketplace.connectAction');
+
+  function handleDropdownOpenChange(next: boolean) {
+    setDropdownOpen(next);
+    if (next) setDropdownMounted(true);
+  }
 
   function openPluginPage() {
     if (!entry.installed && !connected) return;
@@ -90,51 +98,53 @@ export function MarketplaceCard({
     void open.catch((error: unknown) => showErrorToast(error));
   }
 
-  const menu = (
-    <>
-      {entry.installed ? (
-        <>
-          {waitingConnect ? (
-            <ItemMenuItem disabled={!connected} onSelect={openPluginPage}>
-              <Link2 />
-              {attentionLabel}
+  function renderMenu() {
+    return (
+      <>
+        {entry.installed ? (
+          <>
+            {waitingConnect ? (
+              <ItemMenuItem disabled={!connected} onSelect={openPluginPage}>
+                <Link2 />
+                {attentionLabel}
+              </ItemMenuItem>
+            ) : null}
+            <ItemMenuItem onSelect={() => onOpenPlugin(entry.id)}>
+              <Info />
+              {t('extensions.viewDetails')}
             </ItemMenuItem>
-          ) : null}
-          <ItemMenuItem onSelect={() => onOpenPlugin(entry.id)}>
-            <Info />
-            {t('extensions.viewDetails')}
+          </>
+        ) : (
+          <ItemMenuItem disabled={!connected} onSelect={openPluginPage}>
+            <Plus />
+            {t('extensions.marketplace.addLabel')}
           </ItemMenuItem>
-        </>
-      ) : (
-        <ItemMenuItem disabled={!connected} onSelect={openPluginPage}>
-          <Plus />
-          {t('extensions.marketplace.addLabel')}
+        )}
+        <ItemMenuSeparator />
+        <ItemMenuItem onSelect={handleCopyLink}>
+          <Link />
+          {t('extensions.marketplace.copyLink')}
         </ItemMenuItem>
-      )}
-      <ItemMenuSeparator />
-      <ItemMenuItem onSelect={handleCopyLink}>
-        <Link />
-        {t('extensions.marketplace.copyLink')}
-      </ItemMenuItem>
-      <ItemMenuItem onSelect={handleOpenWebsite}>
-        <ExternalLink />
-        {t('extensions.marketplace.openWebsite')}
-      </ItemMenuItem>
-      {entry.installed ? (
-        <>
-          <ItemMenuSeparator />
-          <ItemMenuItem
-            variant="destructive"
-            disabled={!connected}
-            onSelect={() => onUninstall(entry.id, title)}
-          >
-            <Trash2 />
-            {t('extensions.plugins.uninstall')}
-          </ItemMenuItem>
-        </>
-      ) : null}
-    </>
-  );
+        <ItemMenuItem onSelect={handleOpenWebsite}>
+          <ExternalLink />
+          {t('extensions.marketplace.openWebsite')}
+        </ItemMenuItem>
+        {entry.installed ? (
+          <>
+            <ItemMenuSeparator />
+            <ItemMenuItem
+              variant="destructive"
+              disabled={!connected}
+              onSelect={() => onUninstall(entry.id, title)}
+            >
+              <Trash2 />
+              {t('extensions.plugins.uninstall')}
+            </ItemMenuItem>
+          </>
+        ) : null}
+      </>
+    );
+  }
 
   const action = !entry.installed ? (
     <IconButton
@@ -158,7 +168,7 @@ export function MarketplaceCard({
       {attentionLabel}
     </Button>
   ) : (
-    <DropdownMenu>
+    <DropdownMenu open={dropdownOpen} onOpenChange={handleDropdownOpenChange}>
       <DropdownMenuTrigger asChild>
         <IconButton
           variant="ghost"
@@ -170,13 +180,15 @@ export function MarketplaceCard({
           {entry.enabled ? <Check /> : <Ellipsis />}
         </IconButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">{menu}</DropdownMenuContent>
+      {dropdownMounted ? (
+        <DropdownMenuContent align="end">{renderMenu()}</DropdownMenuContent>
+      ) : null}
     </DropdownMenu>
   );
 
   return (
     <li className="list-card-cell">
-      <ItemContextMenu menu={menu}>
+      <ItemContextMenu menu={renderMenu}>
         <div className="extension-store-card open-row flex-1">
           <button
             type="button"
