@@ -1,17 +1,20 @@
 import {
   ErrorEnvelopeSchema,
+  McpServerToolsResponseSchema,
   McpStatusResponseSchema,
   parse,
+  type McpServerToolsResponse,
   type McpStatusResponse,
 } from '@atd/agent-contracts';
 import { manageRequest } from './manage-request.js';
 import { authHeaders, AgentClientError, type AgentClientOptions } from './types.js';
 
 /**
- * Standalone MCP client functions for the routes the renderer reaches: status, staging, connect,
- * OAuth, and launch approval withdrawal and notice (agent-contracts `mcp-approvals.ts`). Direct
- * server operations (tool calls, resources, prompts, disconnect, refresh, logout, snapshot) and
- * granting launch approvals are shell-only routes, so no renderer-side client exists for them.
+ * Standalone MCP client functions for the routes the renderer reaches: status, passive tool
+ * summaries, staging, connect, OAuth sign-in/logout, and launch approval withdrawal and notice
+ * (agent-contracts `mcp-approvals.ts`). Direct server operations (tool calls, live tool listing,
+ * resources, prompts, disconnect, reconnect, revoke, refresh, snapshot) and granting launch
+ * approvals are shell-only routes, so no renderer-side client exists for them.
  */
 
 export interface McpClient {
@@ -54,6 +57,7 @@ function hasOk(json: unknown): json is { ok: boolean } {
 }
 
 const decodeStatus = (json: unknown) => parse(McpStatusResponseSchema, json);
+const decodeServerTools = (json: unknown) => parse(McpServerToolsResponseSchema, json);
 
 /** Every server's status row (plugin, connection, launch approval) and the approval notice. */
 export function mcpStatus(client: McpClient): Promise<McpStatusResponse> {
@@ -63,6 +67,21 @@ export function mcpStatus(client: McpClient): Promise<McpStatusResponse> {
     'GET',
     undefined,
     decodeStatus,
+    client.fetchImpl,
+  );
+}
+
+/** Passive, read-only tool summaries for one user or plugin server (never dials or launches). */
+export function mcpServerTools(
+  client: McpClient,
+  serverId: string,
+): Promise<McpServerToolsResponse> {
+  return manageRequest(
+    client.options,
+    `/v1/mcp/servers/${encodeURIComponent(serverId)}/tools`,
+    'GET',
+    undefined,
+    decodeServerTools,
     client.fetchImpl,
   );
 }
@@ -125,7 +144,7 @@ export function mcpConnect(
 
 export function mcpAuthStart(
   client: McpClient,
-  body: { serverId: string; taskId?: string },
+  body: { serverId: string; taskId?: string; force?: boolean },
 ): Promise<{
   serverId: string;
   authenticated: boolean;
@@ -163,6 +182,14 @@ export function mcpAuthComplete(
       typeof json['serverId'] === 'string' &&
       typeof json['authenticated'] === 'boolean',
   );
+}
+
+/** Clears stored OAuth credentials for one server and disconnects its connections. */
+export function mcpLogout(
+  client: McpClient,
+  body: { serverId: string; taskId?: string },
+): Promise<{ ok: boolean }> {
+  return post(client, '/v1/mcp/logout', body, hasOk);
 }
 
 function toClientError(status: number, json: unknown): AgentClientError {

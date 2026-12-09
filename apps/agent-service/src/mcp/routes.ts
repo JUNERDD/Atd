@@ -11,6 +11,7 @@ import {
   type McpCallResult,
   type McpGetPromptResponse,
   type McpReadResourceResponse,
+  type McpServerToolsResponse,
   type McpServersResponse,
   type McpSnapshot,
   type McpStatusResponse,
@@ -21,6 +22,7 @@ import { promptPreviewToInput } from './mapping.js';
 import { serverView } from './server-edits.js';
 import {
   McpAuthCompleteRequestSchema,
+  McpAuthStartRequestSchema,
   McpCallToolRequestSchema,
   McpGetPromptRequestSchema,
   McpReadResourceRequestSchema,
@@ -85,6 +87,11 @@ export function handleMcpRecords(deps: McpRouteDeps): McpServersResponse {
   return { servers: deps.authority.configured().map(serverView) };
 }
 
+/** Passive read-only tool summaries from live cache or catalog memory; never dials. */
+export function handleMcpServerTools(deps: McpRouteDeps, serverId: string): McpServerToolsResponse {
+  return deps.authority.passiveTools(serverId);
+}
+
 export async function handleMcpUpsert(deps: McpRouteDeps, serverId: string, body: unknown) {
   await deps.authority.upsert(serverId, parse(McpServerUpsertRequestSchema, body));
   return handleMcpRecords(deps);
@@ -117,6 +124,7 @@ export async function handleMcpStage(dataDir: string, body: unknown) {
 
 export async function handleMcpConnect(deps: McpRouteDeps, body: unknown, signal?: AbortSignal) {
   const parsed = parse(McpServerRequestSchema, body);
+  await deps.authority.authManager.discardWaiting(parsed.serverId);
   await deps.authority.facade.connect(parsed.serverId, signal, parsed.taskId);
   return { ok: true as const };
 }
@@ -144,8 +152,13 @@ export async function handleMcpAuthStart(
   body: unknown,
   signal?: AbortSignal,
 ): Promise<McpAuthStartResponse> {
-  const parsed = parse(McpServerRequestSchema, body);
-  return deps.authority.authManager.start(parsed.serverId, signal, parsed.taskId);
+  const parsed = parse(McpAuthStartRequestSchema, body);
+  return deps.authority.authManager.start(
+    parsed.serverId,
+    signal,
+    parsed.taskId,
+    parsed.force !== undefined ? { force: parsed.force } : undefined,
+  );
 }
 
 export async function handleMcpAuthComplete(
@@ -305,10 +318,11 @@ export function registerMcpRoutes(app: FastifyInstance, authority: McpAuthorityR
       const { serverId } = parse(ServerParamsSchema, request.params);
       return run(reply, (deps) => handler(deps, serverId, request.body));
     };
-  // The renderer (through the shell relay) reaches only status, its server edits, connect, OAuth
-  // and approval withdrawal; direct operations on servers are for main-token clients alone.
+  // The renderer (through the shell relay) reaches only status, passive tool summaries, its server
+  // edits, connect, OAuth sign-in/logout and approval withdrawal; direct server ops stay shell-only.
   app.get('/v1/mcp/status', RENDERER_ROUTE, wrap(handleMcpStatus));
   app.get('/v1/mcp/servers', RENDERER_ROUTE, wrap(handleMcpRecords));
+  app.get('/v1/mcp/servers/:serverId/tools', RENDERER_ROUTE, wrapServer(handleMcpServerTools));
   app.put('/v1/mcp/servers/:serverId', RENDERER_ROUTE, wrapServer(handleMcpUpsert));
   app.post('/v1/mcp/servers/:serverId/enabled', RENDERER_ROUTE, wrapServer(handleMcpSetEnabled));
   app.delete('/v1/mcp/servers/:serverId', RENDERER_ROUTE, wrapServer(handleMcpRemove));
@@ -320,7 +334,7 @@ export function registerMcpRoutes(app: FastifyInstance, authority: McpAuthorityR
   app.post('/v1/mcp/auth/start', RENDERER_ROUTE, wrap(handleMcpAuthStart));
   app.post('/v1/mcp/auth/complete', RENDERER_ROUTE, wrap(handleMcpAuthComplete));
   app.post('/v1/mcp/refresh', SHELL_ROUTE, wrap(handleMcpRefresh));
-  app.post('/v1/mcp/logout', SHELL_ROUTE, wrap(handleMcpLogout));
+  app.post('/v1/mcp/logout', RENDERER_ROUTE, wrap(handleMcpLogout));
   app.post('/v1/mcp/tools/list', SHELL_ROUTE, wrap(handleMcpListTools));
   app.post('/v1/mcp/tools/call', SHELL_ROUTE, wrap(handleMcpCallTool));
   app.post('/v1/mcp/resources/list', SHELL_ROUTE, wrap(handleMcpListResources));

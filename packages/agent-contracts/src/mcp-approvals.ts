@@ -1,5 +1,5 @@
 import { Type, type Static } from 'typebox';
-import { McpServerIdSchema, McpServerStatusSchema } from './mcp.js';
+import { McpServerIdSchema, McpServerStatusSchema, McpTransportKindSchema } from './mcp.js';
 
 /**
  * Launch approvals (G1). An MCP server that runs a local command (every stdio server, user or
@@ -19,6 +19,7 @@ import { McpServerIdSchema, McpServerStatusSchema } from './mcp.js';
  * - `DELETE /v1/mcp/servers/:serverId/approval` [renderer] → McpStatusResponse
  * - `POST   /v1/mcp/approvals/notice/dismiss`   [renderer] → McpStatusResponse
  * - `GET    /v1/mcp/status`                     [renderer] → McpStatusResponse
+ * - `GET    /v1/mcp/servers/:serverId/tools`    [renderer] → McpServerToolsResponse
  *
  * `serverId` is the MCP server id (`McpServerIdSchema`): a user server's own id, or
  * `<plugin>:<server>` for a plugin server; URL-encode it in paths. Refusals: a launch or connect of
@@ -204,10 +205,35 @@ export const McpServerStatusRowSchema = Type.Object(
     pluginId: Type.String({ minLength: 1, maxLength: 128 }),
     readOnly: Type.Boolean(),
     approval: McpLaunchApprovalStateSchema,
+    transport: Type.Optional(McpTransportKindSchema),
+    endpoint: Type.Optional(Type.String({ maxLength: 2048 })),
+    oauthSignedIn: Type.Optional(Type.Boolean()),
+    oauthAccountLabel: Type.Optional(Type.String({ maxLength: 256 })),
   },
   { additionalProperties: false },
 );
 export type McpServerStatusRow = Static<typeof McpServerStatusRowSchema>;
+
+/** Redacted, read-only summary of one MCP tool for settings and plugin pages (no schemas/RPC). */
+export const McpToolSummarySchema = Type.Object(
+  {
+    name: Type.String({ maxLength: 256 }),
+    title: Type.Optional(Type.String({ maxLength: 256 })),
+    description: Type.Optional(Type.String({ maxLength: 512 })),
+  },
+  { additionalProperties: false },
+);
+export type McpToolSummary = Static<typeof McpToolSummarySchema>;
+
+/** Passive tool summaries for one configured user or plugin server (`GET /v1/mcp/servers/:serverId/tools`). */
+export const McpServerToolsResponseSchema = Type.Object(
+  {
+    serverId: McpServerIdSchema,
+    tools: Type.Array(McpToolSummarySchema),
+  },
+  { additionalProperties: false },
+);
+export type McpServerToolsResponse = Static<typeof McpServerToolsResponseSchema>;
 
 export const McpStatusResponseSchema = Type.Object(
   {

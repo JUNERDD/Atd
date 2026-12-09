@@ -6,12 +6,17 @@ import {
   McpOAuthProvider,
   OAuthError,
   parseWwwAuthenticate,
+  type McpOAuthState,
+  type McpOAuthStateStore,
   type OAuthChallenge,
 } from '@earendil-works/pi-mcp/oauth';
 import type { KeyringBackend } from '../credentials/keyring.js';
 import type { Logger } from '../logging.js';
 import { MCP_OAUTH_FALLBACK_REDIRECT_URL, MCP_OAUTH_REFRESH_SKEW_MS } from './constants.js';
-import { registeredRedirects } from './oauth-callback.js';
+import { McpError } from './errors.js';
+import { callbackPlan, forSignIn, openCallback, registeredRedirects } from './oauth-callback.js';
+import type { McpOAuthCallbackServer } from './oauth-callback-server.js';
+import type { McpOAuthPageOutcome } from './oauth-page.js';
 import {
   flowTargets,
   oauthAuthOf,
@@ -42,6 +47,53 @@ export function configuredScope(record: McpServerConfig): string | undefined {
 export function mergeScopes(...scopes: Array<string | undefined>): string | undefined {
   const merged = new Set(scopes.flatMap((scope) => scope?.split(/\s+/).filter(Boolean) ?? []));
   return merged.size > 0 ? [...merged].join(' ') : undefined;
+}
+
+/**
+ * Opens a forced re-auth callback with an in-memory staged store so existing Keychain tokens and
+ * client registration survive untouched until the generation-checked commit succeeds.
+ */
+export async function openStagedSignIn(
+  record: McpServerConfig,
+  serverUrl: string,
+  store: KeychainOAuthStore,
+  renderPage: (outcome: McpOAuthPageOutcome) => string,
+): Promise<{
+  redirectUrl: string;
+  server: McpOAuthCallbackServer | null;
+  providerStore: McpOAuthStateStore;
+  commit: () => Promise<void>;
+}> {
+  const known = await store.load();
+  const registered = known?.serverUrl === serverUrl ? registeredRedirects(known) : [];
+  const opened = await openCallback(callbackPlan(record, registered), renderPage);
+  let draft: McpOAuthState | undefined;
+  try {
+    const stored = await store.load();
+    if (stored?.serverUrl === serverUrl) {
+      const { tokens: _t, tokensExpireAt: _e, ...rest } = forSignIn(stored, opened.redirectUrl);
+      draft = rest;
+    }
+  } catch (error) {
+    await opened.server?.close().catch(() => undefined);
+    throw error;
+  }
+  const providerStore: McpOAuthStateStore = {
+    load: async () => (draft ? structuredClone(draft) : undefined),
+    save: async (next) => {
+      draft = structuredClone(next);
+    },
+  };
+  const commit = async () => {
+    if (!draft?.tokens) {
+      throw new McpError('conflict', record.serverId, 'The sign-in was not saved.');
+    }
+    await store.save(draft);
+    if (!(await store.load())?.tokens) {
+      throw new McpError('conflict', record.serverId, 'The sign-in was not saved.');
+    }
+  };
+  return { ...opened, providerStore, commit };
 }
 
 export interface ConnectionAuthOptions {

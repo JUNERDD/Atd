@@ -20,6 +20,16 @@ export const McpServerRequestSchema = Type.Object(
 );
 export type McpServerRequest = Static<typeof McpServerRequestSchema>;
 
+export const McpAuthStartRequestSchema = Type.Object(
+  {
+    serverId: McpServerIdSchema,
+    force: Type.Optional(Type.Boolean()),
+    ...TaskScope,
+  },
+  { additionalProperties: false },
+);
+export type McpAuthStartRequest = Static<typeof McpAuthStartRequestSchema>;
+
 export const McpAuthCompleteRequestSchema = Type.Object(
   {
     serverId: McpServerIdSchema,

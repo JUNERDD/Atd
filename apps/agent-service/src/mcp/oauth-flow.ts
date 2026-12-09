@@ -46,6 +46,7 @@ export class McpAuthManager {
     serverId: string,
     signal?: AbortSignal,
     _taskId?: string,
+    options?: { force?: boolean },
   ): Promise<McpAuthStartResponse> {
     const { audit, states, notices } = this.deps;
     const record = this.deps.servers.record(serverId);
@@ -61,7 +62,8 @@ export class McpAuthManager {
       const identity = reuseKey(record);
       const url = await this.deps.txns.runTokenOp(
         identity,
-        (context) => this.signIns.begin(record, serverUrl, identity, context),
+        (context) =>
+          this.signIns.begin(record, serverUrl, identity, context, options?.force === true),
         { kind: 'exchange', ...(signal ? { signal } : {}) },
       );
       if (url === null) {
@@ -145,7 +147,7 @@ export class McpAuthManager {
     const { providers, log } = this.deps;
     const record = this.deps.servers.record(serverId);
     for (const identity of this.deps.identitiesFor(serverId)) this.deps.txns.revoke(identity);
-    await this.signIns.discardServer(serverId);
+    await this.signIns.discardPending(serverId);
     if (usesOAuth(record)) {
       await providers.settled();
       await providers
@@ -164,6 +166,16 @@ export class McpAuthManager {
   /** Logs a removed server out when it signs in with OAuth, so its sign-in goes with it. */
   async forget(record: McpServerConfig): Promise<void> {
     if (usesOAuth(record)) await this.logout(record.serverId);
+  }
+
+  /** Closes a sign-in still waiting on the browser, leaving finishing or completed sign-ins alone. */
+  discardWaiting(serverId: string): Promise<void> {
+    return this.signIns.discardWaiting(serverId);
+  }
+
+  /** Discards any pending sign-in for `serverId` and closes its callback server. */
+  discardPending(serverId: string): Promise<void> {
+    return this.signIns.discardPending(serverId);
   }
 
   /** Ends every sign-in in progress and closes its callback server (the service is stopping). */

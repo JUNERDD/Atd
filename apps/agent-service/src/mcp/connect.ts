@@ -1,7 +1,7 @@
-import { errorMessage, type McpServerConfig } from '@atd/agent-contracts';
+import { errorMessage, type McpServerConfig, type McpToolSummary } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
 import { resolveBundledNpx } from './bundled-npx.js';
-import type { CountMemory } from './catalog-memory.js';
+import { filterAllowedTools, toToolSummary, type CountMemory } from './catalog-memory.js';
 import { MCP_REQUEST_TIMEOUT_MS } from './constants.js';
 import { ConnectOvertaken, translateConnectError } from './connect-errors.js';
 import { McpError, type McpStateSink, type SecretResolver, type ServerResolver } from './errors.js';
@@ -184,6 +184,17 @@ export class ConnectionManager implements McpConnections {
     return known ?? { tools: 0, resources: 0, prompts: 0 };
   }
 
+  /** Passive read-only tool summaries from the live base connection or catalog memory; never dials. */
+  passiveTools(record: McpServerConfig): McpToolSummary[] {
+    const key = reuseKey(record);
+    const open = this.pool.get(physicalName(record));
+    const summaries =
+      open?.reuseKey === key
+        ? open.tools().map(toToolSummary)
+        : (this.deps.memory.recallTools?.(record.serverId, key) ?? []);
+    return filterAllowedTools(record, summaries);
+  }
+
   async closeAll(): Promise<void> {
     await this.pool.closeAll();
     await this.deps.oauth.settled();
@@ -197,7 +208,12 @@ export class ConnectionManager implements McpConnections {
    */
   private remember(connection: McpLiveConnection): void {
     if (!this.recordOf(connection.serverId)) return;
-    this.deps.memory.remember(connection.serverId, connection.reuseKey, connection.counts());
+    this.deps.memory.remember(
+      connection.serverId,
+      connection.reuseKey,
+      connection.counts(),
+      connection.tools().map(toToolSummary),
+    );
   }
 
   private recordOf(serverId: string): McpServerConfig | undefined {

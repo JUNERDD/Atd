@@ -1,6 +1,7 @@
 import {
   errorMessage,
   type McpServerConfig,
+  type McpServerToolsResponse,
   type McpServerUpsertRequest,
   type McpSnapshot,
 } from '@atd/agent-contracts';
@@ -17,6 +18,7 @@ import { LaunchApprovals } from './launch-approvals.js';
 import { resolveHttpUrl, resolveOAuthHeadersFor } from './launch-resolve.js';
 import { buildSnapshot, McpConnectionStates } from './lifecycle.js';
 import { McpAuthManager } from './oauth-flow.js';
+import { readMcpOAuthIdentity } from './oauth-identity.js';
 import { resolveMcpOAuthPageContext } from './oauth-page.js';
 import { OAuthProviders } from './oauth-provider.js';
 import { upsertRecord } from './server-edits.js';
@@ -125,8 +127,11 @@ export class McpAuthority {
     await migrateSignIns(deps, records, providers, states);
     // The gate needs the connections' launch spec and the connections need the gate: the closure
     // breaks the cycle, and nothing calls it before `connections` exists.
-    const launches = await LaunchApprovals.load(deps, records, (record) =>
-      connections.launchSpec(record),
+    const launches = await LaunchApprovals.load(
+      deps,
+      records,
+      (record) => connections.launchSpec(record),
+      (record) => readMcpOAuthIdentity(record, providers, resolveHttpUrl),
     );
     const connections = new ConnectionManager({
       servers: records,
@@ -260,6 +265,7 @@ export class McpAuthority {
     }
     await change.commit();
     for (const old of leaving) {
+      await this.authManager.discardPending(old.serverId);
       if (old.disabled && incoming.has(old.serverId)) continue;
       await this.connections.disconnectLeaving(old.serverId).catch((error: unknown) => {
         this.deps.log.warn('MCP disconnect failed.', {
@@ -287,6 +293,12 @@ export class McpAuthority {
     return buildSnapshot(this.servers.all(), this.states, this.snapshotRevision, (serverId) =>
       this.connections.counts(serverId),
     );
+  }
+
+  /** Passive read-only tool summaries from live cache or catalog memory; never dials. */
+  passiveTools(serverId: string): McpServerToolsResponse {
+    const record = this.servers.record(serverId);
+    return { serverId: record.serverId, tools: this.connections.passiveTools(record) };
   }
 
   /** Binds run-frozen runner proxies; catalog changes never leak into a run. */

@@ -14,6 +14,7 @@ import {
 import { isAppPlugin } from '../apps/app-plugin.js';
 import { AppOverlayStore } from '../apps/plugin/overlay-store.js';
 import { LedgerNotFound } from '../ledger.js';
+import { redactMcpEndpoint } from '../mcp/endpoint-redaction.js';
 import { automationDiagnostics } from './automations.js';
 import { mapPluginComponents } from './components.js';
 import { developmentOf } from './development-state.js';
@@ -102,17 +103,36 @@ function toItem(
   language: string,
 ): PluginItem {
   const { title, description } = itemText(view, installed, item, language);
+  const component = installed?.plugin.components.find(
+    (entry) => entry.kind === item.kind && entry.name === item.localName,
+  );
+  const mcp =
+    component?.kind === 'mcp'
+      ? (() => {
+          const endpoint = redactMcpEndpoint(component.transport);
+          return {
+            transport: component.transport.type,
+            ...(endpoint ? { endpoint } : {}),
+            oauth: component.transport.type === 'http' && component.transport.oauth !== undefined,
+            headerNames:
+              component.transport.type === 'http'
+                ? Object.keys(component.transport.headers).map((header) => header.slice(0, 256))
+                : [],
+          };
+        })()
+      : undefined;
   return {
     pluginId: item.pluginId,
     kind: item.kind,
     localName: item.localName,
     name: item.name,
     ...(title === undefined ? {} : { title: title.slice(0, 256) }),
-    description: description.slice(0, 4000),
+    description: (mcp ? (mcp.endpoint ?? '') : description).slice(0, 4000),
     itemEnabled: item.itemEnabled,
     enabled: item.enabled,
     ...(item.blockedBy ? { blockedBy: item.blockedBy } : {}),
     readOnly: isReadOnly(plugin),
+    ...(mcp === undefined ? {} : { mcp }),
   };
 }
 

@@ -1,4 +1,9 @@
-import type { AppLanguage, McpServerConfig, McpToolRef } from '@atd/agent-contracts';
+import type {
+  AppLanguage,
+  McpServerConfig,
+  McpToolRef,
+  McpToolSummary,
+} from '@atd/agent-contracts';
 import type { ToolAnnotations } from '@earendil-works/pi-coding-agent';
 import type {
   AuthProvider,
@@ -205,6 +210,8 @@ export interface McpConnections {
    * its present configuration while none is open, zeros if it never connected.
    */
   counts(serverId: string): McpCatalogCounts;
+  /** Passive read-only tool summaries (live open connection or catalog memory); never dials. */
+  passiveTools(record: McpServerConfig): McpToolSummary[];
   /** Closes everything and waits for in-flight OAuth refreshes to save their tokens. */
   closeAll(): Promise<void>;
 }

@@ -13,7 +13,9 @@ import type { PluginView } from '../plugins/host.js';
 import { USER_PLUGIN } from '../plugins/host-plugins.js';
 import { componentsOfKind } from '../plugins/kind-components.js';
 import { loadRunPluginSnapshot } from '../plugins/run-snapshot.js';
+import { redactMcpEndpoint, redactMcpServerEndpoint } from './endpoint-redaction.js';
 import { McpError } from './errors.js';
+import type { McpOAuthIdentityStatus } from './oauth-identity.js';
 
 /**
  * The read-only plugin layer of the MCP authority, next to the user's `servers.json`. Its records
@@ -28,6 +30,8 @@ export interface PluginServerLayer {
   owners: ReadonlyMap<string, string>;
   /** The installed plugin behind each server, as a launch approval shows and binds it. */
   sources: ReadonlyMap<string, PluginServerSource>;
+  /** Redacted display endpoints from raw pre-substitution plugin manifests, keyed by server id. */
+  endpoints: ReadonlyMap<string, string>;
   /** Plugin state still lists approvals from before the service owned them (plugin-kit `approved`). */
   legacyApprovals: boolean;
   /**
@@ -53,6 +57,7 @@ export const EMPTY_PLUGIN_LAYER: PluginServerLayer = {
   records: [],
   owners: new Map(),
   sources: new Map(),
+  endpoints: new Map(),
   legacyApprovals: false,
   rendered: new Map(),
 };
@@ -69,9 +74,18 @@ export async function loadPluginServerLayer(
     const { view, components } = await currentPluginComponents(dataDir, ['mcp']);
     const plugins = new Map(view.installed.map((plugin) => [plugin.id, plugin]));
     const sources = new Map<string, PluginServerSource>();
+    const endpoints = new Map<string, string>();
     for (const { item, value } of components.mcp) {
       const plugin = plugins.get(item.pluginId);
-      if (plugin) sources.set(value.serverId, serverSource(plugin, item.localName));
+      if (!plugin) continue;
+      sources.set(value.serverId, serverSource(plugin, item.localName));
+      const component = plugin.plugin.components.find(
+        (entry) => entry.kind === 'mcp' && entry.name === item.localName,
+      );
+      if (component?.kind === 'mcp') {
+        const endpoint = redactMcpEndpoint(component.transport);
+        if (endpoint) endpoints.set(value.serverId, endpoint);
+      }
     }
     const owners = new Map(
       components.mcp.map(({ item, value }) => [value.serverId, item.pluginId]),
@@ -80,6 +94,7 @@ export async function loadPluginServerLayer(
       records: components.mcp.map(({ value }) => value),
       owners,
       sources,
+      endpoints,
       legacyApprovals: Object.values(view.state.approved ?? {}).some((names) => names.length > 0),
       rendered: renderedTools(view, owners),
     };
@@ -159,19 +174,33 @@ export async function runPluginServers(
   return layer.records.filter((record) => allowed.has(record.serverId));
 }
 
-/** Status rows: each server with its plugin (`user` for servers.json) and launch approval. */
+/** Status rows: each server with its plugin, launch approval, redacted endpoint, and OAuth status. */
 export function withPluginOwners(
   servers: readonly McpServerStatus[],
   layer: PluginServerLayer,
   approvals: ReadonlyMap<string, McpLaunchApprovalState>,
+  records?: ReadonlyMap<string, McpServerConfig>,
+  oauthIdentities?: ReadonlyMap<string, McpOAuthIdentityStatus | undefined>,
 ): McpServerStatusRow[] {
   return servers.map((server) => {
     const owner = layer.owners.get(server.serverId);
+    const record = records?.get(server.serverId);
+    const endpoint =
+      owner !== undefined
+        ? layer.endpoints.get(server.serverId)
+        : record
+          ? redactMcpServerEndpoint(record)
+          : undefined;
+    const oauth = oauthIdentities?.get(server.serverId);
     return {
       ...server,
       pluginId: owner ?? USER_PLUGIN,
       readOnly: owner !== undefined,
       approval: approvals.get(server.serverId) ?? 'required',
+      ...(record ? { transport: record.transport } : {}),
+      ...(endpoint ? { endpoint } : {}),
+      ...(oauth ? { oauthSignedIn: oauth.oauthSignedIn } : {}),
+      ...(oauth?.oauthAccountLabel ? { oauthAccountLabel: oauth.oauthAccountLabel } : {}),
     };
   });
 }
