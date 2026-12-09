@@ -12,17 +12,9 @@ import type { ExtensionMcpConfig } from './extension-detail-rows';
 import type { ExtensionMcpRow } from './extension-rows';
 import { PluginMcpServerRow } from './plugin-mcp-tools-panel';
 import './plugin-page-flow.css';
+import { resolveMcpServerTitle } from './use-mcp-server-tools';
 import { mcpCanConnect, mcpNeedsApproval, useMcpStateLabel } from './use-mcp-state-label';
 import { resolveSingleMcpOAuthState } from './use-service-mcp';
-
-function resolveMcpServerTitle(
-  itemTitle: string | undefined,
-  pluginName: string,
-  format: (base: string) => string,
-): string {
-  const base = itemTitle?.trim() || pluginName;
-  return /(?:^|[^a-z])mcp(?:$|[^a-z])/i.test(base) ? base : format(base);
-}
 
 function endpointOf(config: ExtensionMcpConfig | null): string | null {
   if (!config) return null;
@@ -33,21 +25,14 @@ function endpointOf(config: ExtensionMcpConfig | null): string | null {
   return config.url.trim() || null;
 }
 
-/** Summarizes up to 3 non-secret values and reports whether any secret field is stored in Keychain. */
-function inspectSettings(settings: PluginSettings | undefined): {
-  nonSecretSummary: string | null;
-  hasStoredSecret: boolean;
-} {
-  if (!settings) return { nonSecretSummary: null, hasStoredSecret: false };
+/** Summarizes up to 3 non-secret configured values for Row 1's optional subtitle. */
+function summarizeNonSecretSettings(settings: PluginSettings | undefined): string | null {
+  if (!settings) return null;
   const { fields } = settingFields(settings.schema);
   const parts: string[] = [];
-  let hasStoredSecret = false;
   for (const field of fields) {
     const entry = settings.values[field.key];
-    if (field.control === 'text' && field.secret) {
-      if (entry?.set === true) hasStoredSecret = true;
-      continue;
-    }
+    if (field.control === 'text' && field.secret) continue;
     if (!entry?.set || entry.value === undefined) continue;
     if (field.control === 'switch') {
       if (entry.value === true) parts.push(field.title);
@@ -59,10 +44,7 @@ function inspectSettings(settings: PluginSettings | undefined): {
       if (value) parts.push(`${field.title}: ${value}`);
     }
   }
-  return {
-    nonSecretSummary: parts.length > 0 ? parts.slice(0, 3).join(' · ') : null,
-    hasStoredSecret,
-  };
+  return parts.length > 0 ? parts.slice(0, 3).join(' · ') : null;
 }
 
 /**
@@ -119,7 +101,7 @@ export function ConnectedSingleMcpGroup({
     mcpItem,
   );
   const isLocalApproved = mcpRow.approval === 'approved';
-  const { nonSecretSummary, hasStoredSecret } = inspectSettings(detail.settings);
+  const nonSecretSummary = summarizeNonSecretSettings(detail.settings);
   const pluginOff = !plugin.enabled;
   const serverOff = plugin.enabled && mcpRow.disabled;
 
@@ -138,12 +120,10 @@ export function ConnectedSingleMcpGroup({
     connectionSubtitle = nonSecretSummary;
   } else if (oauthSignedIn) {
     connectionStatus = t('extensions.plugins.page.singleMcp.oauthConnected');
-    connectionSubtitle = nonSecretSummary ?? t('extensions.plugins.page.singleMcp.keychainStored');
+    connectionSubtitle = nonSecretSummary;
   } else if (hasSettings) {
     connectionStatus = t('extensions.plugins.page.singleMcp.formConnected');
-    connectionSubtitle =
-      nonSecretSummary ??
-      (hasStoredSecret ? t('extensions.plugins.page.singleMcp.keychainStored') : null);
+    connectionSubtitle = nonSecretSummary;
   } else if (isLocalApproved) {
     connectionStatus = t('extensions.plugins.page.singleMcp.localApproved');
     connectionSubtitle = null;
@@ -182,7 +162,7 @@ export function ConnectedSingleMcpGroup({
     <div className="plugin-flow-group">
       <div className="plugin-flow-row">
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted-foreground">{row1Label}</p>
+          <p className="plugin-text-subtle text-xs">{row1Label}</p>
           <p
             className="mt-0.5 truncate text-sm font-medium text-foreground"
             title={connectionStatus}

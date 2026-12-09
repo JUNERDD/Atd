@@ -72,6 +72,13 @@ export function usePluginMetadataSummary(
       ? TRANSPORT_LABELS[mcpTransport]
       : null;
   const resolved = plugin ? detail?.resolved : preview?.resolved;
+  const shownVersion = plugin
+    ? plugin.version
+    : (preview?.plugin.manifest.version ?? catalogEntry?.version);
+  const revision = plugin?.revision;
+  const rawPinned = resolved?.commit ?? resolved?.version;
+  const pinned =
+    rawPinned && rawPinned !== revision && rawPinned !== shownVersion ? rawPinned : null;
   const fields = [
     detailField(
       t('extensions.plugins.page.source'),
@@ -79,21 +86,12 @@ export function usePluginMetadataSummary(
       Boolean(fetchable),
     ),
     detailField(
-      t('extensions.plugins.page.version'),
-      plugin ? plugin.version : (preview?.plugin.manifest.version ?? catalogEntry?.version),
-    ),
-    detailField(
       t('extensions.plugins.page.format'),
       format ? t(`extensions.plugins.format.${format}`) : null,
     ),
     detailField(t('extensions.plugins.page.connectionMethod'), connectionMethod),
-    detailField(t('extensions.plugins.page.revision'), plugin?.revision, true),
-    detailField(t('extensions.plugins.page.pinned'), resolved?.commit ?? resolved?.version, true),
-    detailField(t('extensions.plugins.page.license'), license),
-    detailField(
-      t('extensions.plugins.page.installedAt'),
-      validDate?.toLocaleString(i18n.resolvedLanguage),
-    ),
+    detailField(t('extensions.plugins.page.revision'), revision, true),
+    detailField(t('extensions.plugins.page.pinned'), pinned, true),
   ].filter((field) => field !== null);
   return { summaryParts, fields };
 }

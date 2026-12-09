@@ -64,6 +64,23 @@ export function pluginCommandRows(
     });
 }
 
+/** Returns the first valid `https://` URL among candidates for external docs links. */
+export function resolveSafeHomepageUrl(
+  ...candidates: readonly (string | undefined)[]
+): string | undefined {
+  for (const raw of candidates) {
+    const trimmed = raw?.trim();
+    if (!trimmed) continue;
+    try {
+      const url = new URL(trimmed);
+      if (url.protocol === 'https:') return url.toString();
+    } catch {
+      // Ignore malformed URLs from plugin manifests.
+    }
+  }
+  return undefined;
+}
+
 /**
  * Whether an installed plugin contributes only a single MCP server (no commands, skills, subagents,
  * presets, plain kinds, runtime, development mode, app wrapper, userConfig, or custom settings
@@ -128,7 +145,20 @@ export function resolvePluginInlineStatus({
   }
   const allPluginMcpRows = mcpRows.filter((row) => row.pluginId === plugin.id);
   const enabledMcpRows = allPluginMcpRows.filter((row) => !row.disabled);
-  if (plugin.counts.mcp > 0 && allPluginMcpRows.length > 0 && enabledMcpRows.length === 0) {
+  const hasNonMcpCounts = Object.entries(plugin.counts).some(
+    ([kind, count]) => kind !== 'mcp' && count > 0,
+  );
+  const hasActiveNonMcp =
+    Boolean(plugin.runtime) ||
+    (detail && detail.items.length > 0
+      ? detail.items.some((item) => item.kind !== 'mcp' && item.itemEnabled)
+      : hasNonMcpCounts);
+  if (
+    plugin.counts.mcp > 0 &&
+    allPluginMcpRows.length > 0 &&
+    enabledMcpRows.length === 0 &&
+    !hasActiveNonMcp
+  ) {
     return { tone: 'muted', label: t('extensions.plugins.page.statusDisabled') };
   }
   if (enabledMcpRows.some((row) => row.state === 'connecting')) {

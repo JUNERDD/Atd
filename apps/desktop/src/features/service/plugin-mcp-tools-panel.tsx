@@ -1,61 +1,17 @@
-import { useEffect, useId, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useId, useState } from 'react';
 import { ChevronDown, ChevronRight, CircleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { McpToolSummary } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
+import { Input } from '@atd/ui/components/input';
 import { Skeleton } from '@atd/ui/components/skeleton';
+import { isComposingKey } from '@atd/ui/lib/ime';
 import { cn } from '@atd/ui/lib/utils';
 import { LoadingPlaceholder } from '../../components/loading-placeholder';
 import '../../components/open-row.css';
-import { queryClient } from '../../lib/query-client';
 import type { ExtensionMcpRow } from './extension-rows';
-import { serviceApi } from './extension-writes';
 import './plugin-page-flow.css';
+import { useMcpServerTools, type ToolsPanelState } from './use-mcp-server-tools';
 import { mcpNeedsApproval, useMcpStateLabel } from './use-mcp-state-label';
-import { serviceListKeys } from './use-service';
-
-const TOOLS_LOADING_DELAY_MS = 150;
-
-type ToolsPanelState =
-  | { status: 'ready'; tools: readonly McpToolSummary[] }
-  | { status: 'error'; tools: readonly McpToolSummary[] }
-  | { status: 'loading' | 'deferred'; tools: readonly McpToolSummary[] };
-
-function useMcpServerTools(
-  serverId: string,
-  revision: number | undefined,
-  toolCount: number,
-  enabled = true,
-): ToolsPanelState {
-  const query = useQuery(
-    {
-      queryKey: [...serviceListKeys.mcp, 'tools', serverId, revision ?? null, toolCount],
-      queryFn: () => serviceApi().mcpServerTools(serverId),
-      enabled: enabled && Boolean(window.desktop?.service),
-      staleTime: Infinity,
-      meta: { errorToast: false },
-      placeholderData: (previous) => (previous?.serverId === serverId ? previous : undefined),
-    },
-    queryClient,
-  );
-  const pendingKey =
-    enabled && query.isPending ? `${serverId}:${revision ?? ''}:${toolCount}` : null;
-  const [delayedKey, setDelayedKey] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!pendingKey) return;
-    const timer = window.setTimeout(() => setDelayedKey(pendingKey), TOOLS_LOADING_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [pendingKey]);
-
-  if (query.data) return { status: 'ready', tools: query.data.tools };
-  if (query.isError) return { status: 'error', tools: [] };
-  return {
-    status: pendingKey !== null && delayedKey === pendingKey ? 'loading' : 'deferred',
-    tools: [],
-  };
-}
 
 function ToolChipPlaceholder({ slot }: { slot: number }) {
   const variant = slot % 4;
@@ -74,16 +30,15 @@ function ToolChipPlaceholder({ slot }: { slot: number }) {
   );
 }
 
-function ToolsPanelBody({
+/** Passive read-only body for an expanded inline MCP tools disclosure inside `.plugin-flow-group`. */
+export function McpToolsPanelBody({
   id,
   state,
   toolCount,
-  onOpenDetails,
 }: {
   id?: string | undefined;
   state: ToolsPanelState;
   toolCount: number;
-  onOpenDetails?: (() => void) | undefined;
 }) {
   const { t } = useTranslation('settings');
   const { status, tools } = state;
@@ -122,20 +77,6 @@ function ToolsPanelBody({
           })}
         </div>
       )}
-      {onOpenDetails ? (
-        <div className="plugin-tools-footer">
-          <Button
-            type="button"
-            variant="link"
-            size="xs"
-            className="h-auto px-0 text-muted-foreground hover:text-foreground"
-            onClick={onOpenDetails}
-          >
-            {t('extensions.plugins.page.singleMcp.openServerDetails')}
-            <ChevronRight data-icon="inline-end" aria-hidden="true" />
-          </Button>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -151,17 +92,71 @@ export function PluginMcpToolsPanel({
   serverId,
   revision,
   toolCount,
-  onOpenDetails,
 }: {
   id?: string | undefined;
   serverId: string;
   revision?: number | undefined;
   toolCount: number;
-  onOpenDetails?: (() => void) | undefined;
 }) {
   const state = useMcpServerTools(serverId, revision, toolCount);
+  return <McpToolsPanelBody id={id} state={state} toolCount={toolCount} />;
+}
+
+/**
+ * Compact Scheme A hairline row inside `.plugin-flow-group` for pasting a manual OAuth
+ * authorization code when an MCP server is in `auth_required` state.
+ */
+export function PluginMcpAuthCodeRow({
+  connected,
+  busy,
+  onSubmit,
+}: {
+  connected: boolean;
+  busy: boolean;
+  onSubmit: (code: string) => void;
+}) {
+  const { t } = useTranslation('settings');
+  const [authCode, setAuthCode] = useState('');
+  const trimmed = authCode.trim();
+  const locked = !connected || busy;
+
+  const submit = () => {
+    if (locked || !trimmed) return;
+    onSubmit(trimmed);
+    setAuthCode('');
+  };
+
   return (
-    <ToolsPanelBody id={id} state={state} toolCount={toolCount} onOpenDetails={onOpenDetails} />
+    <div className="plugin-flow-row plugin-flow-row-compact plugin-tools-panel">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <Input
+          aria-label={t('extensions.authCodeLabel')}
+          placeholder={t('extensions.authCodePlaceholder')}
+          className="h-7 min-w-0 flex-1 font-mono text-xs"
+          value={authCode}
+          disabled={!connected}
+          readOnly={busy}
+          onChange={(event) => setAuthCode(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || isComposingKey(event)) return;
+            event.preventDefault();
+            submit();
+          }}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!connected || !trimmed}
+          aria-disabled={busy || undefined}
+          aria-busy={busy || undefined}
+          className="shrink-0 aria-disabled:opacity-50"
+          onClick={submit}
+        >
+          {t('extensions.authSubmit')}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -254,7 +249,7 @@ export function PluginMcpServerRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-sm font-medium text-foreground">{serverTitle}</span>
-            <span className="font-mono text-xs text-muted-foreground">{mcpRow.serverId}</span>
+            <span className="plugin-text-subtle font-mono text-xs">{mcpRow.serverId}</span>
           </div>
           {serverSubtitle ? (
             <p
@@ -310,12 +305,7 @@ export function PluginMcpServerRow({
       </div>
 
       {showToolsPanel ? (
-        <ToolsPanelBody
-          id={toolsPanelId}
-          state={prefetchedTools}
-          toolCount={mcpRow.toolCount}
-          onOpenDetails={() => onOpenMcp(mcpRow.serverId)}
-        />
+        <McpToolsPanelBody id={toolsPanelId} state={prefetchedTools} toolCount={mcpRow.toolCount} />
       ) : null}
     </>
   );

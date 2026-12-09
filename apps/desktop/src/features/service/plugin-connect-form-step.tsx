@@ -10,7 +10,7 @@ import { useSettingIssueText } from './plugin-settings-issues';
 
 /**
  * Credential and connection settings form rendered directly as a flat `.plugin-flow-group`:
- * non-switch fields in an aligned column grid (when >= 2 fields), boolean switches as hairline
+ * non-switch fields as full-width inset-hairline grouped rows, boolean switches as hairline
  * `.plugin-flow-row` items, and a `.plugin-flow-footer-row` with keychain note and submit actions.
  */
 export function FormConfigStep({
@@ -64,30 +64,27 @@ export function FormConfigStep({
         if (!disabled && !c.busy) c.handleFormSubmit(formId);
       }}
     >
-      {regularFields.length > 0 || switchFields.length === 0 ? (
-        <div className="plugin-flow-row-stack">
-          {regularFields.length > 0 ? (
-            <div
-              className={
-                regularFields.length >= 2
-                  ? 'field-columns aligned-fields'
-                  : 'flex min-w-0 flex-col gap-3'
-              }
-            >
-              <SettingFields
-                fields={regularFields}
-                draft={c.draft}
-                issues={c.issues}
-                idPrefix={formId}
-                disabled={disabled}
-                pending={c.busy}
-                {...(secrets ? { secrets } : {})}
-                onChange={c.setField}
-              />
+      {regularFields.length > 0 ? (
+        <div className="plugin-flow-fields">
+          <SettingFields
+            fields={regularFields}
+            draft={c.draft}
+            issues={c.issues}
+            idPrefix={formId}
+            disabled={disabled}
+            pending={c.busy}
+            {...(secrets ? { secrets } : {})}
+            onChange={c.setField}
+          />
+          {c.inlineError ? (
+            <div className="plugin-flow-fields-error">
+              <StepInlineError message={c.inlineError} />
             </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t('connect.form.noFields')}</p>
-          )}
+          ) : null}
+        </div>
+      ) : switchFields.length === 0 ? (
+        <div className="plugin-flow-row-stack">
+          <p className="text-sm text-muted-foreground">{t('connect.form.noFields')}</p>
           <StepInlineError message={c.inlineError} />
         </div>
       ) : null}
@@ -97,7 +94,7 @@ export function FormConfigStep({
         return (
           <div key={field.key} className="plugin-flow-row">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <Label htmlFor={id} className="text-sm font-medium text-foreground">
+              <Label htmlFor={id} className="text-xs font-medium text-foreground">
                 {field.title}
               </Label>
               {field.description ? (
@@ -130,8 +127,8 @@ export function FormConfigStep({
         </div>
       ) : null}
       <div className="plugin-flow-footer-row">
-        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+        <span className="plugin-text-subtle inline-flex items-center gap-1.5 text-xs">
+          <Lock className="size-3 shrink-0" aria-hidden="true" />
           {t('connect.form.keychainNote')}
         </span>
         <div className="flex shrink-0 items-center gap-2">

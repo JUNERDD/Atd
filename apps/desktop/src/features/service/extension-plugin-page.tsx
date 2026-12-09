@@ -6,12 +6,8 @@ import { hasPluginSettings } from '../plugins/surfaces/settings-surface';
 import { useSettingsSubpage } from '../settings/settings-navigation';
 import { resolvePluginUpdateVersion } from './extension-filter-model';
 import { PluginUninstallDialog } from './plugin-card';
-import {
-  PluginConnectSession,
-  PluginPreinstallSummary,
-  QuietSecurityNote,
-  type PluginConnectRenderSlot,
-} from './plugin-connect-card';
+import { PluginConnectSession, type PluginConnectRenderSlot } from './plugin-connect-card';
+import { PluginPreinstallSummary, QuietSecurityNote } from './plugin-preinstall-summary';
 import { PluginConsentAlerts } from './plugin-consent-alerts';
 import { PluginReinstallAlert } from './plugin-development-card';
 import { PluginDiagnostics } from './plugin-diagnostics';
@@ -32,7 +28,11 @@ import type { ExtensionItemKind } from './use-extension-route';
 import type { Extensions } from './use-extensions';
 import { useMcpStateLabel } from './use-mcp-state-label';
 import { usePluginPageConnect, type PluginItemActions } from './use-plugin-item-actions';
-import { resolvePluginInlineStatus, usePluginPageState } from './use-plugin-page-state';
+import {
+  resolvePluginInlineStatus,
+  resolveSafeHomepageUrl,
+  usePluginPageState,
+} from './use-plugin-page-state';
 
 /**
  * Unified plugin secondary page (`扩展 › <Plugin>` / `Extensions › <Plugin>`): serves both
@@ -84,6 +84,8 @@ export function ExtensionPluginPage({
         return next;
       }),
     onClearLoggedOut: () => setLoggedOutIds(new Set()),
+    onOpenItem,
+    onUpdateFallback: onUpdate,
   });
 
   const { plugin, detail, catalogEntry, singleMcp, name } = page;
@@ -112,7 +114,11 @@ export function ExtensionPluginPage({
     : null;
 
   const renderFlow = (slot: PluginConnectRenderSlot | null) => {
-    const headerLocked = locked || Boolean(slot?.busy);
+    const headerLocked = locked || flow.updating || Boolean(slot?.busy);
+    const homepageUrl = resolveSafeHomepageUrl(
+      detail?.manifest?.homepage,
+      slot?.preview?.plugin.manifest.homepage,
+    );
     const showingConfigForm =
       slot?.step === 'form' || (slot?.step === 'loading' && flow.connectTarget?.mode === 'config');
     const suppressSettingsTab = detail
@@ -147,9 +153,10 @@ export function ExtensionPluginPage({
           status={status}
           connectSlot={slot}
           connected={connected}
-          pluginBusy={pluginBusy}
+          pluginBusy={pluginBusy || flow.updating}
           appDeleteBusy={plugin ? appDelete.busy(plugin.id) : false}
           availableUpdateVersion={availableUpdateVersion}
+          homepageUrl={homepageUrl}
           onEnabledChange={flow.setEnabled}
           onReauthenticate={
             oauthTargetId ? () => flow.openReauthenticate(oauthTargetId) : undefined
@@ -170,7 +177,7 @@ export function ExtensionPluginPage({
             singleMcp ? () => onOpenItem('mcp', singleMcp.row.serverId) : undefined
           }
           onOpenApp={plugin?.app ? onOpenApp : undefined}
-          onUpdate={plugin?.updatable ? onUpdate : undefined}
+          onUpdate={plugin?.updatable ? flow.handleUpdate : undefined}
           onDeleteOrUninstall={
             plugin && (plugin.removable || plugin.app)
               ? () =>
@@ -180,8 +187,9 @@ export function ExtensionPluginPage({
         />
         <PluginUpdateNotice
           version={availableUpdateVersion}
+          busy={flow.updating}
           disabled={headerLocked}
-          onUpdate={onUpdate}
+          onUpdate={flow.handleUpdate}
         />
         {plugin &&
         flow.installed &&
@@ -249,11 +257,13 @@ export function ExtensionPluginPage({
                 agentRows={extensions.agents.agents?.agents ?? []}
                 connected={connected}
                 pluginBusy={pluginBusy}
+                duplicating={flow.duplicating}
                 busy={busy}
                 mcpBusyId={extensions.mcp.busyId}
                 mcpIssues={extensions.mcp.issues}
                 actions={actions}
                 onOpen={onOpenItem}
+                onDuplicate={flow.duplicateItem}
                 onPatch={page.setItemEnabled}
                 presets={page.presets}
                 hasSettings={hasSettings}
@@ -278,6 +288,7 @@ export function ExtensionPluginPage({
               catalogEntry={catalogEntry}
               preview={slot?.preview ?? null}
               language={page.language}
+              loading={slot?.step === 'loading' || slot?.step === 'localCheck'}
             />
             <QuietSecurityNote name={name} />
           </div>

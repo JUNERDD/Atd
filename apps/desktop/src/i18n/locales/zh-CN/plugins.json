@@ -203,9 +203,15 @@
     "unset": "未设置",
     "clear": "清除",
     "keep": "保留",
+    "savedClear": "已存钥匙串 · 清除",
+    "clearedKeep": "已清除 · 保留原密钥",
+    "showSecret": "显示{{field}}",
+    "hideSecret": "隐藏{{field}}",
     "secretStored": "已存储在钥匙串中。输入新值以替换",
     "getKey": "获取密钥",
     "getKeyFor": "获取{{field}}",
+    "openHelp": "查看文档",
+    "openHelpFor": "查看{{field}}文档",
     "issues": {
       "required": "请输入值。",
       "number": "请输入数字。",
@@ -302,7 +308,7 @@
       "methodInstant": "即装即用",
       "methodOauth": "OAuth 2.0",
       "methodForm": "API 密钥",
-      "methodLocal": "本地进程 (Stdio)"
+      "methodLocal": "本机工具"
     },
     "oauth": {
       "addBody": "在浏览器中登录你的 {{name}} 账号，即可完成添加并连接。",
@@ -317,17 +323,18 @@
       "skipSignIn": "先跳过登录"
     },
     "browser": {
-      "title": "请在浏览器中完成登录…",
+      "title": "请在浏览器中完成 {{name}} 登录…",
       "description": "在 {{name}} 中批准访问后返回这里，此页面会自动更新。",
-      "reopen": "重新打开登录页",
+      "reopen": "重新打开",
       "manualToggle": "未自动跳回？粘贴回跳链接或验证码",
       "manualHide": "收起手动回跳",
       "manualLabel": "粘贴回跳链接或验证码",
       "manualPlaceholder": "粘贴浏览器中的链接或验证码",
-      "manualSubmit": "完成登录"
+      "manualSubmit": "完成"
     },
     "retryStep": {
-      "title": "登录未完成，你可以随时重试。",
+      "title": "登录未完成",
+      "action": "重新登录",
       "addedNote": "已为你添加 {{name}}。你可以现在重试，或稍后在设置中连接。",
       "existingNote": "请检查浏览器窗口后重新尝试登录。"
     },
@@ -358,13 +365,14 @@
       "readyTitle": "本机环境已就绪",
       "statusBundled": "内置",
       "statusMissing": "未安装",
-      "missingTitle": "请先安装所需工具",
-      "missingDescription": "{{name}} 需要先在你的 Mac 上安装以下工具后才能运行。",
-      "copyCommand": "复制命令",
+      "missingTitle": "本机缺少运行依赖",
+      "missingDescription": "在终端安装缺失工具后点击重新检测。",
+      "copyCommand": "复制",
       "copiedCommand": "已复制",
       "installGuide": "安装指南",
       "checkAgain": "重新检测",
-      "readyDescription": "{{name}} 会在你的 Mac 上运行本地工具。启动前，Atd 会请你查看并确认允许。",
+      "checkingAgain": "检测中…",
+      "readyDescription": "点击后弹出 macOS 确认窗口，允许运行本地工具。",
       "readyCliDescription": "此 Mac 已安装所需工具。添加 {{name}} 后，即可在对话中使用。",
       "bundledTitle": "内置运行环境已就绪",
       "bundledDescription": "Atd 已自带运行此工具所需的组件，无需额外安装。",
@@ -376,7 +384,7 @@
       "deniedTitle": "尚未授予运行权限",
       "deniedAddedNote": "已添加 {{name}}，但在你允许之前不会运行。",
       "deniedExistingNote": "在你允许之前，{{name}} 不会运行。",
-      "reviewAgain": "重新查看并允许",
+      "reviewAgain": "重新允许",
       "deniedReasons": {
         "busy": "当前已有另一个确认窗口打开，请先处理后再试。",
         "changed": "等待期间工具配置发生了变化，请重新查看并允许。",

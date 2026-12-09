@@ -1,21 +1,18 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type {
-  MarketplaceCatalogEntry,
-  PluginDetail,
-  PluginInstallPreview,
-} from '@atd/agent-contracts';
+import type { PluginDetail, PluginInstallPreview } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
 import { showErrorToast } from '../../components/toast-store';
 import { useSettingsUnsavedChanges } from '../settings/settings-unsaved-changes';
 import { FormConfigStep } from './plugin-connect-form-step';
-import { ConnectReviewStep, LocalConnectSteps } from './plugin-connect-local-steps';
+import { LocalConnectSteps } from './plugin-connect-local-steps';
+import { ConnectReviewStep } from './plugin-connect-review';
 import type { ConnectStep, PluginConnectTarget } from './plugin-connect-ops';
+import { ConnectLoadingPlaceholder } from './plugin-connect-placeholder';
+import { resolveConnectLoadingVariant } from './plugin-connect-session';
 import {
   BrowserWaitingStep,
   ConnectLoadErrorStep,
-  ConnectLoadingStep,
   ConnectSuccessStep,
   InstantAddStep,
   OAuthAccountStep,
@@ -24,18 +21,9 @@ import {
   TenantLoginStep,
 } from './plugin-connect-steps';
 import { settingDraft } from './plugin-settings-draft';
-import { pickMarketplaceText } from './use-marketplace-catalog';
 import { usePluginConnect } from './use-plugin-connect';
-import { COMPONENT_KINDS, usePluginLabels } from './use-plugin-labels';
 import { canConfirmMcpApproval } from './use-service-mcp';
 import './plugin-page-flow.css';
-
-const METHOD_KEYS = {
-  instant: 'connect.preinstall.methodInstant',
-  oauth: 'connect.preinstall.methodOauth',
-  form: 'connect.preinstall.methodForm',
-  local: 'connect.preinstall.methodLocal',
-} as const satisfies Record<MarketplaceCatalogEntry['setupKind'], string>;
 
 function openExternalUrl(url: string) {
   const open = window.desktop?.agent?.openLink(url);
@@ -112,9 +100,17 @@ export function PluginConnectSession({
 
   switch (step) {
     case 'loading':
-      groupRows = (
-        <ConnectLoadingStep
-          text={title ? t('connect.loading', { name: title }) : t('connect.loadingGeneric')}
+    case 'localCheck':
+      body = (
+        <ConnectLoadingPlaceholder
+          variant={step === 'localCheck' ? 'local' : resolveConnectLoadingVariant(target, entry)}
+          label={
+            step === 'localCheck'
+              ? t('connect.local.checking', { name: title })
+              : title
+                ? t('connect.loading', { name: title })
+                : t('connect.loadingGeneric')
+          }
         />
       );
       break;
@@ -164,7 +160,7 @@ export function PluginConnectSession({
           </>
         );
         body = entry?.authOptional ? (
-          <p className="text-xs text-muted-foreground">{t('connect.oauth.optionalNote')}</p>
+          <p className="plugin-text-subtle text-xs">{t('connect.oauth.optionalNote')}</p>
         ) : null;
       } else {
         groupRows = <OAuthAccountStep c={c} disabled={disabled} {...cancelProp} />;
@@ -198,7 +194,6 @@ export function PluginConnectSession({
     case 'tenantLogin':
       groupRows = <TenantLoginStep c={c} disabled={disabled} />;
       break;
-    case 'localCheck':
     case 'localMissing':
     case 'localReady':
     case 'localDenied':
@@ -247,89 +242,5 @@ export function PluginConnectCard(props: PluginConnectBaseProps): ReactNode {
         ) : null
       }
     </PluginConnectSession>
-  );
-}
-
-/** Borderless pre-install summary backed only by real catalog copy and loaded preview components. */
-export function PluginPreinstallSummary({
-  catalogEntry,
-  preview,
-  language,
-}: {
-  catalogEntry: MarketplaceCatalogEntry | null;
-  preview: PluginInstallPreview | null;
-  language: string;
-}): ReactNode {
-  const { t } = useTranslation('plugins');
-  const labels = usePluginLabels();
-  const components = preview?.plugin.components ?? [];
-  const componentGroups = COMPONENT_KINDS.flatMap((kind) => {
-    const names = components.filter((item) => item.kind === kind).map((item) => item.name);
-    return names.length ? [{ kind, label: labels.count(kind, names.length), names }] : [];
-  });
-  const summary = catalogEntry ? pickMarketplaceText(catalogEntry.summary, language).trim() : '';
-  const tagline = catalogEntry ? pickMarketplaceText(catalogEntry.tagline, language).trim() : '';
-  const text =
-    (summary && summary !== tagline ? summary : tagline) ||
-    preview?.plugin.manifest.description?.trim() ||
-    '';
-  const metaParts = [
-    ...(catalogEntry ? [t(METHOD_KEYS[catalogEntry.setupKind])] : []),
-    ...componentGroups.map((group) => group.label),
-  ];
-  if (!text && componentGroups.length === 0 && metaParts.length === 0) return null;
-
-  return (
-    <div className="plugin-preinstall-summary">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span className="font-medium">{t('connect.preinstall.includedTitle')}</span>
-        {metaParts.length ? <span>{metaParts.join(' · ')}</span> : null}
-      </div>
-      {text ? <p className="text-sm leading-relaxed text-muted-foreground">{text}</p> : null}
-      {componentGroups.length ? (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs text-muted-foreground">
-          {componentGroups.map((group) => (
-            <li key={group.kind} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span>{group.label}</span>
-              <span className="font-mono text-foreground">{group.names.join(', ')}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-}
-
-/** Quiet single-line borderless security note with inline expandable details. */
-export function QuietSecurityNote({ name }: { name: string }): ReactNode {
-  const { t } = useTranslation('plugins');
-  const [open, setOpen] = useState(false);
-  const detailsId = useId();
-  return (
-    <div className="plugin-security-note">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
-        <span>{t('connect.security.summary')}</span>
-        <button
-          type="button"
-          className="cursor-pointer rounded-sm text-xs text-muted-foreground underline underline-offset-2 transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          aria-expanded={open}
-          aria-controls={detailsId}
-          onClick={() => setOpen((current) => !current)}
-        >
-          {open ? t('connect.security.less') : t('connect.security.more')}
-        </button>
-      </div>
-      {open ? (
-        <ul
-          id={detailsId}
-          className="m-0 flex list-disc flex-col gap-1 pl-5 text-xs text-muted-foreground"
-        >
-          <li>{t('connect.security.actions')}</li>
-          <li>{t('connect.security.credentials')}</li>
-          <li>{t('connect.security.control', { name })}</li>
-        </ul>
-      ) : null}
-    </div>
   );
 }

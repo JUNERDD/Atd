@@ -22,11 +22,10 @@
   height: 100%;
 }
 
-/* Underline variant: spans the container width with a hairline rule, aligns the active bar to
-   the trigger's bottom edge (`bottom: 0`) so `TabsList`'s `overflow-y: hidden` never clips it,
-   and keeps `3px` of padding (offset with `-3px` margin) on `TabsList` so each trigger's
-   `focus-visible:ring-[3px]` + `outline-1` stays unclipped on all four sides without shifting
-   the hairline or tab layout. */
+/* Underline variant: spans the container width with a hairline rule, aligns the active 2px bar
+   at `bottom: -1px` so it cleanly overlaps the 1px bottom border while staying inside `TabsList`'s
+   `3px` padding (offset with `-3px` margin) — keeping both the active bar and each trigger's
+   `focus-visible:ring-[3px]` + `outline-1` unclipped on all four sides. */
 .tab-strip[data-variant='line'] {
   width: 100%;
   border-radius: 0;
@@ -47,6 +46,7 @@
 
 .tab-strip[data-variant='line'] [data-slot='tabs-trigger'] {
   flex: none;
+  gap: 5px;
   height: auto;
   padding: 0 0 9px;
   border-width: 0;
@@ -56,7 +56,7 @@
 }
 
 .tab-strip[data-variant='line'] [data-slot='tabs-trigger']::after {
-  bottom: 0;
+  bottom: -1px;
   height: 2px;
   border-radius: 999px;
 }

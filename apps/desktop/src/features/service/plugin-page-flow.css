@@ -14,12 +14,51 @@
 }
 
 .plugin-page-flow {
+  /* Translucent Settings glass already pins `--muted-foreground` to the 4.6:1 AA floor. */
+  --plugin-text-subtle: var(--muted-foreground);
   display: flex;
   flex-direction: column;
   gap: 20px;
   width: 100%;
   max-width: 680px;
   padding: 4px 3px 24px;
+}
+
+.plugin-text-subtle {
+  color: var(--plugin-text-subtle, var(--muted-foreground));
+}
+
+.plugin-inline-link {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.plugin-inline-link:hover {
+  color: var(--foreground);
+}
+
+.plugin-inline-link:focus-visible {
+  outline: 1px solid var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 30%, transparent);
+}
+
+.plugin-inline-link:disabled,
+.plugin-inline-link[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .plugin-identity-header {
@@ -66,8 +105,7 @@
 .plugin-identity-version {
   font-size: 12px;
   line-height: 16px;
-  color: var(--muted-foreground);
-  opacity: 0.8;
+  color: var(--plugin-text-subtle, color-mix(in oklab, var(--muted-foreground) 88%, transparent));
 }
 
 .plugin-identity-tagline {
@@ -90,7 +128,7 @@
   flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .plugin-flow-group {
@@ -113,14 +151,43 @@
   padding: 11px 14px;
 }
 
+.plugin-flow-row-compact {
+  padding: 9px 14px;
+}
+
 .plugin-flow-row-stack {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
   padding: 12px 14px;
+}
+
+.plugin-flow-fields {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.plugin-flow-fields > .settings-field {
+  position: relative;
+  padding: 13px 14px;
+  gap: 7px;
+}
+
+.plugin-flow-fields > .settings-field + .settings-field::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 14px;
+  height: 1px;
+  background: var(--border);
+}
+
+.plugin-flow-fields-error {
+  padding: 0 14px 12px;
 }
 
 .plugin-flow-footer-row {
@@ -131,11 +198,23 @@
   gap: 8px 12px;
   min-width: 0;
   padding: 9px 14px;
-  background: var(--ata-surface-detail);
+  background: var(--ata-surface-settings-sidebar);
 }
 
-:is(.plugin-flow-row, .plugin-flow-row-stack, .plugin-flow-footer-row, .plugin-tools-panel)
-  + :is(.plugin-flow-row, .plugin-flow-row-stack, .plugin-flow-footer-row, .plugin-tools-panel) {
+:is(
+    .plugin-flow-row,
+    .plugin-flow-row-stack,
+    .plugin-flow-fields,
+    .plugin-flow-footer-row,
+    .plugin-tools-panel
+  )
+  + :is(
+    .plugin-flow-row,
+    .plugin-flow-row-stack,
+    .plugin-flow-fields,
+    .plugin-flow-footer-row,
+    .plugin-tools-panel
+  ) {
   border-top: 1px solid var(--border);
 }
 
@@ -243,8 +322,81 @@
 .plugin-preinstall-summary {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 2px;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.plugin-preinstall-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.plugin-preinstall-copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.plugin-preinstall-list {
+  display: grid;
+  grid-template-columns: fit-content(8rem) minmax(0, 1fr);
+  gap: 6px 14px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.plugin-preinstall-list[data-layout='review'] {
+  grid-template-columns: fit-content(11rem) minmax(0, 1fr);
+}
+
+.plugin-preinstall-row {
+  display: contents;
+}
+
+.plugin-preinstall-kind {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--plugin-text-subtle, color-mix(in oklab, var(--muted-foreground) 88%, transparent));
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.plugin-preinstall-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+  margin: 0;
+}
+
+.plugin-preinstall-item {
+  max-width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+@container settings (max-width: 455px) {
+  .plugin-preinstall-list,
+  .plugin-preinstall-list[data-layout='review'] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .plugin-preinstall-row + .plugin-preinstall-row > .plugin-preinstall-kind {
+    padding-top: 6px;
+  }
 }
 
 .plugin-security-note {
@@ -253,7 +405,7 @@
   gap: 8px;
   font-size: 12px;
   line-height: 18px;
-  color: var(--muted-foreground);
+  color: var(--plugin-text-subtle, color-mix(in oklab, var(--muted-foreground) 88%, transparent));
 }
 
 .plugin-meta-footer {
@@ -264,7 +416,7 @@
   border-top: 1px solid var(--border);
   font-size: 12px;
   line-height: 18px;
-  color: var(--muted-foreground);
+  color: var(--plugin-text-subtle, color-mix(in oklab, var(--muted-foreground) 88%, transparent));
 }
 
 .plugin-tools-panel {
@@ -274,7 +426,7 @@
   gap: 8px;
   min-width: 0;
   padding: 12px 14px;
-  background: var(--ata-surface-detail);
+  background: var(--ata-surface-settings-sidebar);
 }
 
 .plugin-tools-list {
@@ -290,13 +442,4 @@
 .plugin-tools-item {
   max-width: 100%;
   overflow-wrap: anywhere;
-}
-
-.plugin-tools-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 2px;
 }

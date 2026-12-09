@@ -1,4 +1,4 @@
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   PluginConfigRequest,
@@ -10,30 +10,25 @@ import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
 import { TabStrip } from '../../components/tab-strip';
 import { useMemorySnapshot } from '../memory/use-memory-snapshot';
 import { ExtensionDetailStatus } from './extension-detail-fields';
-import { PluginDevelopmentCard } from './plugin-development-card';
-import { PluginItemGroups } from './plugin-item-groups';
-import { PluginMemoryGroup } from './plugin-memory-group';
-import { PluginPermissionsSection } from './plugin-permissions-section';
+import { PluginAccessTab } from './plugin-access-tab';
 import { PLAIN_KINDS } from './plugin-plain-kinds';
 import type { PluginPresetRow } from './plugin-preset-rows';
-import { PluginPresetsGroup } from './plugin-presets';
-import { PluginRuntimeBlock } from './plugin-runtime-block';
 import { PluginSettingsTab } from './plugin-settings-tab';
+import { PluginTabKindPanel, type PluginTabGroupProps } from './plugin-tab-kind-panel';
 import { usePluginPermissions } from './use-plugin-consents';
+import { usePluginLabels } from './use-plugin-labels';
 import type { PluginResult } from './use-plugin-mutations';
 
 type PluginTab = PluginItemKind | 'access' | 'settings';
 
-type GroupProps = Omit<ComponentProps<typeof PluginItemGroups>, 'only' | 'titlePrefix'>;
-
 /**
- * The kind tabs in page order: the kinds with a page of their own as search lists them, Personal's
- * memory, the presets, then the plain kinds (tools, hooks, views…). The plain kinds are every kind
- * left, so a new kind cannot go without a tab.
+ * Scheme A tab order: Skills first, then Commands, Subagents, MCP, Personal's Memory, Presets,
+ * then the plain kinds (tools, hooks, views…). Every remaining kind lives in `PLAIN_KINDS` so no
+ * newly added kind can go without a tab.
  */
 const KIND_TABS: readonly PluginItemKind[] = [
-  'command',
   'skill',
+  'command',
   'agent',
   'mcp',
   'memory',
@@ -42,16 +37,10 @@ const KIND_TABS: readonly PluginItemKind[] = [
 ];
 
 /**
- * What one plugin contributes, one underline tab per kind it holds: Commands, Skills, Subagents,
- * MCP servers, Memory for Personal, Presets, the plain kinds (tools, hooks, instructions, rules,
- * views, surfaces, themes, menu bar items, automations, triggers), consolidated Runtime &
- * permissions when present, then Settings when it has them. Each kind's tab names its kind and
- * count (Memory's counts saved memories once they are read; until then the tab shows no count), so
- * its group drops its own title. Every item keeps its own switch; kinds with a page of their own
- * open it.
- * The first tab opens by default, or Settings when the page opens on them; when the open kind
- * empties (its last item left the plugin), the first remaining one shows instead. Settings stay
- * mounted while another tab shows, so their unsaved edits survive a look elsewhere.
+ * What one plugin contributes, one underline tab per kind it holds: Skills, Commands, Subagents,
+ * MCP, Memory for Personal, Presets, the plain kinds, consolidated Runtime & permissions when
+ * present, then Settings when it has them. Renders Scheme A hairline `.plugin-flow-group` lists
+ * with aligned flush-right switches and inline Duplicate to Personal on read-only skills/agents.
  */
 export function PluginItemTabs({
   memory,
@@ -59,8 +48,10 @@ export function PluginItemTabs({
   access = null,
   settings,
   openSettings,
+  duplicating = false,
+  onDuplicate,
   ...groups
-}: GroupProps & {
+}: PluginTabGroupProps & {
   /** The plugin is Personal and holds the memory item: it gets the Memory tab. */
   memory: boolean;
   /** The plugin's model presets, shown read-only in their own tab. */
@@ -71,14 +62,19 @@ export function PluginItemTabs({
   settings: ReactNode;
   /** Opens on the Settings tab (More › Configure). */
   openSettings: boolean;
+  /** Whether a Duplicate to Personal write is in flight. */
+  duplicating?: boolean | undefined;
+  /** Duplicates a read-only plugin skill or subagent into Personal. */
+  onDuplicate?: ((kind: 'skill' | 'agent', name: string) => void) | undefined;
 }) {
   const { t } = useTranslation('settings');
   const { t: tPlugins } = useTranslation('plugins');
-  const { items, detailItems } = groups;
+  const labels = usePluginLabels();
+  const { plugin, items, detailItems } = groups;
   // Only Personal reads its memories; other plugins have no Memory tab.
   const { snapshot } = useMemorySnapshot(memory);
+  const pluginName = labels.name(plugin);
   const listed = (count: number) => (count > 0 ? count : undefined);
-  /** How many items of a kind the plugin holds: undefined for none, null while still being read. */
   const countOf = (kind: PluginItemKind): number | null | undefined => {
     if (kind === 'command') return listed(items.commands.length);
     if (kind === 'skill') return listed(items.skills.length);
@@ -103,14 +99,7 @@ export function PluginItemTabs({
   const active = chosen && tabs.includes(chosen) ? chosen : first;
   const kindLabel = (kind: PluginItemKind) =>
     kind === 'preset' ? tPlugins('presets.tab') : t(`extensions.plugins.kinds.${kind}`);
-  const kindGroup = (kind: PluginItemKind) =>
-    kind === 'memory' ? (
-      <PluginMemoryGroup snapshot={snapshot} showTitle={false} />
-    ) : kind === 'preset' ? (
-      <PluginPresetsGroup title={kindLabel(kind)} rows={presets} />
-    ) : (
-      <PluginItemGroups {...groups} only={kind} />
-    );
+
   return (
     <Tabs
       className="gap-3"
@@ -125,7 +114,7 @@ export function PluginItemTabs({
           <TabsTrigger key={kind} value={kind} className="flex-none">
             {kindLabel(kind)}
             {count === null ? null : (
-              <span className="text-muted-foreground tabular-nums">{count}</span>
+              <span className="text-xs tabular-nums opacity-55">{count}</span>
             )}
           </TabsTrigger>
         ))}
@@ -142,7 +131,16 @@ export function PluginItemTabs({
       </TabStrip>
       {kinds.map(({ kind }) => (
         <TabsContent key={kind} value={kind} className="data-[state=inactive]:hidden">
-          {kindGroup(kind)}
+          <PluginTabKindPanel
+            kind={kind}
+            title={kindLabel(kind)}
+            pluginName={pluginName}
+            snapshot={snapshot}
+            presets={presets}
+            duplicating={duplicating}
+            onDuplicate={onDuplicate}
+            groups={groups}
+          />
         </TabsContent>
       ))}
       {access ? (
@@ -170,18 +168,21 @@ export function PluginCapabilitiesTabs({
   name,
   connected,
   pluginBusy,
+  duplicating = false,
   presets,
   hasSettings,
   openSettings,
   configure,
   onReplace,
+  onDuplicate,
   ...groups
-}: Omit<GroupProps, 'plugin' | 'detailItems' | 'connected'> & {
+}: Omit<PluginTabGroupProps, 'plugin' | 'detailItems' | 'connected'> & {
   plugin: PluginSummary;
   detail: PluginDetail;
   name: string;
   connected: boolean;
   pluginBusy: boolean;
+  duplicating?: boolean | undefined;
   presets: readonly PluginPresetRow[];
   hasSettings: boolean;
   openSettings: boolean;
@@ -190,6 +191,7 @@ export function PluginCapabilitiesTabs({
     values: PluginConfigRequest['values'],
   ) => Promise<PluginResult<PluginDetail>>;
   onReplace: (detail: PluginDetail) => void;
+  onDuplicate?: ((kind: 'skill' | 'agent', name: string) => void) | undefined;
 }) {
   const { t } = useTranslation('settings');
   const installed = plugin.origin === 'installed';
@@ -214,27 +216,14 @@ export function PluginCapabilitiesTabs({
     ? {
         label: accessLabel,
         content: (
-          <div className="flex flex-col gap-5">
-            {plugin.runtime ? (
-              <PluginRuntimeBlock
-                plugin={plugin}
-                name={name}
-                connected={connected}
-                locked={pluginBusy}
-              />
-            ) : null}
-            {detail.development ? (
-              <PluginDevelopmentCard
-                plugin={plugin}
-                development={detail.development}
-                connected={connected}
-                locked={pluginBusy}
-              />
-            ) : null}
-            {hasPermissionsSection ? (
-              <PluginPermissionsSection pluginId={plugin.id} connected={connected} />
-            ) : null}
-          </div>
+          <PluginAccessTab
+            plugin={plugin}
+            development={detail.development}
+            name={name}
+            connected={connected}
+            locked={pluginBusy}
+            hasPermissions={hasPermissionsSection}
+          />
         ),
       }
     : null;
@@ -252,6 +241,8 @@ export function PluginCapabilitiesTabs({
         presets={presets}
         access={accessTab}
         openSettings={openSettings}
+        duplicating={duplicating}
+        onDuplicate={onDuplicate}
         settings={
           hasSettings ? (
             <PluginSettingsTab

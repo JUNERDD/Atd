@@ -1,8 +1,7 @@
 import { useId, useState } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PluginConfigRequest, PluginDetail } from '@atd/agent-contracts';
-import { Badge } from '@atd/ui/components/badge';
 import { Button } from '@atd/ui/components/button';
 import { Input } from '@atd/ui/components/input';
 import { Label } from '@atd/ui/components/label';
@@ -15,7 +14,7 @@ import {
 } from '@atd/ui/components/select';
 import { Switch } from '@atd/ui/components/switch';
 import { useSettingsUnsavedChanges } from '../settings/settings-unsaved-changes';
-import { ExtensionDetailSection } from './extension-detail-fields';
+import './plugin-page-flow.css';
 import type { PluginResult } from './use-plugin-mutations';
 
 type ConfigOption = PluginDetail['userConfig'][number];
@@ -33,17 +32,22 @@ function initialDraft(detail: PluginDetail): Draft {
   );
 }
 
+function toggleSetKey(current: ReadonlySet<string>, key: string): Set<string> {
+  const next = new Set(current);
+  if (!next.delete(key)) next.add(key);
+  return next;
+}
+
 /** Whether the draft still holds what the plugin's stored configuration gives. */
 function sameDraft(draft: Draft, saved: Draft): boolean {
   return Object.keys(saved).every((key) => draft[key] === saved[key]);
 }
 
 /**
- * The values a plugin asks for (Claude `userConfig`): text, number, folder or file fields, a list
- * of choices, or a switch. A secret is never shown: its field says whether one is set, takes a new
- * value, or clears it on save. Required values are checked here first; the service's answer to a
- * save replaces the page's detail, and its error stays under the form. The form stays on screen,
- * so a save says it is done beside Save rather than in a toast, until the next edit.
+ * The values a Claude plugin asks for (`userConfig`), rendered under Scheme A's flat
+ * `.plugin-flow-group` without a redundant section heading: text/number/choice fields with quiet
+ * inline secret actions + eye toggle, boolean switches as horizontal `.plugin-flow-row`s, and a
+ * `.plugin-flow-footer-row` with compact `sm` Save.
  */
 export function PluginConfigForm({
   detail,
@@ -67,10 +71,13 @@ export function PluginConfigForm({
     setSaved(false);
   };
   const [cleared, setCleared] = useState<ReadonlySet<string>>(new Set());
-  // Leaving the plugin's page with edits asks first; a save stays on the page.
+  const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
   useSettingsUnsavedChanges(cleared.size > 0 || !sameDraft(draft, initialDraft(detail)));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
+
+  const regularOptions = detail.userConfig.filter((option) => option.type !== 'boolean');
+  const switchOptions = detail.userConfig.filter((option) => option.type === 'boolean');
 
   function collect(): { values: Values; errors: Record<string, string> } {
     const values: Values = {};
@@ -86,26 +93,21 @@ export function PluginConfigForm({
       if (option.sensitive && cleared.has(option.key)) {
         if (option.required) found[option.key] = t('extensions.plugins.config.required');
         else values[option.key] = null;
-        continue;
-      }
-      if (!text) {
-        // An untouched secret keeps its stored value.
+      } else if (!text) {
         if (option.required && !(option.sensitive && isSet))
           found[option.key] = t('extensions.plugins.config.required');
         else if (!option.sensitive) values[option.key] = null;
-        continue;
-      }
-      if (option.type !== 'number') {
+      } else if (option.type !== 'number') {
         values[option.key] = text;
-        continue;
+      } else {
+        const number = Number(text);
+        const outside =
+          (option.min !== undefined && number < option.min) ||
+          (option.max !== undefined && number > option.max);
+        if (!Number.isFinite(number) || outside)
+          found[option.key] = t('extensions.plugins.config.invalidNumber');
+        else values[option.key] = number;
       }
-      const number = Number(text);
-      const outside =
-        (option.min !== undefined && number < option.min) ||
-        (option.max !== undefined && number > option.max);
-      if (!Number.isFinite(number) || outside)
-        found[option.key] = t('extensions.plugins.config.invalidNumber');
-      else values[option.key] = number;
     }
     return { values, errors: found };
   }
@@ -131,35 +133,21 @@ export function PluginConfigForm({
     });
   }
 
-  // While a save runs the controls keep their focus but take no input, so nothing typed then is
-  // lost when the saved values replace the draft.
   const busy = {
     'aria-disabled': pending || undefined,
     'aria-busy': pending || undefined,
   };
-  // Keeps a Select closed while pending; Tab still moves focus on.
   const block = (event: { key?: string; preventDefault: () => void }) => {
     if (pending && event.key !== 'Tab') event.preventDefault();
   };
+
   const control = (option: ConfigOption, id: string, invalid: boolean) => {
     const value = draft[option.key];
-    if (typeof value === 'boolean')
-      return (
-        <Switch
-          id={id}
-          {...busy}
-          className="aria-disabled:opacity-50"
-          checked={value}
-          disabled={disabled}
-          onCheckedChange={(next) => {
-            if (!pending) setDraft({ ...draft, [option.key]: next });
-          }}
-        />
-      );
-    if (option.options?.length)
+    const text = typeof value === 'string' ? value : '';
+    if (option.options?.length) {
       return (
         <Select
-          {...(value ? { value } : {})}
+          {...(text ? { value: text } : {})}
           disabled={disabled}
           onValueChange={(next) => {
             if (!pending) setDraft({ ...draft, [option.key]: next });
@@ -184,13 +172,23 @@ export function PluginConfigForm({
           </SelectContent>
         </Select>
       );
+    }
     const isSet = detail.config[option.key]?.set === true;
-    return (
+    const isRevealed = revealed.has(option.key);
+    const inputType = option.sensitive
+      ? isRevealed
+        ? 'text'
+        : 'password'
+      : option.type === 'number'
+        ? 'number'
+        : 'text';
+    const input = (
       <Input
         id={id}
-        type={option.sensitive ? 'password' : option.type === 'number' ? 'number' : 'text'}
+        type={inputType}
         inputMode={option.type === 'number' ? 'decimal' : undefined}
-        value={value ?? ''}
+        className={option.sensitive ? 'pr-9 font-mono text-xs' : undefined}
+        value={text}
         disabled={disabled || cleared.has(option.key)}
         readOnly={pending}
         aria-busy={pending || undefined}
@@ -204,68 +202,88 @@ export function PluginConfigForm({
         onChange={(event) => setDraft({ ...draft, [option.key]: event.target.value })}
       />
     );
+    if (!option.sensitive) return input;
+    return (
+      <div className="relative flex items-center">
+        {input}
+        <button
+          type="button"
+          className="absolute right-2 inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none disabled:opacity-45"
+          disabled={disabled || cleared.has(option.key)}
+          aria-label={t(
+            isRevealed
+              ? 'extensions.plugins.config.hideSecret'
+              : 'extensions.plugins.config.showSecret',
+          )}
+          onClick={() => setRevealed((current) => toggleSetKey(current, option.key))}
+        >
+          {isRevealed ? (
+            <EyeOff className="size-3.5" aria-hidden />
+          ) : (
+            <Eye className="size-3.5" aria-hidden />
+          )}
+        </button>
+      </div>
+    );
   };
 
+  const errorNode = formError ? (
+    <p role="alert" className="settings-inline-error">
+      <CircleAlert aria-hidden />
+      <span>{formError}</span>
+    </p>
+  ) : null;
+
   return (
-    <ExtensionDetailSection label={t('extensions.plugins.config.title')}>
-      <form
-        id={formId}
-        className="editor-fields"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!disabled && !pending) submit();
-        }}
-      >
-        <div className="field-columns">
-          {detail.userConfig.map((option) => {
+    <form
+      id={formId}
+      className="plugin-flow-group"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!disabled && !pending) submit();
+      }}
+    >
+      {regularOptions.length > 0 ? (
+        <div className="plugin-flow-fields">
+          {regularOptions.map((option) => {
             const id = `${formId}-${option.key}`;
             const error = errors[option.key];
             const isSet = detail.config[option.key]?.set === true;
             const isCleared = cleared.has(option.key);
             return (
               <div key={option.key} className="settings-field">
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                  <Label htmlFor={id}>{option.title || option.key}</Label>
-                  {option.required ? (
-                    <span className="text-xs text-muted-foreground">
-                      {t('extensions.plugins.config.requiredLabel')}
-                    </span>
-                  ) : null}
-                  {option.sensitive ? (
-                    <Badge variant="outline">
-                      {isSet && !isCleared
-                        ? t('extensions.plugins.config.set')
-                        : t('extensions.plugins.config.unset')}
-                    </Badge>
-                  ) : null}
-                </div>
-                <div className="flex min-w-0 items-center gap-2">
-                  <div className="min-w-0 flex-1">{control(option, id, Boolean(error))}</div>
+                <div className="flex min-w-0 items-baseline justify-between gap-3">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                    <Label htmlFor={id}>{option.title || option.key}</Label>
+                    {option.required ? (
+                      <span className="plugin-text-subtle text-xs">
+                        {t('extensions.plugins.config.requiredLabel')}
+                      </span>
+                    ) : null}
+                  </div>
                   {option.sensitive && isSet ? (
-                    <Button
+                    <button
                       type="button"
-                      variant="outline"
-                      disabled={disabled}
-                      {...busy}
-                      className="aria-disabled:opacity-50"
+                      className="plugin-inline-link shrink-0 text-xs"
+                      disabled={disabled || pending}
                       onClick={() => {
                         if (pending) return;
-                        const next = new Set(cleared);
-                        if (isCleared) next.delete(option.key);
-                        else next.add(option.key);
-                        setCleared(next);
+                        setCleared((current) => toggleSetKey(current, option.key));
                         setDraft({ ...draft, [option.key]: '' });
                       }}
                     >
                       {isCleared
                         ? t('extensions.plugins.config.keep')
-                        : t('extensions.plugins.config.clear')}
-                    </Button>
+                        : `${t('extensions.plugins.config.set')} · ${t('extensions.plugins.config.clear')}`}
+                    </button>
                   ) : null}
                 </div>
+                {control(option, id, Boolean(error))}
                 {option.description ? (
-                  <p className="settings-field-note">{option.description}</p>
+                  <p className="text-xs leading-4.5 wrap-anywhere text-muted-foreground">
+                    {option.description}
+                  </p>
                 ) : null}
                 {error ? (
                   <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
@@ -275,28 +293,52 @@ export function PluginConfigForm({
               </div>
             );
           })}
+          {errorNode ? <div className="plugin-flow-fields-error">{errorNode}</div> : null}
         </div>
-        {formError ? (
-          <p role="alert" className="settings-inline-error">
-            <CircleAlert aria-hidden />
-            <span>{formError}</span>
-          </p>
-        ) : null}
-        <div className="flex items-center justify-end gap-3">
-          {saved ? (
-            <output className="settings-field-note">{t('extensions.plugins.config.saved')}</output>
-          ) : null}
-          <Button
-            type="submit"
-            disabled={disabled}
-            aria-disabled={pending || undefined}
-            aria-busy={pending || undefined}
-            className="aria-disabled:opacity-50"
-          >
-            {t('extensions.plugins.config.save')}
-          </Button>
-        </div>
-      </form>
-    </ExtensionDetailSection>
+      ) : null}
+      {switchOptions.map((option) => {
+        const id = `${formId}-${option.key}`;
+        return (
+          <div key={option.key} className="plugin-flow-row">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <Label htmlFor={id} className="text-sm font-medium text-foreground">
+                {option.title || option.key}
+              </Label>
+              {option.description ? (
+                <p className="text-xs wrap-anywhere text-muted-foreground">{option.description}</p>
+              ) : null}
+            </div>
+            <Switch
+              id={id}
+              {...busy}
+              className="aria-disabled:opacity-50"
+              checked={draft[option.key] === true}
+              disabled={disabled}
+              onCheckedChange={(next) => {
+                if (!pending) setDraft({ ...draft, [option.key]: next });
+              }}
+            />
+          </div>
+        );
+      })}
+      {regularOptions.length === 0 && errorNode ? (
+        <div className="plugin-flow-row">{errorNode}</div>
+      ) : null}
+      <div className="plugin-flow-footer-row">
+        <output className="plugin-text-subtle text-xs">
+          {saved ? t('extensions.plugins.config.saved') : ''}
+        </output>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={disabled}
+          aria-disabled={pending || undefined}
+          aria-busy={pending || undefined}
+          className="aria-disabled:opacity-50"
+        >
+          {t('extensions.plugins.config.save')}
+        </Button>
+      </div>
+    </form>
   );
 }

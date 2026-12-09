@@ -75,12 +75,14 @@ function PluginNoticeBar({
   message,
   actionLabel,
   disabled,
+  busy,
   onAction,
 }: {
   tone?: 'blue';
   message: ReactNode;
   actionLabel: string;
   disabled: boolean;
+  busy?: boolean | undefined;
   onAction: () => void;
 }) {
   return (
@@ -90,8 +92,9 @@ function PluginNoticeBar({
         type="button"
         variant="link"
         size="xs"
-        className="h-auto px-0 text-link"
-        disabled={disabled}
+        className="h-auto px-0 font-medium text-link"
+        disabled={disabled || Boolean(busy)}
+        aria-busy={busy || undefined}
         onClick={onAction}
       >
         {actionLabel}
@@ -104,10 +107,12 @@ function PluginNoticeBar({
 export function PluginUpdateNotice({
   version,
   disabled,
+  busy,
   onUpdate,
 }: {
   version: string | null;
   disabled: boolean;
+  busy?: boolean | undefined;
   onUpdate: () => void;
 }) {
   const { t } = useTranslation('settings');
@@ -121,8 +126,11 @@ export function PluginUpdateNotice({
           <span>{t('extensions.plugins.page.updateNotice', { version })}</span>
         </span>
       }
-      actionLabel={t('extensions.plugins.page.updateNow')}
+      actionLabel={
+        busy ? t('extensions.plugins.page.updating') : t('extensions.plugins.page.updateNow')
+      }
       disabled={disabled}
+      busy={busy}
       onAction={onUpdate}
     />
   );
@@ -193,13 +201,8 @@ export function PluginMetadataDisclosure({
             <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
               {fields.map((field) => (
                 <div key={field.label} className="inline-flex min-w-0 items-baseline gap-1.5">
-                  <dt className="shrink-0 opacity-75">{field.label}</dt>
-                  <dd
-                    className={cn(
-                      'min-w-0 break-all text-foreground/80',
-                      field.mono && 'font-mono',
-                    )}
-                  >
+                  <dt className="plugin-text-subtle shrink-0">{field.label}</dt>
+                  <dd className={cn('min-w-0 break-all', field.mono && 'font-mono')}>
                     {field.value}
                   </dd>
                 </div>
@@ -279,7 +282,9 @@ export function PluginPageLoadingView({
                   {t('extensions.plugins.page.versionLabel', { version })}
                 </span>
               ) : error === null ? (
-                <Skeleton className="h-4 w-10 shrink-0 rounded-full" aria-hidden />
+                <span className="loading-placeholder-delayed inline-flex" aria-hidden>
+                  <Skeleton className="h-4 w-10 shrink-0 rounded-full" />
+                </span>
               ) : null}
             </div>
             {description ? (
@@ -287,14 +292,14 @@ export function PluginPageLoadingView({
                 {description}
               </p>
             ) : error === null ? (
-              <div aria-hidden>
+              <div className="loading-placeholder-delayed" aria-hidden>
                 <TextPlaceholder size="sm" width="threeQuarters" />
               </div>
             ) : null}
           </div>
         </div>
         {error === null ? (
-          <div className="plugin-identity-trailing" aria-hidden>
+          <div className="plugin-identity-trailing loading-placeholder-delayed" aria-hidden>
             <Skeleton className="h-4 w-16 shrink-0 rounded-full" />
             <Skeleton className="h-5 w-8 shrink-0 rounded-full" />
             <Skeleton className="size-7 shrink-0 rounded-2xl" />

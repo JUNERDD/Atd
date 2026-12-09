@@ -117,17 +117,6 @@ export function FlowActionRow({
   );
 }
 
-export function ConnectLoadingStep({ text }: { text: string }) {
-  return (
-    <div className="plugin-flow-row">
-      <div className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">
-        <Spinner />
-        <span>{text}</span>
-      </div>
-    </div>
-  );
-}
-
 export function ConnectLoadErrorStep({ c, disabled = false, onCancel }: StepProps) {
   const { t } = useTranslation('plugins');
   return (
@@ -220,7 +209,9 @@ export function BrowserWaitingStep({
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <Spinner className="shrink-0 text-status-blue" />
           <div className="min-w-0">
-            <p className="text-sm font-medium text-foreground">{t('connect.browser.title')}</p>
+            <p className="text-sm font-medium text-foreground">
+              {t('connect.browser.title', { name: c.title })}
+            </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {t('connect.browser.description', { name: c.title })}
             </p>
@@ -302,7 +293,11 @@ export function RetrySignInStep({ c, disabled = false, onCancel }: StepProps) {
       }
       disabled={disabled}
       secondary={secondary}
-      primary={{ label: t('connect.retry'), busy: c.busy, onClick: () => void c.handleRetryAuth() }}
+      primary={{
+        label: t('connect.retryStep.action'),
+        busy: c.busy,
+        onClick: () => void c.handleRetryAuth(),
+      }}
     />
   );
 }

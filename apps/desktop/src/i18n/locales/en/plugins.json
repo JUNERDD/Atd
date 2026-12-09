@@ -203,9 +203,15 @@
     "unset": "Not set",
     "clear": "Clear",
     "keep": "Keep",
+    "savedClear": "Saved in Keychain · Clear",
+    "clearedKeep": "Will clear · Keep",
+    "showSecret": "Show {{field}}",
+    "hideSecret": "Hide {{field}}",
     "secretStored": "Stored in your keychain. Enter a new value to replace it",
     "getKey": "Get key",
     "getKeyFor": "Get {{field}}",
+    "openHelp": "View docs",
+    "openHelpFor": "View docs for {{field}}",
     "issues": {
       "required": "Enter a value.",
       "number": "Enter a number.",
@@ -302,7 +308,7 @@
       "methodInstant": "Ready on install",
       "methodOauth": "OAuth 2.0",
       "methodForm": "API key",
-      "methodLocal": "Local process (Stdio)"
+      "methodLocal": "Local tool"
     },
     "oauth": {
       "addBody": "Sign in to your {{name}} account in your browser to add and connect it.",
@@ -317,17 +323,18 @@
       "skipSignIn": "Skip sign-in for now"
     },
     "browser": {
-      "title": "Finish signing in in your browser…",
+      "title": "Finish signing in to {{name}} in your browser…",
       "description": "Approve access in {{name}}, then come back here. This page updates automatically.",
-      "reopen": "Open sign-in page",
+      "reopen": "Reopen",
       "manualToggle": "Didn’t return automatically? Paste redirect link or code",
       "manualHide": "Hide manual sign-in",
       "manualLabel": "Paste the redirect link or code",
       "manualPlaceholder": "Paste link or code from your browser",
-      "manualSubmit": "Complete sign-in"
+      "manualSubmit": "Done"
     },
     "retryStep": {
-      "title": "Sign-in didn’t finish. You can try again anytime.",
+      "title": "Sign-in didn’t finish",
+      "action": "Sign in again",
       "addedNote": "{{name}} has been added. You can try again now or connect later in Settings.",
       "existingNote": "Check your browser window and try signing in again."
     },
@@ -355,16 +362,17 @@
     "local": {
       "checking": "Checking what {{name}} needs on this Mac…",
       "statusReady": "Ready",
-      "readyTitle": "Local environment is ready",
+      "readyTitle": "Ready on this Mac",
       "statusBundled": "Built-in",
       "statusMissing": "Not installed",
-      "missingTitle": "Install required tool first",
-      "missingDescription": "{{name}} needs the following installed on your Mac before it can run.",
-      "copyCommand": "Copy command",
+      "missingTitle": "Missing local dependencies",
+      "missingDescription": "Install the missing tools in Terminal, then click Check again.",
+      "copyCommand": "Copy",
       "copiedCommand": "Copied",
       "installGuide": "Install guide",
       "checkAgain": "Check again",
-      "readyDescription": "{{name}} runs a local tool on your Mac. Atd will ask you to review and allow it before it starts.",
+      "checkingAgain": "Checking…",
+      "readyDescription": "Atd will open a macOS prompt to let you allow this local tool.",
       "readyCliDescription": "All required tools are installed on this Mac. Add {{name}} to use it in your conversations.",
       "bundledTitle": "Built-in runtime ready",
       "bundledDescription": "Atd includes everything needed to run this tool—no extra install required.",
@@ -376,7 +384,7 @@
       "deniedTitle": "Permission wasn’t granted yet",
       "deniedAddedNote": "{{name}} has been added, but it won’t run until you allow it.",
       "deniedExistingNote": "{{name}} won’t run until you allow it.",
-      "reviewAgain": "Review and allow again",
+      "reviewAgain": "Allow again",
       "deniedReasons": {
         "busy": "Another confirmation window is already open. Finish it, then try again.",
         "changed": "The tool’s setup changed while waiting. Review and allow it again.",

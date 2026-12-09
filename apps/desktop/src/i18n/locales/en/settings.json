@@ -1241,6 +1241,7 @@
       "update": "Update",
       "configure": "Configure",
       "uninstall": "Uninstall",
+      "uninstallMenu": "Uninstall…",
       "uninstallTitle": "Uninstall {{name}}?",
       "uninstallDescription": "Its commands, skills, subagents, and MCP servers leave later runs, and its settings and stored data are deleted. Runs already started keep what they loaded.",
       "uninstalled": "Uninstalled {{name}}.",
@@ -1253,7 +1254,7 @@
         "command": "Commands",
         "skill": "Skills",
         "agent": "Subagents",
-        "mcp": "MCP servers",
+        "mcp": "MCP",
         "memory": "Memory",
         "tool": "Tools",
         "hook": "Hooks",
@@ -1268,6 +1269,8 @@
       },
       "runtime": {
         "title": "Runtime",
+        "sandboxedTitle": "Sandboxed runtime",
+        "trustedTitle": "Trusted runtime",
         "loadFailed": "Couldn’t read this plugin’s runtime.",
         "tier": {
           "sandboxed": "Sandboxed",
@@ -1365,8 +1368,12 @@
         "statusError": "Connection error",
         "updateNotice": "New version v{{version}} is available.",
         "updateNow": "Update now",
+        "updating": "Updating…",
+        "upToDate": "Already up to date",
+        "updatedToast": "Updated to v{{version}}",
         "updateToVersion": "Update to v{{version}}…",
         "checkForUpdates": "Check for updates…",
+        "officialDocs": "Official docs",
         "disabledNotice": "{{name}} is turned off and its capabilities aren’t active in conversations.",
         "copySource": "Copy source",
         "sourceCopied": "Copied plugin source.",
@@ -1421,7 +1428,9 @@
         "unset": "Not set",
         "replaceSecret": "Enter a new value to replace it",
         "clear": "Clear",
-        "keep": "Keep"
+        "keep": "Keep",
+        "showSecret": "Show secret",
+        "hideSecret": "Hide secret"
       }
     },
     "sourcePlugin": "Plugin"

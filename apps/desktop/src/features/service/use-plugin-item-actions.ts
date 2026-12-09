@@ -1,13 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PluginDetail } from '@atd/agent-contracts';
-import { showToast } from '../../components/toast-store';
+import { showErrorToast, showToast } from '../../components/toast-store';
+import { messageOf } from '../../lib/errors';
 import { useOpenSettingsCommand, useSettingsNavigation } from '../settings/settings-navigation';
 import type { ExtensionCommandRow } from './extension-commands';
 import { serviceApi } from './extension-writes';
 import { invalidatePluginQueries, type PluginConnectTarget } from './plugin-connect-ops';
 import { resolveInstalledConnectTarget } from './plugin-connect-session';
+import { asPluginDetail } from './plugin-rows';
+import type { ExtensionItemKind } from './use-extension-route';
 import type { Extensions } from './use-extensions';
+import { findPluginItem } from './use-plugin-detail';
 import type { usePluginPageState } from './use-plugin-page-state';
 import { resolveSingleMcpOAuthState } from './use-service-mcp';
 
@@ -62,6 +66,8 @@ export function usePluginPageConnect({
   onAddedInVisit,
   onSetLoggedOut,
   onClearLoggedOut,
+  onOpenItem,
+  onUpdateFallback,
 }: {
   pluginId: string;
   focus?: 'config' | undefined;
@@ -72,6 +78,8 @@ export function usePluginPageConnect({
   onAddedInVisit: () => void;
   onSetLoggedOut: (serverId: string, loggedOut: boolean) => void;
   onClearLoggedOut: () => void;
+  onOpenItem: (kind: ExtensionItemKind, name: string) => void;
+  onUpdateFallback: () => void;
 }) {
   const { t } = useTranslation('settings');
   const [pinnedTarget, setPinnedTarget] = useState<PluginConnectTarget | null>(null);
@@ -80,6 +88,18 @@ export function usePluginPageConnect({
   const [dismissedLiveConfig, setDismissedLiveConfig] = useState(false);
   const [sessionNonce, setSessionNonce] = useState(0);
   const [recoveringReauthId, setRecoveringReauthId] = useState<string | null>(null);
+  const [updating, setUpdating] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
+  const aliveRef = useRef(true);
+  const updatingRef = useRef(false);
+  const duplicatingRef = useRef(false);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
 
   const { plugin, detail, catalogEntry, singleMcp, name } = page;
   const installed = plugin?.origin === 'installed';
@@ -144,6 +164,8 @@ export function usePluginPageConnect({
     canCancelConnect,
     sessionNonce,
     recoveringReauthId,
+    updating,
+    duplicating,
     primaryMcp,
     canManageOAuth: (hasActiveSlot: boolean) =>
       primaryMcp !== null &&
@@ -227,5 +249,96 @@ export function usePluginPageConnect({
       resetSessionOverrides(false);
     },
     handleDeferredToSettings: () => resetSessionOverrides(false),
+    handleUpdate: () => {
+      if (!plugin || !extensions.connected || updatingRef.current) return;
+      updatingRef.current = true;
+      setUpdating(true);
+      void (async () => {
+        try {
+          const previewRes = await extensions.pluginMutations.previewUpdate(plugin.id);
+          if (!previewRes.ok) {
+            showErrorToast(previewRes.error);
+            return;
+          }
+          const preview = previewRes.value;
+          const currentRevision = detail?.plugin.revision ?? plugin.revision;
+          const currentVersion = detail?.plugin.version ?? plugin.version;
+          const nextVersion = preview.plugin.manifest.version ?? preview.resolved.version;
+          const sameRevision =
+            Boolean(currentRevision && preview.revision === currentRevision) ||
+            Boolean(preview.existing?.revision && preview.revision === preview.existing.revision);
+          const sameVersionOnly =
+            !currentRevision &&
+            !preview.existing?.revision &&
+            Boolean(currentVersion && nextVersion && currentVersion === nextVersion);
+          if (sameRevision || sameVersionOnly) {
+            showToast({ kind: 'info', text: t('extensions.plugins.page.upToDate') });
+            return;
+          }
+          if (preview.permissions.needsReview || preview.engine?.compatible === false) {
+            if (aliveRef.current) onUpdateFallback();
+            return;
+          }
+          const updated = asPluginDetail(await serviceApi().installPlugin(preview.previewId));
+          if (aliveRef.current) page.replace(updated);
+          await invalidatePluginQueries();
+          const version = updated.plugin.version ?? nextVersion;
+          showToast({
+            kind: 'info',
+            text: version
+              ? t('extensions.plugins.page.updatedToast', { version })
+              : t('extensions.plugins.install.updated', { name }),
+          });
+        } catch (error: unknown) {
+          showErrorToast(error);
+        } finally {
+          updatingRef.current = false;
+          if (aliveRef.current) setUpdating(false);
+        }
+      })();
+    },
+    duplicateItem: (kind: 'skill' | 'agent', itemName: string) => {
+      if (!plugin || !extensions.connected || duplicatingRef.current) return;
+      duplicatingRef.current = true;
+      setDuplicating(true);
+      void (async () => {
+        try {
+          const listedItem = detail?.items.find(
+            (item) => item.kind === kind && item.name === itemName,
+          );
+          const localName =
+            listedItem?.localName ?? (await findPluginItem(plugin.id, kind, itemName)).localName;
+          const copy = await extensions.pluginMutations.duplicate({
+            id: plugin.id,
+            kind,
+            name: localName,
+          });
+          if (!copy) return;
+          showToast({
+            kind: 'info',
+            text: t('extensions.plugins.item.duplicated', { name: copy.name }),
+          });
+          if (copy.omitted.length) {
+            showToast({
+              kind: 'warning',
+              text: t('extensions.plugins.item.secretsNotCopied', {
+                names: copy.omitted.join(', '),
+              }),
+            });
+          }
+          if (
+            aliveRef.current &&
+            (copy.kind === 'skill' || copy.kind === 'agent' || copy.kind === 'mcp')
+          ) {
+            onOpenItem(copy.kind, copy.name);
+          }
+        } catch (error: unknown) {
+          showErrorToast(messageOf(error));
+        } finally {
+          duplicatingRef.current = false;
+          if (aliveRef.current) setDuplicating(false);
+        }
+      })();
+    },
   };
 }

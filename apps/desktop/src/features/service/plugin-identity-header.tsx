@@ -3,6 +3,7 @@ import {
   AppWindow,
   Copy,
   Ellipsis,
+  ExternalLink,
   LogIn,
   RefreshCw,
   Server,
@@ -65,6 +66,7 @@ export interface PluginIdentityHeaderProps {
   pluginBusy: boolean;
   appDeleteBusy: boolean;
   availableUpdateVersion: string | null;
+  homepageUrl?: string | undefined;
   onEnabledChange: (enabled: boolean) => void;
   onReauthenticate?: (() => void) | undefined;
   onSignIn?: (() => void) | undefined;
@@ -90,21 +92,30 @@ function optionalMenuEntry(
 const compactEntries = (entries: readonly (OverflowMenuEntry | null)[]) =>
   entries.filter((entry): entry is OverflowMenuEntry => entry !== null);
 
+function safeHttpsUrl(url: string | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function openExternalUrl(url: string) {
+  void window.desktop?.agent?.openLink(url)?.catch((error: unknown) => showErrorToast(error));
+}
+
 function copyablePluginSource(
   plugin: PluginSummary | null,
   catalogEntry: MarketplaceCatalogEntry | null,
   preview: PluginInstallPreview | null,
 ): string | null {
-  if (plugin?.source) {
-    const fetchable = fetchableSource(plugin.source);
-    return fetchable ? pluginSourceText(fetchable) : null;
-  }
-  if (catalogEntry) return pluginSourceText({ kind: 'catalog', id: catalogEntry.id });
-  if (preview) {
-    const fetchable = fetchableSource(preview.source);
-    return fetchable ? pluginSourceText(fetchable) : null;
-  }
-  return null;
+  const raw =
+    plugin?.source ??
+    (catalogEntry ? { kind: 'catalog' as const, id: catalogEntry.id } : preview?.source);
+  const fetchable = raw ? fetchableSource(raw) : null;
+  return fetchable ? pluginSourceText(fetchable) : null;
 }
 
 /**
@@ -133,6 +144,7 @@ export function PluginIdentityHeader(props: PluginIdentityHeaderProps) {
   const busy = props.pluginBusy || Boolean(connectSlot?.busy);
   const locked = !props.connected || busy;
   const copyableSource = copyablePluginSource(plugin, catalogEntry, connectSlot?.preview ?? null);
+  const docsUrl = safeHttpsUrl(props.homepageUrl);
 
   const copySource = (text: string) => {
     const write = window.desktop?.agent
@@ -145,43 +157,25 @@ export function PluginIdentityHeader(props: PluginIdentityHeaderProps) {
   };
 
   const lockedOpt = { disabled: locked };
-  const connectionItems = compactEntries([
-    optionalMenuEntry(
-      'reauth',
-      <RefreshCw />,
-      t('extensions.plugins.page.singleMcp.reauthenticate'),
-      props.onReauthenticate,
-      lockedOpt,
+  const connectionItems = compactEntries(
+    (
+      [
+        ['reauth', RefreshCw, 'reauthenticate', props.onReauthenticate],
+        ['sign-in', LogIn, 'signIn', props.onSignIn],
+        ['disconnect', Unlink, 'disconnectAction', props.onDisconnect],
+        ['creds', Settings2, 'editCredentials', props.onEditCredentials],
+        ['withdraw', ShieldOff, 'withdrawApproval', props.onWithdrawApproval],
+      ] as const
+    ).map(([key, Icon, actionKey, onSelect]) =>
+      optionalMenuEntry(
+        key,
+        <Icon />,
+        t(`extensions.plugins.page.singleMcp.${actionKey}`),
+        onSelect,
+        lockedOpt,
+      ),
     ),
-    optionalMenuEntry(
-      'sign-in',
-      <LogIn />,
-      t('extensions.plugins.page.singleMcp.signIn'),
-      props.onSignIn,
-      lockedOpt,
-    ),
-    optionalMenuEntry(
-      'disconnect',
-      <Unlink />,
-      t('extensions.plugins.page.singleMcp.disconnectAction'),
-      props.onDisconnect,
-      lockedOpt,
-    ),
-    optionalMenuEntry(
-      'creds',
-      <Settings2 />,
-      t('extensions.plugins.page.singleMcp.editCredentials'),
-      props.onEditCredentials,
-      lockedOpt,
-    ),
-    optionalMenuEntry(
-      'withdraw',
-      <ShieldOff />,
-      t('extensions.plugins.page.singleMcp.withdrawApproval'),
-      props.onWithdrawApproval,
-      lockedOpt,
-    ),
-  ]);
+  );
 
   const updateLabel = props.availableUpdateVersion
     ? t('extensions.plugins.page.updateToVersion', { version: props.availableUpdateVersion })
@@ -212,13 +206,19 @@ export function PluginIdentityHeader(props: PluginIdentityHeaderProps) {
       t('extensions.plugins.page.copySource'),
       copyableSource ? () => copySource(copyableSource) : undefined,
     ),
+    optionalMenuEntry(
+      'official-docs',
+      <ExternalLink />,
+      t('extensions.plugins.page.officialDocs'),
+      docsUrl ? () => openExternalUrl(docsUrl) : undefined,
+    ),
   ]);
 
   const dangerItems = compactEntries([
     optionalMenuEntry(
       'remove',
       <Trash2 />,
-      plugin?.app ? tApps('panel.delete') : t('extensions.plugins.uninstall'),
+      plugin?.app ? tApps('panel.delete') : t('extensions.plugins.uninstallMenu'),
       plugin && (plugin.removable || plugin.app) ? props.onDeleteOrUninstall : undefined,
       { disabled: locked || props.appDeleteBusy, destructive: true },
     ),
@@ -304,10 +304,7 @@ export function PluginIdentityHeader(props: PluginIdentityHeaderProps) {
       {showTrailing ? (
         <div className="plugin-identity-trailing">
           {connectSlot?.headerActions ? (
-            <>
-              {connectSlot.headerActions}
-              {overflowMenu}
-            </>
+            connectSlot.headerActions
           ) : (
             <>
               {status ? (

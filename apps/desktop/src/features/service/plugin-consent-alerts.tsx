@@ -62,7 +62,7 @@ export function PluginConsentAlerts({
   return (
     <>
       {showReview ? (
-        <>
+        <div className="flex flex-col gap-3">
           <Alert>
             <ShieldAlert />
             <AlertTitle>
@@ -84,7 +84,7 @@ export function PluginConsentAlerts({
               {t('consent.review.accept')}
             </Button>
           </div>
-        </>
+        </div>
       ) : null}
       {first ? (
         <Alert>

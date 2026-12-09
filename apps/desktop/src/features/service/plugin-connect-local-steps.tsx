@@ -4,13 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
 import { showErrorToast } from '../../components/toast-store';
 import type { PrerequisiteCheckItem } from './plugin-connect-ops';
-import {
-  ConnectLoadingStep,
-  FlowActionRow,
-  StepInlineError,
-  type ConnectController,
-} from './plugin-connect-steps';
-import { PluginInstallPreviewView } from './plugin-install-preview';
+import { FlowActionRow, type ConnectController } from './plugin-connect-steps';
 import './extension-overview.css';
 
 function openGuideLink(url: string) {
@@ -22,9 +16,9 @@ function InstallGuideButton({ url, label }: { url: string; label: string }) {
   return (
     <Button
       type="button"
-      variant="ghost"
+      variant="link"
       size="xs"
-      className="text-muted-foreground hover:text-foreground"
+      className="h-auto px-0 text-muted-foreground hover:text-foreground"
       onClick={() => openGuideLink(url)}
     >
       {label}
@@ -68,7 +62,7 @@ function MissingPrerequisiteRow({
           <span className="extension-status-dot" data-tone="amber" aria-hidden="true" />
           <span className="font-medium text-foreground">{label}</span>
           {item.label && item.label !== item.command ? (
-            <span className="font-mono text-muted-foreground">{item.command}</span>
+            <span className="plugin-text-subtle font-mono">{item.command}</span>
           ) : null}
           {showGuide && installUrl ? (
             <InstallGuideButton url={installUrl} label={t('connect.local.installGuide')} />
@@ -78,7 +72,7 @@ function MissingPrerequisiteRow({
       </div>
       {installCommand ? (
         <div className="plugin-cmd-bar">
-          <span className="font-mono text-xs text-muted-foreground select-none" aria-hidden="true">
+          <span className="plugin-text-subtle font-mono text-xs select-none" aria-hidden="true">
             $
           </span>
           <code className="plugin-cmd-code font-mono">{installCommand}</code>
@@ -130,7 +124,7 @@ export function LocalMissingStep({
           ) : null
         }
         primary={{
-          label: t('connect.local.checkAgain'),
+          label: c.busy ? t('connect.local.checkingAgain') : t('connect.local.checkAgain'),
           busy: c.busy,
           disabled,
           icon: <RefreshCw data-icon="inline-start" aria-hidden="true" />,
@@ -145,15 +139,15 @@ export function LocalMissingStep({
         }
         const label = item.label || item.command;
         return (
-          <div key={item.command} className="plugin-flow-row">
+          <div key={item.command} className="plugin-flow-row plugin-flow-row-compact">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs">
               <span className="extension-status-dot" data-tone="green" aria-hidden="true" />
               <span className="text-foreground">{label}</span>
               {item.label && item.label !== item.command ? (
-                <span className="font-mono text-muted-foreground">{item.command}</span>
+                <span className="plugin-text-subtle font-mono">{item.command}</span>
               ) : null}
             </div>
-            <span className="shrink-0 text-xs text-muted-foreground">
+            <span className="plugin-text-subtle shrink-0 text-xs">
               {item.via === 'bundled'
                 ? t('connect.local.statusBundled')
                 : t('connect.local.statusReady')}
@@ -191,14 +185,7 @@ export function LocalReadyStep({ c, canApprove, disabled = false, onCancel }: Lo
         : t('connect.local.addAndAllow');
   return (
     <FlowActionRow
-      title={
-        <span className="flex items-center gap-2">
-          <span className="extension-status-dot" data-tone="green" aria-hidden="true" />
-          <span>
-            {c.usesBundledRuntime ? t('connect.local.bundledTitle') : t('connect.local.readyTitle')}
-          </span>
-        </span>
-      }
+      title={c.usesBundledRuntime ? t('connect.local.bundledTitle') : t('connect.local.readyTitle')}
       description={
         <>
           {c.usesBundledRuntime ? <p>{t('connect.local.bundledDescription')}</p> : null}
@@ -265,52 +252,14 @@ export function LocalDeniedStep({ c, canApprove, disabled = false, onCancel }: L
   );
 }
 
-/** Flat permission-review group shown inside `.plugin-flow-group` for L2–L4 / permissioned bundles. */
-export function ConnectReviewStep({
-  c,
-  disabled = false,
-}: {
-  c: ConnectController;
-  disabled?: boolean;
-}) {
-  const { t } = useTranslation('plugins');
-  const label = c.busy
-    ? t('connect.review.installing')
-    : t('connect.review.install', { name: c.title });
-  return (
-    <>
-      <FlowActionRow
-        title={t('connect.review.title')}
-        description={t('connect.review.subtitle')}
-        disabled={disabled}
-        primary={{
-          label,
-          busy: c.busy,
-          disabled: !c.preview,
-          onClick: () => void c.handleReviewInstall(),
-        }}
-      />
-      {c.preview || c.inlineError ? (
-        <div className="plugin-flow-row-stack">
-          {c.preview ? <PluginInstallPreviewView preview={c.preview} /> : null}
-          <StepInlineError message={c.inlineError} />
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-/** Renders the flat `.plugin-flow-group` rows for all four local-runtime connect steps. */
+/** Renders the flat `.plugin-flow-group` rows for resolved local-runtime connect steps. */
 export function LocalConnectSteps({
   step,
   ...props
 }: LocalStepProps & {
-  step: 'localCheck' | 'localMissing' | 'localReady' | 'localDenied';
+  step: 'localMissing' | 'localReady' | 'localDenied';
 }) {
-  const { t } = useTranslation('plugins');
   switch (step) {
-    case 'localCheck':
-      return <ConnectLoadingStep text={t('connect.local.checking', { name: props.c.title })} />;
     case 'localMissing':
       return <LocalMissingStep c={props.c} disabled={props.disabled === true} />;
     case 'localReady':
