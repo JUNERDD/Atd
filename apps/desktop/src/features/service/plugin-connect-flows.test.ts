@@ -15,6 +15,7 @@ import {
   makeEntry,
   makePreview,
 } from './plugin-connect-test-fixtures';
+import { clearCatalogPreviewCache } from './plugin-preview-cache';
 
 const mockService = {
   plugin: vi.fn(),
@@ -51,6 +52,7 @@ vi.mock('./plugin-connect-ops', async (importOriginal) => {
 
 describe('plugin-connect-flows security & retry invariants', () => {
   afterEach(() => {
+    clearCatalogPreviewCache();
     vi.clearAllMocks();
     Reflect.deleteProperty(window, 'desktop');
   });

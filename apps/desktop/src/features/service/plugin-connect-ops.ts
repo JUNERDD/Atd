@@ -1,18 +1,28 @@
-import type {
-  MarketplaceCatalogEntry,
-  McpApprovalRequestResult,
-  PluginDetail,
-  PluginInstallPreview,
-  PluginSettings,
-  SettingField,
+import {
+  settingFields,
+  type MarketplaceCatalogEntry,
+  type McpApprovalRequestResult,
+  type PluginDetail,
+  type PluginInstallPreview,
+  type PluginSettings,
+  type SettingField,
 } from '@atd/agent-contracts';
 import { bridgeKeys } from '../../lib/bridge-cache';
 import { queryClient } from '../../lib/query-client';
 import type { ExtensionMcpRow } from './extension-rows';
 import { serviceApi } from './extension-writes';
+import {
+  getCachedCatalogPreview,
+  getCachedPluginDetail,
+  hasZeroReviewPermissions,
+  localizePreviewSchema,
+  resolveLocaleText,
+} from './plugin-preview-cache';
 import { settingDraft, type SettingDraft, type SettingIssue } from './plugin-settings-draft';
 import { MARKETPLACE_CATALOG_KEY, pickMarketplaceText } from './use-marketplace-catalog';
 import { asMcpState } from './use-service';
+
+export { hasZeroReviewPermissions, localizePreviewSchema, resolveLocaleText };
 
 export interface PluginConnectTarget {
   pluginId: string;
@@ -51,7 +61,6 @@ export interface PrerequisiteCheckItem {
 }
 
 export type ApprovalDenialReason = Extract<McpApprovalRequestResult, { approved: false }>['reason'];
-type LocalesMap = Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
 
 export interface ConnectState {
   step: ConnectStep;
@@ -98,14 +107,16 @@ export function resolveInitialConnectStep(
 export function initialConnectState(
   request: PluginConnectTarget,
   entry: MarketplaceCatalogEntry | null,
+  language = 'en',
 ): ConnectState {
-  return {
+  const mode = request.mode ?? 'add';
+  const base: ConnectState = {
     step: resolveInitialConnectStep(request, entry),
     busy: false,
     inlineError: '',
     detail: null,
     preview: null,
-    installed: Boolean(entry?.installed) || request.mode === 'auth' || request.mode === 'config',
+    installed: Boolean(entry?.installed) || mode === 'auth' || mode === 'config',
     addedInSession: false,
     serverId: request.serverId ?? entry?.mcpServerIds[0] ?? null,
     authUrl: null,
@@ -119,65 +130,48 @@ export function initialConnectState(
     prereqs: [],
     deniedReason: null,
   };
-}
 
-const LOCALE_REF = /^%([A-Za-z0-9._-]+)%$/;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-export function resolveLocaleText(locales: LocalesMap, text: string, language: string): string {
-  const key = LOCALE_REF.exec(text)?.[1];
-  if (!key || !locales) return text;
-  const base = language.split('-')[0] ?? language;
-  for (const tag of [language, base, 'en']) {
-    const table = Object.hasOwn(locales, tag) ? locales[tag] : undefined;
-    if (table && Object.hasOwn(table, key)) return table[key] ?? text;
-  }
-  return text;
-}
-
-/** True when a catalog install preview declares zero runtime code, capabilities, and hooks. */
-export function hasZeroReviewPermissions(preview: PluginInstallPreview | null): boolean {
-  return (
-    preview !== null &&
-    preview.plugin.atd?.runtime === undefined &&
-    preview.review.capabilities.length === 0 &&
-    preview.review.hooks.length === 0
-  );
-}
-
-/** Localizes `%key%` tokens in a preview settings schema using the bundle's `locales` map. */
-export function localizePreviewSchema(
-  schema: Record<string, unknown>,
-  locales: LocalesMap,
-  language: string,
-): Record<string, unknown> {
-  if (!locales) return schema;
-  const mapNode = (node: Record<string, unknown>) => ({
-    ...node,
-    ...(typeof node.title === 'string'
-      ? { title: resolveLocaleText(locales, node.title, language) }
-      : {}),
-    ...(typeof node.description === 'string'
-      ? { description: resolveLocaleText(locales, node.description, language) }
-      : {}),
-  });
-  const root = mapNode(schema);
-  if (!isRecord(schema.properties)) return root;
-  const properties: Record<string, unknown> = {};
-  for (const [key, prop] of Object.entries(schema.properties)) {
-    if (!isRecord(prop)) {
-      properties[key] = prop;
-      continue;
+  if (mode === 'config') {
+    const cachedDetail = getCachedPluginDetail(request.pluginId);
+    if (cachedDetail?.settings) {
+      const fields = settingFields(cachedDetail.settings.schema).fields;
+      return {
+        ...base,
+        step: 'form',
+        detail: cachedDetail,
+        installed: true,
+        serverId:
+          request.serverId ??
+          cachedDetail.items.find((item) => item.kind === 'mcp')?.name ??
+          entry?.mcpServerIds[0] ??
+          null,
+        storedSettings: cachedDetail.settings,
+        fields,
+        draft: settingDraft(fields, (key) => cachedDetail.settings?.values[key]?.value),
+      };
     }
-    const next: Record<string, unknown> = mapNode(prop);
-    if (Array.isArray(prop.oneOf)) {
-      next.oneOf = prop.oneOf.map((branch) => (isRecord(branch) ? mapNode(branch) : branch));
-    }
-    properties[key] = next;
+    return base;
   }
-  return { ...root, properties };
+
+  if (mode !== 'add' || entry?.installed) return base;
+  const cachedPreview = getCachedCatalogPreview(request.pluginId, entry);
+  if (!cachedPreview) return base;
+  if (!hasZeroReviewPermissions(cachedPreview)) {
+    return { ...base, step: 'review', preview: cachedPreview };
+  }
+  if (entry?.setupKind === 'form') {
+    const { atd } = cachedPreview.plugin;
+    const schema = localizePreviewSchema(atd?.settings?.schema ?? {}, atd?.locales, language);
+    const fields = settingFields(schema).fields;
+    return {
+      ...base,
+      step: 'form',
+      preview: cachedPreview,
+      fields,
+      draft: settingDraft(fields, () => undefined),
+    };
+  }
+  return { ...base, preview: cachedPreview };
 }
 
 export function resolveConnectCopy(

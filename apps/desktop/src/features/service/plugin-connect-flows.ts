@@ -3,7 +3,6 @@ import type {
   MarketplaceCatalogEntry,
   PluginDetail,
   PluginInstallPreview,
-  PluginSettings,
   PluginSettingsRequest,
   SettingField,
 } from '@atd/agent-contracts';
@@ -17,28 +16,12 @@ import {
   type ApprovalDenialReason,
 } from './plugin-connect-ops';
 import { isPluginMcpOAuthCapable } from './plugin-connect-session';
+import { evictCatalogPreview, isExpiredPreviewError } from './plugin-preview-cache';
 import { asInstallPreview, asPluginDetail } from './plugin-rows';
-import { checkDraft, type SettingDraft, type SettingIssue } from './plugin-settings-draft';
+import { humanizeFormError, validateConnectForm } from './plugin-settings-draft';
 import { readPluginPermissions } from './use-plugin-consents';
 
-/** Translates technical connect failures into plain, jargon-free guidance for the form step. */
-export function humanizeFormError(
-  error: unknown,
-  fields: readonly SettingField[],
-  t: TFunction<'plugins'>,
-): string {
-  const raw = error instanceof Error ? error.message : '';
-  const hasSecret = fields.some((field) => field.control === 'text' && field.secret);
-  if (/401|unauthorized|invalid.?token|invalid.?key|bad credentials|authentication/i.test(raw)) {
-    return hasSecret ? t('connect.form.errors.rejected') : t('connect.form.errors.denied');
-  }
-  if (/403|forbidden|access denied/i.test(raw)) return t('connect.form.errors.denied');
-  if (/timeout|timed out|etimedout/i.test(raw)) return t('connect.form.errors.timeout');
-  if (/enotfound|econnrefused|ehostunreach|unreachable|fetch failed|invalid url|host/i.test(raw)) {
-    return t('connect.form.errors.unreachable');
-  }
-  return t('connect.form.errors.generic');
-}
+export { humanizeFormError, validateConnectForm };
 
 export function formatConnectToast(
   t: TFunction<'plugins'>,
@@ -47,28 +30,6 @@ export function formatConnectToast(
 ): string {
   if (kind === 'saved') return t('settings.saved');
   return t(kind === 'added' ? 'connect.addedToast' : 'connect.connectedToast', { name: title });
-}
-
-export function validateConnectForm(
-  fields: readonly SettingField[],
-  draft: SettingDraft,
-  cleared: ReadonlySet<string>,
-  storedSettings: PluginSettings | null,
-): {
-  values: PluginSettingsRequest['values'];
-  issues: Record<string, SettingIssue>;
-  firstIssueKey: string | null;
-} {
-  const isSet = (key: string) => storedSettings?.values[key]?.set === true;
-  const checked = checkDraft(fields, draft, (key) => isSet(key) && !cleared.has(key));
-  const firstIssueKey = fields.find((field) => checked.issues[field.key])?.key ?? null;
-  const values: PluginSettingsRequest['values'] = {};
-  for (const field of fields) {
-    if (Object.hasOwn(checked.values, field.key)) {
-      values[field.key] = checked.values[field.key] ?? null;
-    }
-  }
-  return { values, issues: checked.issues, firstIssueKey };
 }
 
 function hasErrorCode(error: unknown, expected: string, pattern: RegExp): boolean {
@@ -135,10 +96,28 @@ export async function installReviewedPlugin(
   preview: PluginInstallPreview,
   onOpenPlugin?: (pluginId: string) => void,
 ): Promise<PluginDetail> {
-  const detail = asPluginDetail(await serviceApi().installPlugin(preview.previewId));
-  void invalidatePluginQueries();
-  await navigateToPluginSettings(pluginId, onOpenPlugin);
-  return detail;
+  try {
+    const detail = asPluginDetail(await serviceApi().installPlugin(preview.previewId));
+    void invalidatePluginQueries();
+    await navigateToPluginSettings(pluginId, onOpenPlugin);
+    return detail;
+  } finally {
+    evictCatalogPreview(pluginId);
+  }
+}
+
+async function installCatalogPreview(
+  candidate: PluginInstallPreview,
+  enable: boolean,
+): Promise<PluginDetail> {
+  const fastEnable =
+    enable &&
+    candidate.source.kind === 'catalog' &&
+    candidate.engine?.compatible !== false &&
+    candidate.review.stdio.length === 0;
+  return asPluginDetail(
+    await serviceApi().installPlugin(candidate.previewId, fastEnable ? true : undefined),
+  );
 }
 
 /** Installs from the official catalog if needed, refusing unreviewed runtime/permission bundles. */
@@ -151,21 +130,30 @@ export async function ensurePluginInstalled(input: {
   onInstalled?: (detail: PluginDetail) => void;
 }): Promise<{ detail: PluginDetail | null; preview: PluginInstallPreview | null; added: boolean }> {
   if (input.installed) return { detail: input.detail, preview: input.preview, added: false };
-  const preview =
-    input.preview && Date.parse(input.preview.expiresAt) > Date.now() + 5_000
+  const hadPreview = Boolean(
+    input.preview && Date.parse(input.preview.expiresAt) > Date.now() + 5_000,
+  );
+  let preview =
+    hadPreview && input.preview
       ? input.preview
       : asInstallPreview(await serviceApi().previewPlugin({ kind: 'catalog', id: input.pluginId }));
-  if (!hasZeroReviewPermissions(preview)) {
-    throw new ReviewRequiredError(preview);
+  if (!hasZeroReviewPermissions(preview)) throw new ReviewRequiredError(preview);
+
+  let detail: PluginDetail;
+  try {
+    detail = await installCatalogPreview(preview, input.enable);
+  } catch (error) {
+    evictCatalogPreview(input.pluginId);
+    if (!hadPreview || preview.source.kind !== 'catalog' || !isExpiredPreviewError(error)) {
+      throw error;
+    }
+    preview = asInstallPreview(
+      await serviceApi().previewPlugin({ kind: 'catalog', id: input.pluginId }),
+    );
+    if (!hasZeroReviewPermissions(preview)) throw new ReviewRequiredError(preview);
+    detail = await installCatalogPreview(preview, input.enable);
   }
-  const fastEnable =
-    input.enable &&
-    preview.source.kind === 'catalog' &&
-    preview.engine?.compatible !== false &&
-    preview.review.stdio.length === 0;
-  const detail = asPluginDetail(
-    await serviceApi().installPlugin(preview.previewId, fastEnable ? true : undefined),
-  );
+  evictCatalogPreview(input.pluginId);
   input.onInstalled?.(detail);
   void invalidatePluginQueries();
   return { detail, preview, added: true };

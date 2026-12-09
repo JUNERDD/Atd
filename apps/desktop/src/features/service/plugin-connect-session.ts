@@ -20,12 +20,8 @@ import {
   type PluginConnectTarget,
   type PrerequisiteCheckItem,
 } from './plugin-connect-ops';
-import {
-  asInstallPreview,
-  asPluginDetail,
-  pluginIncompatible,
-  pluginNeedsReview,
-} from './plugin-rows';
+import { fetchCatalogPreview } from './plugin-preview-cache';
+import { asPluginDetail, pluginIncompatible, pluginNeedsReview } from './plugin-rows';
 import { mcpNeedsApproval } from './use-mcp-state-label';
 
 export async function checkLocalPrerequisites(
@@ -146,6 +142,35 @@ export function isSignedOutRequiredOAuthRow(
   );
 }
 
+export type ConnectLoadingVariant = 'form' | 'review' | 'local' | 'action';
+
+/**
+ * Predicts the incoming connect card layout synchronously from `(target, entry)` so the delayed
+ * loading placeholder reserves the target step's geometry instead of jumping from a 1-line spinner.
+ */
+export function resolveConnectLoadingVariant(
+  target: PluginConnectTarget,
+  entry: MarketplaceCatalogEntry | null,
+): ConnectLoadingVariant {
+  const mode = target.mode ?? 'add';
+  if (mode === 'config') return 'form';
+  if (mode === 'add' && !entry?.installed) {
+    if (entry === null || entry.layer > 1) return 'review';
+    if (entry.setupKind === 'form') return 'form';
+    if (entry.setupKind === 'local') return 'local';
+    return 'action';
+  }
+  if (entry?.setupKind === 'local' || entry?.connectionState === 'needs_approval') return 'local';
+  if (
+    !target.forceReauth &&
+    entry?.connectionState === 'needs_config' &&
+    entry.setupKind === 'form'
+  ) {
+    return 'form';
+  }
+  return 'action';
+}
+
 function pickConnectFlow(
   mode: 'add' | 'auth' | 'config',
   installed: boolean,
@@ -210,10 +235,7 @@ export async function loadConnectSession(
   };
 
   let preview: PluginInstallPreview | null = null;
-  const fetchPreview = async () =>
-    (preview ??= asInstallPreview(
-      await serviceApi().previewPlugin({ kind: 'catalog', id: request.pluginId }),
-    ));
+  const fetchPreview = async () => (preview ??= await fetchCatalogPreview(request.pluginId, entry));
 
   const reviewFor = (loaded: PluginInstallPreview | null): LoadedConnectSession | null =>
     !installed && loaded && !hasZeroReviewPermissions(loaded)

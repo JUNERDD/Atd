@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import type { MarketplaceCatalogEntry } from '@atd/agent-contracts';
+import type { MarketplaceCatalogEntry, PluginInstallPreview } from '@atd/agent-contracts';
 import { serviceApi } from './extension-writes';
 import { readMcpRow, type ConnectStep, type PluginConnectTarget } from './plugin-connect-ops';
 import { loadConnectSession, type LoadedConnectSession } from './plugin-connect-session';
+import { evictCatalogPreview, fetchCatalogPreview } from './plugin-preview-cache';
 
 const AUTH_POLL_MS = 1_500;
 const AUTH_TIMEOUT_MS = 5 * 60_000;
@@ -93,27 +94,51 @@ export function useConnectStepWatchers(
   }, [serverId, step]);
 }
 
-/** Loads the initial connect session once per mount/retry, canceling cleanly on unmount. */
+/**
+ * Loads the initial connect session once per mount/retry and passively warms catalog previews in
+ * the background for uninstalled L1 `instant`/`oauth` plugins without blocking Frame-0 CTAs.
+ */
 export function useConnectSessionLoader(params: {
   initializedRef: RefObject<boolean>;
   request: PluginConnectTarget;
   entry: MarketplaceCatalogEntry | null;
   catalogLoading: boolean;
+  installed: boolean;
+  hasPreview: boolean;
   language: string;
   initTick: number;
   onLoaded: (loaded: LoadedConnectSession) => void;
+  onPreview: (preview: PluginInstallPreview) => void;
   onError: () => void;
 }): void {
-  const { initializedRef, request, entry, catalogLoading, language, initTick } = params;
-  const callbacksRef = useRef({ onLoaded: params.onLoaded, onError: params.onError });
+  const {
+    initializedRef,
+    request,
+    entry,
+    catalogLoading,
+    installed,
+    hasPreview,
+    language,
+    initTick,
+  } = params;
+  const callbacksRef = useRef({
+    onLoaded: params.onLoaded,
+    onPreview: params.onPreview,
+    onError: params.onError,
+  });
   useLayoutEffect(() => {
-    callbacksRef.current = { onLoaded: params.onLoaded, onError: params.onError };
+    callbacksRef.current = {
+      onLoaded: params.onLoaded,
+      onPreview: params.onPreview,
+      onError: params.onError,
+    };
   });
 
   useEffect(() => {
     if (initializedRef.current) return;
     if (!entry && catalogLoading && (request.mode ?? 'add') === 'add') return;
     initializedRef.current = true;
+    if (initTick > 0) evictCatalogPreview(request.pluginId);
     let active = true;
     let settled = false;
     void loadConnectSession(request, entry, language).then(
@@ -131,4 +156,27 @@ export function useConnectSessionLoader(params: {
       if (!settled) initializedRef.current = false;
     };
   }, [catalogLoading, entry, initTick, initializedRef, language, request]);
+
+  const shouldPassivePreview =
+    !installed &&
+    !hasPreview &&
+    (request.mode ?? 'add') === 'add' &&
+    entry !== null &&
+    !entry.installed &&
+    entry.layer <= 1 &&
+    (entry.setupKind === 'instant' || entry.setupKind === 'oauth');
+
+  useEffect(() => {
+    if (!shouldPassivePreview || !entry) return;
+    let active = true;
+    void fetchCatalogPreview(request.pluginId, entry).then(
+      (preview) => {
+        if (active) callbacksRef.current.onPreview(preview);
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [entry, initTick, request.pluginId, shouldPassivePreview]);
 }

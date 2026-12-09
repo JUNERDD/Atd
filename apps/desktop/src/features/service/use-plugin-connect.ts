@@ -61,7 +61,9 @@ export function usePluginConnect(
     () => catalog.plugins.find((item) => item.id === request.pluginId) ?? null,
     [catalog.plugins, request.pluginId],
   );
-  const [state, setState] = useState<ConnectState>(() => initialConnectState(request, entry));
+  const [state, setState] = useState<ConnectState>(() =>
+    initialConnectState(request, entry, language),
+  );
   const [initTick, setInitTick] = useState(0);
   const aliveRef = useRef(true);
   const inFlightRef = useRef(false);
@@ -118,6 +120,8 @@ export function usePluginConnect(
     request,
     entry,
     catalogLoading: catalog.loading,
+    installed: state.installed,
+    hasPreview: state.preview !== null,
     language,
     initTick,
     onLoaded: (loaded) => {
@@ -135,6 +139,8 @@ export function usePluginConnect(
         (error) => patch({ step: 'account', inlineError: messageOf(error) }),
       );
     },
+    onPreview: (preview) =>
+      patch((prev) => (prev.preview || prev.installed ? prev : { ...prev, preview })),
     onError: () => patch({ step: 'loadError' }),
   });
 
@@ -246,6 +252,8 @@ export function usePluginConnect(
     );
   };
 
+  const setLoadError = () => patch({ inlineError: t('connect.loadError.description') });
+
   return {
     ...state,
     entry,
@@ -265,23 +273,17 @@ export function usePluginConnect(
       setInitTick((n) => n + 1);
     },
     handleReviewInstall: () =>
-      run(
-        async () => {
-          if (!state.preview) return patch({ step: 'loadError' });
-          const detail = await installReviewedPlugin(request.pluginId, state.preview, STAY_ON_PAGE);
-          recordInstalled({ detail, preview: null, added: true });
-          deferToPageEnable();
-        },
-        () => patch({ inlineError: t('connect.loadError.description') }),
-      ),
+      run(async () => {
+        if (!state.preview) return patch({ step: 'loadError' });
+        const detail = await installReviewedPlugin(request.pluginId, state.preview, STAY_ON_PAGE);
+        recordInstalled({ detail, preview: null, added: true });
+        deferToPageEnable();
+      }, setLoadError),
     handleInstantAdd: () =>
-      run(
-        async () => {
-          recordInstalled(await ensurePluginInstalled({ ...flowInput(), enable: true }));
-          await finishConnected('success', 'added');
-        },
-        () => patch({ inlineError: t('connect.loadError.description') }),
-      ),
+      run(async () => {
+        recordInstalled(await ensurePluginInstalled({ ...flowInput(), enable: true }));
+        await finishConnected('success', 'added');
+      }, setLoadError),
     handleOAuthPrimary: () =>
       run(
         async () => {
@@ -299,13 +301,10 @@ export function usePluginConnect(
       ),
     handleOAuthSkip: () => {
       if (!entry?.authOptional) return Promise.resolve();
-      return run(
-        async () => {
-          recordInstalled(await ensurePluginInstalled({ ...flowInput(), enable: true }));
-          await finishConnected('success', 'added');
-        },
-        () => patch({ inlineError: t('connect.loadError.description') }),
-      );
+      return run(async () => {
+        recordInstalled(await ensurePluginInstalled({ ...flowInput(), enable: true }));
+        await finishConnected('success', 'added');
+      }, setLoadError);
     },
     handleRetryAuth: () => startExistingAuth(state.authOrigin),
     handleTenantLogin: () => startExistingAuth('tenant'),
@@ -323,7 +322,6 @@ export function usePluginConnect(
     handleRecheckPrereqs: () =>
       run(
         async () => {
-          patch({ step: 'localCheck' });
           const checked = await checkLocalPrerequisites(entry, state.preview, language);
           patch({ prereqs: checked.items, step: checked.allReady ? 'localReady' : 'localMissing' });
         },
