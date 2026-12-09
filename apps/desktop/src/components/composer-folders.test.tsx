@@ -1,11 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { EditorView } from '@codemirror/view';
 import type { FolderBridge } from '../client/contract';
 import { App } from '../App';
 import { installBridge } from '../../tests/app-test-bridge';
+import { preloadAllPanelViews } from '../features/agent/panel-view-loaders';
 import { editorDraft } from '../features/composer-editor/chip-state';
+
+beforeAll(async () => {
+  await preloadAllPanelViews();
+});
 
 function draftOf(textbox: HTMLElement) {
   const view = EditorView.findFromDOM(textbox);
