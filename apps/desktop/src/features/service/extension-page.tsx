@@ -46,6 +46,7 @@ function useDescriptionClamped(page: RefObject<HTMLElement | null>, text: string
 export function ExtensionPage({
   label,
   title,
+  icon,
   badge,
   titleExtra,
   description,
@@ -58,6 +59,8 @@ export function ExtensionPage({
   /** Accessible name of the page region. */
   label: string;
   title: string;
+  /** Optional leading icon tile before the page title. */
+  icon?: ReactNode | undefined;
   badge?: ExtensionPageBadge | null | undefined;
   /** Controls after the title, such as a plugin's version and its switch. */
   titleExtra?: ReactNode;
@@ -87,6 +90,7 @@ export function ExtensionPage({
     >
       <SettingsHeading
         title={title}
+        leading={icon}
         titleHint={
           badge || titleExtra ? (
             <>

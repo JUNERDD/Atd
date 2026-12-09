@@ -4,6 +4,7 @@ import { useSettingsSubpage } from './settings-navigation';
 
 export function SettingsHeading({
   title,
+  leading,
   titleHint,
   description,
   children,
@@ -12,6 +13,8 @@ export function SettingsHeading({
   scrollDescription = false,
 }: {
   title: string;
+  /** Optional leading icon tile before the title on sub-pages. */
+  leading?: ReactNode | undefined;
   /** A note beside the title, such as a FieldHint whose text shows on hover or focus. */
   titleHint?: ReactNode;
   description?: string | undefined;
@@ -38,6 +41,7 @@ export function SettingsHeading({
     >
       <div className="settings-section-heading">
         <div className="editor-heading">
+          {leading}
           <h2 title={title}>{title}</h2>
           {titleHint}
         </div>

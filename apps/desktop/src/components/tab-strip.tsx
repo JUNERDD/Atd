@@ -30,11 +30,14 @@ function tabOf(target: EventTarget): HTMLElement | null {
  */
 export function TabStrip({
   label,
+  variant = 'default',
   className,
   children,
 }: {
   /** The tab list's accessible name. */
   label: string;
+  /** Visual style of the tab strip (`default` raised capsule or `line` underline). */
+  variant?: 'default' | 'line';
   className?: string;
   /** The `TabsTrigger`s. */
   children: ReactNode;
@@ -50,15 +53,18 @@ export function TabStrip({
   return (
     <div
       className={cn('strip tab-strip', className)}
+      data-variant={variant}
       data-clip-start={edges.start || undefined}
       data-clip-end={edges.end || undefined}
       data-settled={settled || undefined}
     >
       {/* `overflow-y-hidden`: `overflow-x` alone makes the y axis scroll too, and each trigger's
-          hidden underline (`::after`, 5px below it) would then give the list a vertical scrollbar;
-          the focus ring stays within the list's padding. */}
+          hidden underline (`::after`, 5px below it in the default variant) would then give the list
+          a vertical scrollbar; the focus ring stays within the list's padding, and the `line`
+          variant aligns its active underline at `bottom: 0` inside the trigger so it stays unclipped. */}
       <TabsList
         ref={track}
+        variant={variant}
         aria-label={label}
         className="strip-track scrollbar-none min-w-0 justify-start overflow-x-auto overflow-y-hidden bg-transparent"
         data-dragging={motion === 'drag' || undefined}
