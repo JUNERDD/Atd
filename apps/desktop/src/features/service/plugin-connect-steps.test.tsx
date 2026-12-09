@@ -39,6 +39,7 @@ function mockController(overrides: Partial<ConnectController> = {}): ConnectCont
     tagline: 'CLI skills',
     summary: 'CLI skills',
     usesBundledRuntime: false,
+    previewLoading: false,
     setField: vi.fn(),
     toggleSecretClear: vi.fn(),
     backToForm: vi.fn(),
@@ -240,7 +241,7 @@ describe('plugin-connect 0-MCP local/form/success steps', () => {
     expect(screen.getByRole('button', { name: 'Will clear · Keep' })).toBeInTheDocument();
   });
 
-  it('renders read-only Scheme A tabs for multi-capability previews and borderless summary for single-MCP', () => {
+  it('renders read-only Scheme A tabs for both multi-capability and single-MCP previews', () => {
     const preview = makePreview();
     preview.plugin.components = [
       makeSkill('dbt-analytics-engineering'),
@@ -288,9 +289,10 @@ describe('plugin-connect 0-MCP local/form/success steps', () => {
         />
       </TooltipProvider>,
     );
-    expect(screen.queryByRole('tablist')).toBeNull();
-    expect(container.querySelector('.plugin-preinstall-head')).toHaveTextContent('OAuth 2.0');
-    expect(container.querySelector('.plugin-preinstall-item')).toHaveTextContent('zoho-bigin');
+    expect(container.querySelector('.plugin-preinstall-head')).toBeNull();
+    expect(screen.getByRole('tab', { name: /^MCP\s*1$/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('acme:zoho-bigin')).toBeInTheDocument();
+    expect(screen.getByText('https://api.example.com/zoho-bigin')).toBeInTheDocument();
   });
 
   it('renders flat Scheme A rows for ConnectReviewStep, LocalMissingStep, and browser OAuth steps', () => {

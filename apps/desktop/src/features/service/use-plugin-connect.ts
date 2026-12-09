@@ -115,7 +115,7 @@ export function usePluginConnect(
     patch({ step: nextStep, busy: false, inlineError: '' });
   };
 
-  useConnectSessionLoader({
+  const previewLoading = useConnectSessionLoader({
     initializedRef,
     request,
     entry,
@@ -261,6 +261,7 @@ export function usePluginConnect(
     tagline,
     summary,
     usesBundledRuntime,
+    previewLoading,
     setField: (key: string, value: string | boolean) =>
       patch((prev) => applyConnectField(prev, key, value)),
     toggleSecretClear: (key: string) => patch((prev) => toggleConnectSecretClear(prev, key)),

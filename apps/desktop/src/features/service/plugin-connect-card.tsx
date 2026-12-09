@@ -35,6 +35,7 @@ export interface PluginConnectRenderSlot {
   busy: boolean;
   installed: boolean;
   preview: PluginInstallPreview | null;
+  previewLoading: boolean;
   headerActions: ReactNode | null;
   body: ReactNode | null;
 }
@@ -220,6 +221,7 @@ export function PluginConnectSession({
     busy,
     installed: c.installed,
     preview: c.preview,
+    previewLoading: c.previewLoading,
     headerActions,
     body,
   });

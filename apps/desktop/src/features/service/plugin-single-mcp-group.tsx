@@ -8,6 +8,8 @@ import {
   type PluginSummary,
 } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
+import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
+import { TabStrip } from '../../components/tab-strip';
 import type { ExtensionMcpConfig } from './extension-detail-rows';
 import type { ExtensionMcpRow } from './extension-rows';
 import { PluginMcpServerRow } from './plugin-mcp-tools-panel';
@@ -48,10 +50,11 @@ function summarizeNonSecretSettings(settings: PluginSettings | undefined): strin
 }
 
 /**
- * Scheme A 2-row grouped container for a single-MCP plugin: Row 1 reflects live plugin/server
- * state with honest OAuth account / connection status and actions (Re-authenticate, Disconnect,
- * Sign in, Edit credentials, Withdraw approval); Row 2 displays the live tool count and redacted
- * endpoint and expands an inline passive read-only tools panel when ready.
+ * Scheme A `MCP 1` underline tab and grouped container for a single-MCP plugin: Row 1 (shown
+ * when no connect/config slot is active above) reflects live plugin/server state with honest OAuth
+ * account / connection status and actions (Re-authenticate, Disconnect, Sign in, Edit credentials,
+ * Withdraw approval); Row 2 displays the live tool count and redacted endpoint and expands an
+ * inline passive read-only tools panel when ready.
  */
 export function ConnectedSingleMcpGroup({
   name,
@@ -64,6 +67,7 @@ export function ConnectedSingleMcpGroup({
   mcpIssue,
   mcpBusy,
   locked,
+  showConnectionRow = true,
   onReauthenticate,
   onDisconnect,
   onEditCredentials,
@@ -82,6 +86,7 @@ export function ConnectedSingleMcpGroup({
   mcpIssue: string | null;
   mcpBusy: boolean;
   locked: boolean;
+  showConnectionRow?: boolean;
   onReauthenticate: () => void;
   onDisconnect: () => void;
   onEditCredentials: () => void;
@@ -159,120 +164,135 @@ export function ConnectedSingleMcpGroup({
   const endpoint = mcpRow.endpoint ?? mcpItem?.mcp?.endpoint ?? endpointOf(mcpConfig);
 
   return (
-    <div className="plugin-flow-group">
-      <div className="plugin-flow-row">
-        <div className="min-w-0 flex-1">
-          <p className="plugin-text-subtle text-xs">{row1Label}</p>
-          <p
-            className="mt-0.5 truncate text-sm font-medium text-foreground"
-            title={connectionStatus}
-          >
-            {connectionStatus}
-          </p>
-          {connectionSubtitle ? (
-            <p className="mt-0.5 truncate text-xs text-muted-foreground" title={connectionSubtitle}>
-              {connectionSubtitle}
-            </p>
+    <Tabs className="gap-3" value="mcp">
+      <TabStrip label={t('extensions.plugins.page.kindsLabel')} variant="line">
+        <TabsTrigger value="mcp" className="flex-none">
+          {t('extensions.plugins.kinds.mcp')}
+          <span className="text-xs tabular-nums opacity-55">1</span>
+        </TabsTrigger>
+      </TabStrip>
+      <TabsContent value="mcp">
+        <div className="plugin-flow-group">
+          {showConnectionRow ? (
+            <div className="plugin-flow-row">
+              <div className="min-w-0 flex-1">
+                <p className="plugin-text-subtle text-xs">{row1Label}</p>
+                <p
+                  className="mt-0.5 truncate text-sm font-medium text-foreground"
+                  title={connectionStatus}
+                >
+                  {connectionStatus}
+                </p>
+                {connectionSubtitle ? (
+                  <p
+                    className="mt-0.5 truncate text-xs text-muted-foreground"
+                    title={connectionSubtitle}
+                  >
+                    {connectionSubtitle}
+                  </p>
+                ) : null}
+              </div>
+              {hasRow1Actions ? (
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  {serverOff ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      disabled={locked || mcpBusy}
+                      aria-busy={mcpBusy || undefined}
+                      onClick={onEnableMcpServer}
+                    >
+                      {t('extensions.plugins.page.enable')}
+                    </Button>
+                  ) : null}
+                  {showRow1Connect ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      disabled={locked || mcpBusy}
+                      aria-busy={mcpBusy || undefined}
+                      onClick={onConnect}
+                    >
+                      {t('extensions.connect')}
+                    </Button>
+                  ) : null}
+                  {showOAuthActions ? (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        disabled={locked || mcpBusy}
+                        onClick={onReauthenticate}
+                      >
+                        {t('extensions.plugins.page.singleMcp.reauthenticate')}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        disabled={locked || mcpBusy}
+                        aria-busy={mcpBusy || undefined}
+                        onClick={onDisconnect}
+                      >
+                        {t('extensions.plugins.page.singleMcp.disconnect')}
+                      </Button>
+                    </>
+                  ) : showOptionalSignIn ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      disabled={locked || mcpBusy}
+                      onClick={onReauthenticate}
+                    >
+                      {t('extensions.plugins.page.singleMcp.signIn')}
+                    </Button>
+                  ) : null}
+                  {hasSettings ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      disabled={locked}
+                      onClick={onEditCredentials}
+                    >
+                      {t('extensions.plugins.page.singleMcp.editCredentials')}
+                    </Button>
+                  ) : null}
+                  {isLocalApproved ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      disabled={locked || mcpBusy}
+                      onClick={onWithdrawApproval}
+                    >
+                      {t('extensions.plugins.page.singleMcp.withdrawApproval')}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           ) : null}
-        </div>
-        {hasRow1Actions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-            {serverOff ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={locked || mcpBusy}
-                aria-busy={mcpBusy || undefined}
-                onClick={onEnableMcpServer}
-              >
-                {t('extensions.plugins.page.enable')}
-              </Button>
-            ) : null}
-            {showRow1Connect ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={locked || mcpBusy}
-                aria-busy={mcpBusy || undefined}
-                onClick={onConnect}
-              >
-                {t('extensions.connect')}
-              </Button>
-            ) : null}
-            {showOAuthActions ? (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  disabled={locked || mcpBusy}
-                  onClick={onReauthenticate}
-                >
-                  {t('extensions.plugins.page.singleMcp.reauthenticate')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  disabled={locked || mcpBusy}
-                  aria-busy={mcpBusy || undefined}
-                  onClick={onDisconnect}
-                >
-                  {t('extensions.plugins.page.singleMcp.disconnect')}
-                </Button>
-              </>
-            ) : showOptionalSignIn ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={locked || mcpBusy}
-                onClick={onReauthenticate}
-              >
-                {t('extensions.plugins.page.singleMcp.signIn')}
-              </Button>
-            ) : null}
-            {hasSettings ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={locked}
-                onClick={onEditCredentials}
-              >
-                {t('extensions.plugins.page.singleMcp.editCredentials')}
-              </Button>
-            ) : null}
-            {isLocalApproved ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                disabled={locked || mcpBusy}
-                onClick={onWithdrawApproval}
-              >
-                {t('extensions.plugins.page.singleMcp.withdrawApproval')}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
 
-      <PluginMcpServerRow
-        serverTitle={serverTitle}
-        endpoint={endpoint}
-        mcpRow={mcpRow}
-        mcpIssue={mcpIssue}
-        mcpBusy={mcpBusy}
-        locked={locked}
-        pluginOff={pluginOff}
-        serverOff={serverOff}
-        showRow1Connect={showRow1Connect}
-        onConnect={onConnect}
-        onOpenMcp={onOpenMcp}
-      />
-    </div>
+          <PluginMcpServerRow
+            serverTitle={serverTitle}
+            endpoint={endpoint}
+            mcpRow={mcpRow}
+            mcpIssue={mcpIssue}
+            mcpBusy={mcpBusy}
+            locked={locked}
+            pluginOff={pluginOff}
+            serverOff={serverOff}
+            showRow1Connect={!showConnectionRow || showRow1Connect}
+            onConnect={onConnect}
+            onOpenMcp={onOpenMcp}
+          />
+        </div>
+      </TabsContent>
+    </Tabs>
   );
 }

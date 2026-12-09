@@ -3,6 +3,7 @@ import type {
   PluginDetail,
   PluginInstallPreview,
 } from '@atd/agent-contracts';
+import type { ExtensionMcpRow } from './extension-rows';
 
 export const EMPTY_PERMISSIONS_ASK = {
   pluginId: 'acme',
@@ -141,5 +142,24 @@ export function makeEntry(layer: 1 | 2 | 3 | 4): MarketplaceCatalogEntry {
     needsConfig: false,
     mcpServerIds: ['plugin:acme:api'],
     connectionState: 'none',
+  };
+}
+
+export function makeMcpRow(overrides: Partial<ExtensionMcpRow> = {}): ExtensionMcpRow {
+  return {
+    pluginId: 'acme',
+    readOnly: true,
+    serverId: 'acme:api',
+    configRevision: 1,
+    state: 'ready',
+    lastError: '',
+    disabled: false,
+    approval: 'notRequired',
+    toolCount: 2,
+    resourceCount: 0,
+    promptCount: 0,
+    endpoint: 'https://mcp.acme.dev/mcp',
+    oauthSignedIn: true,
+    ...overrides,
   };
 }

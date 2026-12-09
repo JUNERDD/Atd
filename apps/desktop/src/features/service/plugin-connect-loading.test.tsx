@@ -1,7 +1,8 @@
 import { useRef } from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MarketplaceCatalogEntry, PluginInstallPreview } from '@atd/agent-contracts';
+import { TooltipProvider } from '@atd/ui/components/tooltip';
 import { bridgeKeys } from '../../lib/bridge-cache';
 import { queryClient } from '../../lib/query-client';
 import { useConnectSessionLoader } from './plugin-connect-auth-watch';
@@ -118,20 +119,32 @@ describe('plugin connect loading placeholders and preview cache', () => {
     expect(container.querySelector('.plugin-flow-fields')).toBeNull();
   });
 
-  it('reserves the borderless preinstall list while loading and omits it on idle pages', () => {
+  it('reserves the preinstall tabs placeholder while loading and renders tabs when preview resolves', () => {
     const entry = { ...makeEntry(1), setupKind: 'form' as const };
     const { container, rerender } = render(
-      <PluginPreinstallSummary catalogEntry={entry} preview={null} language="en" loading />,
+      <TooltipProvider>
+        <PluginPreinstallSummary catalogEntry={entry} preview={null} language="en" loading />
+      </TooltipProvider>,
     );
     expect(
-      container.querySelector('.loading-placeholder-delayed .plugin-preinstall-list'),
+      container.querySelector(
+        '.loading-placeholder-delayed.plugin-preinstall-tabs-placeholder .tab-strip[data-variant="line"]',
+      ),
     ).not.toBeNull();
     expect(container.querySelector('[aria-busy="true"]')).toBeNull();
 
     rerender(
-      <PluginPreinstallSummary catalogEntry={entry} preview={null} language="en" loading={false} />,
+      <TooltipProvider>
+        <PluginPreinstallSummary
+          catalogEntry={entry}
+          preview={null}
+          language="en"
+          loading={false}
+        />
+      </TooltipProvider>,
     );
-    expect(container.querySelector('.plugin-preinstall-list')).toBeNull();
+    expect(container.querySelector('.plugin-preinstall-tabs-placeholder')).toBeNull();
+    expect(container.querySelector('.plugin-preinstall-head')).toHaveTextContent('API key');
 
     const preview = makePreview();
     preview.plugin.components = [
@@ -148,10 +161,13 @@ describe('plugin connect loading placeholders and preview cache', () => {
       },
     ];
     rerender(
-      <PluginPreinstallSummary catalogEntry={entry} preview={preview} language="en" loading />,
+      <TooltipProvider>
+        <PluginPreinstallSummary catalogEntry={entry} preview={preview} language="en" loading />
+      </TooltipProvider>,
     );
     expect(container.querySelector('.loading-placeholder-delayed')).toBeNull();
-    expect(container.querySelector('.plugin-preinstall-item')).toHaveTextContent('zoho-bigin');
+    expect(screen.getByRole('tab', { name: /^MCP\s*1$/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('acme:zoho-bigin')).toBeInTheDocument();
   });
 
   it('caches and deduplicates catalog previews and hydrates revisit initialConnectState synchronously', async () => {

@@ -387,23 +387,6 @@
   overflow-wrap: break-word;
 }
 
-.plugin-preinstall-items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  min-width: 0;
-  margin: 0;
-}
-
-.plugin-preinstall-item {
-  max-width: 100%;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--muted-foreground);
-  overflow-wrap: anywhere;
-}
-
 @container settings (max-width: 455px) {
   .plugin-preinstall-list,
   .plugin-preinstall-list[data-layout='review'] {

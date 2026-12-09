@@ -84,7 +84,8 @@ export function resolveSafeHomepageUrl(
 /**
  * Whether an installed plugin contributes only a single MCP server (no commands, skills, subagents,
  * presets, plain kinds, runtime, development mode, app wrapper, userConfig, or custom settings
- * surface), so its page collapses to the 2-row native group instead of an orphan single-tab strip.
+ * surface), so its `MCP 1` tab renders the 2-row connection + server group with inline auth and
+ * credential actions.
  */
 export function isSingleMcpPlugin(
   plugin: PluginSummary,

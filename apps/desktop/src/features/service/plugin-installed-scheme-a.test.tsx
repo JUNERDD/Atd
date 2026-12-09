@@ -4,8 +4,7 @@ import type { PluginSummary } from '@atd/agent-contracts';
 import { TooltipProvider } from '@atd/ui/components/tooltip';
 import { showToast } from '../../components/toast-store';
 import { queryClient } from '../../lib/query-client';
-import type { ExtensionMcpRow } from './extension-rows';
-import { makeDetail, makePreview } from './plugin-connect-test-fixtures';
+import { makeDetail, makeMcpRow, makePreview } from './plugin-connect-test-fixtures';
 import { PluginItemTabs } from './plugin-item-tabs';
 import { PluginSettingsForm } from './plugin-settings-form';
 import { ConnectedSingleMcpGroup } from './plugin-single-mcp-group';
@@ -45,23 +44,6 @@ const ACTIONS = {
   restoreBuiltin: () => Promise.resolve(undefined),
   mcpLogout: () => Promise.resolve(true),
 } as unknown as PluginItemActions;
-
-const mcpRow = (overrides: Partial<ExtensionMcpRow> = {}): ExtensionMcpRow => ({
-  pluginId: 'acme',
-  readOnly: true,
-  serverId: 'acme:api',
-  configRevision: 1,
-  state: 'ready',
-  lastError: '',
-  disabled: false,
-  approval: 'notRequired',
-  toolCount: 2,
-  resourceCount: 0,
-  promptCount: 0,
-  endpoint: 'https://mcp.acme.dev/mcp',
-  oauthSignedIn: true,
-  ...overrides,
-});
 
 const multiPlugin = (overrides: Partial<PluginSummary> = {}): PluginSummary => {
   const base = makeDetail(true).plugin;
@@ -129,7 +111,7 @@ describe('Scheme A installed plugin tabs, single-MCP group, status, and in-place
       agents: [],
       mcp: [
         {
-          row: mcpRow({ pluginId: 'firebase', serverId: 'firebase:mcp' }),
+          row: makeMcpRow({ pluginId: 'firebase', serverId: 'firebase:mcp' }),
           description: 'Ready',
           match: null,
         },
@@ -176,7 +158,7 @@ describe('Scheme A installed plugin tabs, single-MCP group, status, and in-place
       resolvePluginInlineStatus({
         plugin,
         catalogEntry: null,
-        mcpRows: [mcpRow({ pluginId: plugin.id, serverId, disabled: true })],
+        mcpRows: [makeMcpRow({ pluginId: plugin.id, serverId, disabled: true })],
         connectStep: null,
         t,
       });
@@ -191,31 +173,44 @@ describe('Scheme A installed plugin tabs, single-MCP group, status, and in-place
     });
   });
 
-  it('renders Single-MCP Row 1 as 2 lines without Keychain subtitle, omits tools footer, and expands MCP tab rows', () => {
+  it('renders Single-MCP inside MCP 1 tab without Keychain subtitle, omits tools footer, and expands MCP tab rows', () => {
     const detail = makeDetail(true);
     seedTools('acme:api', ['search_pages', 'read_page']);
-    const { container } = render(
-      <ConnectedSingleMcpGroup
-        name="Acme"
-        plugin={detail.plugin}
-        detail={detail}
-        catalogEntry={null}
-        mcpRow={mcpRow({ serverId: 'acme:api', oauthSignedIn: true, toolCount: 2 })}
-        mcpConfig={null}
-        mcpItem={null}
-        mcpIssue={null}
-        mcpBusy={false}
-        locked={false}
-        {...noopMap(
-          'onReauthenticate onDisconnect onEditCredentials onEnableMcpServer onWithdrawApproval onConnect onOpenMcp',
-        )}
-      />,
+    const singleProps = {
+      name: 'Acme',
+      plugin: detail.plugin,
+      detail,
+      catalogEntry: null,
+      mcpRow: makeMcpRow({ serverId: 'acme:api', oauthSignedIn: true, toolCount: 2 }),
+      mcpConfig: null,
+      mcpItem: null,
+      mcpIssue: null,
+      mcpBusy: false,
+      locked: false,
+      ...noopMap(
+        'onReauthenticate onDisconnect onEditCredentials onEnableMcpServer onWithdrawApproval onConnect onOpenMcp',
+      ),
+    };
+    const { container, rerender } = render(
+      <TooltipProvider>
+        <ConnectedSingleMcpGroup {...singleProps} />
+      </TooltipProvider>,
     );
+    expect(screen.getByRole('tab', { name: /^MCP\s*1$/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Authorized in browser')).toBeInTheDocument();
     expect(screen.queryByText('Stored encrypted in Mac Keychain')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Acme MCP server: Tools/i }));
     expect(screen.getByText('search_pages')).toBeInTheDocument();
     expect(container.querySelector('.plugin-tools-footer')).toBeNull();
+
+    rerender(
+      <TooltipProvider>
+        <ConnectedSingleMcpGroup {...singleProps} showConnectionRow={false} />
+      </TooltipProvider>,
+    );
+    expect(screen.getByRole('tab', { name: /^MCP\s*1$/ })).toBeInTheDocument();
+    expect(screen.queryByText('Authorized in browser')).toBeNull();
+    expect(screen.getByText('Acme MCP server')).toBeInTheDocument();
 
     seedTools('firebase:mcp', ['deploy_hosting']);
     const onOpen = vi.fn();
@@ -226,7 +221,7 @@ describe('Scheme A installed plugin tabs, single-MCP group, status, and in-place
         pluginEnabled
         items={[
           {
-            row: mcpRow({ pluginId: 'firebase', serverId: 'firebase:mcp', toolCount: 1 }),
+            row: makeMcpRow({ pluginId: 'firebase', serverId: 'firebase:mcp', toolCount: 1 }),
             description: 'Ready',
             match: null,
           },

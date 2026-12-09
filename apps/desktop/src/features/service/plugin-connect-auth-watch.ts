@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { MarketplaceCatalogEntry, PluginInstallPreview } from '@atd/agent-contracts';
 import { serviceApi } from './extension-writes';
 import { readMcpRow, type ConnectStep, type PluginConnectTarget } from './plugin-connect-ops';
@@ -97,6 +97,7 @@ export function useConnectStepWatchers(
 /**
  * Loads the initial connect session once per mount/retry and passively warms catalog previews in
  * the background for uninstalled L1 `instant`/`oauth` plugins without blocking Frame-0 CTAs.
+ * Returns `true` while a passive catalog preview fetch is in flight.
  */
 export function useConnectSessionLoader(params: {
   initializedRef: RefObject<boolean>;
@@ -110,7 +111,7 @@ export function useConnectSessionLoader(params: {
   onLoaded: (loaded: LoadedConnectSession) => void;
   onPreview: (preview: PluginInstallPreview) => void;
   onError: () => void;
-}): void {
+}): boolean {
   const {
     initializedRef,
     request,
@@ -165,18 +166,26 @@ export function useConnectSessionLoader(params: {
     !entry.installed &&
     entry.layer <= 1 &&
     (entry.setupKind === 'instant' || entry.setupKind === 'oauth');
+  const passiveKey = shouldPassivePreview && entry ? `${request.pluginId}:${initTick}` : null;
+  const [settledKey, setSettledKey] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!shouldPassivePreview || !entry) return;
+    if (!passiveKey || !entry) return;
     let active = true;
     void fetchCatalogPreview(request.pluginId, entry).then(
       (preview) => {
-        if (active) callbacksRef.current.onPreview(preview);
+        if (!active) return;
+        setSettledKey(passiveKey);
+        callbacksRef.current.onPreview(preview);
       },
-      () => undefined,
+      () => {
+        if (active) setSettledKey(passiveKey);
+      },
     );
     return () => {
       active = false;
     };
-  }, [entry, initTick, request.pluginId, shouldPassivePreview]);
+  }, [entry, passiveKey, request.pluginId]);
+
+  return passiveKey !== null && settledKey !== passiveKey;
 }

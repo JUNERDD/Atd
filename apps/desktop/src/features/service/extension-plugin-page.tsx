@@ -37,8 +37,9 @@ import {
 /**
  * Unified plugin secondary page (`扩展 › <Plugin>` / `Extensions › <Plugin>`): serves both
  * uninstalled official catalog plugins (pre-connect) and installed/host plugins under Scheme A's
- * calm native settings flow — borderless identity header, inline setup or 2-row single-MCP group /
- * underline capability tabs, and borderless metadata footer.
+ * calm native settings flow — borderless identity header, optional inline setup card, uniform
+ * underline capability tabs (including single-kind / single-MCP plugins), and borderless metadata
+ * footer.
  */
 export function ExtensionPluginPage({
   pluginId,
@@ -212,7 +213,7 @@ export function ExtensionPluginPage({
         {slot?.body}
         {plugin && detail ? (
           <>
-            {singleMcp && !slot ? (
+            {singleMcp ? (
               <ConnectedSingleMcpGroup
                 name={name}
                 plugin={plugin}
@@ -228,6 +229,7 @@ export function ExtensionPluginPage({
                   (busy?.kind === 'mcp' && busy.name === singleMcp.row.serverId)
                 }
                 locked={locked}
+                showConnectionRow={!slot}
                 onReauthenticate={() => flow.openReauthenticate(singleMcp.row.serverId)}
                 onDisconnect={() => flow.handleDisconnect(singleMcp.row.serverId)}
                 onEditCredentials={flow.openEditCredentials}
@@ -248,7 +250,7 @@ export function ExtensionPluginPage({
                 onConnect={() => flow.handleConnectServer(singleMcp.row.serverId)}
                 onOpenMcp={(serverId) => onOpenItem('mcp', serverId)}
               />
-            ) : !singleMcp ? (
+            ) : (
               <PluginCapabilitiesTabs
                 plugin={plugin}
                 detail={detail}
@@ -271,7 +273,7 @@ export function ExtensionPluginPage({
                 configure={pluginMutations.configure}
                 onReplace={page.replace}
               />
-            ) : null}
+            )}
             <PluginDiagnostics
               label={t('extensions.plugins.page.diagnostics')}
               diagnostics={
@@ -288,7 +290,11 @@ export function ExtensionPluginPage({
               catalogEntry={catalogEntry}
               preview={slot?.preview ?? null}
               language={page.language}
-              loading={slot?.step === 'loading' || slot?.step === 'localCheck'}
+              loading={
+                slot?.step === 'loading' ||
+                slot?.step === 'localCheck' ||
+                Boolean(slot?.previewLoading)
+              }
             />
             <QuietSecurityNote name={name} />
           </div>

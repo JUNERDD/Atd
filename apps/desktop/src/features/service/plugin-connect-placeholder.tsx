@@ -1,5 +1,6 @@
 import { Skeleton } from '@atd/ui/components/skeleton';
 import { LoadingPlaceholder, TextPlaceholder } from '../../components/loading-placeholder';
+import '../../components/tab-strip.css';
 import type { ConnectLoadingVariant } from './plugin-connect-session';
 import './plugin-page-flow.css';
 
@@ -76,22 +77,28 @@ export function ConnectLoadingPlaceholder({
 }
 
 /**
- * Reserves the 1-row borderless `.plugin-preinstall-list` while a catalog preview is actively
- * loading so `QuietSecurityNote` and `PluginMetadataFooter` stay anchored instead of jumping
- * downward when preview components resolve. Uses the same 100ms delayed fade without duplicating
- * the `aria-busy` live region owned by `ConnectLoadingPlaceholder`.
+ * Reserves the underline capability tab strip and a 1-row `.plugin-flow-group` while a catalog
+ * preview is loading so `QuietSecurityNote` and `PluginMetadataFooter` stay anchored instead of
+ * jumping downward when `PluginPreinstallTabs` resolves. Uses the same 100ms delayed fade without
+ * duplicating the `aria-busy` live region owned by `ConnectLoadingPlaceholder`.
  */
-export function PreinstallListPlaceholder() {
+export function PreinstallTabsPlaceholder() {
   return (
-    <div className="loading-placeholder-delayed" aria-hidden>
-      <div className="plugin-preinstall-list">
-        <div className="plugin-preinstall-row">
-          <span className="plugin-preinstall-kind flex items-center">
-            <Skeleton className="h-3 w-12 rounded-full" />
-          </span>
-          <div className="plugin-preinstall-items items-center">
-            <Skeleton className="h-3.5 w-24 rounded-full" />
-            <Skeleton className="h-3.5 w-20 rounded-full" />
+    <div
+      className="loading-placeholder-delayed plugin-preinstall-tabs-placeholder flex flex-col gap-3"
+      aria-hidden
+    >
+      <div className="tab-strip" data-variant="line">
+        <div className="tab-strip-content pb-2">
+          <Skeleton className="h-4 w-14 rounded-full" />
+          <Skeleton className="h-4 w-12 rounded-full" />
+        </div>
+      </div>
+      <div className="plugin-flow-group">
+        <div className="plugin-flow-row">
+          <div className="min-w-0 flex-1">
+            <TextPlaceholder width="third" />
+            <TextPlaceholder size="xs" width="twoThirds" className="mt-0.5" />
           </div>
         </div>
       </div>

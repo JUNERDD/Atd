@@ -141,8 +141,9 @@ function PreinstallComponentRow({
 
 /**
  * Read-only Scheme A underline capability tabs (`Skills N | Commands N | Subagents N | MCP N ...`)
- * backed strictly by loaded `PluginInstallPreview` components so uninstalled multi-capability and
- * non-MCP plugins share the same layout and mental model as installed plugins.
+ * backed strictly by loaded `PluginInstallPreview` components so every uninstalled plugin —
+ * including single-kind / single-MCP bundles — shares the same layout and mental model as
+ * installed plugins.
  */
 export function PluginPreinstallTabs({
   pluginId,
