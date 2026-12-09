@@ -1,0 +1,10 @@
+{
+  "cmd.brainstorm.title": "产品头脑风暴",
+  "cmd.brainstorm.desc": "围绕产品问题与战略方向展开深度探讨，拆解假设并提炼关键机会点。",
+  "cmd.reviewContract.title": "合同与 NDA 审阅",
+  "cmd.reviewContract.desc": "逐条审查商业合同与保密协议风险等级，给出具体的修订建议与底线方案。",
+  "cmd.triageTicket.title": "工单分级与回复",
+  "cmd.triageTicket.desc": "判定客户工单优先级与升级路径，并起草专业得体的对外回复。",
+  "cmd.campaignPlan.title": "营销活动规划",
+  "cmd.campaignPlan.desc": "生成包含目标受众、核心主张、渠道组合、物料清单与 KPI 的营销方案。"
+}

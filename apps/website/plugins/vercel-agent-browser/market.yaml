@@ -1,0 +1,65 @@
+category: developer
+order: 849
+updated: '2026-12-09'
+en:
+  title: Vercel agent-browser
+  tagline: Drive headless Chrome with compact @e1 snapshot refs from the CLI.
+  summary: Official Apache-2.0 skills and QA commands from vercel-labs/agent-browser for fast, token-efficient headless browser automation, dogfooding, and Electron CDP testing.
+  overview: |-
+    Give Atd a fast, token-efficient headless browser without running a heavy MCP server. Powered by Vercel Labs' Rust-based agent-browser CLI, this plugin teaches the snapshot-ref loop (`open`, `snapshot -i`, `click @e1`, `fill @e2`), authenticated session reuse, exploratory QA dogfooding, Electron CDP attachment, and modern SPA testing patterns.
+
+    Install `agent-browser` once globally and run `agent-browser install` to fetch Chrome for Testing—zero accounts or cloud keys required.
+  uses:
+    - title: Automate web flows with compact refs
+      text: Read pages as concise accessibility trees with @e1 element refs instead of burning tokens on raw HTML dumps.
+    - title: Run structured exploratory QA dogfooding
+      text: Use /browser-dogfood to walk user journeys, log console errors, and compile severity-ranked reports with screenshots.
+    - title: Inspect Electron apps and preview URLs
+      text: Attach over CDP to local Electron windows or verify Vercel preview deployments with zero boilerplate scripts.
+    - title: Persist sessions, auth, and video traces
+      text: Reuse authenticated browser profiles, configure proxies, or record Playwright-style video traces from shell commands.
+  demo:
+    surface: panel
+    caption: Run /browser-dogfood on a local dev URL to verify checkout interactions and console logs.
+    steps:
+      - command:
+          title: /browser-dogfood
+          hint: http://localhost:3000/checkout — test coupon validation
+      - tool:
+          name: bash
+          input: agent-browser open http://localhost:3000/checkout && agent-browser snapshot -i
+          output:
+            - '- textbox "Promo code" [ref=e4]'
+            - '- button "Apply" [ref=e5] | button "Pay $49.00" [ref=e6]'
+      - agent: 'Dogfooding complete: invalid promo codes show the inline alert cleanly, but submitting an empty code triggers an unhandled TypeError in CheckoutForm.tsx:118 (screenshot saved).'
+zh:
+  title: Vercel agent-browser
+  tagline: 通过紧凑的 @e1 快照引用在终端高效驱动无头 Chrome 浏览器。
+  summary: 源自 vercel-labs/agent-browser 的 Apache-2.0 官方技能与测试命令，支持低开销无头浏览器自动化、探索式 QA 验收与 Electron CDP 调试。
+  overview: |-
+    无需启动常驻 MCP 服务，直接用 Vercel Labs 开源的 Rust 命令行工具 agent-browser 为 Atd 提供极速无头浏览器能力。本插件完整涵盖快照引用循环（`open` → `snapshot -i` → `click @e1`）、持久化登录会话、探索式 QA 验收报告、Electron CDP 接入以及现代单页应用测试指南。
+
+    仅需全局安装 `agent-browser` 并运行一次 `agent-browser install` 下载测试版 Chrome，无需任何云端账号或密钥。
+  uses:
+    - title: 用精简快照引用操控网页
+      text: 将页面提炼为带 @e1 编号的可访问性树，大幅节省上下文 Token 并避免脆弱的 CSS 选择器。
+    - title: 执行结构化探索式 QA 验收
+      text: 运行 /browser-dogfood 遍历关键用户路径，捕获控制台异常与截图并输出分级缺陷报告。
+    - title: 调试 Electron 桌面端与预览部署
+      text: 通过 CDP 直连本地 Electron 窗口，或快速验收 Vercel 预览环境页面。
+    - title: 复用登录态并录制操作视频
+      text: 支持多会话隔离、持久化 Cookie 登录态、代理配置以及端到端视频与性能采集。
+  demo:
+    surface: panel
+    caption: 运行 /browser-dogfood 验收本地结账页的优惠码交互与控制台异常。
+    steps:
+      - command:
+          title: /browser-dogfood
+          hint: http://localhost:3000/checkout 检查优惠码校验流程
+      - tool:
+          name: bash
+          input: agent-browser open http://localhost:3000/checkout && agent-browser snapshot -i
+          output:
+            - '- textbox "Promo code" [ref=e4]'
+            - '- button "Apply" [ref=e5] | button "Pay $49.00" [ref=e6]'
+      - agent: 探索式测试已完成：输入无效优惠码能正确显示行内提示，但空值提交会在 CheckoutForm.tsx:118 触发未捕获的 TypeError（已附现场截图）。

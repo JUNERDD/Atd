@@ -1,0 +1,8 @@
+{
+  "prereq.duckdb.label": "DuckDB 命令行工具 (duckdb)",
+  "prereq.duckdb.authHint": "无需登录账号，在终端运行 `duckdb --version` 即可验证本机安装。",
+  "cmd.query.title": "使用 DuckDB 查询数据",
+  "cmd.query.desc": "通过本机 DuckDB 命令行对 Parquet、CSV、JSON 或数据库文件执行 SQL 与自然语言查询。",
+  "cmd.profile.title": "用 DuckDB 探查数据文件",
+  "cmd.profile.desc": "快速查看本地或远程数据文件的表结构、行数、空值率与分布摘要。"
+}

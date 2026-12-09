@@ -1,0 +1,83 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "anthropic-business-suite",
+  "version": "1.0.0",
+  "description": "Standalone Apache-2.0 business skills and slash commands from Anthropic's knowledge-work-plugins covering PM, sales, marketing, legal, finance, and support.",
+  "homepage": "https://github.com/anthropics/knowledge-work-plugins",
+  "repository": "https://github.com/anthropics/knowledge-work-plugins",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Anthropic",
+    "url": "https://github.com/anthropics/knowledge-work-plugins"
+  },
+  "keywords": [
+    "anthropic",
+    "product-management",
+    "sales",
+    "marketing",
+    "legal",
+    "finance",
+    "support",
+    "business"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "commands": [
+          {
+            "name": "brainstorm",
+            "title": "%cmd.brainstorm.title%",
+            "description": "%cmd.brainstorm.desc%",
+            "argumentHint": "<topic or product question>",
+            "symbol": "lightbulb",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/brainstorm.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "review-contract",
+            "title": "%cmd.reviewContract.title%",
+            "description": "%cmd.reviewContract.desc%",
+            "argumentHint": "<contract file or pasted text>",
+            "symbol": "doc.text.magnifyingglass",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/review-contract.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "triage-ticket",
+            "title": "%cmd.triageTicket.title%",
+            "description": "%cmd.triageTicket.desc%",
+            "argumentHint": "<ticket summary>",
+            "symbol": "tray.full",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/triage-ticket.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "campaign-plan",
+            "title": "%cmd.campaignPlan.title%",
+            "description": "%cmd.campaignPlan.desc%",
+            "argumentHint": "<product launch or campaign goal>",
+            "symbol": "megaphone",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/campaign-plan.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

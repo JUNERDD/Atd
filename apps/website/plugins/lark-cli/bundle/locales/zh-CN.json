@@ -1,0 +1,8 @@
+{
+  "prereq.larkCli.label": "飞书 / Lark 官方命令行工具 (lark-cli)",
+  "prereq.larkCli.authHint": "在终端运行 `lark-cli config init` 和 `lark-cli auth login --recommend` 完成授权登录。",
+  "cmd.standup.title": "飞书日程与待办摘要",
+  "cmd.standup.desc": "汇总飞书日历安排与未完成任务，生成简洁的每日/本周工作概览。",
+  "cmd.meetingSummary.title": "飞书会议纪要汇总",
+  "cmd.meetingSummary.desc": "按时间范围汇总飞书会议纪要，提炼关键决策、责任人与跟进事项。"
+}

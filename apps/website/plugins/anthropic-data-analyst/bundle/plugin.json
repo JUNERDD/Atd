@@ -1,0 +1,70 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "anthropic-data-analyst",
+  "version": "1.0.0",
+  "description": "Standalone Apache-2.0 SQL, exploratory data analysis, statistical rigor, visualization, and data validation skills adapted from anthropics/knowledge-work-plugins.",
+  "homepage": "https://github.com/anthropics/knowledge-work-plugins",
+  "repository": "https://github.com/anthropics/knowledge-work-plugins",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Anthropic",
+    "url": "https://github.com/anthropics/knowledge-work-plugins"
+  },
+  "keywords": [
+    "anthropic",
+    "sql",
+    "analytics",
+    "data-science",
+    "visualization",
+    "dashboard",
+    "statistics"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "commands": [
+          {
+            "name": "analyze-data",
+            "title": "%cmd.analyzeData.title%",
+            "description": "%cmd.analyzeData.desc%",
+            "argumentHint": "<question or dataset path>",
+            "symbol": "chart.bar.xaxis",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/analyze-data.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "write-sql",
+            "title": "%cmd.writeSql.title%",
+            "description": "%cmd.writeSql.desc%",
+            "argumentHint": "<query goal and SQL dialect>",
+            "symbol": "cylinder.split.1x2",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/write-sql.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "build-dashboard",
+            "title": "%cmd.buildDashboard.title%",
+            "description": "%cmd.buildDashboard.desc%",
+            "argumentHint": "<dataset and KPIs to visualize>",
+            "symbol": "rectangle.3.group",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/build-dashboard.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

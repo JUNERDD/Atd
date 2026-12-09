@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "expo-skills",
+  "version": "1.0.0",
+  "description": "Official MIT Expo & EAS skills from expo/skills for React Native architecture, Expo Router, native UI/animations, native modules, builds, store submission, and OTA updates.",
+  "homepage": "https://github.com/expo/skills",
+  "repository": "https://github.com/expo/skills",
+  "license": "MIT",
+  "author": {
+    "name": "Expo",
+    "url": "https://expo.dev"
+  },
+  "keywords": ["expo", "react-native", "eas", "ios", "android", "mobile", "router", "skills"]
+}

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "anthropic-pr-review",
+  "version": "1.0.0",
+  "description": "Anthropic's Apache-2.0 PR review toolkit: 6 specialized review subagents, confidence-scored review commands, and structured review workflows.",
+  "homepage": "https://github.com/anthropics/claude-plugins-official",
+  "repository": "https://github.com/anthropics/claude-plugins-official",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Anthropic",
+    "url": "https://github.com/anthropics/claude-plugins-official"
+  },
+  "keywords": ["anthropic", "pr-review", "code-review", "agents", "quality", "testing", "commands"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "agents": [
+          {
+            "name": "code-reviewer",
+            "description": "Reviews code changes against repository guidelines, style conventions, and high-impact bugs while filtering out false positives.",
+            "file": "agents/code-reviewer.md"
+          },
+          {
+            "name": "code-simplifier",
+            "description": "Simplifies recently modified code for clarity, maintainability, and adherence to project conventions without altering behavior.",
+            "file": "agents/code-simplifier.md"
+          },
+          {
+            "name": "comment-analyzer",
+            "description": "Audits code comments and documentation for factual accuracy, completeness, and long-term maintainability against actual code.",
+            "file": "agents/comment-analyzer.md"
+          },
+          {
+            "name": "pr-test-analyzer",
+            "description": "Evaluates pull request test coverage for behavioral completeness, edge cases, and regression resilience.",
+            "file": "agents/pr-test-analyzer.md"
+          },
+          {
+            "name": "silent-failure-hunter",
+            "description": "Hunts for silent failures, swallowed errors, empty catch blocks, and misleading fallbacks in pull request diffs.",
+            "file": "agents/silent-failure-hunter.md"
+          },
+          {
+            "name": "type-design-analyzer",
+            "description": "Reviews new and modified data types for strong encapsulation, explicit invariants, and clean API boundaries.",
+            "file": "agents/type-design-analyzer.md"
+          }
+        ],
+        "commands": [
+          {
+            "name": "review-pr",
+            "title": "%cmd.reviewPr.title%",
+            "description": "%cmd.reviewPr.desc%",
+            "argumentHint": "[comments|tests|errors|types|code|simplify|all]",
+            "symbol": "checkmark.shield",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/review-pr.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "code-review",
+            "title": "%cmd.codeReview.title%",
+            "description": "%cmd.codeReview.desc%",
+            "argumentHint": "[PR number or branch]",
+            "symbol": "magnifyingglass",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/code-review.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

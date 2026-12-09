@@ -1,0 +1,66 @@
+category: productivity
+order: 885
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Lark / Feishu CLI
+  tagline: Operate Feishu and Lark Docs, IM, Base, Calendar, and Tasks locally.
+  summary: Official MIT skills and slash commands from larksuite/cli consolidated into six workflow domains for locally installed lark-cli—zero MCP server required.
+  overview: |-
+    Automate your Feishu and Lark workspace straight from the terminal with the official MIT-licensed lark-cli. This plugin consolidates 25 upstream Lark skills into six focused workflow skills covering Docs, Sheets, Slides, Base, Messenger, Mail, Calendar, Meetings, Tasks, Approvals, OKRs, and Drive/Wiki.
+
+    Install lark-cli locally and complete interactive OAuth login once (`lark-cli config init && lark-cli auth login --recommend`)—credentials stay in your OS keychain with zero external proxy.
+  uses:
+    - title: Compile daily standups and meeting digests
+      text: Pull your calendar agenda, open tasks, and recent meeting minutes into clear action-item summaries with one slash command.
+    - title: Read and edit Docs, Sheets, Slides, and Wiki
+      text: Search cloud documents, fetch structured Markdown, update spreadsheet ranges, and organize knowledge spaces.
+    - title: Manage Messenger, Mail, Tasks, and Approvals
+      text: Search chat threads, draft emails, create and assign tasks, and review pending approval instances cleanly.
+    - title: Query Base tables and OpenAPI endpoints
+      text: Operate Bitable tables, views, records, and explore native Lark OpenAPI capabilities directly from the CLI.
+  demo:
+    surface: panel
+    caption: Run /lark-standup to summarize today's Feishu calendar and open tasks via lark-cli.
+    steps:
+      - command:
+          title: /lark-standup
+          hint: today
+      - tool:
+          name: bash
+          input: lark-cli calendar +agenda && lark-cli task +get-my-tasks
+          output:
+            - 'Calendar: 3 meetings today (10:00 Design Review, 14:30 Q4 Planning, 16:00 1:1)'
+            - 'Tasks: 4 open items (1 due today: Finalize API schema doc)'
+      - agent: 'Today’s Lark brief: 3 meetings starting at 10:00 AM and 4 open tasks, with "Finalize API schema doc" due today before Q4 Planning.'
+zh:
+  title: 飞书 / Lark 官方 CLI
+  tagline: 配合本机 lark-cli 高效操作飞书文档、多维表格、日历、消息与审批。
+  summary: 源自官方 larksuite/cli 的 MIT 开源工作流套件，将 25 项飞书官方技能精炼整合为六大领域技能与两条斜杠命令。
+  overview: |-
+    使用飞书官方开源的 lark-cli 命令行工具，让 Atd 直接在本地安全协作飞书与 Lark 全套办公能力。本插件将上游 25 项官方技能整合为六大核心工作流，覆盖云文档、电子表格、幻灯片、多维表格、即时消息、邮箱、日历会议、任务审批、OKR 与知识库。
+
+    只需在本机安装 lark-cli 并完成一次交互登录（`lark-cli config init && lark-cli auth login --recommend`），凭据直接存放在系统钥匙串中，无需部署任何外部 MCP 服务。
+  uses:
+    - title: 一键生成日程待办与会议纪要摘要
+      text: 用斜杠命令拉取飞书日历、未完成任务与近期妙记纪要，自动沉淀决策与行动项。
+    - title: 读写云文档、表格、幻灯片与知识库
+      text: 检索云空间资料、按 Markdown 读写云文档、批量更新电子表格并整理知识空间节点。
+    - title: 高效处理消息、邮件、任务与审批
+      text: 检索群聊上下文、起草飞书邮件、拆解分配待办任务并跟进审批流转。
+    - title: 操控多维表格与原生 OpenAPI
+      text: 通过命令行维护多维表格视图与记录，并按需探索调用官方原生开放接口。
+  demo:
+    surface: panel
+    caption: 运行 /lark-standup 汇总今日飞书日程与待办任务。
+    steps:
+      - command:
+          title: /lark-standup
+          hint: 今天
+      - tool:
+          name: bash
+          input: lark-cli calendar +agenda && lark-cli task +get-my-tasks
+          output:
+            - 日历：今日 3 场会议（10:00 设计评审、14:30 Q4 规划、16:00 1:1）
+            - 任务：4 项未完成（1 项今日截止：定稿接口契约文档）
+      - agent: 今日飞书概览：共 3 场会议（首场 10:00 设计评审）及 4 项未完成任务，建议在 14:30 Q4 规划会前优先完成今日截止的接口契约文档。

@@ -1,0 +1,8 @@
+{
+  "prereq.larkCli.label": "Official Lark / Feishu CLI (lark-cli)",
+  "prereq.larkCli.authHint": "Run `lark-cli config init` and `lark-cli auth login --recommend` in your terminal to sign in.",
+  "cmd.standup.title": "Lark Daily Standup Brief",
+  "cmd.standup.desc": "Combine your Feishu/Lark calendar agenda and open tasks into a concise standup summary.",
+  "cmd.meetingSummary.title": "Lark Meeting Digest",
+  "cmd.meetingSummary.desc": "Aggregate Feishu/Lark meeting minutes over a time window into decisions and action items."
+}

@@ -1,0 +1,66 @@
+category: developer
+order: 846
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Anthropic PR Review Toolkit
+  tagline: Six specialist review agents and confidence-scored PR slash commands.
+  summary: Official Apache-2.0 PR review suite from anthropics/claude-plugins-official bundling six focused review subagents, two slash commands, and review workflow skills.
+  overview: |-
+    Catch subtle regressions before merge without drowning in nitpicks. Ported directly from Anthropic's official pr-review-toolkit and code-review plugins, this bundle equips Atd with six dedicated review subagents covering general code quality, silent failures, test coverage, type invariants, comment accuracy, and behavior-preserving simplification.
+
+    Invoke /review-pr or /code-review on any local diff or GitHub pull request—zero external MCP servers required.
+  uses:
+    - title: Hunt silent failures and swallowed errors
+      text: Run the silent-failure-hunter subagent to flag bare catch blocks, hidden fallbacks, and unhandled edge cases.
+    - title: Audit test coverage and type invariants
+      text: Pair pr-test-analyzer and type-design-analyzer to verify behavioral tests and encapsulation on new interfaces.
+    - title: Filter false positives with confidence scoring
+      text: Use /code-review to cross-check repository guidelines and surface only high-confidence, actionable findings.
+    - title: Simplify code after review passes
+      text: Delegate cleanup to code-simplifier to tighten readability without changing observable behavior.
+  demo:
+    surface: panel
+    caption: Run a multi-agent PR review across error handling, tests, and type invariants.
+    steps:
+      - command:
+          title: /review-pr
+          hint: errors tests types
+      - tool:
+          name: agent:silent-failure-hunter
+          input: diff="HEAD~1..HEAD" focus="error-handling"
+          output:
+            - 'Found 1 critical issue: catch block in sync.ts:84 swallows EACCES'
+            - 'Verified 2 test gaps reported by pr-test-analyzer'
+      - agent: 'PR review complete: 1 critical error-handling gap in sync.ts:84 and 2 missing retry edge-case tests. Type invariants and comments look solid.'
+zh:
+  title: Anthropic PR 评审套件
+  tagline: 六位专职代码评审子智能体与高置信度 PR 审查斜杠命令。
+  summary: 源自 anthropics/claude-plugins-official 的 Apache-2.0 PR 评审套件，内置六位专家评审子智能体、两条斜杠命令与评审工作流技能。
+  overview: |-
+    在合并代码前精准捕获真实回归，同时过滤掉无关痛痒的风格噪音。本插件移植自 Anthropic 官方开源的 pr-review-toolkit 与 code-review，内置六位专职子智能体，分别负责通用代码规范、静默失败排查、测试覆盖分析、类型不变量审查、注释准确性检查与保行为代码简化。
+
+    无需任何外部 MCP 服务，直接对本地 diff 或 GitHub PR 运行 /review-pr 与 /code-review 即可启动深度审查。
+  uses:
+    - title: 深挖静默失败与被吞掉的异常
+      text: 调用 silent-failure-hunter 专项排查空 catch、隐式兜底与未处理的错误分支。
+    - title: 审查测试覆盖率与类型不变量
+      text: 配合 pr-test-analyzer 与 type-design-analyzer 核验边界测试质量及数据结构封装强度。
+    - title: 基于置信度过滤误报噪音
+      text: 通过 /code-review 对照仓库规范与提交历史，只汇报高置信度、可落地的关键问题。
+    - title: 评审通过后精简重构代码
+      text: 由 code-simplifier 在严格保持行为不变的前提下提升代码清晰度与可维护性。
+  demo:
+    surface: panel
+    caption: 针对错误处理、测试覆盖与类型设计运行多智能体 PR 评审。
+    steps:
+      - command:
+          title: /review-pr
+          hint: errors tests types
+      - tool:
+          name: agent:silent-failure-hunter
+          input: diff="HEAD~1..HEAD" focus="error-handling"
+          output:
+            - 发现 1 项严重问题：sync.ts:84 的 catch 分支静默吞掉了 EACCES
+            - pr-test-analyzer 定位到 2 处缺失的重试边界测试
+      - agent: PR 评审已完成：需优先修复 sync.ts:84 的异常吞没问题并补齐 2 个重试边界用例；类型不变量与注释检查均已通过。

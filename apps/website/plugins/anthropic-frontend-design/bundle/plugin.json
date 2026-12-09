@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "anthropic-frontend-design",
+  "version": "1.0.0",
+  "description": "Anthropic's Apache-2.0 visual design skills: frontend UI craft, canvas design, 10 curated color/typography themes, brand styling, and p5.js algorithmic art.",
+  "homepage": "https://github.com/anthropics/skills",
+  "repository": "https://github.com/anthropics/skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Anthropic",
+    "url": "https://github.com/anthropics/skills"
+  },
+  "keywords": ["anthropic", "frontend-design", "ui", "themes", "generative-art", "design", "skills"]
+}

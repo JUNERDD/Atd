@@ -1,0 +1,6 @@
+{
+  "cmd.reviewPr.title": "多维度 PR 评审",
+  "cmd.reviewPr.desc": "调用多位专家子智能体全面审查 PR：规范、静默错误、测试覆盖、类型不变量、注释质量与代码简化。",
+  "cmd.codeReview.title": "高置信度代码评审",
+  "cmd.codeReview.desc": "结合仓库规范与提交历史执行多视角 PR 审查，按置信度过滤误报与噪音。"
+}

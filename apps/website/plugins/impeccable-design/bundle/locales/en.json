@@ -1,0 +1,12 @@
+{
+  "cmd.audit.title": "Design Technical Audit",
+  "cmd.audit.desc": "Audit accessibility, contrast, responsive bounds, and component semantics with prioritized findings.",
+  "cmd.critique.title": "Design Critique",
+  "cmd.critique.desc": "Critique visual hierarchy, typography, layout rhythm, and UX clarity against the Impeccable rubric.",
+  "cmd.polish.title": "Design Polish Pass",
+  "cmd.polish.desc": "Tighten alignment, spacing, micro-states, and visual consistency without altering core identity.",
+  "cmd.harden.title": "Harden UI Edge Cases",
+  "cmd.harden.desc": "Stress-test and fix overflow, localization, empty/error/loading states, and keyboard usability.",
+  "cmd.distill.title": "Distill Visual Clutter",
+  "cmd.distill.desc": "Strip redundant chrome, repeated copy, and decorative noise to clarify the primary hierarchy."
+}

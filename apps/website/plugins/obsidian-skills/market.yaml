@@ -1,0 +1,61 @@
+category: productivity
+order: 886
+updated: '2026-12-09'
+en:
+  title: Obsidian Vault Skills
+  tagline: Author Obsidian Markdown, Bases, JSON Canvas, and CLI vault workflows.
+  summary: Official MIT skills from kepano/obsidian-skills covering Obsidian Flavored Markdown, Bases (.base), JSON Canvas (.canvas), and Obsidian CLI automation.
+  overview: |-
+    Work natively with Obsidian vaults without syntax guesswork or broken schemas. Created by Obsidian CEO Steph Ango (@kepano), these MIT-licensed skills teach Atd exact Obsidian Flavored Markdown idioms (wikilinks, callouts, embeds, properties), valid Bases database queries and formulas, well-laid-out JSON Canvas diagrams, and Obsidian CLI commands.
+
+    Works completely locally on plain vault files with zero external servers—and optionally uses the Obsidian desktop CLI when enabled.
+  uses:
+    - title: Write idiomatic Obsidian Markdown
+      text: Format notes with clean YAML properties, wikilinks, nested callouts, block embeds, and web-clipped Markdown.
+    - title: Build Obsidian Bases (.base) views
+      text: Generate valid table and card views with property filters, formulas, and summary rollups from the official function reference.
+    - title: Generate spatial JSON Canvas boards
+      text: Produce valid .canvas graphs with well-spaced nodes, groups, color semantics, and directed edges for architecture or research maps.
+    - title: Automate vaults via Obsidian CLI
+      text: Search, create, tag, and sync vault notes cleanly using official Obsidian CLI and headless sync commands.
+  demo:
+    surface: panel
+    caption: Create an Obsidian Base view and JSON Canvas map for a research vault.
+    steps:
+      - user: Create a Reading Queue .base file that filters unread papers by priority and groups them by topic.
+      - tool:
+          name: skill:obsidian-bases
+          input: output="Reading Queue.base" filter="status != 'read'"
+          output:
+            - Loaded Bases YAML schema and formula functions reference
+            - Generated Reading Queue.base with Table and Cards views
+      - agent: Created `Reading Queue.base` with priority sorting, a `days_waiting` formula column, and both Table and Topic Cards views ready to open in Obsidian.
+zh:
+  title: Obsidian 知识库技能集
+  tagline: 规范编写 Obsidian Markdown、Bases 数据视图、JSON Canvas 与 CLI 自动化。
+  summary: 源自 kepano/obsidian-skills 的 MIT 官方技能套件，涵盖 Obsidian 扩展语法、Bases 数据库视图、JSON Canvas 画布与命令行工作流。
+  overview: |-
+    让 Atd 精准掌握 Obsidian 知识库的全部原生文件格式，告别语法猜错与结构损坏。本套件由 Obsidian 负责人 Steph Ango (@kepano) 开源，涵盖 Obsidian Flavored Markdown（双链、Callout、嵌入块与 YAML 属性）、Bases (.base) 过滤公式视图、JSON Canvas (.canvas) 思维画布以及 Obsidian CLI 操作规范。
+
+    直接读写本地知识库文件即可零配置生效；启用 Obsidian 桌面端 CLI 后还可直接检索和自动化管理笔记。
+  uses:
+    - title: 规范撰写 Obsidian Markdown 笔记
+      text: 准确使用双链、YAML 属性、折叠 Callout、块引用及网页剪藏 Markdown 格式。
+    - title: 构建 Obsidian Bases (.base) 视图
+      text: 依据官方公式函数手册生成合规的表格与卡片视图、过滤条件及汇总统计。
+    - title: 生成空间布局合理的 JSON Canvas
+      text: 输出合法且间距均衡的 .canvas 图谱文件，用于架构梳理、文献地图与项目白板。
+    - title: 通过 Obsidian CLI 自动化管理库
+      text: 调用官方命令行与无头同步工具快速检索、新建、打标签并发布知识库内容。
+  demo:
+    surface: panel
+    caption: 使用 obsidian-bases 技能为阅读文献库生成带公式过滤的 .base 视图。
+    steps:
+      - user: 帮我创建一个 Reading Queue.base 文件，筛选未读论文并按优先级排序、按主题分组。
+      - tool:
+          name: skill:obsidian-bases
+          input: output="Reading Queue.base" filter="status != 'read'"
+          output:
+            - 已载入 Obsidian Bases 规范与公式函数参考
+            - 已生成含表格与卡片双视图的 Reading Queue.base
+      - agent: 已生成 `Reading Queue.base`，包含未读筛选、按优先级排序、`days_waiting` 计算列，以及表格和按主题分组卡片两种视图。

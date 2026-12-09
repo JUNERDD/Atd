@@ -1,0 +1,70 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "lark-cli",
+  "version": "1.0.0",
+  "description": "Official MIT Feishu/Lark CLI workflow skills and commands covering IM, Docs, Sheets, Base, Calendar, Meetings, Mail, Tasks, Approvals, and OKRs.",
+  "homepage": "https://github.com/larksuite/cli",
+  "repository": "https://github.com/larksuite/cli",
+  "license": "MIT",
+  "author": {
+    "name": "Lark Technologies",
+    "url": "https://github.com/larksuite/cli"
+  },
+  "keywords": [
+    "lark",
+    "feishu",
+    "lark-cli",
+    "docs",
+    "calendar",
+    "base",
+    "im",
+    "productivity",
+    "cli"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "lark-cli",
+          "label": "%prereq.larkCli.label%",
+          "installUrl": "https://github.com/larksuite/cli",
+          "installCommand": "npx @larksuite/cli@latest install",
+          "authHint": "%prereq.larkCli.authHint%"
+        }
+      ],
+      "contributes": {
+        "commands": [
+          {
+            "name": "lark-standup",
+            "title": "%cmd.standup.title%",
+            "description": "%cmd.standup.desc%",
+            "argumentHint": "[today|tomorrow|this week]",
+            "symbol": "calendar.badge.clock",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/lark-standup.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "lark-meeting-summary",
+            "title": "%cmd.meetingSummary.title%",
+            "description": "%cmd.meetingSummary.desc%",
+            "argumentHint": "[date range or topic]",
+            "symbol": "doc.plaintext",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/lark-meeting-summary.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

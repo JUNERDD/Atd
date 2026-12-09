@@ -1,0 +1,69 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "vercel-agent-browser",
+  "version": "1.0.0",
+  "description": "Official Apache-2.0 Vercel Labs agent-browser CLI skills and commands for fast, snapshot-ref headless Chrome automation, exploratory QA dogfooding, and Electron testing.",
+  "homepage": "https://github.com/vercel-labs/agent-browser",
+  "repository": "https://github.com/vercel-labs/agent-browser",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Vercel Labs",
+    "url": "https://github.com/vercel-labs/agent-browser"
+  },
+  "keywords": [
+    "vercel",
+    "agent-browser",
+    "browser",
+    "automation",
+    "qa",
+    "playwright",
+    "cdp",
+    "cli"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "agent-browser",
+          "label": "%prereq.agentBrowser.label%",
+          "installUrl": "https://github.com/vercel-labs/agent-browser",
+          "installCommand": "npm install -g agent-browser && agent-browser install",
+          "authHint": "%prereq.agentBrowser.authHint%"
+        }
+      ],
+      "contributes": {
+        "commands": [
+          {
+            "name": "browser-dogfood",
+            "title": "%cmd.dogfood.title%",
+            "description": "%cmd.dogfood.desc%",
+            "argumentHint": "<URL and user journey to test>",
+            "symbol": "safari",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/browser-dogfood.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "browser-capture",
+            "title": "%cmd.capture.title%",
+            "description": "%cmd.capture.desc%",
+            "argumentHint": "<URL to inspect>",
+            "symbol": "camera.viewfinder",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/browser-capture.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "cmd.reviewPr.title": "Review PR (Multi-Agent)",
+  "cmd.reviewPr.desc": "Run a comprehensive multi-aspect PR review across bugs, errors, tests, types, comments, and clarity.",
+  "cmd.codeReview.title": "Confidence-Scored PR Review",
+  "cmd.codeReview.desc": "Review a pull request with multi-perspective verification and high-confidence filtering to avoid false positives."
+}

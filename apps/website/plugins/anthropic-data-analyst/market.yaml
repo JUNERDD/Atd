@@ -1,0 +1,66 @@
+category: data
+order: 932
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Anthropic Data Analyst
+  tagline: Write dialect-aware SQL, analyze datasets, validate, and chart.
+  summary: Five Apache-2.0 analytics skills and three slash commands adapted from anthropics/knowledge-work-plugins/data—ready locally without external warehouse connectors.
+  overview: |-
+    Bring disciplined data-analytics craft to every CSV, Parquet file, notebook, or SQL query in Atd. Ported from Anthropic's open-source data plugin without warehouse MCP dependencies, this bundle covers cross-dialect SQL authoring, exploratory profiling, statistical hypothesis testing, publication-grade charting, and pre-delivery data validation.
+
+    Run /analyze-data, /write-sql, or /build-dashboard directly in the task panel to turn raw tables into verified findings and interactive HTML dashboards.
+  uses:
+    - title: Write clean multi-dialect SQL
+      text: Generate readable CTE queries tailored to Snowflake, BigQuery, Postgres, Databricks, or DuckDB with join fan-out guards.
+    - title: Profile and validate before sharing
+      text: Catch null spikes, duplicate keys, grain mismatches, and metric drift before numbers reach stakeholders.
+    - title: Run rigorous statistical analyses
+      text: Apply cohort breakdowns, A/B significance checks, outlier analysis, and clear uncertainty framing.
+    - title: Ship interactive HTML dashboards
+      text: Turn analyzed tables into responsive, self-contained dashboards with KPI cards, filters, and clean chart encodings.
+  demo:
+    surface: panel
+    caption: Run /analyze-data to investigate churn cohorts and validate totals before charting.
+    steps:
+      - command:
+          title: /analyze-data
+          hint: Compare Q3 vs Q4 retention by plan tier in subscriptions.csv
+      - tool:
+          name: skill:explore-data
+          input: file="subscriptions.csv" checks="nulls,grain,duplicates"
+          output:
+            - 'Profiled 48,210 rows (0 duplicate subscription_ids, 0.4% null plan_tier)'
+            - Verified Q4 Pro retention rose +3.8pp (p < 0.01) while Starter held flat
+      - agent: 'Retention analysis verified: Pro tier improved +3.8 percentage points in Q4 (95% CI: +2.4pp to +5.2pp) after annual billing prompts; Starter remained unchanged at 71.2%.'
+zh:
+  title: Anthropic 数据分析套件
+  tagline: 编写多方言 SQL、探索数据、校验口径并输出交互式可视化看板。
+  summary: 源自 anthropics/knowledge-work-plugins/data 的五项 Apache-2.0 数据分析技能与三条斜杠命令，无需外部数仓连接器即可在本地开箱使用。
+  overview: |-
+    为本地 CSV、Parquet、分析脚本与 SQL 查询引入严谨的数据分析方法论。本插件移植自 Anthropic 开源的 data 分析插件并剥离外部 MCP 依赖，覆盖多数仓 SQL 编写、探索性数据画像、统计检验、高质量图表制作与交付前口径核验。
+
+    在对话面板中直接调用 /analyze-data、/write-sql 或 /build-dashboard，快速把原始数据转化为经得起推敲的结论与独立 HTML 交互看板。
+  uses:
+    - title: 编写规范的多方言分析 SQL
+      text: 生成结构清晰的 CTE 查询，适配 Snowflake、BigQuery、Postgres、Databricks 与 DuckDB，并防范关联膨胀。
+    - title: 交付前全面核验数据口径
+      text: 自动排查空值突变、主键重复、粒度错位与汇总偏差，确保汇报数字准确可靠。
+    - title: 开展严谨的统计与留存分析
+      text: 规范执行同期群拆解、A/B 显著性检验、异常值识别与置信区间说明。
+    - title: 生成独立交互式 HTML 看板
+      text: 将分析结果封装为响应式单文件数据看板，内含核心指标卡、图表与多维筛选。
+  demo:
+    surface: panel
+    caption: 使用 /analyze-data 对比不同套餐的季度留存并在出图前完成数据校验。
+    steps:
+      - command:
+          title: /analyze-data
+          hint: 对比 subscriptions.csv 中 Q3 与 Q4 各套餐档位的留存率变化
+      - tool:
+          name: skill:explore-data
+          input: file="subscriptions.csv" checks="nulls,grain,duplicates"
+          output:
+            - 已探查 48,210 行记录（无重复订阅 ID，套餐字段空值率 0.4%）
+            - 校验通过：Q4 Pro 档留存提升 +3.8 个百分点（p < 0.01），Starter 档基本持平
+      - agent: 留存分析已完成并校验一致：Q4 Pro 套餐留存率显著提升 3.8 个百分点（95% 置信区间 +2.4 至 +5.2pp），主要受益于年付引导；Starter 档维持在 71.2%。

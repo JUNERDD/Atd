@@ -1,0 +1,61 @@
+category: developer
+order: 848
+updated: '2026-12-09'
+en:
+  title: Expo & EAS Skills
+  tagline: Build, animate, package, and ship Expo React Native apps with EAS.
+  summary: Official MIT skills from expo/skills consolidated into five guides covering Expo Router, native UI and animations, Swift/Kotlin modules, EAS builds, and OTA updates.
+  overview: |-
+    Ship polished iOS, Android, and web apps with Expo's official open-source engineering skills. Consolidated from 23 upstream guides in expo/skills into five focused domains, this plugin covers Expo Router navigation, native UI and Reanimated recipes, Swift/Kotlin Expo Modules, App Clips, EAS Build & Workflows, store submission, and EAS Update rollouts.
+
+    Works 100% locally with zero MCP servers or accounts—add it once for up-to-date Expo and React Native idioms in every coding session.
+  uses:
+    - title: Architect clean Expo Router apps
+      text: Follow current project structure, file-based routing, data fetching, and smooth Expo SDK upgrade checklists.
+    - title: Craft native-feeling UI and motion
+      text: Apply platform-native navigation, design-system tokens, and Reanimated gesture/spring recipes across iOS and Android.
+    - title: Build custom Expo Modules and dev clients
+      text: Write Swift and Kotlin native bindings, configure custom dev clients, and integrate brownfield apps or App Clips.
+    - title: Automate EAS builds, stores, and OTA updates
+      text: Configure EAS Workflows CI, App Store / Play Store metadata, safe EAS Update channels, and EAS Observe telemetry.
+  demo:
+    surface: panel
+    caption: Use expo-app-architecture and expo-ui-and-animation to build a native tab flow.
+    steps:
+      - user: Migrate our React Native stack navigator to Expo Router with native iOS tab transitions and spring sheet animations.
+      - tool:
+          name: skill:expo-app-architecture
+          input: guide="expo-router" platform="ios,android"
+          output:
+            - Loaded Expo Router file-based layout conventions and deep-link patterns
+            - Loaded Reanimated spring timing recipes from expo-ui-and-animation
+      - agent: I've mapped your routes into `app/(tabs)/_layout.tsx` with typed links, preserved deep-link compatibility, and wired a 60fps Reanimated bottom sheet transition.
+zh:
+  title: Expo 与 EAS 移动开发技能
+  tagline: 全流程指导 Expo React Native 应用架构、原生动效、模块开发与 EAS 发布。
+  summary: 源自官方 expo/skills 的 MIT 技能套件，将 23 项官方指南精炼为五大核心技能，覆盖 Expo Router、原生 UI 动效、原生模块与 EAS 构建发布。
+  overview: |-
+    借助 Expo 官方开源工程技能高效构建 iOS、Android 与 Web 跨端应用。本插件将 expo/skills 上游 23 项技能整合为五大模块，涵盖 Expo Router 路由架构、原生 UI 与 Reanimated 动效配方、Swift/Kotlin 原生模块、App Clip、EAS Build 与应用商店提审，以及 EAS Update 热更新监控。
+
+    纯本地运行、零 MCP 依赖，添加即可在每次 React Native 开发会话中获得贴合最新 SDK 的规范指导。
+  uses:
+    - title: 搭建规范的 Expo Router 架构
+      text: 落实文件路由目录规范、数据请求模式与平滑的 Expo SDK 跨版本升级清单。
+    - title: 打造原生质感的界面与动效
+      text: 结合平台原生导航、设计系统与 Reanimated 手势弹簧动效，兼顾 iOS 与 Android 体验。
+    - title: 编写自定义原生模块与开发客户端
+      text: 指导编写 Swift/Kotlin Expo Modules、配置自定义 Dev Client，并支持存量应用与 App Clip 集成。
+    - title: 自动化 EAS 构建、上架与热更新
+      text: 配置 EAS Workflows 流水线、App Store / Play Store 提审清单、灰度热更新与性能观测。
+  demo:
+    surface: panel
+    caption: 借助 expo-app-architecture 与 expo-ui-and-animation 迁移到 Expo Router 原生标签导航。
+    steps:
+      - user: 帮我把现有 React Native 导航迁移到 Expo Router，并加上原生感标签页切换和弹簧底部弹窗动效。
+      - tool:
+          name: skill:expo-app-architecture
+          input: guide="expo-router" platform="ios,android"
+          output:
+            - 已载入 Expo Router 文件路由规范与深链配置指南
+            - 已载入 expo-ui-and-animation 中的 Reanimated 弹簧动效配方
+      - agent: 已完成 `app/(tabs)/_layout.tsx` 路由迁移与类型安全链接配置，保留了原有深链路径，并接入流畅的 Reanimated 底部抽屉弹簧过渡。

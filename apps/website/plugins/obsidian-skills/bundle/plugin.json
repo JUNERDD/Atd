@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "obsidian-skills",
+  "version": "1.0.0",
+  "description": "Official MIT Obsidian skills from kepano/obsidian-skills for Obsidian Markdown, Bases (.base), JSON Canvas (.canvas), and Obsidian CLI workflows.",
+  "homepage": "https://github.com/kepano/obsidian-skills",
+  "repository": "https://github.com/kepano/obsidian-skills",
+  "license": "MIT",
+  "author": {
+    "name": "Steph Ango (@kepano)",
+    "url": "https://github.com/kepano/obsidian-skills"
+  },
+  "keywords": ["obsidian", "markdown", "bases", "json-canvas", "pkm", "notes", "skills"]
+}

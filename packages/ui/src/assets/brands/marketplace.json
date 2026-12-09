@@ -35,6 +35,18 @@
     "file": "lndev/deepmind.svg",
     "rendering": "original-colors"
   },
+  "anthropic-business-suite": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
+  "anthropic-data-analyst": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
+  "anthropic-dev-skills": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
   "anthropic-doc-coauthoring": {
     "file": "lndev/anthropic.svg",
     "rendering": "foreground"
@@ -43,7 +55,15 @@
     "file": "lndev/anthropic.svg",
     "rendering": "foreground"
   },
+  "anthropic-frontend-design": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
   "anthropic-internal-comms": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
+  "anthropic-pr-review": {
     "file": "lndev/anthropic.svg",
     "rendering": "foreground"
   },
@@ -309,6 +329,10 @@
   },
   "dropbox-dash": {
     "file": "lndev/dropbox.svg",
+    "rendering": "original-colors"
+  },
+  "duckdb-skills": {
+    "file": "lndev/duckdb.svg",
     "rendering": "original-colors"
   },
   "dynatrace": {
@@ -904,6 +928,10 @@
     "rendering": "original-colors"
   },
   "vercel": {
+    "file": "lndev/vercel.svg",
+    "rendering": "foreground"
+  },
+  "vercel-agent-browser": {
     "file": "lndev/vercel.svg",
     "rendering": "foreground"
   },
