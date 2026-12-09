@@ -188,7 +188,7 @@ export function ExtensionsSectionPlaceholder({
         <div className="plugin-page-flow min-h-0 flex-1 overflow-hidden">
           <div className="plugin-identity-header">
             <div className="plugin-identity-main">
-              <Skeleton className="size-10 shrink-0 rounded-xl" />
+              <Skeleton className="size-8 shrink-0 rounded-lg" />
               <div className="plugin-identity-copy">
                 <TextPlaceholder size="title" width="third" />
                 <TextPlaceholder width="threeQuarters" />

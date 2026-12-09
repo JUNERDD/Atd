@@ -196,7 +196,7 @@ function ReviewPreviewRows({ preview }: { preview: PluginInstallPreview }) {
             return (
               <div
                 key={`${group.tier}:${permissionKey(entry)}`}
-                className="plugin-flow-row items-start"
+                className="plugin-flow-row plugin-flow-row-top"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-foreground">

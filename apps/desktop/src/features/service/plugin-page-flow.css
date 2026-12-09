@@ -1,8 +1,9 @@
 /*
  * Unified plugin secondary page (Scheme A) styles: borderless identity header, calm grouped
  * flow rows with hairline dividers, terminal command bar, quiet notice banners, pre-install
- * summary, security note, and metadata footer. Keeps focus rings unclipped by avoiding
- * `overflow: hidden` on `.plugin-flow-group`.
+ * summary, security note, and metadata footer. Fills the shared `.settings-page` column
+ * (`max-width: 1000px`) like every other Settings page and keeps focus rings unclipped by
+ * avoiding `overflow: hidden` on `.plugin-flow-group`.
  */
 
 .plugin-subpage {
@@ -20,8 +21,12 @@
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  max-width: 680px;
-  padding: 4px 3px 24px;
+}
+
+/* Matches `.settings-page-scroll`'s -3px focus-ring offset while reserving bottom scroll room,
+ * without indenting non-scrolling route placeholders (`ExtensionsSectionPlaceholder`). */
+.settings-page-scroll .plugin-page-flow {
+  padding: 3px 3px 24px;
 }
 
 .plugin-text-subtle {
@@ -93,6 +98,10 @@
   min-width: 0;
 }
 
+.plugin-identity-title-row[data-loading='true'] {
+  align-items: center;
+}
+
 .plugin-identity-title {
   margin: 0;
   font-size: 18px;
@@ -110,10 +119,12 @@
 
 .plugin-identity-tagline {
   margin: 0;
+  max-width: 72ch;
   font-size: 13px;
   line-height: 19px;
   color: var(--muted-foreground);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .plugin-identity-tagline[data-clamped='true'] {
@@ -153,6 +164,10 @@
 
 .plugin-flow-row-compact {
   padding: 9px 14px;
+}
+
+.plugin-flow-row-top {
+  align-items: flex-start;
 }
 
 .plugin-flow-row-stack {
@@ -339,10 +354,12 @@
 
 .plugin-preinstall-copy {
   margin: 0;
+  max-width: 72ch;
   font-size: 13px;
   line-height: 20px;
   color: var(--muted-foreground);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .plugin-preinstall-list {
@@ -419,13 +436,9 @@
   color: var(--plugin-text-subtle, color-mix(in oklab, var(--muted-foreground) 88%, transparent));
 }
 
+/* Subtle inset tint shared by expanded tools panels and inline OAuth code rows; layout and
+ * padding stay owned by the paired `.plugin-flow-row-stack` or `.plugin-flow-row` class. */
 .plugin-tools-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  min-width: 0;
-  padding: 12px 14px;
   background: var(--ata-surface-settings-sidebar);
 }
 

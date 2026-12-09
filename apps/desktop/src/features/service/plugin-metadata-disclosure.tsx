@@ -238,7 +238,7 @@ export function PluginSubpageShell({ label, children }: { label: string; childre
   return (
     <section className="settings-editor extension-page plugin-subpage" aria-label={label}>
       <ScrollArea className="settings-page-scroll" gutter="none" scrollShadow>
-        <div className="settings-editor-inner plugin-page-flow">{children}</div>
+        <div className="plugin-page-flow">{children}</div>
       </ScrollArea>
     </section>
   );
@@ -273,7 +273,10 @@ export function PluginPageLoadingView({
         <div className="plugin-identity-main">
           <PluginPageIcon plugin={plugin} catalogEntry={catalogEntry} name={name} />
           <div className="plugin-identity-copy">
-            <div className="plugin-identity-title-row items-center">
+            <div
+              className="plugin-identity-title-row"
+              data-loading={!version && error === null ? 'true' : undefined}
+            >
               <h1 className="plugin-identity-title" title={name}>
                 {name}
               </h1>
