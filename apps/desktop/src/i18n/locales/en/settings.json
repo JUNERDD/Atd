@@ -1028,6 +1028,7 @@
       "approveAction": "Allow",
       "addedToast": "Added {{name}}. You can use it in your next conversation.",
       "seeMore": "+ See {{count}} more",
+      "seeMoreBatch": "+ See {{count}} more ({{remaining}} left)",
       "showFewer": "Show fewer",
       "copyLink": "Copy plugin link",
       "linkCopied": "Copied link for {{name}}.",

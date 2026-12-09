@@ -1026,6 +1026,7 @@
       "approveAction": "允许",
       "addedToast": "已添加 {{name}}，现在可在对话中直接使用。",
       "seeMore": "+ 展开其余 {{count}} 项",
+      "seeMoreBatch": "+ 展开 {{count}} 项（剩余 {{remaining}} 项）",
       "showFewer": "收起",
       "copyLink": "复制插件链接",
       "linkCopied": "已复制 {{name}} 的链接。",

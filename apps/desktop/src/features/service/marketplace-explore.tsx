@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { Blocks, Info, Search, Unplug, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@atd/ui/components/alert';
@@ -17,7 +17,11 @@ import { showToast } from '../../components/toast-store';
 import { queryClient } from '../../lib/query-client';
 import { ExtensionLoadError } from './extension-detail-fields';
 import type { ExploreShelfFilter } from './extension-filter-model';
-import { MarketplaceShelf, MarketplaceShelfPlaceholder } from './marketplace-shelf';
+import {
+  MarketplaceShelf,
+  MarketplaceShelfPlaceholder,
+  type MarketplaceShelfLimitMode,
+} from './marketplace-shelf';
 import { PluginUninstallDialog } from './plugin-card';
 import {
   groupMarketplaceShelves,
@@ -25,6 +29,8 @@ import {
   rankMarketplaceEntries,
   useMarketplaceCatalog,
 } from './use-marketplace-catalog';
+
+const SEARCH_SHOW_ALL_LIMIT = 48;
 
 function ExploreEmpty({
   icon,
@@ -83,8 +89,9 @@ export function MarketplaceExplore({
   const language = i18n.resolvedLanguage ?? i18n.language;
   const catalog = useMarketplaceCatalog();
   const [uninstalling, setUninstalling] = useState<{ id: string; name: string } | null>(null);
+  const deferredQuery = useDeferredValue(query);
 
-  const trimmedQuery = query.trim();
+  const trimmedQuery = deferredQuery.trim();
   const searching = trimmedQuery.length > 0;
 
   const matchingAll = useMemo(
@@ -107,6 +114,17 @@ export function MarketplaceExplore({
   );
 
   const groupedShelves = useMemo(() => groupMarketplaceShelves(visibleEntries), [visibleEntries]);
+  const limitMode: MarketplaceShelfLimitMode =
+    searching && visibleEntries.length <= SEARCH_SHOW_ALL_LIMIT
+      ? 'all'
+      : shelf === 'all'
+        ? 'featured'
+        : 'batch';
+  const shelfResetKey = `${shelf}:${trimmedQuery}`;
+
+  function requestUninstall(id: string, name: string) {
+    setUninstalling({ id, name });
+  }
 
   function handleUninstallConfirm() {
     const target = uninstalling;
@@ -247,12 +265,13 @@ export function MarketplaceExplore({
             key={category}
             title={t(`extensions.marketplace.shelves.${category}`)}
             items={items}
-            showAll={searching || shelf !== 'all' || hideInstalled}
+            limitMode={limitMode}
+            resetKey={shelfResetKey}
             showTitle={shelf === 'all'}
             searching={searching}
             connected={connected}
             onOpenPlugin={onOpenPlugin}
-            onUninstall={(id, name) => setUninstalling({ id, name })}
+            onUninstall={requestUninstall}
           />
         ))}
       </>
