@@ -41,22 +41,11 @@
     },
     "general": {
       "fillColor": "#232F3D",
-      "shapes": [
-        "all_products",
-        "general",
-        "marketplace",
-        "productIcon",
-        "resourceIcon"
-      ]
+      "shapes": ["all_products", "general", "marketplace", "productIcon", "resourceIcon"]
     },
     "front_end_web_mobile": {
       "fillColor": "#E7157B",
-      "shapes": [
-        "amplify",
-        "device_farm",
-        "location_service",
-        "mobile"
-      ]
+      "shapes": ["amplify", "device_farm", "location_service", "mobile"]
     },
     "analytics": {
       "fillColor": "#8C4FFF",
@@ -324,10 +313,7 @@
     },
     "ar_vr": {
       "fillColor": "#E7157B",
-      "shapes": [
-        "ar_vr",
-        "sumerian"
-      ]
+      "shapes": ["ar_vr", "sumerian"]
     },
     "security": {
       "fillColor": "#DD344C",
@@ -443,24 +429,15 @@
     },
     "blockchain": {
       "fillColor": "#ED7100",
-      "shapes": [
-        "blockchain",
-        "managed_blockchain",
-        "quantum_ledger_database"
-      ]
+      "shapes": ["blockchain", "managed_blockchain", "quantum_ledger_database"]
     },
     "quantum_technologies": {
       "fillColor": "#ED7100",
-      "shapes": [
-        "braket",
-        "quantum_technologies"
-      ]
+      "shapes": ["braket", "quantum_technologies"]
     },
     "contact_center": {
       "fillColor": "#E7157B",
-      "shapes": [
-        "contact_center"
-      ]
+      "shapes": ["contact_center"]
     },
     "containers": {
       "fillColor": "#ED7100",
@@ -478,9 +455,7 @@
     },
     "customer_engagement": {
       "fillColor": "#E7157B",
-      "shapes": [
-        "customer_engagement"
-      ]
+      "shapes": ["customer_engagement"]
     },
     "iot": {
       "fillColor": "#1A9C37",
@@ -607,23 +582,15 @@
     },
     "satellite": {
       "fillColor": "#8C4FFF",
-      "shapes": [
-        "ground_station",
-        "satellite"
-      ]
+      "shapes": ["ground_station", "satellite"]
     },
     "robotics": {
       "fillColor": "#ED7100",
-      "shapes": [
-        "robomaker",
-        "robotics"
-      ]
+      "shapes": ["robomaker", "robotics"]
     },
     "serverless": {
       "fillColor": "#ED7100",
-      "shapes": [
-        "serverless"
-      ]
+      "shapes": ["serverless"]
     },
     "groups": {
       "fillColor": "none",

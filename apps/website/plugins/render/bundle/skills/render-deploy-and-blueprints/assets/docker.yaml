@@ -9,8 +9,8 @@ services:
     region: oregon
     branch: main
     autoDeployTrigger: commit
-    dockerfilePath: ./Dockerfile  # Path to your Dockerfile
-    dockerContext: .              # Build context directory
+    dockerfilePath: ./Dockerfile # Path to your Dockerfile
+    dockerContext: . # Build context directory
     healthCheckPath: /health
     envVars:
       - key: PORT
@@ -27,7 +27,7 @@ services:
           type: keyvalue
           property: connectionString
       - key: SECRET_KEY
-        sync: false  # Supply at Blueprint approval
+        sync: false # Supply at Blueprint approval
 
   - type: keyvalue
     name: redis
@@ -40,7 +40,7 @@ databases:
     databaseName: app_production
     user: app_user
     plan: free
-    postgresMajorVersion: "15"
+    postgresMajorVersion: '15'
     ipAllowList: []
 
 # Example multi-stage Dockerfile:

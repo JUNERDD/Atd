@@ -22,7 +22,7 @@ services:
           name: postgres
           property: connectionString
       - key: NEXTAUTH_SECRET
-        sync: false  # Supply at Blueprint approval
+        sync: false # Supply at Blueprint approval
       - key: JWT_SECRET
         generateValue: true
 
@@ -31,5 +31,5 @@ databases:
     databaseName: nextjs_production
     user: nextjs_user
     plan: free
-    postgresMajorVersion: "15"
-    ipAllowList: []  # Internal access only
+    postgresMajorVersion: '15'
+    ipAllowList: [] # Internal access only

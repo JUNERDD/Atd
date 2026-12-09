@@ -36,10 +36,7 @@
       "Next": "EvaluateFulfillment",
       "Retry": [
         {
-          "ErrorEquals": [
-            "States.TaskFailed",
-            "ThrottlingException"
-          ],
+          "ErrorEquals": ["States.TaskFailed", "ThrottlingException"],
           "IntervalSeconds": 2,
           "MaxAttempts": 3,
           "BackoffRate": 2

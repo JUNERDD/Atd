@@ -13,58 +13,59 @@
 // drizzle.config.ts
 // ============================================
 
-import type { Config } from "drizzle-kit";
+import type { Config } from 'drizzle-kit';
 
 export default {
-  schema: "./src/db/schema.ts",
-  out: "./drizzle",
-  driver: "pg",
+  schema: './src/db/schema.ts',
+  out: './drizzle',
+  driver: 'pg',
   dbCredentials: {
     connectionString: process.env.DATABASE_URL!,
   },
-  schemaFilter: ["{APP_NAME}"],
+  schemaFilter: ['{APP_NAME}'],
   verbose: true,
   strict: true,
 } satisfies Config;
-
 
 // ============================================
 // src/db/schema.ts
 // ============================================
 
-import { 
-  pgTable, 
-  pgSchema, 
-  serial, 
-  text, 
-  varchar, 
+import {
+  pgTable,
+  pgSchema,
+  serial,
+  text,
+  varchar,
   boolean,
   timestamp,
-  integer 
-} from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+  integer,
+} from 'drizzle-orm/pg-core';
+import { relations } from 'drizzle-orm';
 
 // Define schema
-export const appSchema = pgSchema("{APP_NAME}");
+export const appSchema = pgSchema('{APP_NAME}');
 
 // Users table
-export const users = appSchema.table("users", {
-  id: serial("id").primaryKey(),
-  email: varchar("email", { length: 255 }).notNull().unique(),
-  name: text("name"),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }),
+export const users = appSchema.table('users', {
+  id: serial('id').primaryKey(),
+  email: varchar('email', { length: 255 }).notNull().unique(),
+  name: text('name'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }),
 });
 
 // Posts table
-export const posts = appSchema.table("posts", {
-  id: serial("id").primaryKey(),
-  title: varchar("title", { length: 255 }).notNull(),
-  content: text("content"),
-  published: boolean("published").default(false),
-  authorId: integer("author_id").notNull().references(() => users.id),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }),
+export const posts = appSchema.table('posts', {
+  id: serial('id').primaryKey(),
+  title: varchar('title', { length: 255 }).notNull(),
+  content: text('content'),
+  published: boolean('published').default(false),
+  authorId: integer('author_id')
+    .notNull()
+    .references(() => users.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }),
 });
 
 // Relations
@@ -85,14 +86,13 @@ export type NewUser = typeof users.$inferInsert;
 export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
 
-
 // ============================================
 // src/db/index.ts
 // ============================================
 
-import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
-import * as schema from "./schema";
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
+import * as schema from './schema';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -102,14 +102,13 @@ const pool = new Pool({
 
 export const db = drizzle(pool, { schema });
 
-
 // ============================================
 // src/db/migrate.ts
 // ============================================
 
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Pool } from "pg";
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { Pool } from 'pg';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -119,17 +118,16 @@ const pool = new Pool({
 const db = drizzle(pool);
 
 async function main() {
-  console.log("Running migrations...");
-  await migrate(db, { migrationsFolder: "./drizzle" });
-  console.log("Migrations complete!");
+  console.log('Running migrations...');
+  await migrate(db, { migrationsFolder: './drizzle' });
+  console.log('Migrations complete!');
   await pool.end();
 }
 
 main().catch((err) => {
-  console.error("Migration failed!", err);
+  console.error('Migration failed!', err);
   process.exit(1);
 });
-
 
 // ============================================
 // Usage example
@@ -149,7 +147,6 @@ main().catch((err) => {
 //   with: { posts: true }
 // });
 
-
 // ============================================
 // package.json scripts
 // ============================================
@@ -161,7 +158,6 @@ main().catch((err) => {
 //     "db:studio": "drizzle-kit studio"
 //   }
 // }
-
 
 // ============================================
 // .env

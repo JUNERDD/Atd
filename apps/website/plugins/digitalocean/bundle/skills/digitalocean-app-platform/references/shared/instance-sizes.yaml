@@ -33,7 +33,7 @@ sizes:
       price_monthly: 12
       scalable: true
       recommended_for: [services, workers]
-      default_for: [test-service]  # Recommended default for testing
+      default_for: [test-service] # Recommended default for testing
 
     - slug: apps-s-1vcpu-2gb
       cpu: 1 shared
@@ -71,7 +71,7 @@ sizes:
       price_monthly: 39
       scalable: true
       recommended_for: [production-services]
-      default_for: [production-service]  # Recommended default for production
+      default_for: [production-service] # Recommended default for production
 
     - slug: apps-d-1vcpu-4gb
       cpu: 1 dedicated
@@ -137,5 +137,5 @@ guidance:
     - Consistent performance required
     - Latency-sensitive applications
     - Production workloads with SLAs
-  workers_vs_services: "Workers can often use smaller instances than services"
-  scaling_note: "Only scalable instances support horizontal autoscaling"
+  workers_vs_services: 'Workers can often use smaller instances than services'
+  scaling_note: 'Only scalable instances support horizontal autoscaling'

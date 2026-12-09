@@ -25,9 +25,7 @@
       },
       "Catch": [
         {
-          "ErrorEquals": [
-            "States.ALL"
-          ],
+          "ErrorEquals": ["States.ALL"],
           "Assign": {
             "failedStep": "ReserveInventory",
             "errorInfo": "{% $states.errorOutput %}"
@@ -53,9 +51,7 @@
       "Output": "{% $states.result.Payload %}",
       "Catch": [
         {
-          "ErrorEquals": [
-            "States.ALL"
-          ],
+          "ErrorEquals": ["States.ALL"],
           "Assign": {
             "failedStep": "ChargePayment",
             "errorInfo": "{% $states.errorOutput %}"
@@ -76,9 +72,7 @@
       },
       "Catch": [
         {
-          "ErrorEquals": [
-            "States.ALL"
-          ],
+          "ErrorEquals": ["States.ALL"],
           "Assign": {
             "failedStep": "ShipOrder",
             "errorInfo": "{% $states.errorOutput %}"

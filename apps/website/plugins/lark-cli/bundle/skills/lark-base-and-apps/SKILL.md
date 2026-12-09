@@ -1,6 +1,6 @@
 ---
 name: lark-base-and-apps
-description: "Operate Feishu/Lark Base (Bitable) tables, views, records, dashboards, Spark/Miaoda apps, and custom CLI skill workflows via lark-cli."
+description: 'Operate Feishu/Lark Base (Bitable) tables, views, records, dashboards, Spark/Miaoda apps, and custom CLI skill workflows via lark-cli.'
 ---
 
 # Base
@@ -29,7 +29,7 @@ description: "Operate Feishu/Lark Base (Bitable) tables, views, records, dashboa
 
 ## Base 模板中心
 
-模板中心是公开的 Base 模板库，不是用户云空间里的已有 Base。用户想用现成模板创建新 Base，且没有指向已有对象的锚点（没有 Base URL、没有“我的/最近访问的表”、没有具体已存在的 Base 名）时，可读取 [lark-base-template-center.md](references/lark-base-template-center.md) 查找模板中心模板；`+template-categories` 列出公开模板分类，`+template-list` 按分类列出公开模板，`+template-search` 按业务关键词搜索公开模板。
+模板中心是公开的 Base 模板库，不是用户云空间里的已有 Base。用户想用现成模板创建新 Base，且没有指向已有对象的锚点（没有 Base URL、没有“我的/最近访问的表”、没有具体已存在的 Base 名）时，可通过 `lark-cli base +template-categories --help` 等模板命令查找模板中心模板；`+template-categories` 列出公开模板分类，`+template-list` 按分类列出公开模板，`+template-search` 按业务关键词搜索公开模板。
 
 ## Base Block 资源模型
 
@@ -57,13 +57,13 @@ Base
 
 Block 的 `id` 按类型直接作为对应模块坐标：
 
-| Block type | 模块坐标与内部内容 |
-|---|---|
-| `table` | `id` 即 `table_id`；内部包含 Field、Record、View 和 Form |
+| Block type  | 模块坐标与内部内容                                                  |
+| ----------- | ------------------------------------------------------------------- |
+| `table`     | `id` 即 `table_id`；内部包含 Field、Record、View 和 Form            |
 | `dashboard` | `id` 即 `dashboard_id`；内部包含图表、指标卡和文本等 Dashboard 组件 |
-| `workflow` | `id` 即 `workflow_id`；内部包含 title、status 和 steps 执行图 |
-| `docx` | Block 另带 `docx_token`；正文由 `lark-doc` 处理 |
-| `folder` | `id` 是目录 Block ID，也可作为 `--parent-id`；只组织子 Block |
+| `workflow`  | `id` 即 `workflow_id`；内部包含 title、status 和 steps 执行图       |
+| `docx`      | Block 另带 `docx_token`；正文由 `lark-doc` 处理                     |
+| `folder`    | `id` 是目录 Block ID，也可作为 `--parent-id`；只组织子 Block        |
 
 ## Table Block（The Core）
 
@@ -77,7 +77,7 @@ Table 下的大多数更新通过异步链路生效，接口成功返回后立�
 
 Field 定义列 schema。`field_id` 是稳定列标识，`name` 是可修改的展示名称；Formula、Lookup、Link、Select 等属于 Field 类型或能力。
 
-**读取 Field：** `+field-list` / `+field-get` / `+field-search-options`。**写入 Field：** 已有 Table 中创建多个字段时，优先向一次 `+field-create --json` 传字段对象数组；单字段更新和删除用 `+field-update` / `+field-delete`。创建和更新分别读取 [field-create](references/lark-base-field-create.md) / [field-update](references/lark-base-field-update.md)，由命令文档继续路由 Field JSON、Formula 和 Lookup 协议。`字段插件` 用于扩展基础字段能力：按同一行其他字段内容触发 LLM 生成，并写回已有目标字段；当前已确认目标字段支持文本、单选、数字，配置或触发前先读 [field-extension](references/lark-base-field-extension.md)。
+**读取 Field：** `+field-list` / `+field-get` / `+field-search-options`。**写入 Field：** 已有 Table 中创建多个字段时，优先向一次 `+field-create --json` 传字段对象数组；单字段更新和删除用 `+field-update` / `+field-delete`。创建和更新前先通过 `lark-cli base +field-create --help` / `lark-cli base +field-update --help` 核对 Field JSON、Formula 和 Lookup 参数结构。`字段插件` 用于扩展基础字段能力：按同一行其他字段内容触发 LLM 生成，并写回已有目标字段；当前已确认目标字段支持文本、单选、数字，配置或触发前先用 `lark-cli base --help` 核对字段插件命令参数。
 
 ### Record
 
@@ -102,12 +102,12 @@ Record 是 Table 中的一行数据，包含该记录在各个 Field 下的 Cell
     ["关联项目", "intersects", [{ "id": "recxxx" }]], // Link 包含目标记录
     ["业务日期", "==", "ExactDate(2026-08-07)"], // 具体一天：按 Base 时区匹配 2026-08-07 当天
     ["发生时间", ">", "ExactDate(2024-01-31 23:59:59.999)"], // 日期不支持 >=；用 > 前一天最后一毫秒表达含当天的下界
-    ["发生时间", "<", "ExactDate(2024-03-01 00:00:00)"] // 2024 年 2 月范围上界：小于 3 月 1 日零点
-  ]
+    ["发生时间", "<", "ExactDate(2024-03-01 00:00:00)"], // 2024 年 2 月范围上界：小于 3 月 1 日零点
+  ],
 }
 ```
 
-完整操作符和各字段取值结构读取 [Filter 条件结构](references/lark-base-filter-condition.md)。
+完整操作符和各字段取值结构可通过 `lark-cli base +record-list --help` 查看 Filter 条件说明。
 
 所有读取都重复传 `--field-id` 做最小字段投影，并统一写入 NDJSON artifact：`--format ndjson --output <path>.ndjson`。每行是一条 Record JSON，stdout 摘要包含 `records_count` 和 `has_more` 用于分页判断。
 
@@ -140,7 +140,7 @@ with open("records-preview.ndjson", encoding="utf-8") as stream:
 PY
 ```
 
-`--limit` 的缺省值是 2000，最大值是 2000，通常无需手动指定 limit 参数；支持 `--offset` 参数；只有 `has_more=false` 且查询范围符合问题时，才能当作完整结果。大表完整读取、View 范围读取、复杂 JOIN、集合/多值、时序、语义或专业统计分析时，读取 [Record 查询与分析 SOP](references/lark-base-record-query-and-analysis-sop.md)。
+`--limit` 的缺省值是 2000，最大值是 2000，通常无需手动指定 limit 参数；支持 `--offset` 参数；只有 `has_more=false` 且查询范围符合问题时，才能当作完整结果。大表完整读取、View 范围读取、复杂 JOIN、集合/多值、时序、语义或专业统计分析时，结合 `--format ndjson --output` 分页导出到本地再用 jq / Python 处理，并用 `lark-cli base +record-list --help` 核对参数。
 
 #### 2. 新增记录或更新记录单元格
 
@@ -166,7 +166,7 @@ PY
   "关联任务": [{ "id": "rec456" }], // link: array<{id}>，record_id 来自目标表
   "坐标": { "lng": 116.397428, "lat": 39.90923 }, // location: {lng,lat}
   "清空": null, // 清空单元格，传 null
-  "清空数组": [] // 清空数组类单元格，空数组和 null 都可以
+  "清空数组": [], // 清空数组类单元格，空数组和 null 都可以
 }
 ```
 
@@ -190,24 +190,24 @@ lark-cli base +record-batch-update \
 
 - `+record-delete --base-token <base_token> --table-id <table_id> --record-id <id1> --record-id <id2>` 删除若干个记录
 - `+record-share-link-create --base-token <base_token> --table-id <table_id> --record-id <id1> --record-id <id2>` 创建记录分享链接
-- `+record-history-list` 查询单条记录的变更事件，读取 [历史记录协议](references/lark-base-record-history-list.md)
+- `+record-history-list` 查询单条记录的变更事件（运行 `lark-cli base +record-history-list --help` 查看历史记录参数协议）
 - 附件必须使用 `+record-upload-attachment` / `+record-download-attachment` / `+record-remove-attachment` 操作。
 
 ### View
 
 View 共享 Table 的底层记录；没有特殊展示需求时优先使用 `grid`。读取已有视图用 `+view-list` / `+view-get`。
 
-**所有 View 编辑前必读 [View 类型与生命周期](references/lark-base-view.md)**，包括创建、改名、配置修改（筛选、排序、分组、字段显隐、时间条、卡片）和删除。视图选型、适用配置及完整操作示例统一在该 reference 中。
+**所有 View 编辑前先通过 `lark-cli base +view-create --help` / `+view-update --help` 确认 View 类型与生命周期参数**，包括创建、改名、配置修改（筛选、排序、分组、字段显隐、时间条、卡片）和删除。
 
 ### Form
 
 Form 依附于 Table，以 Field 作为题目，每次有效提交会创建一条 Record，适合信息收集、外部填写、条件题目和附件提交。
 
 1. **读取 Table 中的表单配置：** 使用 `+form-list` / `+form-get` 读取表单，使用 `+form-questions-list` 读取题目配置；这些命令使用表单所属的 `base_token + table_id`。
-2. **创建或修改 Table 中的表单配置：** 使用 `+form-create` / `+form-update` / `+form-delete` 管理表单；题目由 Table Field 承载，question ID 对应 `field_id`，创建和更新分别读取 [questions create](references/lark-base-form-questions-create.md) / [questions update](references/lark-base-form-questions-update.md)，删除使用 `+form-questions-delete`。
+2. **创建或修改 Table 中的表单配置：** 使用 `+form-create` / `+form-update` / `+form-delete` 管理表单；题目由 Table Field 承载，question ID 对应 `field_id`，创建和更新前先运行 `lark-cli base +form-questions-create --help` / `lark-cli base +form-questions-update --help` 核对结构，删除使用 `+form-questions-delete`。
 3. **调整表单题目显隐和顺序：** Form 在 `visible_fields` 接口中作为 View，`form_id` 传给 `--view-id`。用 `+view-get-visible-fields` 读取当前可见题目，再用 `+view-set-visible-fields` 提交最终需要展示的完整有序题目 ID 列表；省略当前可见题目会隐藏它，加入已有隐藏 Form 成员会重新展示，空列表会隐藏全部题目。目标只能包含已有 Form 成员；仍显示题目的 `visible_rule` 只能引用位于它之前的可见题目。
 4. **管理表单分享：** 使用 `+form-share-get` / `+form-share-update` 管理启停、访问范围和匿名/登录要求；更新前先读取现状，每次只修改一个字段，布尔值显式传 `true` 或 `false`。
-5. **填写分享表单并提交：** 对表单分享链接使用 `+url-resolve` 取得 `share_token`，按 [Form detail](references/lark-base-form-detail.md) 执行 `+form-detail` 读取真实题目、必填项和显示条件，再按 [Form submit](references/lark-base-form-submit.md) 构造字段与附件并执行 `+form-submit`。
+5. **填写分享表单并提交：** 对表单分享链接使用 `+url-resolve` 取得 `share_token`，运行 `+form-detail`（`lark-cli base +form-detail --help`）读取真实题目、必填项和显示条件，再运行 `+form-submit`（`lark-cli base +form-submit --help`）构造字段与附件并提交。
 
 表单题目和字段的关系：
 
@@ -227,7 +227,7 @@ Dashboard Block 是 Base Block 树中的仪表盘容器，负责承载页面主�
 2. **写入配置：** `+dashboard-block-create` / `+dashboard-block-update` / `+dashboard-block-delete` 管理组件，`data_config` 定义数据源、维度、指标、聚合或文本内容。
 3. **读取内容：** `+dashboard-block-get-data` 读取图表、指标卡等数据组件的计算结果。
 
-操作内部 Block 前先读 [Dashboard](references/lark-base-dashboard.md)，由该入口继续路由组件配置和结果协议。
+操作内部 Block 前先用 `lark-cli base +dashboard-block-create --help` / `+dashboard-block-get-data --help` 确认组件配置和结果协议。
 
 ## 应用模式与 Workspace 心智模型
 
@@ -238,7 +238,7 @@ Workspace 是组织 Base 和 BaseApp 的空间容器；BaseApp 创建时必须�
 3. **页面：** 使用 `+app-page-list/get/create/rename/delete` 管理 Page。
 4. **组件：** 使用 `+app-block-list/get/create/update` 读写组件配置，使用 `+app-block-get-data` 读取组件计算结果。
 
-BaseApp、Workspace、Page 或组件任务开始前完整读取 [应用模式与 Workspace](references/lark-base-app.md)；构造组件 `data_config` 时继续读取 [应用组件配置](references/lark-base-app-block-data-config.md)。BaseApp 不走 `lark-apps`。当前不支持 BaseApp 复制、Page 完整复制、页面图标以及从 Workspace 移出资源；遇到这些目标按 reference 的能力边界处理，不以新建空对象或 Drive 移动冒充。
+BaseApp、Workspace、Page 或组件任务开始前先用 `lark-cli base +app-create --help` / `+app-block-create --help` 核对应用模式与组件 `data_config` 参数结构。BaseApp 不走 `lark-apps`（妙搭见 [`references/lark-apps.md`](references/lark-apps.md)）。当前不支持 BaseApp 复制、Page 完整复制、页面图标以及从 Workspace 移出资源；遇到这些目标按能力边界处理，不以新建空对象或 Drive 移动冒充。
 
 - BaseApp（应用模式）中的 Page 和组件使用 `app_token` / `page_id` / `block_id`，表、字段和记录仍使用组件所引用 Base 的 `base_token`；不要混用 token 或把 BaseApp 当作 Base 的别名。
 - 复用现有 BaseApp block 的 `data_config` 只能作为结构模板，首次 Create/Update 前仍要逐项对齐用户显式要求；用户要求排序时必须显式写 `group_by[].sort.order` 或顶层 `sort.order`，不能用旧配置省略的方向或当前 `get-data` 结果顺序代替。
@@ -249,14 +249,14 @@ BaseApp、Workspace、Page 或组件任务开始前完整读取 [应用模式与
 Workflow 本身是 Base Block，其内部是一张由 `next` / `children` 连接的 steps 执行图；触发器、动作、条件分支和循环都是 step 类型。它适合定时执行、Record 新增或变更联动、消息通知、记录读写和跨系统调用。Workflow 分为三条操作路径：
 
 1. **读取配置：** `+workflow-list` 定位流程，`+workflow-get` 读取 `title`、`status` 和完整 `steps` 执行图。
-2. **写入配置：** `+workflow-create` 创建完整定义，`+workflow-update` 更新完整定义；构造或修改配置前读取 [Workflow](references/lark-base-workflow.md)，由该入口继续路由 step 类型和 schema。
+2. **写入配置：** `+workflow-create` 创建完整定义，`+workflow-update` 更新完整定义；构造或修改配置前运行 `lark-cli base +workflow-create --help` / `+workflow-update --help` 核对 step 类型和 schema。
 3. **运行状态控制：** `+workflow-enable` / `+workflow-disable` 启用或停用已有 Workflow，不修改 steps 执行图。
 
 ## Advanced Permission（AdvPerm）
 
 AdvPerm 为 Base 开启细粒度权限模式；Role 在此基础上配置 Base、Table、View、Field、Record、Dashboard 和 Docx 等资源的访问能力，适合按团队或职责限制可见范围、编辑能力、复制下载和数据访问规则。
 
-**读取 AdvPerm：** `+base-get` 查看 `is_advanced`，`+role-list` / `+role-get` 查看角色。**写入 AdvPerm：** `+advperm-enable` / `+advperm-disable` 启停高级权限，`+role-create` / `+role-update` / `+role-delete` 管理角色。先读 [权限与角色](references/lark-base-advanced-permission-and-role.md)，由该入口继续路由权限 JSON 协议。
+**读取 AdvPerm：** `+base-get` 查看 `is_advanced`，`+role-list` / `+role-get` 查看角色。**写入 AdvPerm：** `+advperm-enable` / `+advperm-disable` 启停高级权限，`+role-create` / `+role-update` / `+role-delete` 管理角色。操作前运行 `lark-cli base +role-create --help` / `+advperm-enable --help` 核对权限 JSON 协议。
 
 ## Docx Block
 

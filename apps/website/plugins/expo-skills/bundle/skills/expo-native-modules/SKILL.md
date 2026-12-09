@@ -1,6 +1,6 @@
 ---
 name: expo-native-modules
-description: "Author Expo Modules API native Swift/Kotlin bindings, configure custom dev clients, Expo DOM components, App Clips, and brownfield integrations."
+description: 'Author Expo Modules API native Swift/Kotlin bindings, configure custom dev clients, Expo DOM components, App Clips, and brownfield integrations.'
 ---
 
 # Writing Expo Modules
@@ -38,7 +38,7 @@ Prefer `create-expo-module` over manually creating native module files and direc
 
 If an existing Expo module only needs another platform, use `create-expo-module add-platform-support` instead of manually copying native directories.
 
-See [references/create-expo-module.md](references/create-expo-module.md) before scaffolding or extending a module. It covers:
+Review `npx create-expo-module --help` before scaffolding or extending a module. It covers:
 
 - local vs standalone modules
 - `--platform`, `--features`, `--barrel`, `--package-manager`, and non-interactive mode
@@ -115,9 +115,9 @@ class MyModule : Module() {
 **TypeScript:**
 
 ```typescript
-import { requireNativeModule } from "expo";
+import { requireNativeModule } from 'expo';
 
-const MyModule = requireNativeModule("MyModule");
+const MyModule = requireNativeModule('MyModule');
 
 export function hello(name: string): string {
   return MyModule.hello(name);
@@ -141,6 +141,7 @@ export function hello(name: string): string {
 Note: iOS uses just the class name; Android uses the fully-qualified class name (package + class). See `references/module-config.md` for all fields.
 
 ## Submitting Feedback
+
 If this skill has an error, or misleading or outdated information, tell the user and offer to report it to Expo. A report is optional, and the user decides. Do not send a report before the user agrees.
 The `feedback` command of the agent CLI sends a report. Its `--help` lists the categories (`skills` with the subject "expo-module", `agent-cli` for a problem with the agent CLI, `evals` when an agent repeatedly fails at an Expo task) and the data that a report sends. Show the user the message, and tell the user that the report also carries project and environment details. If you cannot ask the user, put the command with your message in your final summary, so the user can send it. Do not include secrets or personal data.
 

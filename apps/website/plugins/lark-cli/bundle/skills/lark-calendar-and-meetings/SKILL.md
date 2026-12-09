@@ -1,13 +1,13 @@
 ---
 name: lark-calendar-and-meetings
-description: "Manage Feishu/Lark calendars, meeting rooms, live/past VC meetings, transcripts, Minutes, standup digests, and attendance via lark-cli."
+description: 'Manage Feishu/Lark calendars, meeting rooms, live/past VC meetings, transcripts, Minutes, standup digests, and attendance via lark-cli.'
 ---
 
 # calendar (v4)
 
-开始前先读 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)（认证、权限处理）。
+开始前先读 [`../lark-auth-and-workspace/SKILL.md`](../lark-auth-and-workspace/SKILL.md)（认证、权限处理）。
 
-**CRITICAL — 凡涉及预约日程/会议室、调整时间或查询/搜索会议室，第一步 MUST 读 [`references/lark-calendar-schedule-meeting.md`](references/lark-calendar-schedule-meeting.md)。仅编辑字段（改标题/描述）或增删参会人（不涉及时间和会议室）时可跳过，直接读 [`references/lark-calendar-update.md`](references/lark-calendar-update.md)。**
+**CRITICAL — 凡涉及预约日程/会议室、调整时间或查询/搜索会议室，先确认新建 vs 编辑并按 `lark-cli calendar +create --help` / `+room-find --help` / `+suggestion --help` 执行完整预约流程。仅编辑字段（改标题/描述）或增删参会人（不涉及时间和会议室）时，可直接查看 `lark-cli calendar +update --help`。**
 
 ## 身份
 
@@ -27,20 +27,20 @@ lark-cli calendar +agenda --as bot
 
 ## Shortcuts
 
-| Shortcut | 说明 |
-|----------|------|
-| `+agenda` | 查看日程安排（默认今天） |
-| [`+meeting`](references/lark-calendar-meeting.md) | 通过日程事件 ID 获取关联的视频会议信息（meeting_id、meeting_note），日程开过视频会议才会有meeting_id,**注意**: 视频会议链接获取走+get命令 |
-| [`+create`](references/lark-calendar-create.md) | 创建日程并邀请参会人（ISO 8601 时间） |
-| [`+update`](references/lark-calendar-update.md) | 更新既有日程字段，或独立增量添加/移除参会人和会议室；重复性日程/例外必须传 `--apply-to`（详见 [重复性日程操作规范](references/lark-calendar-recurring.md)） |
-| `+delete` | 删除日程；重复性日程/例外必须传 `--apply-to`（详见 [重复性日程操作规范](references/lark-calendar-recurring.md)） |
-| `+freebusy` | 查询主日历的忙闲/RSVP状态/空闲时间段。(**如需预约/推荐时间段**走 `+suggestion`——它综合工作时间、忙碌区间和休息时间推荐。) |
-| [`+room-find`](references/lark-calendar-room-find.md) | 针对一个或多个**明确的**时间块查找可用会议室（无明确时间时禁止直接调用，需先走 +suggestion） |
-| [`+rsvp`](references/lark-calendar-rsvp.md) | 回复日程（接受/拒绝/待定） |
-| [`+join-event`](references/lark-calendar-join-event.md) | 凭分享 token 加入日程（分享链接/二维码/分享卡片/RSVP 卡片） |
-| [`+suggestion`](references/lark-calendar-suggestion.md) | 根据非明确时间或一段时间范围，推荐多个可用时间块方案 |
-| [`+transfer`](references/lark-calendar-transfer.md) | 把日程组织者转让给另一个用户或机器人；不可逆，需 `--yes` |
-| [`+list-attendees`](references/lark-calendar-list-attendees.md) | 列出日程的参与人和会议室（支持按 `--type` 过滤：user / resource / chat / third_party） |
+| Shortcut          | 说明                                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `+agenda`         | 查看日程安排（默认今天）                                                                                                                  |
+| `+meeting`        | 通过日程事件 ID 获取关联的视频会议信息（meeting_id、meeting_note），日程开过视频会议才会有meeting_id,**注意**: 视频会议链接获取走+get命令 |
+| `+create`         | 创建日程并邀请参会人（ISO 8601 时间）                                                                                                     |
+| `+update`         | 更新既有日程字段，或独立增量添加/移除参会人和会议室；重复性日程/例外必须传 `--apply-to`（`single\|all\|this-and-following`）              |
+| `+delete`         | 删除日程；重复性日程/例外必须传 `--apply-to`（`single\|all\|this-and-following`）                                                         |
+| `+freebusy`       | 查询主日历的忙闲/RSVP状态/空闲时间段。(**如需预约/推荐时间段**走 `+suggestion`——它综合工作时间、忙碌区间和休息时间推荐。)                 |
+| `+room-find`      | 针对一个或多个**明确的**时间块查找可用会议室（无明确时间时禁止直接调用，需先走 +suggestion）                                              |
+| `+rsvp`           | 回复日程（接受/拒绝/待定）                                                                                                                |
+| `+join-event`     | 凭分享 token 加入日程（分享链接/二维码/分享卡片/RSVP 卡片）                                                                               |
+| `+suggestion`     | 根据非明确时间或一段时间范围，推荐多个可用时间块方案                                                                                      |
+| `+transfer`       | 把日程组织者转让给另一个用户或机器人；不可逆，需 `--yes`                                                                                  |
+| `+list-attendees` | 列出日程的参与人和会议室（支持按 `--type` 过滤：user / resource / chat / third_party）                                                    |
 
 ### `+get` — 单日程详情
 
@@ -53,7 +53,7 @@ lark-cli calendar +get --calendar-id <calendar_id> --event-id <event_id>
 
 日程描述统一使用 `description` 一个字段，按 **Markdown** 富文本处理。读取日程时 `description` 返回 Markdown 富文本（仅有纯文本描述时返回该纯文本）；创建/更新日程时也通过 `--description` 传入 Markdown。
 
-> `+get` 返回不含参会人和会议室。需要参与人视角（用户 / 会议室 / 群 / 三方邮箱）请调用 [`+list-attendees`](references/lark-calendar-list-attendees.md)。
+> `+get` 返回不含参会人和会议室。需要参与人视角（用户 / 会议室 / 群 / 三方邮箱）请调用 `+list-attendees`（`lark-cli calendar +list-attendees --help`）。
 
 ### `+search-event` — 按关键词、时间范围和参会人搜索日程
 
@@ -90,6 +90,7 @@ lark-cli calendar +agenda --start 2026-03-10 --end 2026-03-17 --calendar-id <cal
 ```
 
 注意：
+
 - 已取消的日程自动过滤；无日程时直接告知"日程清空"。
 - 时间范围超过 40 天会自动拆分查询并合并结果。
 
@@ -121,18 +122,19 @@ lark-cli calendar +freebusy --start 2026-03-11T09:00:00+08:00 --end 2026-03-11T1
 ```
 
 用法提示：
-- **`+freebusy` 只适用于查询忙碌/空闲时间段这一事实**。如果目标是"给会议**推荐**一个合适的时间段"（单人或多人），必须优先使用 [`+suggestion`](references/lark-calendar-suggestion.md)——它会综合**工作时间段、忙碌时间段、休息时间段**来推荐，`+freebusy` 只回答"哪些区间空着"，不判断该区间是否适合排会。
+
+- **`+freebusy` 只适用于查询忙碌/空闲时间段这一事实**。如果目标是"给会议**推荐**一个合适的时间段"（单人或多人），必须优先使用 `+suggestion`（`lark-cli calendar +suggestion --help`）——它会综合**工作时间段、忙碌时间段、休息时间段**来推荐，`+freebusy` 只回答"哪些区间空着"，不判断该区间是否适合排会。
 - **多人公共空闲**：只想拿"哪些区间共同没被占"→ `--type common_free [--min-duration <dur>]`；想拿"推荐的会议时间段"→ 走 `+suggestion`。
 
 ## 前置条件路由
 
-> **先判断是否重复性日程**：若操作对象是重复性日程，必须先读 [重复性日程操作规范](references/lark-calendar-recurring.md)，并在用户未明确范围时先确认「仅此次/全部/此次及后续」（不要默认仅此次），再按下表进入具体操作流程。
+> **先判断是否重复性日程**：若操作对象是重复性日程，在用户未明确范围时先确认「仅此次/全部/此次及后续」（不要默认仅此次），再按 `--apply-to=single|all|this-and-following` 进入具体操作流程。
 
-| 场景 | 前置要求 |
-|------|----------|
-| 预约日程/会议、调整时间、查会议室 | 先读 [lark-calendar-schedule-meeting.md](references/lark-calendar-schedule-meeting.md) |
-| 仅编辑字段（标题/描述）或增删参会人 | 先定位 `event_id`，再读 [lark-calendar-update.md](references/lark-calendar-update.md) |
-| 调用任何 Shortcut | 先读其对应 reference 文档 |
+| 场景                                | 前置要求                                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| 预约日程/会议、调整时间、查会议室   | 先判断新建 vs 编辑，并通过 `lark-cli calendar +create/+suggestion/+room-find --help` 核对参数 |
+| 仅编辑字段（标题/描述）或增删参会人 | 先定位 `event_id`，再运行 `lark-cli calendar +update --help` 确认参数                         |
+| 调用任何 Shortcut                   | 先运行对应 `lark-cli calendar <shortcut> --help` 核对参数                                     |
 
 ## 写操作反馈
 
@@ -156,21 +158,21 @@ lark-cli calendar +freebusy --start 2026-03-11T09:00:00+08:00 --end 2026-03-11T1
 
 ## 意图路由
 
-**日程与会议的关系**：用户口中的「会议」通常不区分日程和视频会议。定义、三种查询意图（当前/未来/过去）的分流规则见 [日程与视频会议的关系](references/lark-calendar-meeting-relation.md)。
+**日程与会议的关系**：用户口中的「会议」通常不区分日程和视频会议。未来的会议查日程，进行中或过去的视频会议/妙记产物结合 [`references/lark-meeting.md`](references/lark-meeting.md) 分流处理。
 
-| 用户意图 | 路由到 |
-|----------|--------|
-| 查询过去的会议（"昨天的会议""上周的会"）/今天有哪些会议 / 当前正在开的会议 | 先读 [日程与视频会议的关系](references/lark-calendar-meeting-relation.md) |
-| 未来的会议 / 明天/下周的会议 | 本 skill：视频会议不存在于未来，等价于查日程 |
-| 按关键词搜索日程 | 本 skill（`+search-event`） |
-| 从日程获取关联的视频会议 ID 或用户绑定的会议纪要文档 | 本 skill（[`+meeting`](references/lark-calendar-meeting.md)） |
-| 查看日程的参会人 / 会议室（含 `--type resource` 只看会议室） | 本 skill（[`+list-attendees`](references/lark-calendar-list-attendees.md)） |
-| 把日程分享给某人 / 群 / 粘贴到文档 | 本 skill：先 `calendar events share_info` 取**日程分享链接**，再走 [lark-im](../lark-im/SKILL.md) 发送或粘贴该链接；**分享日程给某个人、某个群或粘贴到文档中，需要的都是日程分享链接，不是 applink**，不要自己拼接或用 applink 代替 |
-| 从日程进一步拿 AI 智能纪要 / 逐字稿 / 妙记产物 | 先 `+meeting` 取 `meeting_id`，再进入 [`lark-meeting`](../lark-meeting/SKILL.md)：[`vc +detail`](../lark-meeting/references/lark-vc-detail.md) → [`note +detail`](../lark-meeting/references/lark-note-detail.md) / [`minutes +detail`](../lark-meeting/references/lark-minutes-detail.md) |
-| 预约/改约日程、调整时间、添加/更换会议室、查会议室 | 先判断新建 vs 编辑，再进入 [schedule-meeting 工作流](references/lark-calendar-schedule-meeting.md) |
-| 仅编辑日程字段（标题/描述）或增删参会人（不涉及时间和会议室） | 先定位 `event_id`，再读 [+update](references/lark-calendar-update.md) 执行变更 |
-| 编辑/删除重复性日程（「改这个重复日程」「删掉后面的」「全部取消」等） | 先读 [重复性日程操作规范](references/lark-calendar-recurring.md)；`+update` / `+delete` 均通过 `--apply-to=single|all|this-and-following` 指定范围 |
-| 转让日程组织者（「把这个日程交给 XX」「组织者改成 XX」「这个会转给我」「bot 建完还给我」） | 读 [+transfer](references/lark-calendar-transfer.md)；`--as` 用**当前组织者**身份，`--to-user-id` 传接收人，用户和机器人任意互转 |
+| 用户意图                                                                                   | 路由到                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 查询过去的会议（"昨天的会议""上周的会"）/今天有哪些会议 / 当前正在开的会议                 | 结合日程 `+agenda` 与 [`lark-meeting`](references/lark-meeting.md) 按时间与产物类型分流                                                                                                                                                                               |
+| 未来的会议 / 明天/下周的会议                                                               | 本 skill：视频会议不存在于未来，等价于查日程                                                                                                                                                                                                                          |
+| 按关键词搜索日程                                                                           | 本 skill（`+search-event`）                                                                                                                                                                                                                                           |
+| 从日程获取关联的视频会议 ID 或用户绑定的会议纪要文档                                       | 本 skill（`+meeting`）                                                                                                                                                                                                                                                |
+| 查看日程的参会人 / 会议室（含 `--type resource` 只看会议室）                               | 本 skill（`+list-attendees`）                                                                                                                                                                                                                                         |
+| 把日程分享给某人 / 群 / 粘贴到文档                                                         | 本 skill：先 `calendar events share_info` 取**日程分享链接**，再走 [`lark-messaging-and-mail`](../lark-messaging-and-mail/SKILL.md) 发送或粘贴该链接；**分享日程给某个人、某个群或粘贴到文档中，需要的都是日程分享链接，不是 applink**，不要自己拼接或用 applink 代替 |
+| 从日程进一步拿 AI 智能纪要 / 逐字稿 / 妙记产物                                             | 先 `+meeting` 取 `meeting_id`，再进入 [`lark-meeting`](references/lark-meeting.md) 使用 `vc +detail` → `note +detail` / `minutes +detail`                                                                                                                             |
+| 预约/改约日程、调整时间、添加/更换会议室、查会议室                                         | 先判断新建 vs 编辑，再通过 `+suggestion` / `+room-find` / `+create` / `+update` 执行预约流程                                                                                                                                                                          |
+| 仅编辑日程字段（标题/描述）或增删参会人（不涉及时间和会议室）                              | 先定位 `event_id`，再运行 `+update`（`lark-cli calendar +update --help`）执行变更                                                                                                                                                                                     |
+| 编辑/删除重复性日程（「改这个重复日程」「删掉后面的」「全部取消」等）                      | 先确认范围；`+update` / `+delete` 均通过 `--apply-to=single\|all\|this-and-following` 指定范围                                                                                                                                                                        |
+| 转让日程组织者（「把这个日程交给 XX」「组织者改成 XX」「这个会转给我」「bot 建完还给我」） | 使用 `+transfer`（`lark-cli calendar +transfer --help`）；`--as` 用**当前组织者**身份，`--to-user-id` 传接收人，用户和机器人任意互转                                                                                                                                  |
 
 ## 任务类型分流
 
@@ -187,7 +189,7 @@ lark-cli calendar +freebusy --start 2026-03-11T09:00:00+08:00 --end 2026-03-11T1
 
 ## 会议室规则
 
-- 凡是"预定/查询/搜索可用会议室"，都必须进入 [schedule-meeting 工作流](references/lark-calendar-schedule-meeting.md)，会议室参数规范详见 [+room-find](references/lark-calendar-room-find.md)。
+- 凡是"预定/查询/搜索可用会议室"，都必须先确认时间块并按预约流程执行，会议室参数规范通过 `lark-cli calendar +room-find --help` 核对。
 - `+room-find` 的时间输入必须是确定时间块，不能是时间区间搜索。
 - 用户仅要求"查会议室"但未提供明确时间时，必须先调用 `+suggestion` 获取可用时间块，再将时间块交给 `+room-find`。严禁猜测时间盲目调用。
 - 编辑已有日程时，"添加会议室"默认是增量语义，保留已有会议室；只有用户明确说"更换会议室""移除会议室"时才删除旧会议室。
@@ -233,13 +235,14 @@ lark-cli im +chat-search --query <query> --as user
 
 ## 不在本 skill 范围
 
-- 查询过去的视频会议记录 → [lark-meeting](../lark-meeting/SKILL.md)
-- 待办任务管理 → [lark-task](../lark-task/SKILL.md)
-- 通讯录 → [lark-contact](../lark-contact/SKILL.md)
-- 即时通讯 → [lark-im](../lark-im/SKILL.md)
+- 查询过去的视频会议记录 → [`lark-meeting`](references/lark-meeting.md)
+- 待办任务管理 → [`lark-tasks-and-approvals`](../lark-tasks-and-approvals/SKILL.md)
+- 通讯录 → [`lark-contact`](../lark-auth-and-workspace/references/lark-contact.md)
+- 即时通讯 → [`lark-messaging-and-mail`](../lark-messaging-and-mail/SKILL.md)
 - 会议室物理设施管理 → 管理员后台
 
 **注意（强制性）：**
+
 - 涉及日期（时间）字符串与时间戳的相互转换时，务必调用系统命令或脚本代码等外部工具进行处理，以确保转换的绝对准确；换算**禁止依赖容器默认时区**（常为 UTC，会导致 8 小时偏移），必须显式指定目标时区。违者将导致严重的逻辑错误！
 
 ## Consolidated Related Domain Guides

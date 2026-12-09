@@ -16,18 +16,14 @@
       },
       "Catch": [
         {
-          "ErrorEquals": [
-            "States.Timeout"
-          ],
+          "ErrorEquals": ["States.Timeout"],
           "Assign": {
             "escalationReason": "Primary approver did not respond within 24 hours"
           },
           "Next": "EscalateToManager"
         },
         {
-          "ErrorEquals": [
-            "States.ALL"
-          ],
+          "ErrorEquals": ["States.ALL"],
           "Assign": {
             "approvalError": "{% $states.errorOutput %}"
           },
@@ -59,9 +55,7 @@
       },
       "Catch": [
         {
-          "ErrorEquals": [
-            "States.Timeout"
-          ],
+          "ErrorEquals": ["States.Timeout"],
           "Assign": {
             "approvalResult": {
               "decision": "rejected",
@@ -71,9 +65,7 @@
           "Next": "EvaluateApproval"
         },
         {
-          "ErrorEquals": [
-            "States.ALL"
-          ],
+          "ErrorEquals": ["States.ALL"],
           "Assign": {
             "approvalError": "{% $states.errorOutput %}"
           },

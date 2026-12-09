@@ -23,9 +23,7 @@
             "Output": "{% $states.result.Payload %}",
             "Retry": [
               {
-                "ErrorEquals": [
-                  "States.TaskFailed"
-                ],
+                "ErrorEquals": ["States.TaskFailed"],
                 "IntervalSeconds": 2,
                 "MaxAttempts": 2,
                 "BackoffRate": 2.0,

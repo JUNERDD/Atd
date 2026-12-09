@@ -1,6 +1,6 @@
 ---
 name: azure-observability
-description: "Diagnose Azure workloads, instrument Application Insights/OpenTelemetry, query Kusto/KQL logs, and audit Monitor health."
+description: 'Diagnose Azure workloads, instrument Application Insights/OpenTelemetry, query Kusto/KQL logs, and audit Monitor health.'
 ---
 
 # Azure Diagnostics
@@ -12,6 +12,7 @@ description: "Diagnose Azure workloads, instrument Application Insights/OpenTele
 ## Triggers
 
 Activate this skill when user wants to:
+
 - Debug or troubleshoot production issues
 - Diagnose errors in Azure services
 - Analyze application logs or metrics
@@ -54,24 +55,24 @@ Activate this skill when user wants to:
 
 ## Troubleshooting Guides by Service
 
-| Service | Common Issues | Reference |
-|---------|---------------|-----------|
-| **Container Apps** | Image pull failures, cold starts, health probes, port mismatches | [container-apps/](references/container-apps/README.md) |
-| **App Service** | High CPU, deployment failures, crashes, slow responses, TLS/custom domains | [app-service/](references/app-service/README.md) |
-| **Function Apps** | App details, invocation failures, timeouts, binding errors, cold starts, missing app settings | [functions/](references/functions/README.md) |
-| **AKS** | Cluster access, nodes, `kube-system`, scheduling, crash loops, ingress, DNS, upgrades | [AKS Troubleshooting](troubleshooting/aks/aks-troubleshooting.md) |
-| **Compute** | VM RDP/SSH connectivity, NSG/firewall blocks, credential resets, VM agent/tooling issues | [VM Connectivity Troubleshooting](troubleshooting/compute/vm-troubleshooting.md) |
-| **Messaging** | Event Hubs & Service Bus SDK errors, AMQP failures, message lock, connectivity | [Messaging Troubleshooting](troubleshooting/messaging/README.md) |
+| Service            | Common Issues                                                                                 | Reference                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Container Apps** | Image pull failures, cold starts, health probes, port mismatches                              | [container-apps/](references/container-apps/README.md)                       |
+| **App Service**    | High CPU, deployment failures, crashes, slow responses, TLS/custom domains                    | [app-service/](references/app-service/README.md)                             |
+| **Function Apps**  | App details, invocation failures, timeouts, binding errors, cold starts, missing app settings | [functions/](references/functions/README.md)                                 |
+| **AKS**            | Cluster access, nodes, `kube-system`, scheduling, crash loops, ingress, DNS, upgrades         | [AKS Troubleshooting](../azure-kubernetes/references/aks-troubleshooting.md) |
+| **Compute**        | VM RDP/SSH connectivity, NSG/firewall blocks, credential resets, VM agent/tooling issues      | VM connectivity diagnostics (NSG/firewall, RDP/SSH, VM agent)                |
+| **Messaging**      | Event Hubs & Service Bus SDK errors, AMQP failures, message lock, connectivity                | [Messaging Troubleshooting](../azure-platform/references/azure-messaging.md) |
 
 ---
 
 ## Routing
 
 - Keep Container Apps and Function Apps diagnostics in this parent skill.
-- Route active AKS incidents, AKS-specific intake, evidence gathering, and remediation guidance to [AKS Troubleshooting](troubleshooting/aks/aks-troubleshooting.md).
-- Route Azure VM RDP/SSH connectivity, NSG/firewall, credential reset, and VM agent troubleshooting to [VM Connectivity Troubleshooting](troubleshooting/compute/vm-troubleshooting.md).
-- Route Azure Messaging SDK troubleshooting (Event Hubs, Service Bus) to [Messaging Troubleshooting](troubleshooting/messaging/README.md).
-- For Function App VNet, route-table, NSG, or private-endpoint failures, use the [Flex networking guidance](references/functions/triggers.md#flex-consumption-specifics) and report the observed topology, causal evidence, impact scope, smallest safe fix, and recovery verification.
+- Route active AKS incidents, AKS-specific intake, evidence gathering, and remediation guidance to [AKS Troubleshooting](../azure-kubernetes/references/aks-troubleshooting.md).
+- Route Azure VM RDP/SSH connectivity, NSG/firewall, credential reset, and VM agent troubleshooting through standard Azure VM connectivity diagnostics (`az vm`, NSG flow/effective rules, Boot Diagnostics, and Run Command).
+- Route Azure Messaging SDK troubleshooting (Event Hubs, Service Bus) to [Messaging Troubleshooting](../azure-platform/references/azure-messaging.md).
+- For Function App VNet, route-table, NSG, or private-endpoint failures, consult [Function Apps Troubleshooting](references/functions/README.md) along with Flex Consumption networking checks, and report the observed topology, causal evidence, impact scope, smallest safe fix, and recovery verification.
 
 ---
 
@@ -94,6 +95,7 @@ az monitor app-insights query --apps APP-INSIGHTS -g RG \
 ### AppLens (MCP Tools)
 
 For AI-powered diagnostics, use:
+
 ```
 mcp_azure_mcp_applens
   intent: "diagnose issues with <resource-name>"
@@ -110,6 +112,7 @@ Provides:
 ### Azure Monitor (MCP Tools)
 
 For querying logs and metrics:
+
 ```
 mcp_azure_mcp_monitor
   intent: "query logs for <resource-name>"
@@ -161,8 +164,8 @@ If the resource type is unsupported, the status is unavailable, permission is de
 - [Azure Resource Graph Queries](references/azure-resource-graph.md)
 - [App Service Troubleshooting](references/app-service/README.md)
 - [Function Apps Troubleshooting](references/functions/README.md)
-- [VM Connectivity Troubleshooting](troubleshooting/compute/vm-troubleshooting.md)
-- [Messaging Troubleshooting](troubleshooting/messaging/README.md)
+- [AKS Troubleshooting](../azure-kubernetes/references/aks-troubleshooting.md)
+- [Messaging Troubleshooting](../azure-platform/references/azure-messaging.md)
 
 ## Bundled References
 
@@ -178,4 +181,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from microsoft/azure-skills (MIT License).*
+_Adapted from microsoft/azure-skills (MIT License)._

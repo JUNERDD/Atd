@@ -30,9 +30,7 @@
       },
       "Retry": [
         {
-          "ErrorEquals": [
-            "DynamoDB.ConditionalCheckFailedException"
-          ],
+          "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"],
           "IntervalSeconds": 5,
           "MaxAttempts": 12,
           "BackoffRate": 1.5,
@@ -41,9 +39,7 @@
       ],
       "Catch": [
         {
-          "ErrorEquals": [
-            "DynamoDB.ConditionalCheckFailedException"
-          ],
+          "ErrorEquals": ["DynamoDB.ConditionalCheckFailedException"],
           "Assign": {
             "lockError": "{% $states.errorOutput %}"
           },
@@ -62,9 +58,7 @@
       "Output": "{% $states.result.Payload %}",
       "Catch": [
         {
-          "ErrorEquals": [
-            "States.ALL"
-          ],
+          "ErrorEquals": ["States.ALL"],
           "Assign": {
             "workError": "{% $states.errorOutput %}"
           },
@@ -92,9 +86,7 @@
       },
       "Retry": [
         {
-          "ErrorEquals": [
-            "States.ALL"
-          ],
+          "ErrorEquals": ["States.ALL"],
           "IntervalSeconds": 1,
           "MaxAttempts": 3,
           "BackoffRate": 2.0

@@ -3,7 +3,7 @@
 # extra-egress/extra-egress.yaml). It ships no content, so it needs no companion
 # <kit>.dockerfile. Build, conformance and runtime connectivity tested on sbx v0.50.1.
 # Recheck on your tools before relying on it (see checks/verification.md).
-schemaVersion: "3"
+schemaVersion: '3'
 kind: mixin
 displayName: Extra egress
 description: Requests runtime egress to the npm registry and says so to the agent.

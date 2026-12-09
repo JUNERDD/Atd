@@ -1,6 +1,6 @@
 ---
 name: clickhouse-operations
-description: "Operate ClickHouse Cloud infrastructure, ClickStack OpenTelemetry Collector pipelines, and Managed Postgres RCA."
+description: 'Operate ClickHouse Cloud infrastructure, ClickStack OpenTelemetry Collector pipelines, and Managed Postgres RCA.'
 ---
 
 Last updated 2026-11-24 for clickhousectl 0.6.1. (update the CLI with `clickhousectl update`, update skills with `clickhousectl skills`)
@@ -12,16 +12,16 @@ Last updated 2026-11-24 for clickhousectl 0.6.1. (update the CLI with `clickhous
 - **Local** — ClickHouse installed and running on the user's machine, for development.
 - **Cloud** — managed ClickHouse Cloud services, for production: fully managed, automatic scaling, backups, and upgrades.
 
-This file routes to the right reference. The step-by-step workflows live in `ref/local.md` and `ref/cloud.md` — read the one that matches the user's situation before running commands.
+This file routes to the right reference. The step-by-step workflows live in `references/infra-ch-local.md` and `references/infra-ch-cloud.md` — read the one that matches the user's situation before running commands.
 
 ## Which reference to use
 
-| The user wants to... | Read |
-|----------------------|------|
-| Build an app with ClickHouse, develop or prototype locally, no cloud account needed | [ref/local.md](ref/local.md) |
-| Go to production, host a managed ClickHouse, or use ClickHouse Cloud explicitly | [ref/cloud.md](ref/cloud.md) |
-| Operate an existing cloud service (schemas, users, queries against it) | [ref/cloud.md](ref/cloud.md) |
-| Develop locally now, ship to production later | Start with [ref/local.md](ref/local.md); it points to [ref/cloud.md](ref/cloud.md) when it's time to go to prod |
+| The user wants to...                                                                | Read                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build an app with ClickHouse, develop or prototype locally, no cloud account needed | [references/infra-ch-local.md](references/infra-ch-local.md)                                                                                                                    |
+| Go to production, host a managed ClickHouse, or use ClickHouse Cloud explicitly     | [references/infra-ch-cloud.md](references/infra-ch-cloud.md)                                                                                                                    |
+| Operate an existing cloud service (schemas, users, queries against it)              | [references/infra-ch-cloud.md](references/infra-ch-cloud.md)                                                                                                                    |
+| Develop locally now, ship to production later                                       | Start with [references/infra-ch-local.md](references/infra-ch-local.md); it points to [references/infra-ch-cloud.md](references/infra-ch-cloud.md) when it's time to go to prod |
 
 If it's genuinely ambiguous (e.g. "set up ClickHouse for my app"), default to local for development tasks and ask before creating anything in the cloud — cloud services cost money.
 
@@ -74,4 +74,4 @@ Read the matching reference file on demand for detailed upstream guidance:
 
 ---
 
-*Adapted from ClickHouse/agent-skills (Apache-2.0 License).*
+_Adapted from ClickHouse/agent-skills (Apache-2.0 License)._
