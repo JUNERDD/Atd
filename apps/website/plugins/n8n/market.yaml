@@ -1,22 +1,24 @@
 category: business
 order: 538
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: n8n
-  tagline: Build, validate, trigger, and debug your n8n workflows.
-  summary: Connect your n8n Cloud or self-hosted instance with Keychain token security and Apache-2.0 official workflow, credential, and debugging skills.
+  tagline: Build, validate, and debug n8n workflows, Data Tables, and AI Agents.
+  summary: Connect your n8n Cloud or self-hosted instance with 5 Apache-2.0 official skills, routing instructions, and 60+ guides covering nodes, expressions, Data Tables, AI Agents, and debugging.
   overview: |-
-    Design and troubleshoot n8n automations faster right from Atd. Enter your n8n Cloud or self-hosted HTTPS hostname and store your instance access token in macOS Keychain to inspect workflows, trigger runs, validate node configurations, and trace failed executions.
+    Connect Atd to your n8n Cloud or self-hosted instance using Keychain-stored credentials to inspect, build, test, and troubleshoot workflows from chat.
 
-    This plugin bundles n8n's Apache-2.0 official skills for workflow lifecycles, secure credential hygiene, and systematic debugging. Every workflow edit or publication step asks for your confirmation first.
+    Includes n8n’s complete Apache-2.0 official skill suite and routing rule—covering workflow lifecycle and sub-workflows, node configuration, expressions, Code nodes, loops, Data Tables, binary files, AI nodes and first-class n8n Agents, credential hygiene, and error workflows.
   uses:
-    - title: Build and validate workflows
-      text: Inspect live node schemas, wire branches accurately, and run validation before publishing.
-    - title: Debug failing executions fast
-      text: Trace execution payloads, broken expressions, and misconfigured nodes step by step.
-    - title: Keep credentials clean
-      text: Follow official rules so API keys stay in n8n credentials rather than hardcoded workflow JSON.
+    - title: Ship modular n8n workflows
+      text: Design, validate, test, decompose sub-workflows, and expose workflows as MCP tools.
+    - title: Master nodes, expressions, and loops
+      text: Configure HTTP/trigger/Merge nodes, Luxon expressions, JS/Python Code nodes, and paginated batches.
+    - title: Build n8n AI & first-class Agents
+      text: Wire RAG, memory, structured outputs, sub-workflow tools, and multi-channel n8n Agents.
+    - title: Secure credentials & debug fast
+      text: Keep secrets in n8n credentials, wire Error Trigger workflows, and diagnose failing executions.
   demo:
     surface: panel
     caption: Inspect a failing n8n workflow execution and pinpoint the broken node expression.
@@ -31,19 +33,21 @@ en:
       - agent: 'Execution #4192 failed at "Update CRM" because the upstream Aggregate node replaced $json. Reference $("Webhook Trigger").item.json.companyDomain instead.'
 zh:
   title: n8n
-  tagline: 在 Atd 中构建、校验、触发并排障你的 n8n 工作流。
-  summary: 连接 n8n 云端或自托管实例并在钥匙串保存令牌，内置官方 Apache-2.0 工作流、凭证安全与排障技能。
+  tagline: 借助官方全套技能与路由规范，构建、测试并排障 n8n 工作流与智能体。
+  summary: 安全连接 n8n Cloud 或自托管实例，内置 5 组 Apache-2.0 官方技能、全局路由指令与 60+ 指南，全面覆盖节点、表达式、数据表、AI 智能体与错误治理。
   overview: |-
-    更高效地设计、测试与维护 n8n 自动化流程。填入你的 n8n Cloud 或自托管 HTTPS 域名并将实例访问令牌存入 macOS 钥匙串后，即可查看工作流结构、校验节点配置、触发运行并逐节点排查失败日志。
+    通过 macOS 钥匙串凭据直连你的 n8n Cloud 或自托管实例，在对话中即可检索、编写、验证并排查复杂自动化工作流。
 
-    插件内置 n8n 官方 Apache-2.0 技能，覆盖工作流生命周期、凭证安全规范与系统化调试步骤；所有修改与发布操作均需你确认后生效。
+    完整内置 n8n 官方 Apache-2.0 技能库与路由指令，涵盖工作流生命周期与子工作流拆分、节点配置与表达式、Code 节点与分页循环、Data Tables 与二进制文件、AI 节点与原生 n8n Agents、凭据安全及错误处理。
   uses:
-    - title: 规范构建与发布前校验
-      text: 实时核对节点参数模式与连线关系，在上线前完成结构验证。
-    - title: 快速定位执行报错根因
-      text: 追溯失败执行的节点输入输出与表达式断链问题。
-    - title: 严守凭证安全实践
-      text: 确保密钥统一托管于 n8n 凭证系统，绝不硬编码进工作流 JSON。
+    - title: 规范交付模块化工作流
+      text: 按官方清单完成设计、校验、测试、子工作流拆分及 MCP 工具暴露。
+    - title: 精通节点、表达式与批处理
+      text: 高效编写表达式、JS/Python 代码节点、分页循环与 HTTP/触发器节点配置。
+    - title: 构建 n8n AI 与原生智能体
+      text: 落地结构化输出、RAG、记忆组件、子工作流工具及多渠道 n8n Agents。
+    - title: 守牢凭据安全并快速排障
+      text: 强制通过凭据系统管理密钥，规范配置错误工作流并精准定位节点异常。
   demo:
     surface: panel
     caption: 排查 n8n 线索富化工作流最近一次运行失败的节点与表达式原因。

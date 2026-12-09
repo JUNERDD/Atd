@@ -1,21 +1,23 @@
 category: business
 order: 532
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Resend
-  tagline: Send emails, manage Resend domains, and protect deliverability.
-  summary: Connect your Resend account with one-click sign-in to check verified domains, inspect sends, manage audiences, and follow official email deliverability guides.
+  tagline: Send email, build React Email templates, and protect deliverability.
+  summary: Connect Resend with one-click sign-in and 5 MIT official skills (60 references) covering Resend API, deliverability best practices, React Email, AI agent inboxes, and Resend CLI.
   overview: |-
-    Manage transactional email and audience broadcasts cleanly from Atd. Sign in to Resend to inspect verified sending domains, review recent delivery or bounce logs, manage audiences, and draft or send transactional emails.
+    Manage transactional emails, broadcasts, verified domains, and inbound webhooks reliably in Atd. Sign in to Resend to check DNS authentication, inspect delivery logs, and draft sends with explicit confirmation before anything is dispatched.
 
-    Bundled with Resend's MIT-licensed deliverability and operational skills covering SPF, DKIM, DMARC, webhook verification, and compliance. Every live send pauses for you to review sender, recipients, subject, and body first.
+    Bundles all 5 MIT-licensed official Resend skills and 60 reference guides: full Resend API workflows, SPF/DKIM/DMARC deliverability and compliance hygiene, React Email component templates, prompt-injection-safe AI agent email inboxes, and Resend CLI automation.
   uses:
-    - title: Verify domains and DNS health
-      text: Check SPF, DKIM, and DMARC status across your Resend sending domains before launching.
-    - title: Send and inspect emails safely
-      text: Draft transactional sends or troubleshoot bounced messages with full recipient review.
-    - title: Follow deliverability best practices
-      text: Apply built-in guidance on separating transactional vs broadcast traffic and unsubscribe compliance.
+    - title: Operate Resend API & CLI safely
+      text: Send single or batch emails, manage domains, templates, broadcasts, contacts, and logs.
+    - title: Protect inbox deliverability
+      text: Enforce SPF/DKIM/DMARC, bounce/complaint hygiene, compliance, and reliable sending patterns.
+    - title: Build React Email templates
+      text: Author responsive cross-client HTML email components with i18n and visual editor support.
+    - title: Design secure AI agent email inboxes
+      text: Build inbound webhook-driven email workflows with layered prompt-injection security.
   demo:
     surface: panel
     caption: Verify Resend sending domains and check recent email delivery status.
@@ -30,19 +32,21 @@ en:
       - agent: mail.acme.com is verified and ready to send. updates.acme.com is still pending DKIM propagation—hold off on sending broadcasts from it until DNS clears.
 zh:
   title: Resend
-  tagline: 发送事务与群发邮件，管理 Resend 域名并保障送达率。
-  summary: 一键登录 Resend 账号，检查已验证发信域名、排查退信日志、管理受众并内置官方送达率最佳实践。
+  tagline: 发送邮件、构建 React Email 模板、守护送达率并搭建安全智能体收件箱。
+  summary: 一键登录 Resend，内置全套 5 组 MIT 官方技能与 60 篇参考手册，涵盖 Resend API、送达率最佳实践、React Email、AI 智能体收件箱与 Resend CLI。
   overview: |-
-    在 Atd 中可靠管理事务邮件与产品广播。一键登录 Resend 后，智能体可核查发信域名的 DNS 验证状态、追踪近期邮件投递与退信记录、管理受众列表，并在确认后发送邮件。
+    在 Atd 中可靠管理事务邮件、产品广播、已验证域名与入站 Webhook。一键登录即可核查 DNS 认证状态、追踪投递与退信日志，每封外发邮件均需经你审阅确认后再发送。
 
-    同时内置 Resend 官方 MIT 许可的送达率治理与发信规范技能，涵盖 SPF/DKIM/DMARC 配置、Webhook 验签与退订合规；每封外发邮件均需你审阅发件人、收件人与正文后再发送。
+    完整内置 Resend 官方 5 组 MIT 技能与 60 篇参考指南，覆盖 Resend API 全接口、SPF/DKIM/DMARC 送达率与合规规范、React Email 邮件模板、防提示注入的 AI 智能体收件箱及 Resend CLI 自动化。
   uses:
-    - title: 核查域名与认证健康度
-      text: 发信前检查各域名的 SPF、DKIM 与 DMARC 验证状态，避免进垃圾箱。
-    - title: 安全发送与排查退信
-      text: 逐一确认收发件信息后再发送邮件，并快速追溯弹回或投诉原因。
-    - title: 遵循高送达率规范
-      text: 内置事务与营销子域隔离、幂等键与一键退订合规指引。
+    - title: 安全调用 Resend API 与 CLI
+      text: 高效管理单发/群发邮件、发信域名、模板、广播受众、Webhook 与投递日志。
+    - title: 系统守护高送达率与合规
+      text: 严格落实 SPF/DKIM/DMARC 认证、退信投诉治理、无障碍设计与退订合规。
+    - title: 打造跨客户端 React Email 模板
+      text: 借助官方组件、多语言与可视化编辑器规范构建响应式 HTML 邮件。
+    - title: 构建安全的 AI 智能体收件箱
+      text: 按官方安全分级规范搭建由入站 Webhook 驱动的邮件自动化与防注入防线。
   demo:
     surface: panel
     caption: 检查 Resend 发信域名的 DNS 验证状态并排查待生效项。

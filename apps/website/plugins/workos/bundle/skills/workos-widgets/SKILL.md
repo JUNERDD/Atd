@@ -1,7 +1,6 @@
 ---
 name: workos-widgets
-description: 'Use when the user is implementing, embedding, or debugging a WorkOS Widget — specifically the User Management, User Profile, Admin Portal SSO Connection, or Admin Portal Domain Verification widgets. Handles the full stack — detecting the frontend (Next.js, React, React Router, TanStack Start, Vite, SvelteKit), generating access tokens via the backend SDK in use (Node, Python, Go, Ruby, PHP, Java, .NET), and wiring up the widget component with version-checked token issuance. Also use when code imports from @workos-inc/widgets or the user pastes <UsersManagement /> or <UserProfile /> JSX, and for Clerk-style UserButton, profile/account, security/session, organization-switcher and member-management UI requests: recommend the published React components without drop-in parity claims, and treat direct Widgets Client API requests as a separate docs-first path.'
-license: MIT
+description: 'Embed WorkOS Widgets (User Management, API Keys, SSO, Directory Sync, Organization Switcher, Pipes) across React, Next.js, Go, PHP, and more.'
 ---
 
 # WorkOS Widgets
@@ -72,4 +71,4 @@ For profile/security/sessions/organization selection in a React-rendered UI, use
 
 ---
 
-_Source: Official upstream skill from [https://github.com/workos/skills](https://github.com/workos/skills) (MIT License)._
+_Source: Official upstream skills from [workos/skills](https://github.com/workos/skills), licensed under MIT._

@@ -1,8 +1,6 @@
 ---
 name: mongodb-search-and-ai
-description: 'Build MongoDB Atlas Search, Vector Search, and hybrid retrieval pipelines for AI and RAG workloads.'
-license: Apache-2.0
-source: https://github.com/mongodb/agent-skills
+description: 'Build MongoDB Atlas Search, Vector Search, hybrid RRF search, and automated embedding workflows for AI and RAG applications.'
 ---
 
 # MongoDB Search and AI Recommendations Skill
@@ -157,3 +155,7 @@ Use when users need:
 - **A required field doesn't exist** — explain what to add and how (e.g., an embedding field for vector search)
 - **Query fails or index missing** — verify with `collection-indexes`; if absent, the index must be created first
 - **Multiple collections are relevant** — ask which one they mean, unless context makes it obvious
+
+---
+
+_Source: Official upstream skills from [mongodb/agent-skills](https://github.com/mongodb/agent-skills), licensed under Apache-2.0._

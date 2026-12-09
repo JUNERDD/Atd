@@ -1,8 +1,6 @@
 ---
 name: mongodb-query-optimizer
-description: 'Diagnose slow MongoDB queries, inspect explain plans, eliminate collection scans, and choose compound ESR indexes.'
-license: Apache-2.0
-source: https://github.com/mongodb/agent-skills
+description: 'Optimize MongoDB queries, compound indexes (ESR), and aggregation pipelines with explain plans and schema-grounded query generation.'
 ---
 
 # MongoDB Query Optimizer
@@ -144,3 +142,11 @@ Conditionally load these files:
 - Consider how many indexes already exist on the collection (if known) \- there shouldn’t generally be more than 20
 - Suggest removing indexes only if the suggestion comes from Atlas Performance Advisor
 - Do not create indexes directly via MCP unless the user gives approval
+
+## Consolidated Reference Guides
+
+- [`references/natural-language-querying.md`](references/natural-language-querying.md) — Generate safe read-only find queries and aggregation pipelines from collection schemas
+
+---
+
+_Source: Official upstream skills from [mongodb/agent-skills](https://github.com/mongodb/agent-skills), licensed under Apache-2.0._

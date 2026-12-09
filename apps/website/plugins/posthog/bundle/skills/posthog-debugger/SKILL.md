@@ -1,7 +1,6 @@
 ---
 name: posthog-debugger
-description: Debug and inspect PostHog implementations on any website. Use this skill when a user wants to understand how PostHog is implemented on a page, troubleshoot tracking issues, verify configuration, check what events are being sent, or audit a PostHog setup. Works with Chrome DevTools MCP and Playwright MCP to inspect live websites.
-license: MIT
+description: 'Inspect and debug live PostHog web implementations, SDK configuration, event capture, feature flags, and session recording setup.'
 ---
 
 # PostHog Debugger
@@ -694,4 +693,4 @@ Bundled (not exposed globally) via custom proxy
 
 ---
 
-_Source: Official upstream skill from [https://github.com/PostHog/skills](https://github.com/PostHog/skills) (MIT License)._
+_Source: Official upstream skills from [PostHog/skills](https://github.com/PostHog/skills), licensed under MIT._

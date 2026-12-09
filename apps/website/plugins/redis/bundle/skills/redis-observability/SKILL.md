@@ -1,8 +1,6 @@
 ---
 name: redis-observability
-description: 'Monitor Redis memory, hit ratios, slowlog diagnostics, and latency metrics during performance investigations.'
-license: MIT
-source: https://github.com/redis/agent-skills
+description: 'Monitor Redis memory, latency, hit ratio, and slowlogs, and harden deployments with ACLs, TLS, authentication, and network isolation.'
 ---
 
 # Redis Observability
@@ -73,3 +71,11 @@ For interactive use (running queries, browsing keys, profiling indexes), [Redis 
 
 - [Redis: Latency monitoring](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/)
 - [Redis Insight](https://redis.io/insight/)
+
+## Consolidated Reference Guides
+
+- [`references/redis-security.md`](references/redis-security.md) — Redis ACL least-privilege rules, authentication, TLS, and network hardening (`references/security/*`)
+
+---
+
+_Source: Official upstream skills from [redis/agent-skills](https://github.com/redis/agent-skills), licensed under MIT._

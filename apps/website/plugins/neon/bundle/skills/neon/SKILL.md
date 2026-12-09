@@ -1,8 +1,6 @@
 ---
 name: neon
-description: 'Work with Neon Serverless Postgres projects, instant database branching, connection strings, serverless drivers, and platform features.'
-license: Apache-2.0
-source: https://github.com/neondatabase/agent-skills
+description: 'Front door for Neon Serverless Postgres: branch-first workflows, projects, Neon CLI, claimable databases, logs, and environment setup.'
 ---
 
 # Neon
@@ -248,3 +246,7 @@ neon feedback --message "Describe what failed, including the command and sanitiz
 Otherwise use the Neon MCP `send_feedback` tool when it is present. If neither is available, skip feedback. Do not install, upgrade, authenticate, or configure tooling only to send feedback. If submission fails, do not retry.
 
 **Never send secrets or sensitive data.** Remove credentials, tokens, API keys, passwords, personal or customer data, and confidential project details from the report. Send only the issue report described above; do not collect or infer analytics.
+
+---
+
+_Source: Official upstream skills from [neondatabase/agent-skills](https://github.com/neondatabase/agent-skills), licensed under Apache-2.0._

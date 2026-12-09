@@ -1,8 +1,6 @@
 ---
 name: redis-search
-description: 'Design Redis Search schemas, hybrid lexical/vector queries, HNSW indexes, and zero-downtime index aliases.'
-license: MIT
-source: https://github.com/redis/agent-skills
+description: 'Design Redis Search (FT.CREATE) schemas, full-text/tag/numeric/geo/vector/hybrid queries, and FT.AGGREGATE pipelines.'
 ---
 
 # Redis Search
@@ -216,3 +214,7 @@ Other clients (Lettuce, node-redis, go-redis, NRedisStack, .NET) translate the s
 - [Redis: RAG quickstart](https://redis.io/docs/latest/develop/get-started/rag/)
 - [FT.CREATE](https://redis.io/docs/latest/commands/ft.create/) · [FT.SEARCH](https://redis.io/docs/latest/commands/ft.search/) · [FT.AGGREGATE](https://redis.io/docs/latest/commands/ft.aggregate/) · [FT.HYBRID](https://redis.io/docs/latest/commands/ft.hybrid/)
 - [RedisVL documentation](https://docs.redisvl.com/en/latest/)
+
+---
+
+_Source: Official upstream skills from [redis/agent-skills](https://github.com/redis/agent-skills), licensed under MIT._

@@ -1,8 +1,6 @@
 ---
 name: neon-postgres
-description: 'Design, query, migrate, and tune PostgreSQL databases on Neon using serverless pooling, branching, and indexing best practices.'
-license: Apache-2.0
-source: https://github.com/neondatabase/agent-skills
+description: 'Build with Neon Postgres drivers, branching, vector/full-text/hybrid search, egress optimization, and Postgres schema/indexing best practices.'
 ---
 
 **FIRST**: Use the parent `neon` skill for a Neon overview, getting started with Neon, Neon development best practices, and more.
@@ -311,3 +309,11 @@ Neon gives you two connection strings for the same database: a **pooled** one (h
 - **Direct (`DATABASE_URL_UNPOOLED`)** — schema migrations (Prisma Migrate, Drizzle Kit, Alembic, and others), `pg_dump` / `pg_restore`, logical replication, `LISTEN`/`NOTIFY`, and anything relying on `SET` or other session state.
 
 Running migrations, dumps, or replication over the pooled connection can fail, and never in a way that names pooling: `prepared statement "s0" already exists` from Prisma Migrate, a `SET search_path` that doesn't persist past its own transaction so the next query reports `relation "mytable" does not exist`, or a write intermittently hitting a read-only transaction (`SQLSTATE 25006`) that a pooled backend inherited from an earlier client. Migration tools generally take both strings at once — Prisma's `directUrl` alongside `url` — so point that at the direct one rather than swapping `DATABASE_URL` and losing pooling for the application. See https://neon.com/docs/connect/connection-pooling.md.
+
+## Consolidated Reference Guides
+
+- [`references/postgres-best-practices.md`](references/postgres-best-practices.md) — Comprehensive Postgres schema, indexing, query optimization, migrations, and diagnostics (`references/postgres-best-practices/*`)
+
+---
+
+_Source: Official upstream skills from [neondatabase/agent-skills](https://github.com/neondatabase/agent-skills), licensed under Apache-2.0._

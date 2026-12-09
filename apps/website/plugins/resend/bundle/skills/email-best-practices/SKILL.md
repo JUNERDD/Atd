@@ -1,21 +1,67 @@
 ---
 name: email-best-practices
-description: Apply email deliverability, domain authentication (SPF, DKIM, DMARC), compliance, bounce handling, webhook verification, and accessibility standards when designing or troubleshooting email workflows.
-license: MIT
+description: 'Improve email deliverability with SPF, DKIM, and DMARC setup, bounce and complaint hygiene, compliance, accessibility, and reliable sending.'
 ---
 
-# Email Deliverability and Best Practices
+# Email Best Practices
 
-Adapted from [resend/resend-skills](https://github.com/resend/resend-skills) (MIT License, Copyright (c) 2026 Resend).
+Guidance for building deliverable, compliant, user-friendly emails.
 
-## Domain and Sender Hygiene
+## Architecture Overview
 
-- Separate transactional traffic (password resets, receipts, security alerts) from marketing or broadcast traffic using dedicated sending subdomains so promotional engagement never degrades critical deliverability.
-- Verify SPF, DKIM, and DMARC records on every sending domain before moving to production traffic.
-- Monitor bounce and complaint rates continuously; suppress hard bounces and spam complaints immediately rather than retrying them.
+```
+[User] → [Email Form] → [Validation] → [Double Opt-In]
+                                              ↓
+                                    [Consent Recorded]
+                                              ↓
+[Suppression Check] ←──────────────[Ready to Send]
+        ↓
+[Idempotent Send + Retry] ──────→ [Email API]
+                                       ↓
+                              [Webhook Events]
+                                       ↓
+              ┌────────┬────────┬─────────────┐
+              ↓        ↓        ↓             ↓
+         Delivered  Bounced  Complained  Opened/Clicked
+                       ↓        ↓
+              [Suppression List Updated]
+                       ↓
+              [List Hygiene Jobs]
+```
 
-## Compliance and Reliability
+## Quick Reference
 
-- Include clear one-click unsubscribe headers (`List-Unsubscribe` and `List-Unsubscribe-Post`) on all non-transactional campaigns to satisfy Gmail, Yahoo, CAN-SPAM, GDPR, and CASL requirements.
-- Verify webhook signatures for delivery, bounce, and complaint events, and use idempotency keys on send requests to prevent duplicate emails during retries.
-- Provide both clean HTML and readable plain-text fallback content, semantic headings, sufficient contrast, and descriptive alt text for images.
+| Need to...                                                  | See                                                                        |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Set up SPF/DKIM/DMARC, fix spam issues                      | [Deliverability](./references/deliverability.md)                           |
+| Build password reset, OTP, confirmations                    | [Transactional Emails](./references/transactional-emails.md)               |
+| Plan which emails your app needs                            | [Transactional Email Catalog](./references/transactional-email-catalog.md) |
+| Build newsletter signup, validate emails                    | [Email Capture](./references/email-capture.md)                             |
+| Send newsletters, promotions                                | [Marketing Emails](./references/marketing-emails.md)                       |
+| Ensure CAN-SPAM/GDPR/CASL compliance                        | [Compliance](./references/compliance.md)                                   |
+| Decide transactional vs marketing                           | [Email Types](./references/email-types.md)                                 |
+| Handle retries, idempotency, errors                         | [Sending Reliability](./references/sending-reliability.md)                 |
+| Process delivery events, set up webhooks                    | [Webhooks & Events](./references/webhooks-events.md)                       |
+| Manage bounces, complaints, suppression                     | [List Management](./references/list-management.md)                         |
+| Make emails accessible (screen readers, alt text, contrast) | [Accessibility](./references/accessibility.md)                             |
+
+## Start Here
+
+**New app?**
+Start with the [Catalog](./references/transactional-email-catalog.md) to plan which emails your app needs (password reset, verification, etc.), then set up [Deliverability](./references/deliverability.md) (DNS authentication) before sending your first email.
+
+**Spam issues?**
+Check [Deliverability](./references/deliverability.md) first—authentication problems are the most common cause. Gmail/Yahoo reject unauthenticated emails.
+
+**Marketing emails?**
+Follow this path: [Email Capture](./references/email-capture.md) (collect consent) → [Compliance](./references/compliance.md) (legal requirements) → [Marketing Emails](./references/marketing-emails.md) (best practices).
+
+**Production-ready sending?**
+Add reliability: [Sending Reliability](./references/sending-reliability.md) (retry + idempotency) → [Webhooks & Events](./references/webhooks-events.md) (track delivery) → [List Management](./references/list-management.md) (handle bounces).
+
+**Accessibility?**
+Most emails fail basic accessibility checks. See [Accessibility](./references/accessibility.md) for `lang`/`dir`, presentational tables, headings, alt text, `<title>`, and contrast.
+
+---
+
+_Source: Official upstream skills from [resend/resend-skills](https://github.com/resend/resend-skills), licensed under MIT._

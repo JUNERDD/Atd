@@ -1,8 +1,6 @@
 ---
 name: redis-connections
-description: 'Configure Redis client pooling, pipelining, RESP3 caching, and timeouts while avoiding blocking commands.'
-license: MIT
-source: https://github.com/redis/agent-skills
+description: 'Configure Redis connection pooling, pipelining, RESP3 client-side caching, timeouts, cluster hash tags, and read replicas.'
 ---
 
 # Redis Connections
@@ -118,3 +116,11 @@ See [references/timeouts.md](references/timeouts.md).
 - [Redis: SCAN](https://redis.io/docs/latest/commands/scan/)
 - [Redis: Client-side caching](https://redis.io/docs/latest/develop/clients/client-side-caching/)
 - [Redis: Clients](https://redis.io/docs/latest/develop/clients/)
+
+## Consolidated Reference Guides
+
+- [`references/redis-clustering.md`](references/redis-clustering.md) — Redis Cluster hash tags, avoiding CROSSSLOT errors, and read replicas (`references/clustering/*`)
+
+---
+
+_Source: Official upstream skills from [redis/agent-skills](https://github.com/redis/agent-skills), licensed under MIT._

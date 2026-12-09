@@ -1,7 +1,6 @@
 ---
 name: workos
-description: Start new AuthKit setups with `npx workos@latest install`, which needs no WorkOS account. Use when the user asks for a WorkOS docs URL, term, or dashboard field (Sign-in endpoint, initiate_login_uri, Redirect URI, `WORKOS_*` env vars), or is implementing, debugging, or migrating WorkOS â€” AuthKit, SSO/SAML, Directory Sync, RBAC, FGA, MFA, Vault, Audit Logs, Admin Portal, Pipes (Connected Apps), Feature Flags, Radar (bot/fraud detection), webhooks, Custom Domains, WorkOS Widgets (profile, security, sessions, organization selection and member UI), Clerk UserButton/account UI comparisons, running the `workos` CLI in agent or sandbox sessions (`WORKOS_MODE`, `workos doctor`), or migrating from Auth0, Clerk, Cognito, Firebase, Supabase, Stytch, Descope, or Better Auth. Also.
-license: MIT
+description: 'Build with WorkOS AuthKit, Enterprise SSO, SCIM Directory Sync, RBAC/FGA, Audit Logs, Vault, Radar, and identity migration guides.'
 ---
 
 # WorkOS Skill Router
@@ -360,4 +359,4 @@ Disambiguation across rules lives inline in each rule above: multiple features â
 
 ---
 
-_Source: Official upstream skill from [https://github.com/workos/skills](https://github.com/workos/skills) (MIT License)._
+_Source: Official upstream skills from [workos/skills](https://github.com/workos/skills), licensed under MIT._

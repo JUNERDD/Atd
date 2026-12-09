@@ -1,8 +1,6 @@
 ---
 name: neo4j-cypher
-description: 'Write, validate, and refactor modern Neo4j Cypher queries including graph patterns, aggregations, subqueries, and safe parameterization.'
-license: MIT
-source: https://github.com/neo4j/agent-skills
+description: 'Write, validate, and migrate Neo4j Cypher 25 queries, run Neo4j CLI tools, and bootstrap zero-to-running graph applications.'
 ---
 
 ## When to Use
@@ -487,3 +485,13 @@ Load on demand:
 - [ ] `MERGE` on constrained key only
 - [ ] No label-free `MATCH (n)`
 - [ ] Schema ops not inside explicit transaction
+
+## Consolidated Reference Guides
+
+- [`references/neo4j-getting-started.md`](references/neo4j-getting-started.md) — End-to-end 8-stage Neo4j app workflow (`references/getting-started/*`, `python3 scripts/validate_queries.py`)
+- [`references/neo4j-migration.md`](references/neo4j-migration.md) — Migrating Neo4j 4.x/5.x Cypher and drivers to Neo4j 2025.x/v6 (`references/migration/*`)
+- [`references/neo4j-cli-tools.md`](references/neo4j-cli-tools.md) — Unified neo4j-cli, aura-cli, cypher-shell, and neo4j-admin reference (`references/cli-tools/*`)
+
+---
+
+_Source: Official upstream skills from [neo4j/agent-skills](https://github.com/neo4j/agent-skills), licensed under MIT._

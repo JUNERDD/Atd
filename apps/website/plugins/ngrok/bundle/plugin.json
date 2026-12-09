@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ngrok",
-  "version": "1.0.0",
-  "description": "Connect Atd to ngrok’s official remote platform and Traffic Policy skills to inspect endpoints, reserved domains, tunnels, and edge access controls.",
+  "version": "1.1.0",
+  "description": "Connect Atd to ngrok with 5 MIT official skills and full Traffic Policy action catalog covering localhost tunneling, edge security, webhook verification, IaC surfaces, MCP gateways, and sandboxes.",
   "homepage": "https://ngrok.com/docs/mcp/",
   "repository": "https://github.com/ngrok/skills",
   "license": "MIT",
@@ -10,7 +10,7 @@
     "name": "ngrok",
     "url": "https://ngrok.com"
   },
-  "keywords": ["ngrok", "tunnels", "traffic-policy", "webhooks", "edge"],
+  "keywords": ["ngrok", "tunnels", "traffic-policy", "webhooks", "edge", "mcp-gateway", "skills"],
   "extensions": {
     "best.atd": {
       "engines": {

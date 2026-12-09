@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "esri-arcgis",
-  "version": "1.0.0",
-  "description": "Official Esri ArcGIS remote developer documentation and location services paired with Apache-2.0 ArcGIS developer Agent Skills.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Esri ArcGIS developer documentation and location services, paired with 5 curated Apache-2.0 skills covering all 15 official ArcGIS web, Python, native, and game-engine SDK guides.",
   "homepage": "https://github.com/Esri/esri-developer-agent-skills",
   "repository": "https://github.com/Esri/esri-developer-agent-skills",
   "license": "Apache-2.0",
@@ -10,5 +10,14 @@
     "name": "Esri",
     "url": "https://www.esri.com"
   },
-  "keywords": ["esri", "arcgis", "gis", "geospatial", "maps", "location-services"]
+  "keywords": [
+    "esri",
+    "arcgis",
+    "gis",
+    "geospatial",
+    "maps",
+    "location-services",
+    "calcite",
+    "skills"
+  ]
 }

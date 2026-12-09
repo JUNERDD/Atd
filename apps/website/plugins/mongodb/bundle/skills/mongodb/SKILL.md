@@ -1,8 +1,6 @@
 ---
 name: mongodb
-description: 'Work with MongoDB and Atlas databases, CRUD operations, aggregation pipelines, indexing, and driver integration best practices.'
-license: Apache-2.0
-source: https://github.com/mongodb/agent-skills
+description: 'Front door for MongoDB and Atlas deployment choices, driver connection tuning, ephemeral clusters, MCP setup, and Queryable Encryption sizing.'
 ---
 
 # MongoDB
@@ -218,3 +216,15 @@ Replace `.env` and `MONGODB_URI` with the file and variable you used. If `mongos
 - **Free cluster (M0) limits**: 512 MB including indexes, 500 connections, ~100 ops/sec. Free clusters allow 3 MongoDB Search and Vector Search indexes total (Flex allows 10). Moving to a higher tier rebuilds them.
 - **`$vectorSearch` must be the first stage** of its pipeline, and cannot run inside a `$lookup` sub-pipeline, a `$facet` stage, or a view definition. To match documents across collections by meaning, run `$vectorSearch` on one collection and `$lookup` from its results. Route the design to the `mongodb-search-and-ai` skill.
 - **Percent-encode** any `@`, `:`, `/`, or `%` in connection string credentials.
+
+## Consolidated Reference Guides
+
+- [`references/ephemeral-clusters.md`](references/ephemeral-clusters.md) — Provisioning ephemeral local/Atlas MongoDB clusters (`bash scripts/create-ephemeral.sh`)
+- [`references/mongodb-connection.md`](references/mongodb-connection.md) — MongoDB client connection pooling, timeouts, retryability, and driver patterns
+- [`references/connection-monitoring-guide.md`](references/connection-monitoring-guide.md) — Connection pool monitoring and diagnostics across MongoDB drivers
+- [`references/mongodb-mcp-setup.md`](references/mongodb-mcp-setup.md) — MongoDB MCP server setup, read-only modes, and Atlas credential configuration
+- [`references/mongodb-qe-size-estimation.md`](references/mongodb-qe-size-estimation.md) — Queryable Encryption storage overhead and metadata size estimation
+
+---
+
+_Source: Official upstream skills from [mongodb/agent-skills](https://github.com/mongodb/agent-skills), licensed under Apache-2.0._

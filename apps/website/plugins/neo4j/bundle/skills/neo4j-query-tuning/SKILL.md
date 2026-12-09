@@ -1,8 +1,6 @@
 ---
 name: neo4j-query-tuning
-description: 'Profile and optimize Neo4j Cypher execution plans by eliminating eager operators, Cartesian products, and unindexed label scans.'
-license: MIT
-source: https://github.com/neo4j/agent-skills
+description: 'Profile and tune slow Cypher execution plans, configure Neo4j RBAC/ABAC security, provision Aura instances, and configure Neo4j MCP.'
 ---
 
 ## When to Use
@@ -287,3 +285,13 @@ Full monitoring reference → [references/stats-and-monitoring.md](references/st
 - [ ] For CONTAINS/ENDS WITH — TEXT index, not RANGE
 - [ ] For large analytical queries — consider `runtime=parallel`
 - [ ] Kill long-running queries with `TERMINATE TRANSACTION`
+
+## Consolidated Reference Guides
+
+- [`references/neo4j-security.md`](references/neo4j-security.md) — Programmatic Neo4j RBAC/ABAC roles, privileges, and user lifecycle (`references/security/*`)
+- [`references/neo4j-aura-provisioning.md`](references/neo4j-aura-provisioning.md) — Provisioning and monitoring Neo4j Aura instances via CLI and REST API (`references/aura-provisioning/*`)
+- [`references/neo4j-mcp.md`](references/neo4j-mcp.md) — Installing, configuring, and troubleshooting the official Neo4j MCP server
+
+---
+
+_Source: Official upstream skills from [neo4j/agent-skills](https://github.com/neo4j/agent-skills), licensed under MIT._

@@ -1,21 +1,23 @@
 category: data
 order: 313
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Prisma
-  tagline: Provision Prisma Postgres and streamline Prisma ORM workflows.
-  summary: One-click OAuth connection to Prisma paired with official MIT skills covering Prisma Postgres, Client API queries, CLI migrations, and v7 upgrades.
+  tagline: Provision Prisma Postgres, master ORM v7/v8, CLI, and Prisma Compute.
+  summary: One-click OAuth to Prisma paired with 6 MIT official skills and 60+ references covering ORM setup, Prisma Postgres, Client API, CLI safety, Prisma Compute, and v7/v8 upgrades.
   overview: |-
-    Manage Prisma Postgres databases and keep your Prisma ORM code accurate without digging through migration guides. Sign in once to provision databases, inspect backups, and manage projects right from Atd.
+    Connect Atd to Prisma with one-click OAuth to provision Prisma Postgres instances, inspect schemas, and manage database backups without leaving your workspace.
 
-    Bundled official Prisma skills keep your schema definitions, Client API transactions, and Prisma v6-to-v7 upgrades aligned with current releases.
+    Bundles Prisma’s complete MIT skill library and 60+ deep references across six skills: multi-database ORM setup and SQL driver adapters, Prisma Postgres provisioning, full Client API queries, CLI migration and agent safety rules, Prisma Compute deployments, and v6→v7/v8 upgrade guides.
   uses:
-    - title: Provision Prisma Postgres fast
-      text: Create databases, retrieve connection details, and check backup status straight from chat.
-    - title: Write idiomatic Prisma queries
-      text: Use official Client API patterns for nested writes, filters, and interactive transactions.
-    - title: Upgrade smoothly to Prisma v7
-      text: Follow official upgrade steps for generators, driver adapters, and configuration changes.
+    - title: Set up Prisma ORM & driver adapters
+      text: Connect Postgres, MySQL, SQLite, SQL Server, or CockroachDB and implement v7 SQL adapters.
+    - title: Provision & operate Prisma Postgres
+      text: Create or reuse managed Prisma Postgres databases via CLI, MCP, or Vercel Marketplace.
+    - title: Write safe Client queries & CLI migrations
+      text: Apply complete Prisma Client API patterns and agent-safe migrate/db CLI guardrails.
+    - title: Deploy on Compute & upgrade to v7/v8
+      text: Ship apps on Prisma Compute and execute single-pass v6→v7/v8 or MongoDB migration plans.
   demo:
     surface: panel
     caption: Provision a Prisma Postgres database and check migration readiness.
@@ -30,19 +32,21 @@ en:
       - agent: billing-staging is provisioned and ready in us-east-1. Want me to update your local Prisma setup and validate the schema?
 zh:
   title: Prisma
-  tagline: 快速开通 Prisma Postgres 并规范管理 Prisma ORM 开发流。
-  summary: 一键登录 Prisma 并内置官方开源技能，覆盖 Prisma Postgres 开通管理、Client API 查询、CLI 迁移与 v7 升级规范。
+  tagline: 一站式驾驭 Prisma Postgres、ORM v7/v8、安全 CLI 与 Prisma Compute。
+  summary: 一键 OAuth 连接 Prisma，内置 6 组 MIT 官方技能与 60+ 参考手册，完整覆盖 ORM 接入、Prisma Postgres、Client API、CLI 安全规范、Compute 部署与升级。
   overview: |-
-    在对话中直接管理 Prisma Postgres 数据库，并让智能体始终遵循最新的 Prisma ORM 写法。一键登录后即可创建数据库实例、查看备份并协同排查表关系。
+    通过一键 OAuth 在 Atd 中直连 Prisma 托管服务，快速开通 Prisma Postgres 数据库、检查 Schema 并管理备份。
 
-    随附的官方技能涵盖 CLI 命令、事务查询以及 Prisma v6 升级 v7 的完整迁移清单。
+    完整内置 Prisma 官方 MIT 技能库与 60 余篇参考文档，涵盖多数据库 ORM 与 SQL 驱动适配器、Prisma Postgres 开通运维、完整 Client API 查询、CLI 迁移与智能体安全守则、Prisma Compute 部署及 v7/v8 升级指南。
   uses:
-    - title: 快速开通 Prisma Postgres
-      text: 在任务面板中创建云端 Postgres 实例、检查状态并查看备份记录。
-    - title: 编写规范的 Prisma 查询
-      text: 按照官方 Client API 指南构建关联查询、过滤条件与交互式事务。
-    - title: 平滑完成 Prisma v7 升级
-      text: 对照官方迁移规范处理生成器、驱动适配器与破坏性变更。
+    - title: 规范接入 Prisma ORM 与驱动适配器
+      text: 支持 Postgres、MySQL、SQLite、SQL Server 与 CockroachDB 及 v7 SQL 适配器开发。
+    - title: 秒级开通与运维 Prisma Postgres
+      text: 通过 CLI、MCP 或 Vercel Marketplace 快速创建、连接并运维托管数据库。
+    - title: 编写类型安全查询与安全迁移
+      text: 依托完整 Client API 手册与 CLI 智能体安全规范，杜绝破坏性迁移误操作。
+    - title: 部署 Prisma Compute 与版本升级
+      text: 流畅发布应用至 Prisma Compute，并按官方清单完成 v6 到 v7/v8 平滑升级。
   demo:
     surface: panel
     caption: 在 Prisma 中新建预发环境数据库并准备校验 Schema。

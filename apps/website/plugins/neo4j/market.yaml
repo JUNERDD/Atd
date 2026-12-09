@@ -1,21 +1,23 @@
 category: data
 order: 332
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Neo4j
-  tagline: Query graph schemas, run Cypher, and build GraphRAG with Neo4j.
-  summary: Connects Atd to Neo4j Aura or local graph databases via Keychain credentials, paired with official MIT Cypher, graph modeling, tuning, and GraphRAG skills.
+  tagline: Run Cypher 25, model graphs, tune plans, and build GraphRAG on Neo4j.
+  summary: Connect Atd to Neo4j Aura or self-managed databases with 6 MIT official skills consolidating all 30 Neo4j guides for Cypher 25, modeling, tuning, GraphRAG, v6 drivers, and GDS.
   overview: |-
-    Explore connected data and write accurate Cypher right inside Atd while keeping your Neo4j credentials safely stored in macOS Keychain. Inspect node labels, relationship types, and property schemas before running parameterized Cypher queries.
+    Inspect graph schemas, execute parameterized Cypher, and tune slow plans against Neo4j Aura or self-managed clusters with credentials stored safely in macOS Keychain.
 
-    Bundled official Neo4j skills guide graph schema modeling, execution-plan tuning, and GraphRAG knowledge graph design.
+    Consolidates all 30 MIT-licensed Neo4j agent skills into six focused domains: Cypher 25 & CLI workflows, graph modeling/ontology/import, query tuning & Aura security, GraphRAG/vector search/agent memory, all six official v6 drivers, and Graph Data Science, Kafka, Spark, and NVL visualization.
   uses:
-    - title: Inspect graph schemas live
-      text: Discover node labels, relationship topologies, and property constraints before querying.
-    - title: Write and verify Cypher queries
-      text: Run read-first Cypher traversals and summarize multi-hop connections clearly.
-    - title: Model graphs and GraphRAG
-      text: Apply official Neo4j guidelines for property graphs, query tuning, and GraphRAG retrieval.
+    - title: Write & migrate Cypher 25 cleanly
+      text: Generate validated Cypher 25 queries, avoid syntax traps, and migrate 4.x/5.x workloads.
+    - title: Model graphs & ingest documents
+      text: Design node/relationship schemas, validate ontology specs, and bulk-import CSV or documents.
+    - title: Build GraphRAG & vector search
+      text: Combine Neo4j vector indexes, hybrid retrieval, graph agent memory, Aura Agents, and GenAI.
+    - title: Ship v6 drivers, GDS & connectors
+      text: Use official guides for Python/JS/Java/Go/.NET/Spring Data drivers, GDS, Kafka, Spark, and NVL.
   demo:
     surface: panel
     caption: Explore Neo4j graph relationships and trace upstream service dependencies.
@@ -31,19 +33,21 @@ en:
       - agent: '3 services transitively depend on auth-service within 3 hops: checkout-api, billing-worker, and customer-portal.'
 zh:
   title: Neo4j
-  tagline: 编写校验 Cypher 图查询、探查图结构并构建 GraphRAG。
-  summary: 通过钥匙串安全保存凭据直连 Neo4j Aura 或自建图库，并内置官方 Cypher、图建模、性能调优与 GraphRAG 技能。
+  tagline: 编写 Cypher 25、建模图谱并构建 GraphRAG，融合 30 项官方指南。
+  summary: 通过钥匙串凭据连接 Neo4j Aura 或自托管图数据库，内置 6 组 MIT 官方技能，完整整合 30 份 Cypher 25、图建模、调优、GraphRAG、v6 驱动与 GDS 指南。
   overview: |-
-    在 macOS 钥匙串保护数据库连接凭据的前提下，于 Atd 中直接探索 Neo4j 图谱结构并执行 Cypher 查询。先探查节点标签与关系拓扑，再安全运行多跳关系分析。
+    在 Atd 中直接探查图谱 Schema、运行参数化 Cypher 查询并剖析慢查询计划，连接凭据加密保存在 macOS 钥匙串。
 
-    随附的官方开源技能覆盖 Cypher 编写规范、属性图建模、查询计划调优与 GraphRAG 知识图谱架构。
+    将 Neo4j 官方 30 项 MIT 技能系统整合为 6 大领域：Cypher 25 与 CLI 工具、图数据建模/本体/批量导入、执行计划调优与 Aura 权限治理、GraphRAG/向量检索/智能体记忆、全套六语言 v6 驱动，以及 GDS、Kafka、Spark 与 NVL 可视化。
   uses:
-    - title: 实时探查图谱 Schema
-      text: 快速了解节点标签、关系类型、约束与索引，减少写错关系方向。
-    - title: 执行多跳 Cypher 关系查询
-      text: 分析血缘依赖、供应链或风控关联网络，直观汇总多跳路径。
-    - title: 遵循官方图建模与 GraphRAG 规范
-      text: 在建模、性能剖析与知识图谱检索落地时直接复用官方最佳实践。
+    - title: 规范编写与迁移 Cypher 25
+      text: 生成符合 Neo4j 2025.x/2026.x 的 Cypher 25 查询，规避语法陷阱并平滑迁移旧版本。
+    - title: 图谱建模与多源数据导入
+      text: 完成节点关系设计、本体校验、LOAD CSV 批量导入与非结构化文档知识图谱构建。
+    - title: 落地 GraphRAG 与向量检索
+      text: 整合向量索引、混合检索、图谱智能体记忆、Aura Agents 与库内 GenAI 过程。
+    - title: 覆盖六大 v6 驱动与 GDS 生态
+      text: 内置 Python/JS/Java/Go/.NET/Spring 驱动指南及 GDS、Kafka、Spark 与 NVL 可视化文档。
   demo:
     surface: panel
     caption: 在 Neo4j 中查询 3 跳以内依赖 auth-service 的所有上游服务。

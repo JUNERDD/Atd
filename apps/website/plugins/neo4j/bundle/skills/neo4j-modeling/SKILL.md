@@ -1,8 +1,6 @@
 ---
 name: neo4j-modeling
-description: 'Design Neo4j property graph data models with clear node labels, relationship types, constraints, and index strategies.'
-license: MIT
-source: https://github.com/neo4j/agent-skills
+description: 'Design and refactor Neo4j graph schemas, author ontology specs, bulk-import structured or document data, and build Neo4j GraphQL APIs.'
 ---
 
 ## When to Use
@@ -373,3 +371,14 @@ Load on demand:
 - [Neo4j Modeling Tips](https://neo4j.com/docs/getting-started/data-modeling/modeling-tips/)
 - [GraphAcademy: Graph Data Modeling Fundamentals](https://graphacademy.neo4j.com/courses/modeling-fundamentals/)
 - [Super Nodes — All About Super Nodes (David Allen)](https://medium.com/neo4j/graph-modeling-all-about-super-nodes-d6ad7e11015b)
+
+## Consolidated Reference Guides
+
+- [`references/neo4j-ontology.md`](references/neo4j-ontology.md) — Neo4j Ontology Graph Spec authoring and validation (`python3 scripts/validate.py`)
+- [`references/neo4j-import.md`](references/neo4j-import.md) — Structured data import via LOAD CSV, CALL IN TRANSACTIONS, and neo4j-admin (`references/import/*`)
+- [`references/neo4j-document-import.md`](references/neo4j-document-import.md) — Ingesting unstructured/semi-structured documents into knowledge graphs (`references/document-import/*`)
+- [`references/neo4j-graphql.md`](references/neo4j-graphql.md) — Building GraphQL APIs backed by Neo4j with @neo4j/graphql (`references/graphql/*`)
+
+---
+
+_Source: Official upstream skills from [neo4j/agent-skills](https://github.com/neo4j/agent-skills), licensed under MIT._

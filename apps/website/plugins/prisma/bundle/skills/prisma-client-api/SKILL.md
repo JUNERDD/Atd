@@ -1,8 +1,6 @@
 ---
 name: prisma-client-api
-description: 'Write accurate Prisma Client queries, nested relations, filters, transactions, and type-safe data access patterns.'
-license: MIT
-source: https://github.com/prisma/skills
+description: 'Write type-safe Prisma Client queries, relations, filters, transactions, raw SQL, extensions, and constructor options.'
 ---
 
 # Prisma Client API Reference
@@ -213,3 +211,7 @@ references/client-methods.md     - $connect, $disconnect, $on, $extends
 ## How to Use
 
 Pick the category from the table above, then open the matching reference file for implementation details and examples.
+
+---
+
+_Source: Official upstream skills from [prisma/skills](https://github.com/prisma/skills), licensed under MIT._

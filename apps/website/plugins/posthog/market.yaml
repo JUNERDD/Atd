@@ -1,21 +1,23 @@
 category: developer
 order: 244
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: PostHog
-  tagline: Query HogQL analytics, feature flags, funnels, and errors in PostHog.
-  summary: Connects Atd to PostHog (auto-routing US and EU regions) with one-click sign-in and includes the official MIT debugging skill for analytics, feature flags, experiments, and error tracking.
+  tagline: Debug PostHog SDKs, audit A/B tests, build surveys, and query HogQL.
+  summary: Connect Atd to PostHog (US/EU OAuth) with 4 MIT official skills for live SDK debugging, guided survey creation, A/B experiment auditing, event schemas, and user deep dives.
   overview: |-
-    Connect product analytics directly to engineering work. Sign in once with PostHog (automatically routed to your US or EU cloud region) to run HogQL queries, inspect funnel drop-offs, check feature flags, and review tracked exceptions right inside Atd.
+    Query HogQL analytics, inspect feature flags and funnels, and troubleshoot tracking directly from Atd with automatic US/EU PostHog OAuth sign-in.
 
-    Includes PostHog MIT debugging guidance for verifying SDK instrumentation, autocapture, and event properties on live pages.
+    Bundles four curated MIT official PostHog skills covering live website SDK debugging, conversational NPS/CSAT/PMF survey creation via MCP, rigorous A/B experiment exposure and attribution audits, tracking plan schema design, and user activity deep dives.
   uses:
-    - title: Run HogQL product queries
-      text: Answer funnel, retention, and adoption questions directly over your live PostHog events.
-    - title: Manage feature flags and experiments
-      text: Check rollout flags, multivariate experiments, and conversion impact alongside your code.
-    - title: Debug tracking and errors
-      text: Verify event capture instrumentation and pull tracked frontend/backend errors in one workflow.
+    - title: Debug live PostHog implementations
+      text: Inspect SDK config, captured events, feature flags, and session recording on any webpage.
+    - title: Audit A/B experiments end-to-end
+      text: Verify variant assignment, exposure tracking, funnel attribution, and metric accuracy via HogQL.
+    - title: Design & launch PostHog surveys
+      text: Craft targeted NPS, CSAT, CES, PMF, or custom surveys with proven templates and MCP creation.
+    - title: Build tracking plans & user deep dives
+      text: Design event schemas by business model, prescribe insights, and inspect individual user journeys.
   demo:
     surface: panel
     caption: Ask Atd to inspect signup funnel conversion and error trends in PostHog.
@@ -30,19 +32,21 @@ en:
       - agent: Conversion dipped 6.2% to 61.4% this week, concentrated on Safari mobile at step 2. Want me to check PostHog error tracking for Safari exceptions?
 zh:
   title: PostHog
-  tagline: 在 Atd 中一站式查询 HogQL 分析、特性开关、漏斗与错误追踪。
-  summary: 一键登录 PostHog（自动路由 US/EU 区域），并内置官方 MIT 埋点调试技能，打通产品分析、特性开关、实验与错误追踪。
+  tagline: 调试 PostHog 埋点、审计 A/B 实验、创建调研问卷并查询 HogQL。
+  summary: 一键 OAuth 登录 PostHog（自动适配美区/欧区），内置 4 组 MIT 官方技能，涵盖在线 SDK 排障、调研问卷搭建、A/B 实验审计与埋点方案设计。
   overview: |-
-    将产品数据洞察直接融入日常开发。登录 PostHog 账号（自动匹配美国或欧洲云区域）后，即可在 Atd 中运行 HogQL 查询、排查漏斗流失、管理 Feature Flags 并查看错误追踪记录。
+    自动识别美区与欧区一键登录 PostHog，在 Atd 内即可查询 HogQL 指标、核查功能开关与漏斗转化，并排查线上数据采集问题。
 
-    随包附带 PostHog 官方 MIT 调试技能，助力核查页面埋点上报、自动采集与事件属性是否准确。
+    内置 4 组 PostHog 官方 MIT 技能，覆盖网页端 SDK 实时调试、引导式 NPS/CSAT/PMF 调研问卷创建、A/B 实验曝光与归因审计、分行业埋点 Schema 规划及单用户行为深度分析。
   uses:
-    - title: 随时执行 HogQL 产品查询
-      text: 直接围绕真实事件流分析转化漏斗、留存变化与功能渗透率。
-    - title: 联动特性开关与实验
-      text: 对照业务代码核查灰度开关配置与多变量实验的转化收益。
-    - title: 排查埋点上报与异常
-      text: 验证前端埋点完整性，并在同一对话中追踪关联报错趋势。
+    - title: 实时排查网页 PostHog 埋点
+      text: 检查页面 SDK 初始化、事件上报、功能开关与会话录制是否工作正常。
+    - title: 端到端审计 A/B 实验质量
+      text: 核验实验分组配置、曝光事件、漏斗归因链路与指标口径准确性。
+    - title: 对话式创建产品调研问卷
+      text: 匹配官方模板并配置定向触达规则，通过 PostHog MCP 一键创建问卷。
+    - title: 规划埋点体系与用户深潜分析
+      text: 按业务形态设计事件与属性规范、推荐核心看板并追踪单用户完整路径。
   demo:
     surface: panel
     caption: 让 Atd 通过 PostHog 查询最近 7 天的注册到建项目漏斗转化。

@@ -1,8 +1,6 @@
 ---
 name: prisma-cli
-description: 'Use Prisma ORM CLI commands for schema initialization, client generation, migrations, database inspection, and Studio workflows.'
-license: MIT
-source: https://github.com/prisma/skills
+description: 'Run Prisma CLI commands safely: init, generate, migrate dev/deploy/reset, db push/pull/execute, validate, studio, and agent safety rules.'
 ---
 
 # Prisma ORM 7 CLI reference
@@ -266,3 +264,7 @@ references/debug.md          - Debug info
 ## How to Use
 
 Use the command categories above for navigation, then open the specific command reference file you need.
+
+---
+
+_Source: Official upstream skills from [prisma/skills](https://github.com/prisma/skills), licensed under MIT._

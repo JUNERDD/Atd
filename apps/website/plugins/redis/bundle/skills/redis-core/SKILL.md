@@ -1,8 +1,6 @@
 ---
 name: redis-core
-description: 'Choose appropriate Redis data structures (String, Hash, List, Set, Sorted Set, JSON, Stream, Vector Set) and key naming conventions.'
-license: MIT
-source: https://github.com/redis/agent-skills
+description: 'Choose optimal Redis data structures (Strings, Hashes, Sets, Sorted Sets, JSON, Streams, Vector Sets), key naming, and docs lookup.'
 ---
 
 # Redis Core
@@ -63,3 +61,11 @@ See [references/key-naming.md](references/key-naming.md) for cleanup examples an
 
 - [Redis: Choosing the right data type](https://redis.io/docs/latest/develop/data-types/compare-data-types/)
 - [Redis: Keys](https://redis.io/docs/latest/develop/use/keyspace/)
+
+## Consolidated Reference Guides
+
+- [`references/redis-docs-mcp.md`](references/redis-docs-mcp.md) — Querying official Redis documentation via Redis Docs MCP
+
+---
+
+_Source: Official upstream skills from [redis/agent-skills](https://github.com/redis/agent-skills), licensed under MIT._

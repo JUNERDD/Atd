@@ -1,8 +1,6 @@
 ---
 name: mongodb-schema-design
-description: 'Design MongoDB document schemas, embedding vs referencing patterns, and workload-aligned data models.'
-license: Apache-2.0
-source: https://github.com/mongodb/agent-skills
+description: 'Design MongoDB document schemas, choose embedding vs referencing, apply schema patterns, and eliminate common data modeling anti-patterns.'
 ---
 
 # MongoDB Schema Design
@@ -184,3 +182,7 @@ If you're not sure about a recommendation:
 3. I'll adjust my recommendation based on your actual data
 
 We're a team—let's get this right together.
+
+---
+
+_Source: Official upstream skills from [mongodb/agent-skills](https://github.com/mongodb/agent-skills), licensed under Apache-2.0._

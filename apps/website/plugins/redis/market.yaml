@@ -1,21 +1,23 @@
 category: data
 order: 322
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Redis
-  tagline: Inspect keys, streams, JSON, and vector indexes in Redis.
-  summary: Connects Atd to your Redis instance via a Keychain-stored URL, bundled with official MIT skills for modeling, search, and performance triage.
+  tagline: Model Redis keys, search vectors, tune clusters, and build AI agents.
+  summary: Connect Atd to Redis via Keychain URI, bundled with 6 MIT official skills and 40+ references covering data modeling, Redis Search, clustering, security, LangCache, and Iris AI agents.
   overview: |-
-    Inspect live Redis Strings, Hashes, Streams, JSON documents, and vector indexes directly from chat while keeping your connection string encrypted in macOS Keychain.
+    Inspect keys, hashes, streams, JSON documents, and vector indexes directly from Atd while keeping your Redis connection URI encrypted in macOS Keychain.
 
-    Bundled official Redis engineering skills guide key naming, connection pooling, Redis Search schema design, and slowlog troubleshooting.
+    Bundles all 14 MIT-licensed official Redis skills across six focused tracks with 40+ reference guides: core data structures, Redis Search/Vector/FT.AGGREGATE, connection pooling & clustering, observability & ACL/TLS security, LangCache semantic caching, and Redis Iris AI agent memory, playbooks, routing, and tracing.
   uses:
-    - title: Inspect keys and structures safely
-      text: Scan key prefixes, inspect TTLs, and read Hashes, Streams, or JSON docs without blocking Redis.
-    - title: Query Redis Search and vectors
-      text: Validate FT.SEARCH queries, hybrid vector indexes, and schema mappings interactively.
-    - title: Triage latency and memory spikes
-      text: Apply official observability playbooks for SLOWLOG, INFO memory, and connection pooling.
+    - title: Model optimal Redis data structures
+      text: Choose Strings, Hashes, Streams, JSON, or Vector Sets with disciplined key naming.
+    - title: Build Redis Search & hybrid vector queries
+      text: Design FT.CREATE schemas, vector/hybrid queries, and FT.AGGREGATE pipelines.
+    - title: Tune connections, clusters & security
+      text: Configure pooling, pipelining, RESP3 caching, cluster hash tags, ACLs, TLS, and slowlog triage.
+    - title: Add LangCache & Iris AI agent tooling
+      text: Implement semantic LLM caching plus agent memory, playbooks, MCP gateway, intent routing, and Lens.
   demo:
     surface: panel
     caption: Inspect Redis key memory usage and verify session TTL behavior.
@@ -29,19 +31,21 @@ en:
       - agent: Found 412 active session:* keys. Sample key session:u_9182 is a 6-field Hash expiring in 57 minutes.
 zh:
   title: Redis
-  tagline: 自然语言操作 Redis 数据结构与向量索引，内置官方建模规范。
-  summary: 通过钥匙串保存的连接 URL 直连 Redis 实例，并附带官方数据结构、Redis Search、连接调优与可观测性技能。
+  tagline: 精通 Redis 建模、向量检索、集群与安全调优，并赋能 AI 智能体基础设施。
+  summary: 通过钥匙串 URI 安全连接 Redis，内置 6 组 MIT 官方技能与 40+ 参考文档，覆盖数据结构、Redis Search、集群与安全、LangCache 语义缓存及 Iris 智能体。
   overview: |-
-    在 macOS 钥匙串保护连接凭据的前提下，直接在对话中探查 Redis 的 String、Hash、Stream、JSON 文档与向量索引。
+    在 Atd 中直接查看 Redis 键值、哈希、消息流、JSON 文档与向量索引，连接串全程加密保存于 macOS 钥匙串。
 
-    随附的官方 Redis 技能覆盖键名规范、连接池优化、Redis Search 索引设计与 SLOWLOG 排障，帮你规避 KEYS 阻塞等常见隐患。
+    将 Redis 官方 14 项 MIT 技能与 40 余篇参考手册系统整合为 6 大主题：核心数据结构建模、Redis Search 向量与聚合检索、连接池与集群分片、可观测性与 ACL/TLS 安全、LangCache 语义缓存，以及 Redis Iris 智能体记忆、剧本、网关与链路追踪。
   uses:
-    - title: 安全探查键前缀与 TTL
-      text: 以非阻塞方式扫描键分布、查看 Hash/Stream/JSON 内容与过期策略。
-    - title: 调试 Redis Search 与向量索引
-      text: 交互式验证全文检索与混合向量查询、索引结构及字段映射。
-    - title: 定位内存与慢命令瓶颈
-      text: 结合官方排障指南分析 SLOWLOG、命中率、内存占用与连接池配置。
+    - title: 精准选用 Redis 数据结构
+      text: 合理权衡 String、Hash、Stream、JSON 与 Vector Set，并落实规范键名设计。
+    - title: 构建 Redis Search 与混合向量检索
+      text: 完整覆盖 FT.CREATE 索引建模、向量/全文混合查询与 FT.AGGREGATE 聚合管线。
+    - title: 调优连接池、集群与安全加固
+      text: 掌握管道批处理、RESP3 客户端缓存、集群哈希标签、慢日志诊断及 ACL/TLS 策略。
+    - title: 落地语义缓存与 AI 智能体架构
+      text: 快速接入 LangCache LLM 语义缓存及 Iris 记忆、MCP 网关、意图路由与 Lens 追踪。
   demo:
     surface: panel
     caption: 非阻塞扫描 Redis 中的 session:* 键分布并检查过期时间。

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "pipedrive",
-  "version": "1.0.0",
-  "description": "Connect Atd to Pipedrive to inspect pipelines, deals, contacts, organizations, and activities, paired with Apache-2.0 official sales skills.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Pipedrive CRM with 5 Apache-2.0 sales workflow skills (pipeline briefs, deal triage, daily briefs, call prep, follow-ups) and 2 read-only parallel research subagents.",
   "homepage": "https://developers.pipedrive.com/docs/api/v1",
   "repository": "https://github.com/pipedrive/pipedrive-skills",
   "license": "Apache-2.0",
@@ -10,5 +10,26 @@
     "name": "Pipedrive",
     "url": "https://www.pipedrive.com"
   },
-  "keywords": ["pipedrive", "crm", "sales", "pipeline", "deals", "contacts"]
+  "keywords": ["pipedrive", "crm", "sales", "pipeline", "deals", "forecast", "agents", "skills"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "agents": [
+          {
+            "name": "account-research",
+            "description": "Performs parallel read-only research on a Pipedrive person and their organization—pulling CRM records, deals, notes, activities, email history, and company context into a structured summary.",
+            "file": "agents/account-research.md"
+          },
+          {
+            "name": "brief-fetcher",
+            "description": "Runs parallel read-only queries behind daily-brief: undone and overdue activities, rotting or unscheduled open deals, cold contacts, and connected email, calendar, or messaging context.",
+            "file": "agents/brief-fetcher.md"
+          }
+        ]
+      }
+    }
+  }
 }

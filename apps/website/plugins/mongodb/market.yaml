@@ -1,21 +1,23 @@
 category: data
 order: 324
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: MongoDB
-  tagline: Query collections, tune aggregations, and inspect indexes in MongoDB.
-  summary: Connects Atd to MongoDB or Atlas using a Keychain-stored connection string, paired with official schema design, query optimization, and AI search skills.
+  tagline: Query MongoDB, tune pipelines, design schemas, and build AI search.
+  summary: Connect Atd to MongoDB or Atlas via Keychain URI, bundled with 5 Apache-2.0 official skills and 40+ references for schema design, indexing, Vector Search, and Stream Processing.
   overview: |-
     Explore MongoDB collections, debug aggregation pipelines, and verify index coverage directly from Atd while keeping your connection string encrypted in macOS Keychain.
 
-    Bundled official MongoDB skills guide document modeling, ESR compound indexes, explain-plan triage, and Atlas Vector Search setup.
+    Bundles MongoDB’s complete Apache-2.0 skill suite and 40+ deep references covering deployment & connection pooling, document schema patterns and anti-patterns, ESR query tuning, natural-language querying, Atlas Vector & Hybrid Search, and Atlas Stream Processing.
   uses:
-    - title: Explore collections and schemas
-      text: Inspect inferred document schemas, field types, and collection sizes across databases.
-    - title: Debug aggregation pipelines
-      text: Run read-only find and aggregate queries and verify stage outputs step by step.
-    - title: Optimize indexes with official guides
-      text: Use explain plans and MongoDB’s official ESR guidelines to eliminate collection scans.
+    - title: Design resilient document schemas
+      text: Apply 20+ official MongoDB schema patterns, embed-vs-reference rules, and anti-pattern checks.
+    - title: Optimize queries and pipelines
+      text: Apply ESR compound indexing, read explain plans, and generate safe read-only aggregation pipelines.
+    - title: Build Atlas Vector & Hybrid Search
+      text: Configure lexical search, vector indexes, automated embeddings, and reciprocal rank fusion.
+    - title: Operate Atlas Stream Processing
+      text: Provision workspaces, size parallelism, configure sources/sinks, and debug streaming pipelines.
   demo:
     surface: panel
     caption: Inspect MongoDB collection indexes and diagnose a slow order query.
@@ -29,19 +31,21 @@ en:
       - agent: 'The query performs a full COLLSCAN over 384,210 documents to return 42 results. Creating a compound index on { status: 1, createdAt: -1 } follows the ESR rule and avoids sorting in memory.'
 zh:
   title: MongoDB
-  tagline: 调试聚合管道、分析索引并管理 MongoDB 文档集合。
-  summary: 通过钥匙串安全保存连接串直连 MongoDB / Atlas，并内置官方 Schema 建模、查询优化与向量检索技能。
+  tagline: 查询集合、调优聚合管线，并内置 MongoDB 全套官方开源技能。
+  summary: 通过钥匙串安全连接 MongoDB 或 Atlas，内置 5 组 Apache-2.0 官方技能与 40+ 参考手册，涵盖数据建模、查询调优、向量检索与流处理。
   overview: |-
-    在 macOS 钥匙串隔离连接凭据的前提下，直接在对话中查看 MongoDB 集合结构、调试聚合管道并检查执行计划。
+    在 Atd 中安全探索 MongoDB 集合、调试聚合管线并核查索引覆盖，连接串全程加密存放于 macOS 钥匙串。
 
-    随附的官方技能涵盖文档内嵌与引用建模、ESR 复合索引法则以及 Atlas 向量检索实践，帮你快速消除全表扫描。
+    随包提供 MongoDB 官方全套 Apache-2.0 技能与 40 余篇参考指南，涵盖集群连接池调优、文档建模模式与反模式、ESR 索引与执行计划诊断、Atlas 向量与混合检索及 Atlas Stream Processing 流处理。
   uses:
-    - title: 探查集合与推断结构
-      text: 查看各库集合规模、文档字段形态及索引清单。
-    - title: 调试复杂聚合管道
-      text: 运行只读查询与聚合统计，逐步核对管道各阶段输出。
-    - title: 按官方规范优化索引
-      text: 结合 explain 计划与 ESR 原则定位 COLLSCAN 并设计高效复合索引。
+    - title: 设计高扩展文档模型
+      text: 借助 20 余份官方建模指南掌握内嵌与引用权衡、分桶与版本演进模式，规避常见反模式。
+    - title: 调优查询与聚合管线
+      text: 依据 ESR 复合索引原则分析执行计划，并结合集合 Schema 安全生成只读查询。
+    - title: 构建 Atlas 向量与混合检索
+      text: 落地全文检索、向量索引、自动向量化与混合 RRF 排序方案。
+    - title: 搭建 Atlas 流处理管线
+      text: 按官方指南规划流处理工作区、并行度、数据源连接与故障排查。
   demo:
     surface: panel
     caption: 在 MongoDB 中分析 orders 集合慢查询并给出复合索引建议。

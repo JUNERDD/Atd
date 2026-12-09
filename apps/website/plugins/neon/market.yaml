@@ -1,22 +1,24 @@
 category: data
 order: 312
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Neon
-  tagline: Branch Serverless Postgres and rehearse migrations safely.
-  summary: One-click OAuth connection to Neon paired with official Postgres skills for instant database branches, schema migrations, and slow-query tuning.
+  tagline: Branch Serverless Postgres with Neon Auth, Functions, and Realtime.
+  summary: One-click OAuth to Neon paired with 5 Apache-2.0 official skills covering branch-first Postgres, best practices, Neon Auth, Functions, Realtime, AI Gateway, and Object Storage.
   overview: |-
-    Test schema changes with confidence using Neon’s instant database branching right from Atd. Sign in with one click to list projects, spin up isolated branches, rehearse SQL migrations, and inspect query execution plans.
+    Manage Neon Serverless Postgres projects, create copy-on-write branches, rehearse schema migrations, and diagnose slow SQL via one-click OAuth.
 
-    Bundled official Neon skills guide serverless driver configuration, connection pooling, and safe rollouts before anything touches production.
+    Bundles Neon’s full Apache-2.0 skill suite plus Postgres best-practice references covering branch-first workflows, vector/full-text/hybrid search, egress optimization, Neon Auth, serverless Functions, Realtime subscriptions, AI Gateway, and Object Storage.
   uses:
-    - title: Rehearse migrations on branches
-      text: Create a temporary Neon branch, test DDL migrations against real schema, and verify before merging.
-    - title: Diagnose slow Postgres queries
-      text: Run EXPLAIN plans and spot missing indexes or sequential scans right in the panel.
-    - title: Manage projects and connection setup
-      text: Inspect branches, roles, and serverless driver setup using Neon’s official guidelines.
+    - title: Work branch-first on Postgres
+      text: Create isolated preview and migration branches, inspect logs, and rehearse DDL safely.
+    - title: Optimize Postgres & AI search
+      text: Apply vendored Postgres indexing/query best practices plus pgvector, full-text, and egress tuning.
+    - title: Wire Auth, Functions & Realtime
+      text: Configure Neon Auth (managed/OAuth/RLS), serverless Functions, and live reactive queries.
+    - title: Add AI Gateway & Object Storage
+      text: Route LLM traffic via Neon AI Gateway and manage buckets and presigned URLs cleanly.
   demo:
     surface: panel
     caption: Create an isolated Neon branch to test a schema migration before production.
@@ -31,19 +33,21 @@ en:
       - agent: The migration succeeded cleanly on branch migration-test-8a1c in 310ms. Ready for your approval to apply it to main.
 zh:
   title: Neon
-  tagline: 瞬时创建 Serverless Postgres 分支并安全演练迁移。
-  summary: 一键登录 Neon 并内置官方 Postgres 技能，支持瞬时建分支、隔离演练表结构变更与慢查询计划分析。
+  tagline: 分支化管理 Serverless Postgres，完整覆盖 Auth、实时订阅与性能调优。
+  summary: 一键 OAuth 连接 Neon，内置 5 组 Apache-2.0 官方技能与 Postgres 最佳实践，涵盖分支迁移、Auth、无服务器函数、Realtime、AI 网关与对象存储。
   overview: |-
-    把 Neon 瞬时数据库分支能力融入日常研发流程。一键登录后，即可在 Atd 中查看项目、基于主库秒建隔离分支演练 SQL 迁移，并分析执行计划。
+    一键登录即可在 Atd 中管理 Neon Serverless Postgres 项目、秒级创建写时复制分支、安全演练表结构迁移并定位慢查询。
 
-    随附的官方技能涵盖无服务器连接池、驱动配置与认证集成，让每次变更上线前都经过充分验证。
+    随包集成 Neon 全套 Apache-2.0 官方技能及 Postgres 最佳实践手册，涵盖分支优先工作流、向量与混合检索、出站流量优化、Neon Auth、Functions、Realtime 实时订阅、AI Gateway 与 Object Storage。
   uses:
-    - title: 在隔离分支安全演练迁移
-      text: 一键拉起临时分支验证 DDL 变更与索引构建，确认无误后再合入主库。
-    - title: 分析慢查询与执行计划
-      text: 在对话中查看 EXPLAIN 计划并快速定位全表扫描与缺失索引。
-    - title: 规范管理项目与连接配置
-      text: 结合官方指南配置 Serverless 驱动、连接池与分支环境。
+    - title: 分支优先安全演练迁移
+      text: 为开发预览与 DDL 变更秒级创建隔离分支，先验后合零风险。
+    - title: 调优 Postgres 与向量检索
+      text: 融合官方 Postgres 索引查询最佳实践、pgvector 混合搜索与出站流量优化。
+    - title: 集成 Auth、函数与实时订阅
+      text: 按官方参考落地 Neon Auth、RLS 权限、无服务器函数与实时响应式查询。
+    - title: 接入 AI 网关与对象存储
+      text: 快速集成 Neon AI Gateway 模型路由与对象存储桶预签名上传。
   demo:
     surface: panel
     caption: 在 Neon 隔离分支上演练新增索引迁移并核验耗时。

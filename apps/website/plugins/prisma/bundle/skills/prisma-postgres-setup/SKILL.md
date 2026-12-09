@@ -1,8 +1,6 @@
 ---
 name: prisma-postgres-setup
-description: 'Provision and connect Prisma Postgres databases with pooling, environment configuration, and local development workflows.'
-license: MIT
-source: https://github.com/prisma/skills
+description: 'Provision, connect, and operate Prisma Postgres databases locally, via Vercel Marketplace, or through Prisma CLI and MCP.'
 ---
 
 # Prisma Postgres setup
@@ -44,3 +42,7 @@ For an explicitly selected alternative, keep that ORM or driver and use its docu
 Run a read-only query against the intended database through the application's chosen ORM or driver. Report what was connected, the selected ORM/version, and the query result without secrets. If any step is blocked or untested, say so instead of claiming setup is complete.
 
 For Studio, SDK integrations, or database operations beyond initial setup, read [operations](references/operations.md).
+
+---
+
+_Source: Official upstream skills from [prisma/skills](https://github.com/prisma/skills), licensed under MIT._

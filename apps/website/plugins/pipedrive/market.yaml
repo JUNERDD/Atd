@@ -1,21 +1,23 @@
 category: business
 order: 519
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Pipedrive
-  tagline: Review Pipedrive deals, sales pipelines, contacts, and follow-ups.
-  summary: Connect your Pipedrive account to brief your sales pipeline, triage stalled deals, inspect contacts, and log activities using official sales skills.
+  tagline: Brief pipelines, triage deals, prep calls, and log CRM follow-ups.
+  summary: Connect Pipedrive with 5 Apache-2.0 sales workflow skills and 2 read-only research subagents for pipeline briefs, forecasts, deal triage, daily briefings, call prep, and outreach.
   overview: |-
-    Keep your sales pipeline sharp without spending hours clicking through CRM views. Sign in to Pipedrive to inspect open deals, summarize weighted pipeline value by stage, review contacts and organizations, and prepare follow-up activities grounded in live account permissions.
+    Keep your sales pipeline sharp without spending hours clicking through CRM views. Sign in to Pipedrive to inspect deals, stages, contacts, organizations, and activities under your live account permissions.
 
-    Bundled with Pipedrive's Apache-2.0 sales workflow skills for executive pipeline briefs and deal triage. Every CRM update—stage move, note, or activity—requests your approval first.
+    Bundles Pipedrive’s complete Apache-2.0 sales workflow suite—9 official skills organized into 5 focused workflows plus 2 read-only parallel subagents (`account-research` and `brief-fetcher`) for fast daily briefings and account dossiers. Every CRM write requests your approval first.
   uses:
-    - title: Run fast pipeline reviews
-      text: Summarize open deal value by stage, upcoming close dates, and owner workload in one prompt.
-    - title: Spot stalled opportunities
-      text: Surface deals missing a next scheduled activity or sitting past their expected close date.
-    - title: Prepare call follow-ups
-      text: Review linked contacts, notes, and email context before updating deal stages or tasks.
+    - title: Generate pipeline & forecast briefs
+      text: Summarize stages in board order, currency totals, rotting deals, and period revenue forecasts.
+    - title: Run morning briefs & call prep
+      text: Pull today’s meetings, overdue tasks, unscheduled deals, and full read-only account dossiers.
+    - title: Triage stalled deals systematically
+      text: Measure days against stage rot limits, spot blockers, and verify stakeholder coverage.
+    - title: Close loops & draft grounded outreach
+      text: Log completed call outcomes, schedule next steps, and draft emails grounded in dated CRM notes.
   demo:
     surface: panel
     caption: Triage Pipedrive deals closing this month that have no next activity scheduled.
@@ -30,19 +32,21 @@ en:
       - agent: 'Two deals closing this month (€60,500 total) lack a next activity: Nordic Freight Annual and Brightpath Health. Want me to draft follow-up tasks for both?'
 zh:
   title: Pipedrive
-  tagline: 管理 Pipedrive 销售管线、商机阶段、联系人与跟进日程。
-  summary: 一键登录 Pipedrive 账号，快速生成销售管线简报、排查停滞商机并规范记录跟进活动，内置官方开源销售技能。
+  tagline: 生成管线简报、商机分诊、会前准备与跟进记录，内置官方销售智能体。
+  summary: 连接 Pipedrive CRM，内置 5 组 Apache-2.0 官方销售技能与 2 个只读并行调研子智能体，覆盖漏斗简报、营收预测、每日简报、会前备课与跟进触达。
   overview: |-
-    告别繁琐的 CRM 页面切换，让销售管线尽在掌握。登录你的 Pipedrive 账号后，智能体可按个人权限查询各阶段商机、联系人与组织档案，自动盘点加权漏斗金额与即将结单机会。
+    告别繁琐的 CRM 页面切换，让销售管线尽在掌握。登录 Pipedrive 账号后，智能体可按个人权限实时查询商机、阶段、联系人、组织与日程活动。
 
-    内置 Pipedrive 官方 Apache-2.0 销售技能，覆盖管线简报与商机分诊；任何阶段流转、备注记录或日程创建均需经你确认后写入。
+    完整集成 Pipedrive 官方 Apache-2.0 销售技能库（9 项技能精炼为 5 大核心流程）及 2 个只读并行子智能体（account-research 与 brief-fetcher），极速产出每日简报与客户全貌档案；所有写入操作均须先经你确认。
   uses:
-    - title: 快速生成管线简报
-      text: 按阶段统计在途商机数量、加权金额与本月预计结单分布。
-    - title: 及时发现停滞商机
-      text: 自动筛出缺少下一步跟进日程或超过预计结单日的重点机会。
-    - title: 高效沉淀拜访纪要
-      text: 关联客户联系人与历史备注，在确认后更新商机状态与跟进任务。
+    - title: 生成管线简报与营收预测
+      text: 按看板顺序统计各阶段商机数、多币种金额、停滞风险与周期加权预测。
+    - title: 一键产出晨间简报与会前备课
+      text: 并行拉取今日会议、逾期任务、无后续日程商机及完整客户背景档案。
+    - title: 精准诊断停滞商机
+      text: 对照阶段腐烂阈值识别卡点、决策人覆盖缺口与下一步推进动作。
+    - title: 闭环记录并起草精准跟进邮件
+      text: 确认后更新通话结果与下次日程，并严格依据历史 CRM 记录撰写跟进邮件。
   demo:
     surface: panel
     caption: 筛查本月预计结单但缺少下一步跟进日程的 Pipedrive 商机。

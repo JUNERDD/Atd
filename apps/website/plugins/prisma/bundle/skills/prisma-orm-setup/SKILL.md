@@ -1,8 +1,6 @@
 ---
 name: prisma-orm-setup
-description: 'Configure Prisma ORM in new or existing TypeScript projects with proper schema layout, datasources, and driver adapters.'
-license: MIT
-source: https://github.com/prisma/skills
+description: 'Set up Prisma ORM 6/7/8, connect PostgreSQL/MySQL/SQLite/SQL Server/CockroachDB, and implement SQL driver adapters.'
 ---
 
 # Prisma ORM setup
@@ -96,3 +94,11 @@ If it names a database the user set up, such as a hosted server or a local one t
 A user who already has a Prisma account can also get a persistent database through `prisma-postgres-setup`. For a provider other than PostgreSQL, ask the user for a database of that provider.
 
 Write the connection string and claim URL only where the user asks, for example `.env`, kept out of Git. Never put them in source code, commits, or logs. The user needs the claim URL to keep a `create-db` database, so give it to them with the deletion time.
+
+## Consolidated Reference Guides
+
+- [`references/driver-adapter-implementation.md`](references/driver-adapter-implementation.md) — Prisma ORM 7 SQL driver adapter implementation and troubleshooting guide
+
+---
+
+_Source: Official upstream skills from [prisma/skills](https://github.com/prisma/skills), licensed under MIT._
