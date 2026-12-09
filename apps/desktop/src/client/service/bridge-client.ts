@@ -39,8 +39,15 @@ export function createServiceBridge(
     mcpStatus: () => invoke({ action: 'mcpStatus' }),
     mcpServers: () => invoke({ action: 'mcpServers' }),
     mcpConnect: (serverId) => invoke({ action: 'mcpConnect', serverId }),
-    mcpAuthStart: (serverId) => invoke({ action: 'mcpAuthStart', serverId }),
+    mcpAuthStart: (serverId, options) =>
+      invoke({
+        action: 'mcpAuthStart',
+        serverId,
+        ...(options?.force ? { force: true } : {}),
+      }),
     mcpAuthComplete: (serverId, input) => invoke({ action: 'mcpAuthComplete', serverId, input }),
+    mcpLogout: (serverId) => invoke({ action: 'mcpLogout', serverId }),
+    mcpServerTools: (serverId) => invoke({ action: 'mcpServerTools', serverId }),
     mcpUpsert: (input) => invoke({ action: 'mcpUpsert', ...input }),
     mcpSetEnabled: (serverId, enabled) => invoke({ action: 'mcpSetEnabled', serverId, enabled }),
     mcpRemove: (serverId) => invoke({ action: 'mcpRemove', serverId }),

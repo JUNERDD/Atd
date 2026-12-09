@@ -7,6 +7,7 @@ import {
   SubagentNameSchema,
   SubagentPermissionsSchema,
   type DevelopmentSyncResponse,
+  type McpServerToolsResponse,
   type PluginOpenContext,
   type PluginOpenTarget,
   type ServiceUnavailableCode,
@@ -177,12 +178,18 @@ export const ServiceRequestSchema = Type.Union([
   Type.Object({ action: Type.Literal('mcpStatus') }),
   Type.Object({ action: Type.Literal('mcpServers') }),
   Type.Object({ action: Type.Literal('mcpConnect'), serverId: McpServerIdSchema }),
-  Type.Object({ action: Type.Literal('mcpAuthStart'), serverId: McpServerIdSchema }),
+  Type.Object({
+    action: Type.Literal('mcpAuthStart'),
+    serverId: McpServerIdSchema,
+    force: Type.Optional(Type.Boolean()),
+  }),
   Type.Object({
     action: Type.Literal('mcpAuthComplete'),
     serverId: McpServerIdSchema,
     input: Type.String({ minLength: 1, maxLength: 8192 }),
   }),
+  Type.Object({ action: Type.Literal('mcpLogout'), serverId: McpServerIdSchema }),
+  Type.Object({ action: Type.Literal('mcpServerTools'), serverId: McpServerIdSchema }),
   Type.Object({ action: Type.Literal('mcpUpsert'), ...McpUpsertFieldsSchema.properties }),
   Type.Object({
     action: Type.Literal('mcpSetEnabled'),
@@ -291,13 +298,18 @@ export interface ServiceBridge
   /** The configured MCP records (transport, command or URL, auth) behind the status rows. */
   mcpServers: () => Promise<{ servers: unknown[] }>;
   mcpConnect: (serverId: string) => Promise<{ ok: boolean }>;
-  mcpAuthStart: (serverId: string) => Promise<{
+  mcpAuthStart: (
+    serverId: string,
+    options?: { force?: boolean },
+  ) => Promise<{
     serverId: string;
     authenticated: boolean;
     authorizationUrl: string | null;
     mode: string;
   }>;
   mcpAuthComplete: (serverId: string, input: string) => Promise<{ ok: boolean }>;
+  mcpLogout: (serverId: string) => Promise<{ ok: boolean }>;
+  mcpServerTools: (serverId: string) => Promise<McpServerToolsResponse>;
   mcpUpsert: (input: McpUpsertInput) => Promise<{ servers: unknown[] }>;
   mcpSetEnabled: (serverId: string, enabled: boolean) => Promise<{ servers: unknown[] }>;
   mcpRemove: (serverId: string) => Promise<{ servers: unknown[] }>;

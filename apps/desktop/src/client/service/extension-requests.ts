@@ -9,8 +9,10 @@ import {
   mcpAuthComplete,
   mcpAuthStart,
   mcpConnect,
+  mcpLogout,
   mcpRecords,
   mcpRemoveServer,
+  mcpServerTools,
   mcpSetServerEnabled,
   mcpStatus,
   mcpUpsertServer,
@@ -101,7 +103,10 @@ export async function handleExtensionRequest(
     case 'mcpConnect':
       return mcpConnect({ options }, { serverId: request.serverId });
     case 'mcpAuthStart': {
-      const result = await mcpAuthStart({ options }, { serverId: request.serverId });
+      const result = await mcpAuthStart(
+        { options },
+        { serverId: request.serverId, ...(request.force ? { force: true } : {}) },
+      );
       if (result.authorizationUrl) {
         const url = new URL(result.authorizationUrl);
         if (!['http:', 'https:'].includes(url.protocol))
@@ -117,6 +122,10 @@ export async function handleExtensionRequest(
       );
       return { ok: result.authenticated };
     }
+    case 'mcpLogout':
+      return mcpLogout({ options }, { serverId: request.serverId });
+    case 'mcpServerTools':
+      return mcpServerTools({ options }, request.serverId);
     case 'mcpUpsert':
       // The form edits no env or header values: leaving both maps out keeps the stored ones, and
       // the service refuses a command or URL change those kept values must not follow.
