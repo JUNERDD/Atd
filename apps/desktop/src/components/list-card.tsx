@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@atd/ui/components/card';
+import { ItemActions } from '@atd/ui/components/item';
 import { Skeleton } from '@atd/ui/components/skeleton';
 import { cn } from '@atd/ui/lib/utils';
 import { ItemContextMenu } from './item-menu';
@@ -131,20 +132,61 @@ export function ListCard({
   );
 }
 
+export type ListCardPlaceholderActions = 'none' | 'switch-more' | 'icons-3' | 'icon';
+
+function renderListCardActions(actions: ListCardPlaceholderActions) {
+  switch (actions) {
+    case 'none':
+      return null;
+    case 'switch-more':
+      return (
+        <CardAction>
+          <ItemActions>
+            <Skeleton className="h-5 w-8 shrink-0 rounded-full" />
+            <Skeleton className="size-7 shrink-0 rounded-2xl" />
+          </ItemActions>
+        </CardAction>
+      );
+    case 'icons-3':
+      return (
+        <CardAction>
+          <ItemActions className="gap-1">
+            <Skeleton className="size-7 shrink-0 rounded-2xl" />
+            <Skeleton className="size-7 shrink-0 rounded-2xl" />
+            <Skeleton className="size-7 shrink-0 rounded-2xl" />
+          </ItemActions>
+        </CardAction>
+      );
+    case 'icon':
+      return (
+        <CardAction>
+          <ItemActions className="gap-1">
+            <Skeleton className="size-7 shrink-0 rounded-2xl" />
+          </ItemActions>
+        </CardAction>
+      );
+  }
+}
+
 /**
  * Cards standing in for an overview's cards while it loads (inside `LoadingPlaceholder`): the
- * same grid, card size and slots as `ListCard`, with the 36px media, the name, the two-line
- * description and the meta line as placeholders. `media` follows the cards' own media: an app's
- * rounded tile, or the ring plugins and memories set their icons in. `className` takes the grid
- * class of the list it replaces, such as its own `--list-card-min`.
+ * same grid, card size and slots as `ListCard`, with the 36px media, the name (plus optional
+ * `detail` subtitle line and `actions` footprint in `CardAction`), the two-line description and
+ * the meta line as placeholders. `media` follows the cards' own media: an app's rounded tile, or
+ * the ring plugins and memories set their icons in. `className` takes the grid class of the list
+ * it replaces, such as its own `--list-card-min`.
  */
 export function ListCardGridPlaceholder({
   count = 4,
   media = 'tile',
+  detail = false,
+  actions = 'none',
   className,
 }: {
   count?: number;
   media?: 'tile' | 'ring';
+  detail?: boolean;
+  actions?: ListCardPlaceholderActions;
   className?: string | undefined;
 }) {
   return (
@@ -162,8 +204,10 @@ export function ListCardGridPlaceholder({
                 />
                 <div className="min-w-0 flex-1">
                   <TextPlaceholder width={index % 2 ? 'third' : 'twoFifths'} />
+                  {detail && <TextPlaceholder size="xs" width="quarter" />}
                 </div>
               </div>
+              {renderListCardActions(actions)}
             </CardHeader>
             <CardContent>
               <TextPlaceholder width="full" />
