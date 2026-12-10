@@ -41,7 +41,7 @@ export function PluginFixedReviewShell({
 }
 
 /**
- * Borderless Scheme A identity header for plugin update and install review pages: 32x32 brand or
+ * Borderless Scheme A identity header for plugin update and install review pages: 40x40 brand or
  * source tile beside stacked title + mono version (or `vOld → vNew`) + clamped tagline.
  */
 export function PreviewIdentityHeader({

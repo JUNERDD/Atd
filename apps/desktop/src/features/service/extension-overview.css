@@ -103,9 +103,19 @@
   color: var(--muted-foreground);
 }
 
+.extension-entity-tile[data-size='lg'] {
+  width: 40px;
+  height: 40px;
+}
+
 .extension-entity-tile > svg {
   width: 16px;
   height: 16px;
+}
+
+.extension-entity-tile[data-size='lg'] > svg {
+  width: 20px;
+  height: 20px;
 }
 
 .extension-status-dot {

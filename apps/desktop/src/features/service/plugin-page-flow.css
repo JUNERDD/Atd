@@ -82,6 +82,24 @@
   min-width: 0;
 }
 
+/* Optical top offset aligns the 40x40 tile with the 18px/24px heading's cap height and spans a
+ * single-line tagline cleanly, while keeping multi-line or expanded descriptions top-anchored. */
+.plugin-identity-main > :first-child {
+  margin-top: 2px;
+}
+
+/* Title-only headers (no tagline or skeleton) center the single title line beside the 40x40 tile. */
+.plugin-identity-header:has(> .plugin-identity-main > .plugin-identity-copy > :only-child),
+.plugin-identity-main:has(> .plugin-identity-copy > :only-child) {
+  align-items: center;
+}
+
+.plugin-identity-main:has(> .plugin-identity-copy > :only-child) > :first-child,
+.plugin-identity-header:has(> .plugin-identity-main > .plugin-identity-copy > :only-child)
+  > .plugin-identity-trailing {
+  margin-top: 0;
+}
+
 .plugin-identity-copy {
   display: flex;
   flex: 1;
@@ -134,12 +152,24 @@
   overflow: hidden;
 }
 
+/* Align trailing actions to the 40x40 leading tile's vertical center band (y = 2..42px) so
+ * single-line headers share one center axis while multi-line or expanded descriptions stay
+ * anchored to the top lockup without drifting or jumping. */
 .plugin-identity-trailing {
   display: flex;
   flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  min-height: 40px;
+  margin-top: 2px;
+}
+
+@container settings (max-width: 360px) {
+  .plugin-identity-trailing {
+    min-height: 0;
+    margin-top: 0;
+  }
 }
 
 .plugin-flow-group {

@@ -30,9 +30,9 @@ function PluginSourceGlyph({ source }: { source: PluginSummary['source'] }) {
 }
 
 /**
- * Leading 32x32 icon tile for `ExtensionPluginPage`: uses the official `MarketplaceBrand` tile
- * whenever a catalog entry matches (both before and after install), and falls back to the calm
- * entity glyph tile for non-catalog and host plugins.
+ * Leading 40x40 icon tile for plugin secondary-page headers: uses the official `MarketplaceBrand`
+ * tile whenever a catalog entry matches (both before and after install), and falls back to the
+ * calm entity glyph tile for non-catalog and host plugins.
  */
 export function PluginPageIcon({
   plugin,
@@ -51,13 +51,14 @@ export function PluginPageIcon({
         icon={catalogEntry.icon}
         category={catalogEntry.category}
         name={name}
-        size="md"
+        size="lg"
       />
     );
   }
   return (
     <span
       className="extension-entity-tile"
+      data-size="lg"
       data-tone={plugin?.origin === 'host' ? 'muted' : undefined}
       aria-hidden
     >
