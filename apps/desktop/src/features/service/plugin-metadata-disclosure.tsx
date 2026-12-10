@@ -37,10 +37,12 @@ function PluginSourceGlyph({ source }: { source: PluginSummary['source'] }) {
 export function PluginPageIcon({
   plugin,
   catalogEntry,
+  source,
   name,
 }: {
   plugin: PluginSummary | null;
   catalogEntry: MarketplaceCatalogEntry | null;
+  source?: PluginSummary['source'] | undefined;
   name: string;
 }) {
   if (catalogEntry) {
@@ -62,7 +64,7 @@ export function PluginPageIcon({
       {plugin?.origin === 'host' ? (
         <PluginIcon plugin={plugin} />
       ) : (
-        <PluginSourceGlyph source={plugin?.source} />
+        <PluginSourceGlyph source={plugin?.source ?? source} />
       )}
     </span>
   );
@@ -163,19 +165,22 @@ export function PluginDisabledNotice({
 export function PluginMetadataDisclosure({
   summaryParts,
   fields,
+  note,
 }: {
   summaryParts: readonly string[];
   fields: readonly DetailField[];
+  note?: string | undefined;
 }) {
   const { t } = useTranslation('settings');
   const [open, setOpen] = useState(false);
-  if (!summaryParts.length && !fields.length) return null;
+  const hasDetails = fields.length > 0 || Boolean(note);
+  if (!summaryParts.length && !hasDetails) return null;
   return (
     <footer className="plugin-meta-footer">
       <Collapsible open={open} onOpenChange={setOpen}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="min-w-0">{summaryParts.join(' · ')}</span>
-          {fields.length > 0 ? (
+          {hasDetails ? (
             <CollapsibleTrigger asChild>
               <button
                 type="button"
@@ -194,18 +199,21 @@ export function PluginMetadataDisclosure({
             </CollapsibleTrigger>
           ) : null}
         </div>
-        {fields.length > 0 ? (
+        {hasDetails ? (
           <CollapsibleContent className="pt-2">
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
-              {fields.map((field) => (
-                <div key={field.label} className="inline-flex min-w-0 items-baseline gap-1.5">
-                  <dt className="plugin-text-subtle shrink-0">{field.label}</dt>
-                  <dd className={cn('min-w-0 break-all', field.mono && 'font-mono')}>
-                    {field.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            {fields.length > 0 ? (
+              <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
+                {fields.map((field) => (
+                  <div key={field.label} className="inline-flex min-w-0 items-baseline gap-1.5">
+                    <dt className="plugin-text-subtle shrink-0">{field.label}</dt>
+                    <dd className={cn('min-w-0 break-all', field.mono && 'font-mono')}>
+                      {field.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {note ? <p className="plugin-text-subtle mt-2 text-xs text-pretty">{note}</p> : null}
           </CollapsibleContent>
         ) : null}
       </Collapsible>

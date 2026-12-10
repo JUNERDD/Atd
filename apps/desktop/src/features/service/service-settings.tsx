@@ -182,6 +182,7 @@ export function ServiceSettings({
           }
           updateOf={route.updateOf}
           updateName={target ? labels.name(target) : undefined}
+          targetPlugin={target}
           previewOf={route.previewId}
           installOf={route.installSlug}
           connected={connected}
@@ -190,16 +191,17 @@ export function ServiceSettings({
           onPreview={pluginMutations.preview}
           onPreviewUpdate={pluginMutations.previewUpdate}
           onReadPreview={pluginMutations.readPreview}
-          onInstall={async (previewId) => {
+          onInstall={async (previewId, isUpdate) => {
             const result = await pluginMutations.install(previewId);
             if (!result.ok) return result;
             const { plugin } = result.value;
             const name = labels.name(plugin);
             showToast({
               kind: 'info',
-              text: route.updateOf
-                ? t('extensions.plugins.install.updated', { name })
-                : t('extensions.plugins.install.installed', { name }),
+              text:
+                route.updateOf || isUpdate
+                  ? t('extensions.plugins.install.updated', { name })
+                  : t('extensions.plugins.install.installed', { name }),
             });
             replace({ level: 'plugin', pluginId: plugin.id }, route);
             return result;
