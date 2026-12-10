@@ -134,7 +134,7 @@ export function ModelList({
           )
         }
       />
-      <CommandList className="max-h-none min-h-0 flex-1">
+      <CommandList gutter="none" scrollShadow className="max-h-none min-h-0 flex-1">
         {connections
           .filter((connection) => connection.catalogError)
           .map((connection) => (

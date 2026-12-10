@@ -107,7 +107,7 @@ export function ModelConfigAliases({
             </KbdGroup>
           )}
         </div>
-        <ScrollArea barInset="flush" className="max-h-48">
+        <ScrollArea barInset="flush" gutter="none" scrollShadow className="max-h-48">
           <div className="flex flex-col gap-0.5 py-px">
             {aliases.map((alias) => {
               const connection = connections.find(
