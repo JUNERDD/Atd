@@ -16,10 +16,10 @@ import { PluginCapabilitiesTabs } from './plugin-item-tabs';
 import {
   PluginDisabledNotice,
   PluginMetadataFooter,
-  PluginPageLoadingView,
   PluginSubpageShell,
   PluginUpdateNotice,
 } from './plugin-metadata-disclosure';
+import { PluginPageLoadingView } from './plugin-page-loading';
 import './plugin-page-flow.css';
 import { USER_PLUGIN_ID } from './plugin-rows';
 import { ConnectedSingleMcpGroup } from './plugin-single-mcp-group';
