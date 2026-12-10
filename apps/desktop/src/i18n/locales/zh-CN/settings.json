@@ -1129,7 +1129,6 @@
           "existingBanner": "已安装 {{name}}，继续将更新它并保留现有设置与开关状态。",
           "changesTitle": "更新后需确认的新增范围",
           "changesDescription": "在插件页确认之前，{{name}} 会继续只使用你此前已批准的内容。",
-          "newContentKind": "新增内容类型",
           "newHosts": "新增可访问主机",
           "currentRevision": "当前修订",
           "targetRevision": "目标修订",

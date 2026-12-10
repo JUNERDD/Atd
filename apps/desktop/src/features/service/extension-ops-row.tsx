@@ -54,6 +54,7 @@ export function ExtensionPluginOpsRow({
   connected,
   busy,
   onOpen,
+  onReview,
   onEnabled,
   onUpdate,
   onConfigure,
@@ -69,6 +70,7 @@ export function ExtensionPluginOpsRow({
   connected: boolean;
   busy: boolean;
   onOpen: () => void;
+  onReview?: (() => void) | undefined;
   onEnabled: (enabled: boolean) => void;
   onUpdate: () => void;
   onConfigure: () => void;
@@ -88,8 +90,10 @@ export function ExtensionPluginOpsRow({
     const label = t(ATTENTION_ACTION_KEY[attention.code]);
     switch (attention.code) {
       case 'incompatible':
-      case 'review':
         quickAction = { label, disabled: false, onClick: onOpen };
+        break;
+      case 'review':
+        quickAction = { label, disabled: false, onClick: onReview ?? onOpen };
         break;
       case 'config':
         quickAction = {

@@ -364,6 +364,12 @@
   color: var(--foreground);
 }
 
+/* 10% tint keeps `--ata-text-link` above 4.5:1 AA contrast in both light and dark themes. */
+.plugin-notice-bar[data-tone='amber'] {
+  background: color-mix(in oklab, var(--status-amber) 10%, transparent);
+  color: var(--foreground);
+}
+
 .plugin-preinstall-summary {
   display: flex;
   flex-direction: column;

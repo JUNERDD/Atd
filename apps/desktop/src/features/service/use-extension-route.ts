@@ -6,14 +6,17 @@ import type { Extensions } from './use-extensions';
 /** Item kinds with their own details page here; commands and memory open their own sections. */
 export type ExtensionItemKind = 'skill' | 'agent' | 'mcp';
 
+/** Optional entry intent for a plugin's page: jump to config or open the re-review sheet. */
+export type PluginPageFocus = 'config' | 'review';
+
 /**
  * One page of the Extensions section. `list` is the plugin overview; `install` fetches and
  * installs a bundle (`updateOf` previews an installed plugin's update instead, `previewId` shows a
  * preview made outside the app such as `atd plugin push`, and `installSlug` fetches a catalog
  * plugin from an `atd://plugins/<slug>` link); `create` adds a Personal subagent or MCP server
- * with its form; `plugin` is one plugin's page (`focus` scrolls to its configuration); `item` is
- * one skill, subagent or MCP server of a plugin; `app` is one user app's page (the Apps filter's
- * details, which an unmigrated app has in place of a plugin page).
+ * with its form; `plugin` is one plugin's page (`focus` opens its configuration or review sheet);
+ * `item` is one skill, subagent or MCP server of a plugin; `app` is one user app's page (the Apps
+ * filter's details, which an unmigrated app has in place of a plugin page).
  */
 export type ExtensionRoute =
   | { level: 'list' }
@@ -25,7 +28,7 @@ export type ExtensionRoute =
       nonce?: number;
     }
   | { level: 'create'; kind: 'agent' | 'mcp' }
-  | { level: 'plugin'; pluginId: string; focus?: 'config'; nonce?: number }
+  | { level: 'plugin'; pluginId: string; focus?: PluginPageFocus; nonce?: number }
   | { level: 'item'; pluginId: string; kind: ExtensionItemKind; name: string }
   | { level: 'app'; appId: string };
 

@@ -29,7 +29,7 @@ import {
   useInstalledOpsEntries,
   usePluginMatches,
 } from './use-extension-matches';
-import type { ExtensionItemKind } from './use-extension-route';
+import type { ExtensionItemKind, PluginPageFocus } from './use-extension-route';
 import type { Extensions } from './use-extensions';
 import { MARKETPLACE_CATALOG_KEY } from './use-marketplace-catalog';
 import type { PluginItemActions } from './use-plugin-item-actions';
@@ -72,7 +72,7 @@ export function ExtensionInstalledView({
   onResetFilters: () => void;
   onClearSearch: () => void;
   onJumpToExplore: () => void;
-  onOpenPlugin: (id: string, focus?: 'config') => void;
+  onOpenPlugin: (id: string, focus?: PluginPageFocus) => void;
   onOpenItem: (pluginId: string, kind: ExtensionItemKind, name: string) => void;
   onOpenApp: (appId: string) => void;
   onInstall: () => void;

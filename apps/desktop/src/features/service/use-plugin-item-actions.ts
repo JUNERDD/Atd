@@ -9,7 +9,7 @@ import { serviceApi } from './extension-writes';
 import { invalidatePluginQueries, type PluginConnectTarget } from './plugin-connect-ops';
 import { resolveInstalledConnectTarget } from './plugin-connect-session';
 import { asPluginDetail } from './plugin-rows';
-import type { ExtensionItemKind } from './use-extension-route';
+import type { ExtensionItemKind, PluginPageFocus } from './use-extension-route';
 import type { Extensions } from './use-extensions';
 import { findPluginItem } from './use-plugin-detail';
 import type { usePluginPageState } from './use-plugin-page-state';
@@ -70,7 +70,7 @@ export function usePluginPageConnect({
   onUpdateFallback,
 }: {
   pluginId: string;
-  focus?: 'config' | undefined;
+  focus?: PluginPageFocus | undefined;
   page: PluginPageState;
   extensions: Extensions;
   actions: PluginItemActions;

@@ -113,8 +113,12 @@ const accept = mutationOptions({
   mutationKey: ['pluginConsent', 'acceptReview'],
   mutationFn: async (input: { id: string; revision: string; permissionsHash: string }) =>
     asPluginDetail(await serviceApi().acceptPluginReview(input)),
-  onSuccess: (detail: PluginDetail) =>
-    queryClient.setQueryData(serviceListKeys.plugin(detail.plugin.id), detail),
+  onSuccess: (detail: PluginDetail) => {
+    queryClient.setQueryData(serviceListKeys.plugin(detail.plugin.id), detail);
+    void queryClient.invalidateQueries({ queryKey: consentKeys.permissions(detail.plugin.id) });
+  },
+  // The review dialog shows the failure inline and stays open.
+  meta: { errorToast: false },
 });
 const answer = mutationOptions({
   mutationKey: ['pluginConsent', 'answer'],
@@ -129,9 +133,8 @@ const answer = mutationOptions({
 });
 
 /**
- * Consent writes. `allow` and `answer` reject for the dialog to show the failure in place; the
- * switch writes (`revoke`, `setResident`) and `acceptReview` toast theirs and reject, so a switch
- * reverts.
+ * Consent writes. `allow`, `answer`, and `acceptReview` reject for their dialogs to show failures
+ * inline; the switch writes (`revoke`, `setResident`) toast theirs and reject, so a switch reverts.
  */
 export function usePluginConsentMutations() {
   const allowAsync = useMutation(allow, queryClient).mutateAsync;

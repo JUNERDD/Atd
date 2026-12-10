@@ -3,6 +3,7 @@ import { Plus, ShieldAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   hookModeMismatch,
+  needsConsent,
   pluginPermissionGroups,
   type CapabilityTier,
   type PluginInstallPreview,
@@ -19,7 +20,7 @@ interface UpdateChangeRow {
   count?: number | undefined;
   description?: string | undefined;
   detail?: string | undefined;
-  trailing: string;
+  trailing?: string | undefined;
   tone?: 'amber' | 'muted' | undefined;
 }
 
@@ -72,15 +73,18 @@ export function PluginUpdateChanges({
   for (const group of grouped.groups) {
     for (const entry of group.entries) {
       const description = labels.description(entry);
+      const trailing =
+        entry.kind === 'hook'
+          ? `${tPlugins(`consent.badges.${group.tier}`)} · ${tPlugins('consent.badges.hook')}`
+          : needsConsent(group.tier)
+            ? tPlugins(`consent.badges.${group.tier}`)
+            : undefined;
       rows.push({
         key: `perm:${group.tier}:${entryKey(entry)}`,
         title: labels.title(entry),
         description: description || undefined,
         detail: labels.detail(entry),
-        trailing:
-          entry.kind === 'hook'
-            ? `${tPlugins(`consent.badges.${group.tier}`)} · ${tPlugins('consent.badges.hook')}`
-            : tPlugins(`consent.badges.${group.tier}`),
+        trailing,
         tone: tierTone(group.tier),
       });
     }
@@ -104,7 +108,6 @@ export function PluginUpdateChanges({
       key: `code:${executable}`,
       title: tPlugins(`consent.review.code.${codeKind(executable)}`),
       detail: executable,
-      trailing: tPlugins('consent.review.sections.code'),
       tone: 'muted',
     });
   }
@@ -117,7 +120,10 @@ export function PluginUpdateChanges({
       key: `kind:${kind}`,
       title,
       count: count > 0 ? count : undefined,
-      trailing: t('extensions.plugins.install.preview.newContentKind'),
+      description:
+        count > 0
+          ? tPlugins('consent.review.kindAddedCount', { count })
+          : tPlugins('consent.review.kindAdded'),
       tone: 'muted',
     });
   }
@@ -168,14 +174,16 @@ export function PluginUpdateChanges({
                   ) : null}
                 </div>
               </div>
-              <span
-                className={cn(
-                  'shrink-0 text-xs',
-                  row.tone === 'amber' ? 'text-status-amber' : 'plugin-text-subtle',
-                )}
-              >
-                {row.trailing}
-              </span>
+              {row.trailing ? (
+                <span
+                  className={cn(
+                    'shrink-0 text-xs',
+                    row.tone === 'amber' ? 'text-status-amber' : 'plugin-text-subtle',
+                  )}
+                >
+                  {row.trailing}
+                </span>
+              ) : null}
             </li>
           ))}
         </ul>

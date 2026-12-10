@@ -1131,7 +1131,6 @@
           "existingBanner": "{{name}} is already installed. Continuing updates it and keeps its settings and on/off state.",
           "changesTitle": "New scope to confirm after updating",
           "changesDescription": "Until you confirm these additions on {{name}}’s page, it keeps running with only what you previously approved.",
-          "newContentKind": "New content kind",
           "newHosts": "Additional network hosts",
           "currentRevision": "Current revision",
           "targetRevision": "New revision",

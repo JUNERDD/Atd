@@ -24,7 +24,7 @@ import './plugin-page-flow.css';
 import { USER_PLUGIN_ID } from './plugin-rows';
 import { ConnectedSingleMcpGroup } from './plugin-single-mcp-group';
 import { PluginStatusAlerts } from './plugin-status';
-import type { ExtensionItemKind } from './use-extension-route';
+import type { ExtensionItemKind, PluginPageFocus } from './use-extension-route';
 import type { Extensions } from './use-extensions';
 import { useMcpStateLabel } from './use-mcp-state-label';
 import { usePluginPageConnect, type PluginItemActions } from './use-plugin-item-actions';
@@ -52,7 +52,7 @@ export function ExtensionPluginPage({
   onOpenApp,
 }: {
   pluginId: string;
-  focus?: 'config' | undefined;
+  focus?: PluginPageFocus | undefined;
   extensions: Extensions;
   actions: PluginItemActions;
   onBack: () => void;
@@ -205,7 +205,7 @@ export function ExtensionPluginPage({
         ) : null}
         {plugin ? <PluginStatusAlerts name={name} engine={plugin.engine} /> : null}
         {plugin && flow.installed ? (
-          <PluginConsentAlerts plugin={plugin} name={name} connected={connected} />
+          <PluginConsentAlerts plugin={plugin} name={name} connected={connected} focus={focus} />
         ) : null}
         {detail?.development ? (
           <PluginReinstallAlert name={name} development={detail.development} />

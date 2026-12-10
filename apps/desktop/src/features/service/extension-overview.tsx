@@ -17,7 +17,7 @@ import { ExtensionInstalledView } from './extension-installed-view';
 import { MarketplaceExplore } from './marketplace-explore';
 import { listedApp } from './plugin-list-app-labels';
 import { usePluginListApps } from './plugin-list-apps-state';
-import type { ExtensionItemKind } from './use-extension-route';
+import type { ExtensionItemKind, PluginPageFocus } from './use-extension-route';
 import type { Extensions } from './use-extensions';
 import { useMarketplaceCatalog } from './use-marketplace-catalog';
 import type { PluginItemActions } from './use-plugin-item-actions';
@@ -96,7 +96,7 @@ export function ExtensionOverview({
   installedFilter: InstalledFilterState;
   onInstalledFilterChange: (patch: Partial<InstalledFilterState>) => void;
   onResetInstalledFilters: () => void;
-  onOpenPlugin: (id: string, focus?: 'config') => void;
+  onOpenPlugin: (id: string, focus?: PluginPageFocus) => void;
   onOpenItem: (pluginId: string, kind: ExtensionItemKind, name: string) => void;
   /** Opens one app's page (`ExtensionAppPage`). */
   onOpenApp: (appId: string) => void;

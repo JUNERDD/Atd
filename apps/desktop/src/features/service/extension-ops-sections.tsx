@@ -6,7 +6,7 @@ import { ExtensionHostOpsRow, ExtensionOpsGroup, ExtensionPluginOpsRow } from '.
 import { ExtensionAppOpsRow } from './plugin-list-apps';
 import type { PluginListApps } from './plugin-list-apps-state';
 import type { InstalledOpsEntry, MatchedHostEntry } from './use-extension-matches';
-import type { ExtensionItemKind } from './use-extension-route';
+import type { ExtensionItemKind, PluginPageFocus } from './use-extension-route';
 import { usePluginLabels } from './use-plugin-labels';
 
 type SourceBucket = 'catalog' | 'app' | 'local' | 'git' | 'npm' | 'agent' | 'other';
@@ -66,7 +66,7 @@ export function ExtensionOpsSections({
   busyPluginId: string | null;
   mcpBusyId: string | null;
   onFilterChange: (patch: Partial<InstalledFilterState>) => void;
-  onOpenPlugin: (id: string, focus?: 'config') => void;
+  onOpenPlugin: (id: string, focus?: PluginPageFocus) => void;
   onOpenItem: (pluginId: string, kind: ExtensionItemKind, name: string) => void;
   onOpenApp: (appId: string) => void;
   onSetPluginEnabled: (id: string, enabled: boolean) => void;
@@ -110,6 +110,7 @@ export function ExtensionOpsSections({
           (entry.attention?.serverId !== undefined && mcpBusyId === entry.attention.serverId)
         }
         onOpen={() => onOpenPlugin(plugin.id)}
+        onReview={() => onOpenPlugin(plugin.id, 'review')}
         onEnabled={(enabled) => onSetPluginEnabled(plugin.id, enabled)}
         onUpdate={() => onUpdate(plugin.id)}
         onConfigure={() => onOpenPlugin(plugin.id, 'config')}

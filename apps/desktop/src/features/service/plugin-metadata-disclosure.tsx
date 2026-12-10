@@ -71,7 +71,8 @@ export function PluginPageIcon({
   );
 }
 
-function PluginNoticeBar({
+/** Quiet single-line Scheme A notice strip with a trailing action button. */
+export function PluginNoticeBar({
   tone,
   message,
   actionLabel,
@@ -79,7 +80,7 @@ function PluginNoticeBar({
   busy,
   onAction,
 }: {
-  tone?: 'blue';
+  tone?: 'blue' | 'amber';
   message: ReactNode;
   actionLabel: string;
   disabled: boolean;
