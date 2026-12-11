@@ -97,11 +97,11 @@ export const using = {
       answer: {
         en: [
           'Yes. Atd can use MCP servers over stdio, Streamable HTTP or SSE, along with skills and subagents. Add them in Settings → Extensions, one by one or through plugins, or ask Atd in a conversation to set one up; it shows what it will save and asks you to confirm.',
-          'A newly added MCP server may need your approval in Settings → Extensions before it runs. Type / in the composer to pick an enabled skill, and save prompts you reuse as commands with parameters and their own shortcuts.',
+          'A newly added MCP server may need your approval in Settings → Extensions before it runs. In the composer, type / to pick an enabled skill or @ to reference an installed plugin under Extensions. Save prompts you reuse as commands with parameters and their own shortcuts.',
         ],
         zh: [
           '支持。Atd 可以使用通过 stdio、Streamable HTTP 或 SSE 连接的 MCP 服务器，以及技能和子代理。你可以在“设置 → 扩展”中逐个添加，或通过插件添加；也可以直接在对话中让 Atd 帮你配置，它会先列出要保存的内容并请你确认。',
-          '新添加的 MCP 服务器可能需要你在“设置 → 扩展”中批准后才能运行。在输入框中输入 /，即可用斜杠命令选用已启用的技能；常用的提示词还可以保存为带参数和专属快捷键的命令。',
+          '新添加的 MCP 服务器可能需要你在“设置 → 扩展”中批准后才能运行。在输入框中输入 / 可选用已启用的技能，输入 @ 后可在“扩展”中引用已安装的插件。常用的提示词还可以保存为带参数和专属快捷键的命令。',
         ],
       },
       see: 'mcp-and-skills',
@@ -114,12 +114,14 @@ export const using = {
       },
       answer: {
         en: [
-          'Besides skills, commands, subagents and MCP servers, a plugin can add instructions and rules for the agent, hooks that take part in its work, tools, commands in Atd’s own places such as the task panel header, views, menu bar items, settings, color themes, pages of its own, automations and triggers. Install one from the plugin marketplace at atd.best/plugins, a local folder, a Git repository or an npm package. To make your own, choose Plugin under Create in Settings → Extensions → Add, or build it in your own project with the atd command that comes with Atd — share the built .atd/build bundle (or plugin/ for declarative-only plugins) directly via Git or npm, or open a GitHub pull request to submit it to the curated marketplace.',
-          'Before installing, Atd lists what the plugin contains, its code, the internet hosts it may reach and its hooks. Nothing runs during install, plugins start turned off, and Atd asks once for each permission a plugin needs. Plugin code runs in a sandbox that reaches only the hosts it declares, unless you choose Trust this plugin for one installed from your Mac or built by Atd. Plugins aren’t signed, so install them only from sources you trust.',
+          'Besides skills, commands, subagents and MCP servers, a plugin can add instructions and rules for the agent, hooks that take part in its work, tools, commands in Atd’s own places such as the task panel header, views, menu bar items, settings, color themes, pages of its own, automations and triggers.',
+          'Browse official plugins in Settings → Extensions → Explore or on atd.best/plugins. Each plugin guides you through the setup it needs. You can also install from a local folder, Git or npm. To make your own, choose Plugin under Create in Settings → Extensions → Add or build it with the atd command. Share the built .atd/build bundle (or plugin/ for declarative-only plugins) via Git or npm, or submit it to the marketplace through a GitHub pull request.',
+          'For plugins that require review, Atd shows the contents, code, network hosts and hooks before installation. These plugins start off. When you turn one on, Atd asks for the access it needs. If an update expands that access, review the changes on the plugin’s page. Plugin code runs in a sandbox that reaches only the hosts it declares unless you explicitly trust a plugin from your Mac or one built by Atd. Plugins aren’t signed, so install them only from sources you trust.',
         ],
         zh: [
-          '除了技能、命令、子代理和 MCP，插件还能为智能体添加指令和规则、参与其工作的钩子和工具，在任务面板标题栏等 Atd 自己的位置添加命令，还能提供视图、菜单栏项目、设置、颜色主题、自己的页面、自动化和触发器。可以从 atd.best/plugins 的插件市场、本地文件夹、Git 仓库或 npm 软件包安装插件。想自己做一个，可以在“设置 → 扩展 → 添加”中选择“创建”下的“插件”，也可以用 Atd 自带的 atd 命令在你自己的项目里构建——将构建产物 .atd/build（纯声明式插件则直接发布 plugin/）通过 Git 或 npm 分享给他人安装，或提交 GitHub PR 申请收录到官方插件市场。',
-          '安装前，Atd 会列出插件包含的内容、代码、可访问的网络主机和钩子。安装过程不会运行任何代码，插件默认关闭，插件需要的每项权限 Atd 只询问一次。插件代码运行在沙盒中，只能访问它声明的主机；从你的 Mac 安装或由 Atd 构建的插件，可由你选择“信任此插件”来解除这一限制。插件没有签名，请只安装来自可信来源的插件。',
+          '除了技能、命令、子代理和 MCP，插件还能为智能体添加指令和规则、参与其工作的钩子和工具，在任务面板标题栏等 Atd 自己的位置添加命令，还能提供视图、菜单栏项目、设置、颜色主题、自己的页面、自动化和触发器。',
+          '在“设置 → 扩展 → 探索”或 atd.best/plugins 浏览官方插件，并按提示完成所需设置。也可以从本地文件夹、Git 或 npm 安装。想自己做一个，可以在“设置 → 扩展 → 添加”中选择“创建”下的“插件”，或使用 atd 命令构建。将构建产物 .atd/build（纯声明式插件则为 plugin/）通过 Git 或 npm 分享，或提交 GitHub PR 申请收录到插件市场。',
+          '插件需要审阅时，Atd 会在安装前列出插件内容、代码、可访问的网络主机和钩子。这类插件安装后默认关闭，开启时，Atd 会询问所需权限。如果更新扩大了权限范围，可在插件页审阅更改。插件代码运行在沙盒中，只能访问它声明的主机。对于从 Mac 安装或由 Atd 构建的插件，你可以选择“信任此插件”解除这一限制。插件没有签名，请只安装来自可信来源的插件。',
         ],
       },
       see: 'mcp-and-skills',
@@ -148,11 +150,11 @@ export const using = {
       answer: {
         en: [
           'Yes, small personal ones. Describe a tool in a conversation and Atd builds it as an app you can open again from My apps, a button in the task panel header. An app can have its own window, a backend that keeps data and calls the models you’ve connected, and desktop widgets.',
-          'To change an app, return to the task where it was made and ask for the change. Its permissions, data and versions are under the Apps filter in Settings → Extensions.',
+          'To change an app, return to the task where it was made and ask for the change. To manage its permissions and data, open it from Apps in Settings → Extensions → Installed. Choose Version history to read an earlier version’s change notes before reverting.',
         ],
         zh: [
           '可以，适合做小巧的个人应用。在对话中描述你想要的工具，Atd 会把它做成应用，之后随时可以从任务面板标题栏中的“我的应用”打开。应用可以有独立窗口、能保存数据并调用你所接入模型的后端，以及桌面小组件。',
-          '想修改应用时，回到创建它的那个任务中提出修改即可。应用的权限、数据和版本在“设置 → 扩展”的“应用”筛选下管理。',
+          '想修改应用时，回到创建它的任务中提出修改即可。在“设置 → 扩展 → 已安装”的“应用”分组打开应用，可以管理权限和数据。选择“版本历史”，即可在回退前查看旧版本的变更说明。',
         ],
       },
       see: 'apps',

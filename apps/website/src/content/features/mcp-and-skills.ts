@@ -8,9 +8,9 @@ export const mcpAndSkills = {
       zh: '“个人”扩展页列出五个 MCP 服务器：github、filesystem 和 docs-search 已就绪，sqlite 需要允许，calendar 已停用，旁边是命令、技能、子代理和记忆标签。',
     },
   },
-  updated: '2026-12-05',
+  updated: '2026-12-11',
   related: ['selection-toolbar', 'automations', 'apps'],
-  posts: ['atd-0-13-0', 'atd-0-11-0'],
+  posts: ['atd-0-13-1', 'atd-0-13-0', 'atd-0-11-0'],
   copy: {
     en: {
       name: 'MCP and skills',
@@ -58,7 +58,7 @@ export const mcpAndSkills = {
           title: 'Saved commands and slash commands',
           paragraphs: [
             'A saved command is a reusable prompt with optional parameters. Run it from the panel, from its own global shortcut, from the selection toolbar on text you select in another app, on text you pick in a screenshot, or from the screenshot toolbar.',
-            'In the composer, type / for quick commands such as /new, /model and /compact and to pick a skill, or @ to add a saved command, a subagent, an MCP server, a file or an earlier conversation to your message.',
+            'In the composer, type / for quick commands such as /new, /model and /compact and to pick a skill, or @ to add a saved command, a subagent, an extension, an MCP server, a file or an earlier conversation to your message.',
             'Each command sets what it reads (typed text, the selection, the clipboard or a screenshot) and where its answer goes. It can also load a skill, allow a subagent, suggest an MCP server’s tools or include an excerpt of another conversation.',
           ],
           points: [
@@ -74,12 +74,14 @@ export const mcpAndSkills = {
           title: 'Install and build plugins',
           paragraphs: [
             'A plugin bundles commands, skills, subagents and MCP servers, and with Atd’s extension to the open Agent Plugins format it can also change how Atd works: instructions and rules for the agent, hooks that take part in its work, tools, commands in Atd’s own places such as the task panel header and a session’s menu, views, menu bar items, settings, color themes, pages of its own, automations and triggers. Atd also reads other common bundle layouts, including Agent Skills folders.',
-            'Install a plugin from the plugin marketplace on atd.best, from a local folder, from a Git repository pinned to its commit, or from an npm package checked against the registry’s integrity hash. Choose a plugin’s theme in Settings › General › Color theme, and arrange its entries beside Atd’s own in Settings › General › Interface layout.',
+            'Browse and search official plugins in Settings › Extensions › Explore or on atd.best/plugins. Open a plugin to see what it includes and follow its setup steps, such as signing in, entering an API key or allowing a local tool to run. Manage what you’ve added in Installed.',
+            'You can also install from a local folder, a Git repository pinned to its commit, or an npm package checked against the registry’s integrity hash. Choose a plugin’s theme in Settings › General › Color theme, and arrange its entries beside Atd’s own in Settings › General › Interface layout.',
             'To make your own, choose Plugin under Create in Settings › Extensions › Add, and Atd’s agent asks what it needs and builds it. To keep the source in your own project, build it with the atd command that comes with Atd, by hand or with a coding agent. Share a plugin you build by publishing its built .atd/build bundle (or plugin/ when it has no runtime code or surfaces) to Git or npm, or open a GitHub pull request to submit it to the curated marketplace at atd.best/plugins.',
           ],
           points: [
-            'Before installing, Atd lists what the plugin contains, its code, the internet hosts it may reach and its hooks. Nothing runs during install, and plugins start turned off.',
-            'Atd asks once for each permission a plugin needs, and an update that asks for more runs with only what you approved until you accept the changes.',
+            'When a plugin requires review, Atd shows its contents, code, network hosts and hooks before you install it. These plugins start off. When you turn one on, Atd asks for the access it needs. Official plugins that qualify for quick setup can be ready as soon as you add or connect them.',
+            'If an update expands what a plugin can do, choose Review changes on its page. It keeps running within the scope you’ve already approved until you choose Accept changes.',
+            'Type @ and choose an installed plugin under Extensions to tell Atd which tools or skills to consider for this request.',
             'Plugin code runs in a sandbox with no network of its own and reaches only the hosts it declares, unless you choose Trust this plugin for one installed from your Mac or built by Atd.',
             'A plugin’s items stay read-only until you duplicate one to Personal. Plugins aren’t signed, so install them only from sources you trust.',
           ],
@@ -174,7 +176,7 @@ export const mcpAndSkills = {
           title: '已保存的命令与斜杠命令',
           paragraphs: [
             '命令是可复用的提示词，可以带参数。你可以在面板中运行它，用它自己的全局快捷键运行，在其他应用中选中文字后从选择文字工具栏运行，对截图里选取的文字运行，或从截图工具栏运行。',
-            '在输入框中输入 / 可以使用 /new、/model、/compact 等斜杠命令并选择技能；输入 @ 则可以把已保存的命令、子代理、MCP 服务器、文件或以前的对话加入消息。',
+            '在输入框中输入 / 可以使用 /new、/model、/compact 等斜杠命令并选择技能。输入 @ 可以把已保存的命令、子代理、扩展、MCP 服务器、文件或以前的对话加入消息。',
             '每个命令都可以设定读取什么（输入的文字、选中的文字、剪贴板或截图），以及回答去往哪里。命令还可以加载技能、允许调用子代理、建议使用某个 MCP 服务器的工具，或引用另一段对话的摘录。',
           ],
           points: [
@@ -190,12 +192,14 @@ export const mcpAndSkills = {
           title: '安装和构建插件',
           paragraphs: [
             '插件把命令、技能、子代理和 MCP 打包在一起；借助 Atd 对开放的 Agent Plugins 格式的扩展，插件还能改变 Atd 的工作方式：为智能体添加指令和规则、参与其工作的钩子和工具，在任务面板标题栏、会话菜单等 Atd 自己的位置添加命令，还能提供视图、菜单栏项目、设置、颜色主题、自己的页面、自动化和触发器。Atd 也支持其他常见的插件结构，包括 Agent Skills 文件夹。',
-            '可以从 atd.best 的插件市场、本地文件夹、锁定到具体提交的 Git 仓库，或经注册表完整性校验的 npm 软件包安装插件。在“设置 › 通用 › 颜色主题”中可以选择插件提供的主题，在“设置 › 通用 › 界面布局”中可以把插件条目与 Atd 自带的条目一起排列。',
+            '在“设置 › 扩展 › 探索”或 atd.best/plugins 浏览和搜索官方插件。打开插件查看它包含的内容，再按需登录、填写 API 密钥或允许本机工具运行。添加后的插件可在“已安装”中管理。',
+            '也可以从本地文件夹、锁定到具体提交的 Git 仓库，或经注册表完整性校验的 npm 软件包安装插件。在“设置 › 通用 › 颜色主题”中可以选择插件提供的主题，在“设置 › 通用 › 界面布局”中可以把插件条目与 Atd 自带的条目一起排列。',
             '想自己做一个，可以在“设置 › 扩展 › 添加”中选择“创建”下的“插件”，Atd 的智能体会问清所需信息并完成构建。如果想把源码放在自己的项目里，可以用 Atd 自带的 atd 命令构建，手动或交给编程智能体都行。要分享自己构建的插件，可以把构建产物 .atd/build（不含运行时代码和自定义界面的插件则直接发布 plugin/）发布到 Git 或 npm 供他人直接安装，或提交 GitHub PR 申请收录到 atd.best/plugins 官方插件市场。',
           ],
           points: [
-            '安装前，Atd 会列出插件包含的内容、代码、可访问的网络主机和钩子。安装过程不会运行任何代码，插件默认关闭。',
-            '插件需要的每项权限，Atd 只询问一次；更新若要求更多权限，在你接受更改之前，插件只按你批准过的范围运行。',
+            '插件需要审阅时，Atd 会在安装前列出它包含的内容、代码、可访问的网络主机和钩子。这类插件安装后默认关闭，开启时，Atd 会询问所需权限。支持快速设置的官方插件，添加或连接后即可使用。',
+            '如果更新扩大了插件的能力范围，可在插件页选择“审阅更改”。在你选择“接受更改”前，插件只按之前批准的范围运行。',
+            '在输入框中输入 @，从“扩展”中选择已安装的插件，提示 Atd 在这次请求中优先考虑它的工具或技能。',
             '插件代码运行在沙盒中，本身无法联网，只能访问它声明的主机；从你的 Mac 安装或由 Atd 构建的插件，可由你选择“信任此插件”来解除这一限制。',
             '插件中的项目为只读，复制到“个人”后才能修改。插件没有签名，请只安装来自可信来源的插件。',
           ],

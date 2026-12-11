@@ -1,0 +1,35 @@
+version: '0.13.1'
+date: '2026-12-11'
+title: 在 Atd 里发现插件，直接在任务中使用
+summary: 在设置中探索 300 多个插件。处理 GitHub PR、查 Notion、跑 BigQuery 查询，或给 Atd 换个配色。安装后用 @ 带入任务。
+highlights:
+  - title: 在 Atd 里探索插件市场
+    body: |-
+      打开**设置 › 扩展 › 探索**，即可按名称搜索，或按类别浏览 300 多个插件。以下是八个类别中的一些代表，点开插件名称可查看详情。
+
+      - **商业** · 用 [Stripe](/zh/plugins/stripe) 管理账单和订阅，用 [Intercom](/zh/plugins/intercom) 检索客服对话。
+      - **开发** · 用 [GitHub](/zh/plugins/github) 处理 PR 和议题，用 [Cloudflare](/zh/plugins/cloudflare) 检查 Workers 部署。
+      - **数据** · 用 [Google BigQuery](/zh/plugins/bigquery) 运行 SQL，用 [DuckDB 本地分析技能](/zh/plugins/duckdb-skills) 查询本机的 CSV 和 Parquet 文件。
+      - **效率** · 用 [Notion](/zh/plugins/notion) 检索知识库，用 [Linear](/zh/plugins/linear) 整理和跟踪议题。
+      - **设计** · 用 [Figma](/zh/plugins/figma) 根据设计稿和变量实现界面，用 [Canva](/zh/plugins/canva) 创作和调整视觉素材。
+      - **科研** · 用 [arXiv](/zh/plugins/arxiv) 搜索预印本，用 [Crossref](/zh/plugins/crossref) 按 DOI 核验参考文献。
+      - **安全** · 用[隐私脱敏护盾](/zh/plugins/pii-shield) 遮蔽发给模型的个人信息，用[安全命令](/zh/plugins/safe-commands) 在执行不可撤销的命令前加一道确认。
+      - **外观** · 用[经典编辑器配色](/zh/plugins/classic-editor-themes) 把熟悉的代码编辑器配色带入 Atd，或试试适合阅读和写作的[纸感编辑配色](/zh/plugins/editorial-paper-themes)。
+
+      [浏览完整插件市场](/zh/plugins)
+
+      打开插件详情，就能查看它会为 Atd 添加什么。根据插件的要求，你可能需要在浏览器中登录、填写 API 密钥，或检查 Mac 上是否已安装所需的命令行工具。需要审阅的插件会在你确认前列出包含的内容和申请的权限。
+
+      切换到**已安装**，插件和应用会分组显示。用**需处理**或**有更新**筛选，可快速找到需要你处理的项目。如果插件更新申请了额外权限，Atd 会列出变化。点按**接受更改**后，新增权限才会生效。
+    image: /media/blog/0.13.1/explore.zh.webp
+    alt: “设置 › 扩展”的“探索”页。“商业”分类列出 Stripe、Intercom、n8n 等插件，“开发”分类以 Cloudflare 和 Vercel 开头。侧栏底部的诊断按钮位于“关于”右侧。
+improvements:
+  - text: '**在任务中引用扩展。** 在输入框中输入 `@`，从**扩展**组选择已安装的插件，告诉 Atd 这次可以用到哪些工具、技能或子代理。Atd 也会在对话里推荐合适的市场插件。任务需要配置 MCP 连接时，可以从对话中的提示发起设置。设置后如果出现**继续刚才的任务**，点按即可继续。'
+  - text: '**集中管理 MCP 连接。** 打开已安装的 MCP 插件可查看连接状态，连接后可浏览工具列表。根据连接类型，你可以重新授权、更新凭据、断开连接，或撤销本地服务器的运行授权。'
+  - text: '**回退前先看应用版本。** 在**设置 › 扩展 › 已安装**的**应用**分组中打开应用，可以先在**版本历史**中查看变更说明和构建时间，再选择**回退**。应用已保存的数据会保留。'
+  - text: '**浏览长列表更顺畅。** 浏览插件市场时，可以分批展开更多卡片。离线时，也可以继续浏览 Atd 上次加载的目录。'
+fixes:
+  - text: 按钮隐藏或停用时，对应的提示会随之关闭。
+  - text: 模型选择器的滚动条现在浮在列表上方，列表边缘会淡出，提示还有更多模型。
+other:
+  - text: '**给插件开发者。** Atd 插件宿主 API 1.1 支持在清单中声明子代理、MCP 连接设置和本机依赖检查。'

@@ -1,0 +1,35 @@
+version: '0.13.1'
+date: '2026-12-11'
+title: Find plugins in Atd and bring them into your tasks
+summary: Handle GitHub PRs, search Notion, query BigQuery, or change your theme. Explore more than 300 plugins in Settings and use @ to bring an installed plugin into a task.
+highlights:
+  - title: Explore the plugin marketplace in Atd
+    body: |-
+      Open **Settings › Extensions › Explore** to search by name or browse more than 300 plugins by category. Here are examples from all eight categories. Open any plugin’s page for details.
+
+      - **Business** · Manage billing and subscriptions with [Stripe](/plugins/stripe) and search support conversations with [Intercom](/plugins/intercom).
+      - **Developer** · Work with PRs and issues in [GitHub](/plugins/github) and inspect Workers deployments with [Cloudflare](/plugins/cloudflare).
+      - **Data** · Run SQL in [Google BigQuery](/plugins/bigquery) or query local CSV and Parquet files with [DuckDB CLI Skills](/plugins/duckdb-skills).
+      - **Productivity** · Search a team wiki with [Notion](/plugins/notion) and triage or track issues with [Linear](/plugins/linear).
+      - **Design** · Build UI from frames and variables with [Figma](/plugins/figma) and create or resize visual assets with [Canva](/plugins/canva).
+      - **Science** · Find preprints with [arXiv](/plugins/arxiv) and verify references by DOI with [Crossref](/plugins/crossref).
+      - **Safety** · Mask personal data before it goes to the model with [PII Shield](/plugins/pii-shield) and review irreversible commands before they run with [Safe Commands](/plugins/safe-commands).
+      - **Appearance** · Bring familiar editor palettes to Atd with [Classic Editor Themes](/plugins/classic-editor-themes) or try [Editorial Paper Themes](/plugins/editorial-paper-themes) for reading and writing.
+
+      [Browse the full plugin marketplace](/plugins)
+
+      Open a plugin to see what it brings to Atd. Depending on the plugin, setup can ask you to sign in in your browser, enter an API key, or check whether a required command-line tool is installed on your Mac. When a plugin needs review, Atd shows its contents and requested access before you confirm.
+
+      Switch to **Installed** to see your plugins and apps in separate groups. Filter for **Needs attention** or **Updates** to find the ones that need you. A plugin update that requests additional permissions shows what changed. The extra access takes effect when you choose **Accept changes**.
+    image: /media/blog/0.13.1/explore.en.webp
+    alt: 'The Explore tab in Settings › Extensions. Business cards include Stripe, Intercom and n8n. The Developer section starts with Cloudflare and Vercel. The Diagnostics button is to the right of About in the sidebar footer.'
+improvements:
+  - text: '**Bring an extension into a task.** Type `@` in the composer and choose an installed plugin from **Extensions** to point Atd to its available tools, skills or subagents. Atd can suggest marketplace plugins in the conversation. If a task needs you to set up an MCP connection, you can start from the prompt and choose **Resume task** when it appears after setup.'
+  - text: '**Manage MCP connections in one place.** Open an installed MCP plugin to see its connection status and browse its tools once it’s connected. Depending on the connection, you can sign in again, update credentials, disconnect, or withdraw approval for a local server.'
+  - text: '**Review an app version before reverting.** In **Settings › Extensions › Installed**, open an app from the **Apps** group. Open **Version history** to see the change notes and build time before you choose **Revert**. The app keeps its saved data.'
+  - text: '**Browse longer lists more smoothly.** As you browse the marketplace, you can reveal more cards in batches. If you go offline, you can still browse the last catalog Atd loaded.'
+fixes:
+  - text: Tooltips now close when the button they describe is hidden or disabled.
+  - text: The model picker’s scrollbars now overlay the list, and its edge fades show where more models are available.
+other:
+  - text: '**For plugin authors.** Atd’s plugin host API 1.1 adds manifest support for subagents, MCP connection settings and local prerequisite checks.'

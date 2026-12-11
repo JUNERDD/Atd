@@ -290,6 +290,14 @@ CC0 1.0 Public Domain), uploaded once as a 2880 px JPEG and cropped per scene so
 notes sit over sky or water rather than the lit skyline (Chinese and English share each crop).
 They are exported at 1440 × 900 (1x) as WebP at quality 85.
 
+The 0.13.1 images are in `project/5494:236166`, in the
+`W · Website · Blog · 0.13.1 images` section on the Website page (English `5494:236167`,
+Chinese `5494:239179`). The scene uses the linked Settings window and marketplace card
+variants to show Extensions › Explore with the release catalog's Business and Developer
+shelves. The sidebar footer includes the linked Diagnostics button next to About. The window's
+translucent dark material blurs the _Purple night_ backdrop
+behind it. Both frames export at 1440 × 900 (1x) as WebP at quality 85.
+
 ### Design
 
 The pages are designed in the project design file's `Website / Blog · Review · code-backed`
@@ -393,9 +401,7 @@ tiers and module names the privacy section uses live in `src/content/plugins-cap
   shows complete and still under reduced motion. On the `desktop` surface a list opens in Atd's own
   panel over the desktop, as a status item's command does in Atd. A full scene keeps Atd's default
   500 × 680 pt panel: a longer conversation scrolls inside it and follows its latest step, as Atd's
-  transcript does (`scene/use-follow-latest.ts`), and rests at its end under reduced motion. The
-  hub's featured card draws its scene a step smaller (zoom at most 0.7), so the card fits on a
-  laptop screen.
+  transcript does (`scene/use-follow-latest.ts`), and rests at its end under reduced motion.
 - The copy lives in `src/pages/plugins/copy.ts`, `detail-copy.ts`, `privacy-copy.ts` and
   `scene/scene-copy.ts`, in English and Chinese, with Atd's own wording for its controls.
 
@@ -426,9 +432,7 @@ The marketplace pages are designed in `Website / Plugins · Review · code-backe
   `Notification` (`4947:29896`), `Status` (`4947:29897`) and `List` (`4947:29981`, Card and
   Framed: Atd's plugin view with its breadcrumb and 48 pt two-line rows), with
   `Website / Scene · Traffic lights` (`4985:32769`) and `Website / Scene phone` (`4949:29926`). The
-  desktop docks Atd's panel 16 pt from the work area's edges, 20 pt under a banner. In the hub
-  frames the featured scene's steps sit in a clipped, bottom-aligned `Scroll viewport` frame inside
-  the steps slot, so its panel keeps Atd's height and shows the latest steps.
+  desktop docks Atd's panel 16 pt from the work area's edges, 20 pt under a banner.
 - Themes: `Website / Plugin theme preview` (`4950:29887`) and `Website / Plugin theme swatches`
   (`4998:36602`, Regular and Small), painted by explicit modes of the local plugin-themes variable
   collection (`4943:5`): Moss, Indigo and Slate, each light and dark.
