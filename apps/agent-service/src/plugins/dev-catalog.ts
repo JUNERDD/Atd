@@ -57,7 +57,7 @@ export function isDevCatalogEnabled(dataDir: string): boolean {
 /**
  * Resolves the local built website `catalog.json` for `--development` services when no explicit
  * `ATD_PLUGIN_CATALOG_FILE` or `ATD_PLUGIN_CATALOG_URL` override is set. Returns `null` if the
- * website has not been built locally so the caller falls back to the remote catalog URL.
+ * website has not been built locally so the caller can use the official signed catalog.
  */
 export async function resolveDevCatalogFile(options: {
   enabled: boolean;
@@ -76,11 +76,12 @@ export async function resolveDevCatalogFile(options: {
 export function createDevCatalogFetch(options: {
   enabled: () => boolean;
   pluginsDir?: string;
+  catalogFile?: string;
   baseFetch?: typeof globalThis.fetch;
 }): typeof globalThis.fetch {
   return async (input, init) => {
     const fallback = options.baseFetch ?? globalThis.fetch;
-    if (!options.enabled() || hasExplicitCatalogOverride()) return fallback(input, init);
+    if (!options.enabled()) return fallback(input, init);
 
     const method = (
       init?.method ?? (input instanceof Request ? input.method : 'GET')
@@ -109,8 +110,14 @@ export function createDevCatalogFetch(options: {
       parsed.pathname.startsWith('/plugins/packages/') && parsed.pathname.endsWith('.tgz');
     if (!isCatalog && !isTarball) return fallback(input, init);
 
-    const root = path.resolve(options.pluginsDir ?? DEV_WEBSITE_PLUGINS_DIR);
-    if (!(await isRegularFile(path.join(root, 'catalog.json')))) return fallback(input, init);
+    const catalogFile =
+      options.catalogFile ??
+      (await resolveDevCatalogFile({
+        enabled: true,
+        ...(options.pluginsDir === undefined ? {} : { pluginsDir: options.pluginsDir }),
+      }));
+    if (!catalogFile) return fallback(input, init);
+    const root = path.dirname(path.resolve(catalogFile));
 
     let relPath: string;
     try {
@@ -124,7 +131,7 @@ export function createDevCatalogFetch(options: {
       return new Response('Invalid development catalog path.', { status: 400 });
     }
 
-    const target = path.resolve(root, relPath);
+    const target = isCatalog ? path.resolve(catalogFile) : path.resolve(root, relPath);
     const rel = path.relative(root, target);
     if (
       rel === '' ||
@@ -146,9 +153,4 @@ export function createDevCatalogFetch(options: {
       },
     });
   };
-}
-
-/** Profile-scoped `fetch` wrapper used by `PluginHost` to read local built catalog assets in dev. */
-export function devCatalogFetchFor(dataDir: string): typeof globalThis.fetch {
-  return createDevCatalogFetch({ enabled: () => isDevCatalogEnabled(dataDir) });
 }

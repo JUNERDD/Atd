@@ -20,7 +20,8 @@ import {
 } from '@atd/plugin-kit/node';
 import { createLogger, type Logger } from '../logging.js';
 import { readServiceId, servicePaths } from '../storage.js';
-import { clearDevCatalog, devCatalogFetchFor } from './dev-catalog.js';
+import { clearMarketplaceSource, marketplaceInstallerOptions } from './catalog-source.js';
+import { clearDevCatalog } from './dev-catalog.js';
 import {
   HOST_PLUGIN_IDS,
   loadHostPlugins,
@@ -154,21 +155,20 @@ export class PluginHost {
     await PluginHost.hosts.get(dataDir)?.catch(() => undefined);
     PluginHost.hosts.delete(dataDir);
     clearDevCatalog(dataDir);
+    clearMarketplaceSource(dataDir);
     clearPluginPermissions(dataDir);
   }
 
   private static async create(dataDir: string, log: Logger): Promise<PluginHost> {
     const paths = servicePaths(dataDir);
     const secrets = keyringSecretStore(await readServiceId(paths), log);
-    const catalogUrl = process.env.ATD_PLUGIN_CATALOG_URL?.trim() || undefined;
     const installer = createPluginInstaller({
       root: path.join(dataDir, 'plugins'),
       secrets,
       logger: { info: log.info, warn: log.warn },
       hostApiVersion: ATD_HOST_API_VERSION,
       retainedRevisions: () => retainedRevisions(dataDir),
-      fetch: devCatalogFetchFor(dataDir),
-      ...(catalogUrl ? { catalogUrl } : {}),
+      ...(await marketplaceInstallerOptions(dataDir)),
     });
     const host = new PluginHost(dataDir, paths.agentDir, installer, secrets, log);
     await installer.renormalize().then(

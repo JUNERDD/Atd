@@ -9,6 +9,7 @@ import {
 import type { Clock, Logger, SecretStore } from '../ports.js';
 import { currentScope, reviewRecord } from '../resolve/review.js';
 import { sourceIdentity, type FetchContext } from './fetch.js';
+import { checkSignedCatalogPreview } from './fetch-catalog.js';
 import { collectGarbage, type RevisionRef } from './gc.js';
 import type { Mutex } from './mutex.js';
 import { readPreview, removeExpiredStaging, stagingPaths } from './staging.js';
@@ -114,6 +115,11 @@ export function installPreview(
       throw new Error(`The install preview "${previewId}" does not exist or has expired.`);
     }
     const id = preview.plugin.manifest.name;
+    if (preview.source.kind === 'catalog' && context.fetch.signedCatalog) {
+      await context.fetch.signedCatalog.withSnapshot((snapshot) =>
+        checkSignedCatalogPreview(snapshot, id, preview.resolved, context.fetch.limits.maxBytes),
+      );
+    }
     const registry = await store.readRegistry();
     const state = await store.readState();
     const current = registry.plugins.find((installed) => installed.id === id);

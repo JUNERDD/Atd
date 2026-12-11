@@ -44,6 +44,7 @@ import {
   type ReviewedRevision,
 } from './reviews.js';
 import { readPreview } from './staging.js';
+import type { SignedPluginCatalog } from './signed-catalog.js';
 import { createStore, storePaths } from './store.js';
 
 export { DEFAULT_CATALOG_URL } from './fetch-catalog.js';
@@ -82,6 +83,8 @@ export interface PluginInstallerOptions {
   npmRegistry?: string;
   /** Plugin catalog JSON URL (default https://atd.best/plugins/catalog.json). */
   catalogUrl?: string;
+  /** Trusted catalog used for official installs, updates and confirmation when configured. */
+  signedCatalog?: SignedPluginCatalog;
   /** Injected for tests; defaults to global fetch. */
   fetch?: typeof globalThis.fetch;
   limits?: Partial<FetchLimits>;
@@ -216,6 +219,7 @@ export function createPluginInstaller(options: PluginInstallerOptions): PluginIn
       fetch: options.fetch ?? globalThis.fetch,
       npmRegistry: options.npmRegistry ?? 'https://registry.npmjs.org',
       catalogUrl: options.catalogUrl ?? DEFAULT_CATALOG_URL,
+      ...(options.signedCatalog ? { signedCatalog: options.signedCatalog } : {}),
       gitClone: options.gitClone ?? isomorphicGitClone,
     },
     previewTtlMs: options.previewTtlMs ?? 15 * 60 * 1000,

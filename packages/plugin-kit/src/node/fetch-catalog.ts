@@ -5,11 +5,11 @@ import type { FetchedSource } from './fetch.js';
 import { droppedLinkWarning } from './fetch-local.js';
 import type { FetchLimits } from './installer.js';
 import { verifyIntegrity } from './npm-spec.js';
+import { MAX_CATALOG_BYTES, type SignedCatalogSnapshot } from './signed-catalog.js';
 import { extractTarball, readCapped } from './tarball.js';
 
 export const DEFAULT_CATALOG_URL = 'https://atd.best/plugins/catalog.json';
 
-const MAX_CATALOG_BYTES = 4 * 1024 * 1024;
 const STRONG_SRI_PREFIX = /^(?:sha512|sha384|sha256)-\S+/;
 
 interface CatalogPluginEntry {
@@ -79,6 +79,52 @@ function selectCatalogEntry(doc: unknown, id: string): CatalogPluginEntry {
     );
   }
   return { version, tarball, integrity };
+}
+
+async function signedEntry(snapshot: SignedCatalogSnapshot, id: string) {
+  const entry = selectCatalogEntry(JSON.parse((await snapshot.readCatalog()).toString('utf8')), id);
+  const prefix = `/plugins/packages/${id}-`;
+  if (
+    !entry.tarball.startsWith(prefix) ||
+    !/^[a-f0-9]{16}\.tgz$/.test(entry.tarball.slice(prefix.length))
+  ) {
+    throw new Error(`The signed catalog tarball path for "${id}" is invalid.`);
+  }
+  return { ...entry, target: entry.tarball.slice(1) };
+}
+
+export async function fetchSignedCatalog(
+  id: string,
+  paths: { tree: string; workDir: string },
+  limits: FetchLimits,
+  snapshot: SignedCatalogSnapshot,
+): Promise<FetchedSource> {
+  const entry = await signedEntry(snapshot, id);
+  const archive = path.join(paths.workDir, 'package.tgz');
+  try {
+    await snapshot.downloadPackage(entry.target, entry.integrity, limits.maxBytes, archive);
+    const dropped = await extractTarball(archive, paths.tree, limits);
+    return {
+      source: { kind: 'catalog', id },
+      resolved: { version: entry.version, integrity: entry.integrity },
+      ...(dropped.length > 0 ? { warnings: dropped.map(droppedLinkWarning) } : {}),
+    };
+  } finally {
+    await rm(archive, { force: true });
+  }
+}
+
+export async function checkSignedCatalogPreview(
+  snapshot: SignedCatalogSnapshot,
+  id: string,
+  resolved: FetchedSource['resolved'],
+  maxBytes: number,
+): Promise<void> {
+  const entry = await signedEntry(snapshot, id);
+  if (entry.version !== resolved.version || entry.integrity !== resolved.integrity) {
+    throw new Error(`The signed catalog changed "${id}"; request a new install preview.`);
+  }
+  await snapshot.checkPackage(entry.target, entry.integrity, maxBytes);
 }
 
 /**

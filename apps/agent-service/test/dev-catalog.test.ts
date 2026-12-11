@@ -136,6 +136,7 @@ test('development mode overrides stale remote catalog-cache.json with local webs
     log,
     view: emptyView,
     mcp: () => Promise.reject(new Error('unused')),
+    catalogUrl: DEFAULT_CATALOG_URL,
     development: false,
     devPluginsDir: pluginsDir,
   });

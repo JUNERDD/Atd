@@ -1,11 +1,12 @@
 import path from 'node:path';
 import type { FetchableSourceSpec, PluginSourceSpec, ResolvedSource } from '../model/manifest.js';
 import type { FetchLimits } from './installer.js';
-import { fetchCatalog } from './fetch-catalog.js';
+import { fetchCatalog, fetchSignedCatalog } from './fetch-catalog.js';
 import { fetchGit, normalizeSubdir, repositoryName, type GitClone } from './fetch-git.js';
 import { fetchLocal } from './fetch-local.js';
 import { fetchNpm } from './fetch-npm.js';
 import { parseNpmSpec } from './npm-spec.js';
+import type { SignedPluginCatalog } from './signed-catalog.js';
 
 /** What a fetcher left in its staging tree. */
 export interface FetchedSource {
@@ -24,6 +25,7 @@ export interface FetchContext {
   fetch: typeof globalThis.fetch;
   npmRegistry: string;
   catalogUrl: string;
+  signedCatalog?: SignedPluginCatalog;
   gitClone: GitClone;
 }
 
@@ -45,6 +47,11 @@ export function fetchSource(
         limits: context.limits,
       });
     case 'catalog':
+      if (context.signedCatalog) {
+        return context.signedCatalog.withSnapshot((snapshot) =>
+          fetchSignedCatalog(spec.id, paths, context.limits, snapshot),
+        );
+      }
       return fetchCatalog(spec.id, paths, {
         catalogUrl: context.catalogUrl,
         fetch: context.fetch,

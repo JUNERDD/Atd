@@ -4,7 +4,7 @@ import {
   type AppLanguage,
   type MarketplaceCatalogResponse,
 } from '@atd/agent-contracts';
-import { DEFAULT_CATALOG_URL } from '@atd/plugin-kit/node';
+import type { SignedPluginCatalog } from '@atd/plugin-kit/node';
 import { Value } from 'typebox/value';
 import { atomicWrite } from '../config.js';
 import type { Logger } from '../logging.js';
@@ -14,7 +14,7 @@ import {
   type RawCatalogPlugin,
   type RawCatalogSnapshot,
 } from './catalog-enrich.js';
-import { isDevCatalogEnabled, resolveDevCatalogFile } from './dev-catalog.js';
+import { marketplaceSourceFor, type MarketplaceSourceOverrides } from './catalog-source.js';
 import { pluginHostPath, type PluginView } from './host.js';
 
 export const CATALOG_CACHE_TTL_MS = 15 * 60 * 1000;
@@ -138,7 +138,9 @@ async function readResponseTextCapped(response: Response, maxBytes: number): Pro
   return Buffer.concat(chunks, total).toString('utf8');
 }
 
-function offlineFallback(cached: StoredCatalogCache | null): RawCatalogSnapshot {
+type CatalogDocument = Pick<StoredCatalogCache, 'generatedAt' | 'plugins'>;
+
+function offlineFallback(cached: CatalogDocument | null): RawCatalogSnapshot {
   if (cached) {
     return {
       generatedAt: cached.generatedAt,
@@ -150,43 +152,61 @@ function offlineFallback(cached: StoredCatalogCache | null): RawCatalogSnapshot 
   return { generatedAt: new Date().toISOString(), stale: true, offline: true, plugins: [] };
 }
 
+async function readCachedSignedCatalog(
+  catalog: SignedPluginCatalog,
+): Promise<CatalogDocument | null> {
+  try {
+    const bytes = await catalog.readCachedCatalogForDisplay();
+    return parseCatalogDocument(JSON.parse(bytes.toString('utf8')));
+  } catch {
+    return null;
+  }
+}
+
+interface MarketplaceReadOptions extends MarketplaceSourceOverrides {
+  now?: number;
+  ttlMs?: number;
+  fetchImpl?: typeof globalThis.fetch;
+}
+
 async function fetchRawCatalog(
   dataDir: string,
   log: Logger,
-  options: {
-    now?: number;
-    ttlMs?: number;
-    fetchImpl?: typeof globalThis.fetch;
-    catalogUrl?: string;
-    catalogFile?: string;
-    development?: boolean;
-    devPluginsDir?: string;
-  } = {},
+  options: MarketplaceReadOptions,
 ): Promise<RawCatalogSnapshot> {
-  const explicitFile = options.catalogFile ?? process.env.ATD_PLUGIN_CATALOG_FILE?.trim();
-  const devFile =
-    explicitFile || options.catalogUrl || process.env.ATD_PLUGIN_CATALOG_URL?.trim()
-      ? null
-      : await resolveDevCatalogFile({
-          enabled: options.development ?? isDevCatalogEnabled(dataDir),
-          ...(options.devPluginsDir === undefined ? {} : { pluginsDir: options.devPluginsDir }),
-        });
-  const catalogFile = explicitFile || devFile;
-  if (catalogFile) {
+  const hasOverrides =
+    options.catalogFile !== undefined ||
+    options.catalogUrl !== undefined ||
+    options.development !== undefined ||
+    options.devPluginsDir !== undefined;
+  const source = await marketplaceSourceFor(dataDir, hasOverrides ? options : undefined);
+  if (source.kind === 'signed') {
     try {
-      const doc = parseCatalogDocument(JSON.parse(await readFile(catalogFile, 'utf8')));
+      const document = parseCatalogDocument(
+        JSON.parse((await source.catalog.readCatalog()).toString('utf8')),
+      );
+      return { ...document, stale: false };
+    } catch (error) {
+      log.warn('Signed plugin catalog refresh failed; serving cached fallback.', {
+        error: String(error),
+      });
+      return offlineFallback(await readCachedSignedCatalog(source.catalog));
+    }
+  }
+  if (source.kind === 'file') {
+    try {
+      const doc = parseCatalogDocument(JSON.parse(await readFile(source.file, 'utf8')));
       return { generatedAt: doc.generatedAt, stale: false, plugins: doc.plugins };
     } catch (error) {
       log.warn('Local plugin catalog file could not be read.', {
-        catalogFile,
+        catalogFile: source.file,
         error: String(error),
       });
       return offlineFallback(await readStoredCache(dataDir));
     }
   }
 
-  const catalogUrl =
-    options.catalogUrl ?? (process.env.ATD_PLUGIN_CATALOG_URL?.trim() || DEFAULT_CATALOG_URL);
+  const catalogUrl = source.url;
   const now = options.now ?? Date.now();
   const ttlMs = options.ttlMs ?? CATALOG_CACHE_TTL_MS;
   const cached = await readStoredCache(dataDir);
@@ -254,38 +274,25 @@ async function fetchRawCatalog(
  * Fetches or serves the cached marketplace catalog and enriches every entry with live installation,
  * enablement, configuration, MCP server ids, and connection state (`GET /v1/plugins/catalog`).
  */
-export async function readMarketplaceCatalog(input: {
-  dataDir: string;
-  log: Logger;
-  view: PluginView;
-  mcp: () => Promise<McpAuthority>;
-  now?: number;
-  ttlMs?: number;
-  fetchImpl?: typeof globalThis.fetch;
-  catalogUrl?: string;
-  catalogFile?: string;
-  development?: boolean;
-  devPluginsDir?: string;
-}): Promise<MarketplaceCatalogResponse> {
-  const development = input.development ?? isDevCatalogEnabled(input.dataDir);
+export async function readMarketplaceCatalog(
+  input: MarketplaceReadOptions & {
+    dataDir: string;
+    log: Logger;
+    view: PluginView;
+    mcp: () => Promise<McpAuthority>;
+  },
+): Promise<MarketplaceCatalogResponse> {
   const bypassInflight = input.now !== undefined || input.fetchImpl !== undefined;
-  const key = `${input.dataDir}\0${development ? '1' : '0'}\0${input.devPluginsDir ?? ''}\0${input.catalogFile ?? process.env.ATD_PLUGIN_CATALOG_FILE?.trim() ?? ''}\0${input.catalogUrl ?? process.env.ATD_PLUGIN_CATALOG_URL?.trim() ?? ''}`;
+  const key = `${input.dataDir}\0${input.development ?? ''}\0${input.devPluginsDir ?? ''}\0${input.catalogFile ?? ''}\0${input.catalogUrl ?? ''}`;
   let pending = bypassInflight ? undefined : inflightFetches.get(key);
   if (!pending) {
-    pending = fetchRawCatalog(input.dataDir, input.log, {
-      ...(input.now === undefined ? {} : { now: input.now }),
-      ...(input.ttlMs === undefined ? {} : { ttlMs: input.ttlMs }),
-      ...(input.fetchImpl === undefined ? {} : { fetchImpl: input.fetchImpl }),
-      ...(input.catalogUrl === undefined ? {} : { catalogUrl: input.catalogUrl }),
-      ...(input.catalogFile === undefined ? {} : { catalogFile: input.catalogFile }),
-      development,
-      ...(input.devPluginsDir === undefined ? {} : { devPluginsDir: input.devPluginsDir }),
-    });
+    pending = fetchRawCatalog(input.dataDir, input.log, input);
     if (!bypassInflight) {
       inflightFetches.set(key, pending);
-      void pending.finally(() => {
+      const clear = () => {
         if (inflightFetches.get(key) === pending) inflightFetches.delete(key);
-      });
+      };
+      void pending.then(clear, clear);
     }
   }
   return enrichMarketplaceCatalog(await pending, input.view, input.mcp);
@@ -297,24 +304,21 @@ export async function readCachedPluginTitle(
   pluginId: string,
   language: AppLanguage,
 ): Promise<string | null> {
-  const explicitFile = process.env.ATD_PLUGIN_CATALOG_FILE?.trim();
-  const devFile = explicitFile
-    ? null
-    : await resolveDevCatalogFile({ enabled: isDevCatalogEnabled(dataDir) }).catch(() => null);
-  const catalogFile = explicitFile || devFile;
-  let plugins: RawCatalogPlugin[] | null = null;
-  if (catalogFile) {
-    const raw = await readFile(catalogFile, 'utf8').catch(() => null);
-    if (raw) {
-      try {
-        plugins = parseCatalogDocument(JSON.parse(raw)).plugins;
-      } catch {
-        plugins = null;
-      }
+  const source = await marketplaceSourceFor(dataDir);
+  let catalog: CatalogDocument | null = null;
+  if (source.kind === 'signed') {
+    catalog = await readCachedSignedCatalog(source.catalog);
+  } else if (source.kind === 'file') {
+    try {
+      catalog = parseCatalogDocument(JSON.parse(await readFile(source.file, 'utf8')));
+    } catch {
+      catalog = await readStoredCache(dataDir);
     }
+  } else {
+    const cached = await readStoredCache(dataDir);
+    if (cached?.url === source.url) catalog = cached;
   }
-  plugins ??= (await readStoredCache(dataDir))?.plugins ?? null;
-  const entry = plugins?.find((item) => item.id === pluginId);
+  const entry = catalog?.plugins.find((item) => item.id === pluginId);
   if (!entry) return null;
   return language === 'zh-CN' ? entry.title.zh : entry.title.en;
 }
