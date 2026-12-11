@@ -23,6 +23,7 @@
   --ink-3: light-dark(#e8e8ed, #1d1d20);
   --line-1: light-dark(rgb(0 0 0 / 0.09), rgb(255 255 255 / 0.09));
   --line-2: light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.14));
+  --line-hover: light-dark(rgb(0 0 0 / 0.24), rgb(255 255 255 / 0.24));
 
   /* Text on the plate. --fg-3 passes WCAG AA on --plate and --ink-3 even for small legends. */
   --fg-1: light-dark(#111113, #f5f5f7);
@@ -182,6 +183,7 @@
     --tertiary-system-background: light-dark(#fff, #363636);
     --line-1: light-dark(rgb(0 0 0 / 0.24), rgb(255 255 255 / 0.2));
     --line-2: light-dark(rgb(0 0 0 / 0.36), rgb(255 255 255 / 0.32));
+    --line-hover: light-dark(rgb(0 0 0 / 0.44), rgb(255 255 255 / 0.4));
     --code-keyword: light-dark(#c71a58, #ff678d);
     --code-string: light-dark(#00782e, #5ecc71);
     --code-string-escape: light-dark(#007566, #61d5c0);

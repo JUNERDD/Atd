@@ -115,7 +115,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .plugin-shelf:not([aria-pressed='true'], :disabled):hover {
-    border-color: var(--fg-3);
+    border-color: var(--line-hover);
     color: var(--fg-1);
   }
 }

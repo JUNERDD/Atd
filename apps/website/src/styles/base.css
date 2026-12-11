@@ -135,9 +135,37 @@ body {
   background-image: none;
 }
 
+/* Keep the hover tint behind the contents of cards with a stretched title link. The kit's
+   background-image changes in one step, so fade the tint's opacity instead. */
+.card:has(.card__link) {
+  isolation: isolate;
+  background-image: none;
+}
+
+.card:has(.card__link)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--hover-fill);
+  opacity: 0;
+  pointer-events: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .card:is(.pressable:active, .pressable[data-pressed], :has(.card__link:active)) {
+  .card:is(.pressable:active, .pressable[data-pressed]) {
     background-image: linear-gradient(var(--hover-fill), var(--hover-fill));
+  }
+
+  .card:has(.card__link:hover)::before {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card:has(.card__link)::before {
+    transition: opacity var(--dur-fast) var(--curve-out);
   }
 }
 

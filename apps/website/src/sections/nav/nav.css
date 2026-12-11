@@ -154,7 +154,7 @@
   }
 
   .nav__github:hover {
-    border-color: var(--fg-3);
+    border-color: var(--line-hover);
   }
 
   .nav__github:hover .nav__github-count {
