@@ -77,7 +77,7 @@ export function BlogPostPage({ slug }: { slug: string }) {
     <article className="post plate" aria-labelledby="post-title">
       <div className="post__inner container">
         {back}
-        <header className="post__hero" data-reveal-group="">
+        <header className="post__hero" data-reveal-group="" data-reveal-lead="">
           <p className="post__release readout" data-reveal="decode">
             {t.release(post.version)}
           </p>

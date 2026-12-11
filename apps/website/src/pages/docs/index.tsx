@@ -21,7 +21,7 @@ export function DocsHub() {
     <DocsSearchProvider>
       <section className="blog docs-hub plate" aria-labelledby="docs-hub-title">
         <div className="blog__inner container">
-          <header className="blog__intro" data-reveal-group="">
+          <header className="blog__intro" data-reveal-group="" data-reveal-lead="">
             <h1
               id="docs-hub-title"
               className="blog__title dot-text"

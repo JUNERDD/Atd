@@ -65,7 +65,7 @@ export function CapabilityPage({ slug }: { slug: string }) {
     <article className="post capability plate" aria-labelledby="capability-title">
       <div className="post__inner container">
         {back}
-        <header className="post__hero" data-reveal-group="">
+        <header className="post__hero" data-reveal-group="" data-reveal-lead="">
           <p className="post__release readout" data-reveal="decode">
             {copy.name}
           </p>

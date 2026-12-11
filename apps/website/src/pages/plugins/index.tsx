@@ -57,7 +57,7 @@ export function PluginsHub() {
     <PluginsSearchProvider>
       <section className="blog plugins-hub plate" aria-labelledby="plugins-hub-title">
         <div className="blog__inner plugins-hub__inner container">
-          <header className="blog__intro" data-reveal-group="">
+          <header className="blog__intro" data-reveal-group="" data-reveal-lead="">
             <h1
               id="plugins-hub-title"
               className="blog__title dot-text"
@@ -90,9 +90,9 @@ export function PluginsHub() {
               {visible.length === 0 ? (
                 <p className="card plugins-hub__empty">{t.emptyShelf}</p>
               ) : (
-                <ul className="plugins-hub__grid" data-reveal="fade">
+                <ul className="plugins-hub__grid">
                   {visible.map((plugin) => (
-                    <li key={plugin.slug} className="plugins-hub__item">
+                    <li key={plugin.slug} className="plugins-hub__item" data-reveal="rise">
                       <PluginCard plugin={plugin} level="h3" />
                     </li>
                   ))}

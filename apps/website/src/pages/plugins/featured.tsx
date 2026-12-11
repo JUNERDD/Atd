@@ -23,25 +23,27 @@ export function FeaturedPlugin({ plugin }: { plugin: PluginEntry }) {
   const href = pagePath(lang, `plugins/${plugin.slug}`);
   const demo = Object.hasOwn(demos, plugin.slug) ? demos[plugin.slug]?.[lang] : null;
   return (
-    <article className="card plugin-featured" aria-labelledby="plugin-featured-title">
-      <div className="plugin-featured__copy" data-reveal-group="">
-        <p className="plugin-featured__eyebrow legend" data-reveal="fade">
+    <article
+      className="card plugin-featured"
+      aria-labelledby="plugin-featured-title"
+      data-reveal="rise"
+    >
+      <div className="plugin-featured__copy">
+        <p className="plugin-featured__eyebrow legend">
           <span className="led" aria-hidden="true" />
           {t.featured} · {t.categoryNames[plugin.category]}
         </p>
-        <h2 id="plugin-featured-title" className="plugin-featured__title" data-reveal="rise">
+        <h2 id="plugin-featured-title" className="plugin-featured__title">
           <Link className="card__link" to={href}>
             {copy.title}
           </Link>
         </h2>
-        <p className="plugin-featured__tagline" data-reveal="fade">
-          {copy.tagline}
-        </p>
-        <div className="plugin-featured__facts" data-reveal="fade">
+        <p className="plugin-featured__tagline">{copy.tagline}</p>
+        <div className="plugin-featured__facts">
           <PlacesList plugin={plugin} />
           <TrustLine plugin={plugin} />
         </div>
-        <div className="plugin-featured__actions" data-reveal="fade">
+        <div className="plugin-featured__actions">
           <PluginInstallBar
             plugin={plugin}
             secondary={
