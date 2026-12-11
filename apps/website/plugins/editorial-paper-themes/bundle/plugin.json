@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "editorial-paper-themes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Three reading and writing color themes for Atd in light and dark: Warm Paper, Swiss Ink, and WCAG AAA High Contrast.",
   "homepage": "https://atd.best/plugins/editorial-paper-themes",
   "repository": "https://github.com/JUNERDD/Atd",
@@ -41,6 +41,59 @@
             "name": "high-contrast",
             "title": "%theme.highContrast.title%",
             "file": "best.atd/themes/high-contrast.json"
+          }
+        ],
+        "detail": [
+          {
+            "kind": "gallery",
+            "title": "%theme.warmPaper.title%",
+            "description": "%theme.warmPaper.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/warm-paper-light.png",
+                "alt": "%theme.warmPaper.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/warm-paper-dark.png",
+                "alt": "%theme.warmPaper.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
+          },
+          {
+            "kind": "gallery",
+            "title": "%theme.swissInk.title%",
+            "description": "%theme.swissInk.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/swiss-ink-light.png",
+                "alt": "%theme.swissInk.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/swiss-ink-dark.png",
+                "alt": "%theme.swissInk.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
+          },
+          {
+            "kind": "gallery",
+            "title": "%theme.highContrast.title%",
+            "description": "%theme.highContrast.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/high-contrast-light.png",
+                "alt": "%theme.highContrast.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/high-contrast-dark.png",
+                "alt": "%theme.highContrast.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
           }
         ]
       }

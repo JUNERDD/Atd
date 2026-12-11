@@ -3,6 +3,7 @@ import { CircleAlert, Info, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PluginInstallPreview, PluginSummary } from '@atd/agent-contracts';
 import type { DetailField } from './extension-detail-fields';
+import { PluginDetailPresentation } from './plugin-detail-presentation';
 import { hasInstallAccessDetails } from './plugin-install-model';
 import { PluginInstallPermissions } from './plugin-install-permissions';
 import { PluginMetadataDisclosure } from './plugin-metadata-disclosure';
@@ -187,6 +188,7 @@ export function PluginInstallPreviewView({
   const name = displayName || manifest.displayName || manifest.name;
   const isExisting = Boolean(preview.existing);
   const hasAccess = hasInstallAccessDetails(preview);
+  const presentation = isExisting ? undefined : preview.plugin.atd?.detail;
 
   const extraTabs: PluginPreinstallExtraTab[] = [];
   if (userConfig.length > 0) {
@@ -205,7 +207,7 @@ export function PluginInstallPreviewView({
     });
   }
 
-  const hasTabs = components.length > 0 || extraTabs.length > 0;
+  const hasTabs = components.length > 0 || extraTabs.length > 0 || presentation !== undefined;
 
   return (
     <div className="flex flex-col gap-5">
@@ -225,6 +227,11 @@ export function PluginInstallPreviewView({
           locales={preview.plugin.atd?.locales}
           language={language}
           extraTabs={extraTabs}
+          overview={
+            presentation ? (
+              <PluginDetailPresentation presentation={presentation} language={language} />
+            ) : undefined
+          }
         />
       ) : !hasAccess ? (
         <p className="text-xs text-muted-foreground">{t('extensions.plugins.page.noItems')}</p>

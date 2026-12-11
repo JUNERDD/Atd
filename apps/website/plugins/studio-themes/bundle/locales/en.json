@@ -1,5 +1,16 @@
 {
   "theme.moss.title": "Moss",
+  "theme.moss.description": "Warm neutrals with a muted green accent.",
+  "theme.moss.light.alt": "Atd task panel in the Moss light appearance",
+  "theme.moss.dark.alt": "Atd task panel in the Moss dark appearance",
   "theme.indigo.title": "Indigo",
-  "theme.slate.title": "Slate"
+  "theme.indigo.description": "Near-black and near-white with a violet-blue accent.",
+  "theme.indigo.light.alt": "Atd task panel in the Indigo light appearance",
+  "theme.indigo.dark.alt": "Atd task panel in the Indigo dark appearance",
+  "theme.slate.title": "Slate",
+  "theme.slate.description": "Crisp white and graphite with a clear blue accent.",
+  "theme.slate.light.alt": "Atd task panel in the Slate light appearance",
+  "theme.slate.dark.alt": "Atd task panel in the Slate dark appearance",
+  "appearance.light": "Light",
+  "appearance.dark": "Dark"
 }

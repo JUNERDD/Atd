@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "studio-themes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Three color themes for Atd, each with a light and a dark appearance: Moss, calm neutrals with a soft green; Indigo, near-black precision with one violet-blue accent; Slate, crisp white and graphite with a clear blue.",
   "homepage": "https://atd.best/plugins/studio-themes",
   "repository": "https://github.com/JUNERDD/Atd",
@@ -33,6 +33,59 @@
             "name": "slate",
             "title": "%theme.slate.title%",
             "file": "best.atd/themes/slate.json"
+          }
+        ],
+        "detail": [
+          {
+            "kind": "gallery",
+            "title": "%theme.moss.title%",
+            "description": "%theme.moss.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/moss-light.png",
+                "alt": "%theme.moss.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/moss-dark.png",
+                "alt": "%theme.moss.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
+          },
+          {
+            "kind": "gallery",
+            "title": "%theme.indigo.title%",
+            "description": "%theme.indigo.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/indigo-light.png",
+                "alt": "%theme.indigo.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/indigo-dark.png",
+                "alt": "%theme.indigo.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
+          },
+          {
+            "kind": "gallery",
+            "title": "%theme.slate.title%",
+            "description": "%theme.slate.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/slate-light.png",
+                "alt": "%theme.slate.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/slate-dark.png",
+                "alt": "%theme.slate.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
           }
         ]
       }

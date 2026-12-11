@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   settingFields,
@@ -12,6 +13,7 @@ import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
 import { TabStrip } from '../../components/tab-strip';
 import type { ExtensionMcpConfig } from './extension-detail-rows';
 import type { ExtensionMcpRow } from './extension-rows';
+import { PluginDetailPresentation } from './plugin-detail-presentation';
 import { PluginMcpServerRow } from './plugin-mcp-tools-panel';
 import './plugin-page-flow.css';
 import { resolveMcpServerTitle } from './use-mcp-server-tools';
@@ -95,7 +97,10 @@ export function ConnectedSingleMcpGroup({
   onConnect: () => void;
   onOpenMcp: (serverId: string) => void;
 }) {
-  const { t } = useTranslation('settings');
+  const { t, i18n } = useTranslation('settings');
+  const { t: tPlugins } = useTranslation('plugins');
+  const [tab, setTab] = useState<string | null>(null);
+  const presentation = detail.presentation;
   const mcpStateLabel = useMcpStateLabel();
 
   const hasSettings = Boolean(detail.settings);
@@ -164,13 +169,30 @@ export function ConnectedSingleMcpGroup({
   const endpoint = mcpRow.endpoint ?? mcpItem?.mcp?.endpoint ?? endpointOf(mcpConfig);
 
   return (
-    <Tabs className="gap-3" value="mcp">
+    <Tabs
+      className="gap-3"
+      value={presentation ? (tab ?? 'overview') : 'mcp'}
+      onValueChange={setTab}
+    >
       <TabStrip label={t('extensions.plugins.page.kindsLabel')} variant="line">
+        {presentation ? (
+          <TabsTrigger value="overview" className="flex-none">
+            {tPlugins('detail.overview')}
+          </TabsTrigger>
+        ) : null}
         <TabsTrigger value="mcp" className="flex-none">
           {t('extensions.plugins.kinds.mcp')}
           <span className="text-xs tabular-nums opacity-55">1</span>
         </TabsTrigger>
       </TabStrip>
+      {presentation ? (
+        <TabsContent value="overview">
+          <PluginDetailPresentation
+            presentation={presentation}
+            language={i18n.resolvedLanguage ?? i18n.language}
+          />
+        </TabsContent>
+      ) : null}
       <TabsContent value="mcp">
         <div className="plugin-flow-group">
           {showConnectionRow ? (

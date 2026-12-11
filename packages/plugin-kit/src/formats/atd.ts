@@ -19,6 +19,7 @@ import {
   loadThemes,
 } from './atd-content.js';
 import { checkLocaleReferences, loadLocales } from './atd-locales.js';
+import { detailTexts, detailWithLocales, loadDetailSections } from './atd-detail.js';
 import { loadMcpAuth, loadMcpPolicies, loadPrerequisites } from './atd-mcp.js';
 import {
   RawAtdSchema,
@@ -185,12 +186,23 @@ export async function loadAtdExtension(
   const mcpPolicies = loadMcpPolicies(state, raw.mcpPolicies);
   const prerequisites = loadPrerequisites(state, raw.prerequisites);
   const locales = await loadLocales(state, raw.locales);
-  checkLocaleReferences(state, locales, ctx.components.slice(first), permissions, prerequisites);
+  const detailSections = await loadDetailSections(state, contributes.detail);
+  const texts = detailTexts(detailSections);
+  const detail = detailWithLocales(detailSections, locales, texts);
+  checkLocaleReferences(
+    state,
+    locales,
+    ctx.components.slice(first),
+    permissions,
+    prerequisites,
+    texts,
+  );
   return {
     ...(engines === undefined ? {} : { engines }),
     ...(runtime === undefined ? {} : { runtime }),
     permissions,
     ...(settings === undefined ? {} : { settings }),
+    ...(detail === undefined ? {} : { detail }),
     ...(layout === undefined ? {} : { layout }),
     ...(mcpAuth === undefined ? {} : { mcpAuth }),
     ...(mcpPolicies === undefined ? {} : { mcpPolicies }),

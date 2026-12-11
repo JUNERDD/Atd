@@ -1,5 +1,16 @@
 {
   "theme.warmPaper.title": "Warm Paper",
   "theme.swissInk.title": "Swiss Ink",
-  "theme.highContrast.title": "High Contrast (AAA)"
+  "theme.highContrast.title": "High Contrast (AAA)",
+  "theme.warmPaper.description": "Soft paper tones with warm, dark ink.",
+  "theme.warmPaper.light.alt": "Atd task panel in the Warm Paper light appearance",
+  "theme.warmPaper.dark.alt": "Atd task panel in the Warm Paper dark appearance",
+  "theme.swissInk.description": "Clean grayscale with a crisp ink-blue accent.",
+  "theme.swissInk.light.alt": "Atd task panel in the Swiss Ink light appearance",
+  "theme.swissInk.dark.alt": "Atd task panel in the Swiss Ink dark appearance",
+  "theme.highContrast.description": "Strong separation between text and the background.",
+  "theme.highContrast.light.alt": "Atd task panel in the High Contrast (AAA) light appearance",
+  "theme.highContrast.dark.alt": "Atd task panel in the High Contrast (AAA) dark appearance",
+  "appearance.light": "Light",
+  "appearance.dark": "Dark"
 }

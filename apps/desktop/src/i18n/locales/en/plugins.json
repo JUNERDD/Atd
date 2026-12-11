@@ -295,6 +295,9 @@
       "description": "{{plugin}} draws this page itself. It runs in a sandboxed frame and saves through the plugin."
     }
   },
+  "detail": {
+    "overview": "Overview"
+  },
   "connect": {
     "loading": "Preparing {{name}}…",
     "loadingGeneric": "Preparing connection…",

@@ -295,6 +295,32 @@ For code that runs on a schedule without a conversation, use a schedule trigger 
 
 `presets` (`{name, title?, description?, model?: {role?, id?}, thinking?}`) appear read-only on the plugin's page. Nothing runs with a preset yet, so do not use one to deliver behaviour.
 
+## Details page
+
+Use `contributes.detail` to give the plugin's details page an Overview with the plugin's own text and images. It is visible when someone previews the plugin before installation and when they open its installed details, including while the plugin is off. Atd supplies the install, configuration and permission controls.
+
+Write up to eight sections in display order. Each section can be text or a gallery:
+
+```json
+"detail": [
+  { "kind": "text", "title": "%overview.title%", "body": "%overview.body%" },
+  {
+    "kind": "gallery",
+    "title": "%theme.title%",
+    "description": "%theme.description%",
+    "images": [
+      { "file": "best.atd/detail/light.png", "alt": "%preview.light.alt%", "caption": "%appearance.light%" },
+      { "file": "best.atd/detail/dark.png", "alt": "%preview.dark.alt%", "caption": "%appearance.dark%" }
+    ]
+  }
+]
+```
+
+- Text uses plain copy and line breaks. A text title and a gallery description are optional.
+- Each gallery takes one or two PNGs from the bundle. Provide descriptive alt text for each. Captions are optional, and two images sit side by side when the page is wide enough.
+- Keep images within 2400 × 1800 pixels and 128 KiB each, and within 512 KiB combined. The overview uses these bundled PNGs and text, so it needs no network access, runtime or permissions.
+- Write literal text or use `%key%` for titles, body, descriptions, alt text and captions. Theme gallery images should show the actual palette applied to a realistic example, with both appearances where the theme supports them.
+
 ## Locales
 
 Any title, description, purpose or reason in `best.atd` may be a reference `%key%` instead of text. Atd resolves it in the app's language.

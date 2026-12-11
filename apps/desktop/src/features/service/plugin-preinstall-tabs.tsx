@@ -157,12 +157,14 @@ export function PluginPreinstallTabs({
   components,
   locales,
   language = 'en',
+  overview,
   extraTabs = [],
 }: {
   pluginId?: string | undefined;
   components: readonly PreviewComponent[];
   locales?: LocalesMap;
   language?: string | undefined;
+  overview?: ReactNode;
   extraTabs?: readonly PluginPreinstallExtraTab[] | undefined;
 }): ReactNode {
   const { t } = useTranslation('settings');
@@ -171,7 +173,11 @@ export function PluginPreinstallTabs({
     const items = components.filter((item) => item.kind === kind);
     return items.length ? [{ kind, items }] : [];
   });
-  const tabIds = [...groups.map((group) => group.kind), ...extraTabs.map((tab) => tab.id)];
+  const tabIds = [
+    ...(overview ? ['overview'] : []),
+    ...groups.map((group) => group.kind),
+    ...extraTabs.map((tab) => tab.id),
+  ];
   const [chosen, setChosen] = useState<string | null>(null);
   const first = tabIds[0];
   if (!first) return null;
@@ -188,6 +194,11 @@ export function PluginPreinstallTabs({
       }}
     >
       <TabStrip label={t('extensions.plugins.page.kindsLabel')} variant="line">
+        {overview ? (
+          <TabsTrigger value="overview" className="flex-none">
+            {tPlugins('detail.overview')}
+          </TabsTrigger>
+        ) : null}
         {groups.map(({ kind, items }) => (
           <TabsTrigger key={kind} value={kind} className="flex-none">
             {kindLabel(kind)}
@@ -203,6 +214,7 @@ export function PluginPreinstallTabs({
           </TabsTrigger>
         ))}
       </TabStrip>
+      {overview ? <TabsContent value="overview">{overview}</TabsContent> : null}
       {groups.map(({ kind, items }) => (
         <TabsContent key={kind} value={kind} className="data-[state=inactive]:hidden">
           <div className="plugin-flow-group">

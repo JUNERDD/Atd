@@ -136,6 +136,7 @@ export function checkLocaleReferences(
   components: readonly PluginComponent[],
   permissions: AtdPermissions,
   prerequisites: readonly AtdPrerequisite[] = [],
+  detailTexts: readonly (string | undefined)[] = [],
 ): void {
   const fallback = Object.hasOwn(locales, FALLBACK_LANGUAGE)
     ? locales[FALLBACK_LANGUAGE]
@@ -144,6 +145,7 @@ export function checkLocaleReferences(
     ...components.flatMap((component) => localizableTexts(component)),
     ...permissions.capabilities.map((capability) => capability.purpose),
     ...prerequisites.flatMap((entry) => [entry.label, entry.authHint]),
+    ...detailTexts,
   ].flatMap((text) => {
     const key = text === undefined ? null : localeKey(text);
     return key === null ? [] : [key];

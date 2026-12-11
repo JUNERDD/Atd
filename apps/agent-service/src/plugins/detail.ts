@@ -210,6 +210,7 @@ export async function pluginDetail(
         : { set: true, value };
   }
   const development = await developmentOf(host.dataDir, installed);
+  const presentation = installed.plugin.atd?.detail;
   const surfaces = surfaceSummaries(view, installed, language);
   const { settings, diagnostics: settingDiagnostics } = await pluginSettingsView(
     await PluginSettingsStore.for(host.dataDir, host.log),
@@ -230,6 +231,7 @@ export async function pluginDetail(
       ...settingDiagnostics,
     ]),
     manifest: installed.plugin.manifest,
+    ...(presentation ? { presentation } : {}),
     resolved: installed.resolved,
     items,
     userConfig: installed.plugin.userConfig,

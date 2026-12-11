@@ -11,6 +11,7 @@ import { TabStrip } from '../../components/tab-strip';
 import { useMemorySnapshot } from '../memory/use-memory-snapshot';
 import { ExtensionDetailStatus } from './extension-detail-fields';
 import { PluginAccessTab } from './plugin-access-tab';
+import { PluginDetailPresentation } from './plugin-detail-presentation';
 import { PLAIN_KINDS } from './plugin-plain-kinds';
 import type { PluginPresetRow } from './plugin-preset-rows';
 import { PluginSettingsTab } from './plugin-settings-tab';
@@ -19,7 +20,7 @@ import { usePluginPermissions } from './use-plugin-consents';
 import { usePluginLabels } from './use-plugin-labels';
 import type { PluginResult } from './use-plugin-mutations';
 
-type PluginTab = PluginItemKind | 'access' | 'settings';
+type PluginTab = PluginItemKind | 'overview' | 'access' | 'settings';
 
 /**
  * Scheme A tab order: Skills first, then Commands, Subagents, MCP, Personal's Memory, Presets,
@@ -45,6 +46,7 @@ const KIND_TABS: readonly PluginItemKind[] = [
 export function PluginItemTabs({
   memory,
   presets,
+  overview,
   access = null,
   settings,
   openSettings,
@@ -56,6 +58,7 @@ export function PluginItemTabs({
   memory: boolean;
   /** The plugin's model presets, shown read-only in their own tab. */
   presets: readonly PluginPresetRow[];
+  overview?: ReactNode;
   /** Consolidated Runtime, Development, and Permissions tab placed right before Settings. */
   access?: { label: string; content: ReactNode } | null | undefined;
   /** The Settings tab's content, when the plugin has settings. */
@@ -89,6 +92,7 @@ export function PluginItemTabs({
     return count === undefined ? [] : [{ kind, count }];
   });
   const tabs: PluginTab[] = [
+    ...(overview ? ['overview' as const] : []),
     ...kinds.map(({ kind }) => kind),
     ...(access ? ['access' as const] : []),
     ...(settings ? ['settings' as const] : []),
@@ -110,6 +114,11 @@ export function PluginItemTabs({
       }}
     >
       <TabStrip label={t('extensions.plugins.page.kindsLabel')} variant="line">
+        {overview ? (
+          <TabsTrigger value="overview" className="flex-none">
+            {tPlugins('detail.overview')}
+          </TabsTrigger>
+        ) : null}
         {kinds.map(({ kind, count }) => (
           <TabsTrigger key={kind} value={kind} className="flex-none">
             {kindLabel(kind)}
@@ -129,6 +138,7 @@ export function PluginItemTabs({
           </TabsTrigger>
         ) : null}
       </TabStrip>
+      {overview ? <TabsContent value="overview">{overview}</TabsContent> : null}
       {kinds.map(({ kind }) => (
         <TabsContent key={kind} value={kind} className="data-[state=inactive]:hidden">
           <PluginTabKindPanel
@@ -193,7 +203,14 @@ export function PluginCapabilitiesTabs({
   onReplace: (detail: PluginDetail) => void;
   onDuplicate?: ((kind: 'skill' | 'agent', name: string) => void) | undefined;
 }) {
-  const { t } = useTranslation('settings');
+  const { t, i18n } = useTranslation('settings');
+  const presentation = detail.presentation;
+  const overview = presentation ? (
+    <PluginDetailPresentation
+      presentation={presentation}
+      language={i18n.resolvedLanguage ?? i18n.language}
+    />
+  ) : null;
   const installed = plugin.origin === 'installed';
   const permissions = usePluginPermissions(plugin.id, connected && installed);
   const hasRuntimeSection = Boolean(plugin.runtime) || Boolean(detail.development);
@@ -239,6 +256,7 @@ export function PluginCapabilitiesTabs({
         detailItems={detail.items}
         memory={memory}
         presets={presets}
+        overview={overview}
         access={accessTab}
         openSettings={openSettings}
         duplicating={duplicating}
@@ -256,7 +274,7 @@ export function PluginCapabilitiesTabs({
           ) : null
         }
       />
-      {!hasItems && !accessTab && !hasSettings ? (
+      {!hasItems && !accessTab && !hasSettings && !overview ? (
         <ExtensionDetailStatus text={t('extensions.plugins.page.noItems')} />
       ) : null}
     </>

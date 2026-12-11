@@ -1,5 +1,16 @@
 {
   "theme.moss.title": "青苔",
+  "theme.moss.description": "偏暖的中性色，配一抹低调的绿。",
+  "theme.moss.light.alt": "采用青苔浅色外观的 Atd 任务面板",
+  "theme.moss.dark.alt": "采用青苔深色外观的 Atd 任务面板",
   "theme.indigo.title": "靛青",
-  "theme.slate.title": "石板"
+  "theme.indigo.description": "近黑与近白的底色，配一抹蓝紫。",
+  "theme.indigo.light.alt": "采用靛青浅色外观的 Atd 任务面板",
+  "theme.indigo.dark.alt": "采用靛青深色外观的 Atd 任务面板",
+  "theme.slate.title": "石板",
+  "theme.slate.description": "清爽的白与石墨灰，配清亮的蓝。",
+  "theme.slate.light.alt": "采用石板浅色外观的 Atd 任务面板",
+  "theme.slate.dark.alt": "采用石板深色外观的 Atd 任务面板",
+  "appearance.light": "浅色",
+  "appearance.dark": "深色"
 }

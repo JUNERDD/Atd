@@ -3,6 +3,7 @@ import { ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MarketplaceCatalogEntry, PluginInstallPreview } from '@atd/agent-contracts';
 import { PreinstallTabsPlaceholder } from './plugin-connect-placeholder';
+import { PluginDetailPresentation } from './plugin-detail-presentation';
 import { PluginPreinstallTabs } from './plugin-preinstall-tabs';
 import { pickMarketplaceText } from './use-marketplace-catalog';
 import './plugin-page-flow.css';
@@ -33,13 +34,19 @@ export function PluginPreinstallSummary({
 }): ReactNode {
   const { t } = useTranslation('plugins');
   const components = preview?.plugin.components ?? [];
-  if (preview !== null && components.length > 0) {
+  const presentation = preview?.plugin.atd?.detail;
+  if (preview !== null && (components.length > 0 || presentation)) {
     return (
       <PluginPreinstallTabs
         pluginId={catalogEntry?.id ?? preview.plugin.manifest.name}
         components={components}
         locales={preview.plugin.atd?.locales}
         language={language}
+        overview={
+          presentation ? (
+            <PluginDetailPresentation presentation={presentation} language={language} />
+          ) : null
+        }
       />
     );
   }

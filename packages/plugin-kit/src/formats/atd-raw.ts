@@ -272,6 +272,7 @@ export const RawAtdSchema = Type.Object(
           views: Type.Optional(Type.Unknown()),
           surfaces: Type.Optional(Type.Unknown()),
           settings: Type.Optional(Type.Unknown()),
+          detail: Type.Optional(Type.Unknown()),
           layout: Type.Optional(Type.Unknown()),
           statusItems: Type.Optional(Type.Unknown()),
           automations: Type.Optional(Type.Unknown()),

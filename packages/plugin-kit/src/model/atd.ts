@@ -1,5 +1,6 @@
 import { Type, type Static } from 'typebox';
 import { McpOAuthClientSchema } from './components.js';
+import { DetailPresentationSchema } from './detail-presentation.js';
 import { ItemNameSchema } from './names.js';
 import { JsonObjectSchema, LocalizedTextSchema, RelPathSchema } from './primitives.js';
 
@@ -149,6 +150,12 @@ export const AtdLocalesSchema = Type.Record(
 );
 export type AtdLocales = Static<typeof AtdLocalesSchema>;
 
+export const AtdDetailPresentationSchema = Type.Object(
+  { sections: DetailPresentationSchema, locales: AtdLocalesSchema },
+  { additionalProperties: false },
+);
+export type AtdDetailPresentation = Static<typeof AtdDetailPresentationSchema>;
+
 /** Leading-dot lowercase DNS suffix (`.cloud.databricks.com`) for templated MCP HTTP URLs. */
 export const HOST_SUFFIX_PATTERN =
   '^\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$';
@@ -199,6 +206,7 @@ export const AtdPluginSchema = Type.Object(
     runtime: Type.Optional(AtdRuntimeSchema),
     permissions: AtdPermissionsSchema,
     settings: Type.Optional(AtdSettingsSchema),
+    detail: Type.Optional(AtdDetailPresentationSchema),
     layout: Type.Optional(AtdLayoutSchema),
     mcpAuth: Type.Optional(
       Type.Record(ItemNameSchema, McpOAuthClientSchema, { maxProperties: 64 }),

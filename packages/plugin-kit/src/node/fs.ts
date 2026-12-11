@@ -1,4 +1,4 @@
-import { readdir, readFile, realpath, stat } from 'node:fs/promises';
+import { open, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { PathEscapeError, type FsEntry, type ReadonlyFs } from '../ports.js';
 
@@ -50,6 +50,26 @@ export function createNodeFs(root: string): ReadonlyFs {
         throw Object.assign(new Error(`ENOENT: no such file "${relative}"`), { code: 'ENOENT' });
       }
       return readFile(real, 'utf8');
+    },
+
+    async readBytes(relative, maxBytes) {
+      const real = await resolve(relative);
+      if (real === null) return null;
+      const file = await open(real, 'r');
+      try {
+        const info = await file.stat();
+        if (!info.isFile() || info.size > maxBytes) return null;
+        const buffer = new Uint8Array(maxBytes + 1);
+        let offset = 0;
+        while (offset < buffer.length) {
+          const { bytesRead } = await file.read(buffer, offset, buffer.length - offset);
+          if (bytesRead === 0) return buffer.subarray(0, offset);
+          offset += bytesRead;
+        }
+        return null;
+      } finally {
+        await file.close();
+      }
     },
 
     async list(relative) {

@@ -295,6 +295,9 @@
       "description": "此页面由 {{plugin}} 自己绘制，在沙箱框架中运行，并通过插件保存。"
     }
   },
+  "detail": {
+    "overview": "概览"
+  },
   "connect": {
     "loading": "正在准备 {{name}}…",
     "loadingGeneric": "正在准备连接…",

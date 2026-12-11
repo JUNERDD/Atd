@@ -1,4 +1,5 @@
 import {
+  AtdDetailPresentationSchema,
   FetchableSourceSpecSchema,
   InstalledPluginSchema,
   InstallPreviewSchema,
@@ -235,6 +236,8 @@ export const PluginDetailSchema = Type.Object(
   {
     plugin: PluginSummarySchema,
     manifest: Type.Optional(PluginManifestSchema),
+    /** The installed revision's self-authored detail content and its locale entries. */
+    presentation: Type.Optional(AtdDetailPresentationSchema),
     resolved: Type.Optional(ResolvedSourceSchema),
     items: Type.Array(PluginItemSchema),
     userConfig: Type.Array(UserConfigOptionSchema),
