@@ -8,12 +8,8 @@ interface DownloadCopy {
   choose: string;
   /** The label of the key that downloads the installer for one chip family. */
   key: (chip: string) => string;
-  /** How to tell which chip a Mac has, in one line. */
-  which: string;
-  /** Readouts beside the board; one with an `href` links to what it names. */
+  /** Installer details. A value with an `href` links to its source. */
   specs: { label: string; value: string; href?: string }[];
-  /** Signing, notarization and install guidance under the download keys, in one line. */
-  firstLaunch: string;
   /** Leads the preview line, before each chip family's name linking to its preview download. */
   preview: string;
 }
@@ -30,41 +26,29 @@ function requires(lang: Lang): string {
     .join(' · ');
 }
 
-function chips(lang: Lang): string {
-  return site.downloads.map((download) => download.chip[lang]).join(' · ');
-}
-
 export const downloadCopy = {
   en: {
-    title: 'Ready when you are.',
-    lede: 'Download Atd, connect a model in Settings → Models, then press ⌘ ⇧ Space to start.',
+    title: 'Download Atd for Mac',
+    lede: 'Connect a model in Settings → Models. Press ⌘\u00a0⇧\u00a0Space whenever you need Atd.',
     choose: 'Download for Mac',
     key: (chip) => `Download for ${chip}`,
-    which: 'Not sure which? About This Mac lists a Chip on Apple silicon, a Processor on Intel.',
     specs: [
       { label: 'Requires', value: requires('en') },
-      { label: 'Chip', value: chips('en') },
       { label: 'Latest', value: `v${site.version}` },
       { label: 'License', value: site.license, href: site.licenseUrl },
     ],
-    firstLaunch:
-      'Developer ID signed and notarized by Apple. Open the DMG and drag Atd to Applications.',
     preview: 'Preview: ',
   },
   zh: {
-    title: '随时待命。',
-    lede: '下载 Atd，在「设置 → 模型」中连接模型，再按下 ⌘ ⇧ Space 开始。',
+    title: '下载 Atd',
+    lede: '在「设置 → 模型」中连接模型，需要时按 ⌘\u00a0⇧\u00a0Space 唤起 Atd。',
     choose: '下载 Mac 版',
     key: (chip) => `下载 ${chip}版`,
-    which: '不确定选哪个？“关于本机”显示“芯片”即 Apple 芯片，显示“处理器”即 Intel。',
     specs: [
       { label: '系统要求', value: requires('zh') },
-      { label: '芯片', value: chips('zh') },
       { label: '最新版本', value: `v${site.version}` },
       { label: '开源许可', value: site.license, href: site.licenseUrl },
     ],
-    firstLaunch:
-      '已使用 Apple Developer ID 签名并通过 Apple 公证。打开 DMG，将 Atd 拖入“应用程序”即可。',
     preview: '预览版：',
   },
 } satisfies Localized<DownloadCopy>;

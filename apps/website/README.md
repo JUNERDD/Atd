@@ -803,6 +803,11 @@ download buckets' public endpoints when the shared account approaches its allowa
 
 ### Installer downloads
 
+The homepage download section centers two installer links under a soft monochrome gradient. The
+animated dot field belongs to the shared footer. The links stack on small screens. Compatibility,
+version and license appear below them. The desktop, wide and compact reviews are `2835:173726`,
+`4259:15568` and `2835:174185` on the Website page.
+
 The download section offers an explicit Apple silicon / Intel choice, and the nav's download key
 jumps to it rather than guessing the visitor's architecture. Installers are published per
 architecture, both for macOS 15 or later:
