@@ -118,7 +118,8 @@ docs-highlight.ts      Tokenizes fenced doc code blocks at build time with @pier
 
 Section headings and introductions share the page's center line, with no category label beside them.
 The shared content column grows to 1680 px on wide screens, on the 24 px grid; the interface
-showcase, feature display, download section and footer follow the same edges. The download wide
+showcase, download section and footer follow the same edges. The centered capability grid caps at
+1280 px. The download wide
 review is `4259:15568`, and the footer wide review is `4259:16030`. Blog posts retain their
 1200 px reading layout within the wider site.
 Every page with a footer (all but the diagnostic downloads) ends on the app panel's flowing light
@@ -137,20 +138,20 @@ over it, so a frame costs a draw of one or two thousand texels and no repaint. I
 `Website / Site footer` carries the floor and an `Afterglow` band whose masks are a still frame of
 the shader, lit in `dot/lit` at `glow/level`, with `glow/veil` of that light between the holes; the
 wide review `4259:16030` and `Footer · Afterglow · Review` (`4388:22220`) show it.
-The features plate is one LED display set into the plate, a channel per capability (models,
-computer use, extensions, memory, permissions and running locally). Each channel is 21 × 15 dots and lights its
-capability's 11 × 11 pictogram (`src/sections/features/glyphs.ts`) on the shared LED board
-(`src/ui/led-board.tsx`), which also draws the download board: the dots power on column by column
-as the plate arrives, and a fine pointer swells them like a loupe. Strips use equal-width channels.
-Wide (from 1100px), the six channels fill the content column in one strip
-with hairline seams and their names and lines are centered beneath them; regular (700–1099px),
-they form two strips of three; compact, each channel is a small square display (64–88px), cropped to the pictogram and one ring of dots, beside its name and line.
-Each capability's description has two short lines authored in `copy.ts`; preserve their newline
-so the descriptions align in both languages, while allowing enlarged text to reflow.
-The features reviews (`2564:159329` desktop, `4259:13637` wide, `2564:159355` compact) compose the shared section
-heading with `Website / Feature channel` (Layout=Strip with Position Start, Middle, End;
-Layout=Compact), whose Pictogram property swaps among `Website / Feature pictogram` (one variant
-per capability).
+From 1100 px, the homepage capabilities form two groups. Each pairs a tall card with two horizontal
+cards. Computer use and Runs locally get the tall cards. The cards use two equal columns from
+700 px and stack on smaller screens. Headings and descriptions sit at the top left, with the art
+below or to the right of the copy.
+
+The six illustrations in [`src/sections/features/art/`](src/sections/features/art/) show dark
+interface details with fine grain and restrained highlights. Both site themes render the art in
+grayscale on a dark surface. Vite fingerprints the WebP assets, and browsers load them near the
+section. The shared Figma sources are `Website / Capability bento` (`5512:41129`) and
+`Website / Capability artwork` (`5513:35449`).
+
+On hover with a fine pointer, one subdued highlight follows the pointer across the grid and lights
+the nearby card borders, including when the pointer is in a gap. Reduced motion uses a steady
+outline on the hovered card. The Figma border states are in `5518:34196`.
 
 ## Blog
 
