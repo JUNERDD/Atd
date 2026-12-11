@@ -10,32 +10,15 @@ const indexId = 'virtual:atd-plugins';
 const detailPrefix = 'virtual:atd-plugin/';
 const searchPrefix = 'virtual:atd-plugins-search/';
 const demosId = 'virtual:atd-plugin-demos';
-const demosPrefix = 'virtual:atd-plugin-demos/';
 /** A stylesheet: its id ends in `.css`, so Vite's CSS pipeline takes what `load` returns. */
 const themesId = 'virtual:atd-plugin-themes.css';
-const INITIAL_DEMO_LIMIT = 24;
 
 const isVirtual = (id: string) =>
   id === indexId ||
   id === demosId ||
-  id.startsWith(demosPrefix) ||
   id.split('?')[0] === themesId ||
   id.startsWith(detailPrefix) ||
   id.startsWith(searchPrefix);
-
-function initialDemos(
-  entries: LoadedPlugins['entries'],
-  demos: LoadedPlugins['demos'],
-): LoadedPlugins['demos'] {
-  const slugs = new Set<string>();
-  for (const entry of entries) {
-    if (entry.featured || entry.shelfFeatured) slugs.add(entry.slug);
-  }
-  for (const entry of entries.slice(0, INITIAL_DEMO_LIMIT + 1)) {
-    slugs.add(entry.slug);
-  }
-  return Object.fromEntries(Object.entries(demos).filter(([slug]) => slugs.has(slug)));
-}
 
 function indexModule(entries: LoadedPlugins['entries']): string {
   const loaders = entries
@@ -47,9 +30,6 @@ function indexModule(entries: LoadedPlugins['entries']): string {
   const searchLoaders = LANGS.map(
     (lang) => `  ${lang}: () => import(${JSON.stringify(searchPrefix + lang)}),`,
   ).join('\n');
-  const demoLoaders = LANGS.map(
-    (lang) => `  ${lang}: () => import(${JSON.stringify(demosPrefix + lang)}),`,
-  ).join('\n');
   return [
     `export const plugins = ${JSON.stringify(entries)};`,
     `const loaders = {\n${loaders}\n};`,
@@ -60,10 +40,6 @@ function indexModule(entries: LoadedPlugins['entries']): string {
     `const searchLoaders = {\n${searchLoaders}\n};`,
     'export function loadPluginsSearch(lang) {',
     '  return searchLoaders[lang]().then((module) => module.default);',
-    '}',
-    `const demoLoaders = {\n${demoLoaders}\n};`,
-    'export function loadPluginDemos(lang) {',
-    '  return demoLoaders[lang]().then((module) => module.default);',
     '}',
   ].join('\n');
 }
@@ -148,15 +124,12 @@ export function pluginsContent(): Plugin {
       const virtualId = id.slice(1);
       if (virtualId === indexId) return indexModule(loaded.entries);
       if (virtualId === demosId) {
-        return `export const demos = ${JSON.stringify(initialDemos(loaded.entries, loaded.demos))};`;
-      }
-      if (virtualId.startsWith(demosPrefix)) {
-        const lang = virtualId.slice(demosPrefix.length);
-        if (!isLang(lang)) throw new Error(`No plugin demos for language ${lang}.`);
-        const localized = Object.fromEntries(
-          Object.entries(loaded.demos).map(([slug, pair]) => [slug, pair[lang]]),
-        );
-        return `export default ${JSON.stringify(localized)};`;
+        const featured = loaded.entries.find((entry) => entry.featured);
+        const detail = featured && loaded.details.get(featured.slug);
+        const demos = detail
+          ? { [detail.slug]: { en: detail.copy.en.demo, zh: detail.copy.zh.demo } }
+          : {};
+        return `export const demos = ${JSON.stringify(demos)};`;
       }
       if (virtualId.split('?')[0] === themesId) return loaded.themeCss;
       if (virtualId.startsWith(searchPrefix)) {

@@ -10,7 +10,7 @@ import { PluginsSearchProvider, PluginsSearchTrigger } from './search/plugins-se
 import '../blog/blog.css';
 import './plugins.css';
 
-const HUB_INITIAL_COUNT = 24;
+const HUB_BATCH_SIZE = 24;
 
 const shelfCounts = (list: readonly PluginEntry[]) =>
   Object.fromEntries(
@@ -20,47 +20,37 @@ const shelfCounts = (list: readonly PluginEntry[]) =>
     ]),
   ) as Record<PluginShelf, number>;
 
-function initialCards(
-  matching: readonly PluginEntry[],
-  shelf: PluginShelf,
-): readonly PluginEntry[] {
-  if (matching.length <= HUB_INITIAL_COUNT) return matching;
-  const highlighted = matching.filter((plugin) => plugin.shelfFeatured);
-  if (shelf === 'all' && highlighted.length > 0) {
-    return highlighted.slice(0, HUB_INITIAL_COUNT);
-  }
-  if (highlighted.length > 0) {
-    const rest = matching.filter((plugin) => !plugin.shelfFeatured);
-    return [...highlighted, ...rest].slice(0, HUB_INITIAL_COUNT);
-  }
-  return matching.slice(0, HUB_INITIAL_COUNT);
+function browseOrder(matching: readonly PluginEntry[]): readonly PluginEntry[] {
+  if (matching.length <= HUB_BATCH_SIZE) return matching;
+  return [
+    ...matching.filter((plugin) => plugin.shelfFeatured),
+    ...matching.filter((plugin) => !plugin.shelfFeatured),
+  ];
 }
 
 /**
  * The plugins hub (`/plugins`, `/zh/plugins`): the dot-lit heading, a plain lede and the search key
- * (`⌘K` / `/`); the shelves; the featured plugin with its live demo; the filtered shelf's cards with
- * their previews, the places they show up in and their trust summaries; how installing works; and
- * the call to build your own.
+ * (`⌘K` / `/`); the shelves; the featured plugin with its live demo and install action; the
+ * filtered list; how installing works; and the call to build your own.
  *
- * Cards filter and paginate cleanly instead of mounting hidden previews for every plugin, so the
- * hub stays fast as the catalog scales to hundreds of plugins. All shows the featured plugin in
- * its own card and leaves it out of the grid; a shelf shows it with the rest.
+ * Load more appends a batch in the shelf's browsing order. All shows the featured plugin in its
+ * own card and leaves it out of the grid; a shelf shows it with the rest.
  */
 export function PluginsHub() {
   const t = useCopy(pluginsCopy);
   const [shelf, setShelf] = useState<PluginShelf>('all');
-  const [expanded, setExpanded] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(HUB_BATCH_SIZE);
   const featured = plugins.find((plugin) => plugin.featured) ?? null;
   const counts = shelfCounts(plugins);
   const matching =
     shelf === 'all'
       ? plugins.filter((plugin) => plugin !== featured)
       : plugins.filter((plugin) => plugin.category === shelf);
-  const visible = expanded ? matching : initialCards(matching, shelf);
+  const visible = browseOrder(matching).slice(0, visibleCount);
   const hasMore = visible.length < matching.length;
   const selectShelf = (next: PluginShelf) => {
     setShelf(next);
-    setExpanded(false);
+    setVisibleCount(HUB_BATCH_SIZE);
   };
 
   return (
@@ -108,22 +98,22 @@ export function PluginsHub() {
                   ))}
                 </ul>
               )}
-              {hasMore ? (
-                <div className="plugins-hub__more">
-                  <button
-                    type="button"
-                    className="btn-bordered btn-large"
-                    onClick={() => setExpanded(true)}
-                  >
-                    {t.showAllCount(matching.length)}
-                  </button>
-                </div>
-              ) : null}
+              <div className="plugins-hub__more" data-reveal="fade" hidden={!hasMore}>
+                <button
+                  type="button"
+                  className="btn-bordered btn-large"
+                  onClick={() => setVisibleCount((count) => count + HUB_BATCH_SIZE)}
+                >
+                  {t.loadMore}
+                </button>
+              </div>
             </div>
           )}
 
-          <InstallSteps />
-          <BuildCta />
+          <div className="plugins-hub__guides">
+            <InstallSteps />
+            <BuildCta />
+          </div>
         </div>
       </section>
     </PluginsSearchProvider>

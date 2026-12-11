@@ -363,8 +363,8 @@ tiers and module names the privacy section uses live in `src/content/plugins-cap
   same endpoints live on `pnpm dev:website`. Vercel caches `/plugins/packages/*` immutably.
 - `@atd/plugin-kit` and `typebox` run strictly in Node build modules; the browser receives only
   plain data via `virtual:atd-plugins` (the hub's entries), `virtual:atd-plugin/<slug>` (a detail
-  page), lazy `virtual:atd-plugins-search/<lang>`, `virtual:atd-plugin-demos` (every demo, for the
-  cards' previews) and `virtual:atd-plugin-themes.css`, the generated stylesheet that gives each
+  page), lazy `virtual:atd-plugins-search/<lang>`, `virtual:atd-plugin-demos` (the featured demo) and
+  `virtual:atd-plugin-themes.css`, the generated stylesheet that gives each
   theme preview its colors. Theme palettes ship only in that stylesheet.
 - **Install in Atd** opens `atd://plugins/<slug>` and reveals a fallback: the copyable canonical URL
   (`https://atd.best/plugins/<slug>`) to paste in Settings › Extensions › Add › Install plugin, a
@@ -373,19 +373,20 @@ tiers and module names the privacy section uses live in `src/content/plugins-cap
 
 ### Pages
 
-- The hub: the title lit in dots, a lede and the ⌘K search; shelves with their counts (All, Safety,
-  Productivity, Integrations, Appearance); the featured plugin beside its live demo with its install
-  bar; a card per plugin with a compact preview (its demo, or its themes' swatches), tagline, the
-  places it shows up in and a one-line trust summary; how installing works in three steps; and a
-  call to build your own in the plugin docs. Every plugin's card, the featured one included, opens
-  the plugin's page from anywhere on the card, its demo too; only the featured card's install bar
-  and details button take their own clicks.
+- The hub shows the dot-lit title, a lede, ⌘K search, category filters with counts, a featured
+  plugin with a live demo and direct installation, the filtered list, installation steps and a link
+  to the plugin docs. Each catalog card pairs the plugin's mark with its name, tagline, category,
+  locations in Atd and trust summary. Clicking the card opens the detail page.
+- Each shelf initially shows up to 24 cards. Load more reveals the next 24 in order.
+  Switching shelves resets the list to its first batch.
 - A detail page: the hero (shelf, title, tagline, summary, install bar, license, required Atd,
   updated date and trust badges) beside the demo, or a light and dark gallery of each theme; What
   you can do; Where it shows up in Atd; Make it yours (the settings, when there are any); Privacy &
   permissions in plain words, with a collapsed Technical details list (id, version, layer, parts,
   capability operations, hooks, runtime entry, archive size, SHA-512 and source); then more plugins
   from the same shelf first.
+- Catalog and related-plugin cards show the plugin's brand mark alone in their preview. Plugins
+  without a mark use initials from their localized name.
 - Demos (`src/pages/plugins/scene/`) are HTML and CSS drawn from the demo steps, never images. Each
   step reveals after the one before it, the whole scene reads as text to screen readers, and it
   shows complete and still under reduced motion. On the `desktop` surface a list opens in Atd's own
@@ -430,6 +431,8 @@ The marketplace pages are designed in `Website / Plugins · Review · code-backe
 - Themes: `Website / Plugin theme preview` (`4950:29887`) and `Website / Plugin theme swatches`
   (`4998:36602`, Regular and Small), painted by explicit modes of the local plugin-themes variable
   collection (`4943:5`): Moss, Indigo and Slate, each light and dark.
+- Catalog covers use `Website / Plugin brand preview` (`5499:42498`), with editable
+  desktop English and compact Chinese examples at `5499:42505`.
 - Shared: `Website / Site nav` (`3686:8984`, its Plugins link exposed) and `Website / Site footer`
   (`3686:9020`).
 

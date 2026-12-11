@@ -69,8 +69,7 @@ interface PluginsCopy {
   categoryNames: Record<PluginCategory, string>;
   showing: (count: number, shelf: string | null) => string;
   emptyShelf: string;
-  showAll: string;
-  showAllCount: (count: number) => string;
+  loadMore: string;
   noPlugins: string;
   featured: string;
   details: string;
@@ -128,8 +127,7 @@ export const pluginsCopy = {
       return shelf ? `${plugins} in ${shelf}` : `All ${plugins}`;
     },
     emptyShelf: 'Nothing on this shelf yet.',
-    showAll: 'Show all plugins',
-    showAllCount: (count) => `Show all ${count} plugins`,
+    loadMore: 'Load more',
     noPlugins: 'The first plugins are on their way.',
     featured: 'Featured',
     details: 'See details',
@@ -225,8 +223,7 @@ export const pluginsCopy = {
     categoryNames: zhCategoryNames,
     showing: (count, shelf) => (shelf ? `${shelf}类共 ${count} 个插件` : `全部 ${count} 个插件`),
     emptyShelf: '这个类别还没有插件。',
-    showAll: '显示全部插件',
-    showAllCount: (count) => `显示全部 ${count} 个插件`,
+    loadMore: '加载更多',
     noPlugins: '首批插件即将上线。',
     featured: '精选',
     details: '查看详情',

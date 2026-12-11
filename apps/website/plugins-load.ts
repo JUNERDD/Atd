@@ -28,7 +28,6 @@ import {
 import {
   PluginCatalogSchema,
   type PluginCatalog,
-  type PluginDemos,
   type PluginDetail,
   type PluginEntry,
 } from './src/content/plugins-schema.ts';
@@ -76,7 +75,6 @@ export function listPluginSlugs(root: string): { slug: string }[] {
 export interface LoadedPlugins {
   entries: PluginEntry[];
   details: Map<string, PluginDetail>;
-  demos: PluginDemos;
   /** The theme previews' stylesheet (`virtual:atd-plugin-themes.css`). */
   themeCss: string;
   tarballs: Map<string, PackedPluginTarball>;
@@ -227,12 +225,6 @@ export async function loadPlugins(
 
   const entries = records.map((record) => record.entry);
   const details = new Map(records.map((record) => [record.entry.slug, record.detail]));
-  const demos: PluginDemos = Object.fromEntries(
-    records.map(({ detail }) => [
-      detail.slug,
-      { en: detail.copy.en.demo, zh: detail.copy.zh.demo },
-    ]),
-  );
   const generatedAt = entries.reduce(
     (latest, entry) => (entry.updated > latest ? entry.updated : latest),
     entries[0]?.updated ?? new Date().toISOString().slice(0, 10),
@@ -269,7 +261,6 @@ export async function loadPlugins(
   return {
     entries,
     details,
-    demos,
     themeCss: themePreviewCss(records.flatMap((record) => record.themes)),
     tarballs: new Map(records.map((record) => [record.packed.tarballPath, record.packed])),
     catalog,

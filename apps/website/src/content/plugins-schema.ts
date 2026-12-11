@@ -277,9 +277,6 @@ export interface PluginEntry {
   copy: Localized<PluginHubCopy>;
 }
 
-/** Each plugin's demo by slug, in `virtual:atd-plugin-demos`; null for a theme plugin. */
-export type PluginDemos = Record<string, Localized<PluginDemo | null>>;
-
 /** One plugin's detail payload, loaded per plugin from `virtual:atd-plugin/<slug>`. */
 export interface PluginDetail {
   slug: string;

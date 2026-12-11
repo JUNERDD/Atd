@@ -6,8 +6,9 @@ import { useCopy, useLang } from '../../i18n/lang';
 import { pagePath } from '../../i18n/routes';
 import { pluginsCopy } from './copy';
 import { PluginInstallBar } from './install-bar';
-import { CardPreview, PlacesList, TrustLine } from './plugin-card';
+import { PlacesList, PluginBrandPreview, TrustLine } from './plugin-card';
 import { DemoScene } from './scene/demo-scene';
+import { ThemeSwatches } from './themes/theme-preview';
 
 /**
  * The hub's featured plugin: a large card with its live demo beside its title, tagline, the places
@@ -37,10 +38,7 @@ export function FeaturedPlugin({ plugin }: { plugin: PluginEntry }) {
           {copy.tagline}
         </p>
         <div className="plugin-featured__facts" data-reveal="fade">
-          <div className="plugin-card__places">
-            <p className="legend">{t.showsUpIn}</p>
-            <PlacesList plugin={plugin} />
-          </div>
+          <PlacesList plugin={plugin} />
           <TrustLine plugin={plugin} />
         </div>
         <div className="plugin-featured__actions" data-reveal="fade">
@@ -58,10 +56,12 @@ export function FeaturedPlugin({ plugin }: { plugin: PluginEntry }) {
       <div className="plugin-featured__demo">
         {demo ? (
           <DemoScene demo={demo} variant="full" plugin={copy.title} />
-        ) : (
-          <div className="plugin-card__preview display">
-            <CardPreview plugin={plugin} />
+        ) : plugin.themes.length > 0 ? (
+          <div className="display">
+            <ThemeSwatches themes={plugin.themes} plugin={copy.title} />
           </div>
+        ) : (
+          <PluginBrandPreview icon={plugin.icon} title={copy.title} />
         )}
       </div>
     </article>
