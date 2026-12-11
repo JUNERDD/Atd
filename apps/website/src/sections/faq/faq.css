@@ -1,0 +1,102 @@
+.home-faq {
+  display: grid;
+  gap: 24px;
+  inline-size: min(100%, 48rem);
+  margin-inline: auto;
+}
+
+.home-faq__list {
+  border-block-start: 1px solid var(--line-1);
+}
+
+.home-faq__item {
+  border-block-end: 1px solid var(--line-1);
+}
+
+.home-faq__question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-block-size: 60px;
+  padding-block: 16px;
+  color: var(--fg-1);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: var(--lh-text);
+  overflow-wrap: anywhere;
+  list-style: none;
+  cursor: pointer;
+}
+
+.home-faq__question::-webkit-details-marker {
+  display: none;
+}
+
+.home-faq__question:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.home-faq__question svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--fg-2);
+}
+
+.home-faq__item[open] .home-faq__question svg {
+  rotate: 180deg;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-faq__question:hover span {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.home-faq__answer {
+  display: grid;
+  gap: 8px;
+  max-inline-size: 42rem;
+  padding-block-end: 20px;
+  color: var(--fg-2);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.home-faq__more {
+  justify-self: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-faq__question svg {
+    transition: rotate var(--dur-base) var(--curve-out);
+  }
+
+  @supports selector(details::details-content) {
+    /* The grid track follows the answer's natural height as the text wraps. Keep the content
+       laid out until the closing transition ends, then hide it from the accessibility tree. */
+    .home-faq__item::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      content-visibility: visible;
+      visibility: hidden;
+      transition:
+        grid-template-rows var(--dur-base) var(--curve-out),
+        visibility var(--dur-base);
+    }
+
+    .home-faq__item[open]::details-content {
+      grid-template-rows: 1fr;
+      visibility: visible;
+    }
+
+    .home-faq__panel {
+      min-block-size: 0;
+      overflow: clip;
+    }
+  }
+}
