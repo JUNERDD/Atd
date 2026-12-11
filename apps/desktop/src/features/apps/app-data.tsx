@@ -35,7 +35,7 @@ function AppDataRow({
   onClick: () => void;
 }) {
   return (
-    <Item asChild size="sm" className="settings-card-row">
+    <Item asChild size="sm" className="app-detail-row">
       <li aria-busy={running || undefined}>
         <ItemContent className="min-w-[min(120px,100%)]">
           <ItemTitle className="whitespace-normal">{title}</ItemTitle>
@@ -76,7 +76,7 @@ export function AppDataSection({
 }) {
   const { t } = useTranslation('apps');
   return (
-    <AppDetailSection title={t('detail.data.title')} footer={t('detail.data.footer')}>
+    <AppDetailSection title={t('detail.data.title')}>
       <AppDataRow
         title={t('detail.data.clear')}
         description={t('detail.data.clearDescription')}

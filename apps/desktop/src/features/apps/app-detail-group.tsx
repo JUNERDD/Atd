@@ -2,30 +2,24 @@ import { useId, type ReactNode } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
-import { Card } from '@atd/ui/components/card';
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia } from '@atd/ui/components/item';
 import { Skeleton } from '@atd/ui/components/skeleton';
 import { LoadingPlaceholder, TextPlaceholder } from '../../components/loading-placeholder';
 
 /**
- * One group of an app's page (Versions, Widgets, Permissions, Data), laid out like the grouped
- * boxes of the General settings: the title (with an optional trailing control, such as Versions'
- * Show all), an optional notice, the rows in one `settings-card` whose hairlines divide them, and
- * a footnote under the card that explains the group. `children` are `Item` rows (`li`), an
- * `AppDetailRowsPlaceholder` while they load, or an `AppDetailStatusRow` when they could not.
+ * One section of app details, with an optional notice or footer. The children are
+ * list items for the loaded rows, a loading placeholder or an error with a retry action.
  */
 export function AppDetailSection({
   title,
-  action,
   notice,
   footer,
   children,
 }: {
   title: string;
-  action?: ReactNode;
   notice?: ReactNode;
-  footer?: string | undefined;
-  children: ReactNode;
+  footer?: ReactNode;
+  children?: ReactNode;
 }) {
   const id = useId();
   return (
@@ -34,13 +28,12 @@ export function AppDetailSection({
         <h3 id={id} className="settings-section-title">
           {title}
         </h3>
-        {action}
       </div>
-      {notice}
-      <Card size="sm" className="settings-card">
-        <ItemGroup>{children}</ItemGroup>
-      </Card>
-      {footer && <p className="app-detail-footnote">{footer}</p>}
+      <div className="app-detail-section-content">
+        {notice}
+        {children && <ItemGroup>{children}</ItemGroup>}
+        {footer}
+      </div>
     </section>
   );
 }
@@ -103,22 +96,21 @@ function AppDetailPlaceholderRow({
     </>
   );
   return asListItem ? (
-    <Item asChild size="sm" className="settings-card-row">
+    <Item asChild size="sm" className="app-detail-row">
       <li>{content}</li>
     </Item>
   ) : (
-    <Item size="sm" className="settings-card-row">
+    <Item size="sm" className="app-detail-row">
       {content}
     </Item>
   );
 }
 
 /**
- * A group's rows while they load: placeholder rows in the card, with the group's anatomy (optional
+ * A group's rows while they load: placeholders with the group's anatomy (optional
  * leading icon, title over description with `item-description` alignment, optional metadata line,
  * and trailing control footprint) at the rows' size, so the group keeps its place and its rows
- * take the placeholders' places. One `li` of the card's list holds them all, so the list gains no
- * nested list; the card's hairlines still divide them.
+ * take the placeholders' places. One list item holds them under a single loading announcement.
  */
 export function AppDetailRowsPlaceholder({
   label,
@@ -153,8 +145,7 @@ export function AppDetailRowsPlaceholder({
 }
 
 /**
- * One section card of an app's page while the whole page loads (`AppDetailPagePlaceholder`):
- * matches `AppDetailSection`'s 24px title header, `settings-card` row group and 16px footnote.
+ * A section's shapes while the whole app detail page loads.
  */
 export function AppDetailSectionPlaceholder({
   count = 3,
@@ -172,33 +163,29 @@ export function AppDetailSectionPlaceholder({
       <div className="app-detail-section-header">
         <TextPlaceholder width="quarter" className="min-w-0 flex-1" />
       </div>
-      <Card size="sm" className="settings-card">
-        <ItemGroup>
-          {Array.from({ length: count }, (_, index) => (
-            <AppDetailPlaceholderRow
-              key={index}
-              index={index}
-              media={media}
-              meta={meta}
-              trailing={trailing}
-              asListItem
-            />
-          ))}
-        </ItemGroup>
-      </Card>
-      <TextPlaceholder size="xs" width="threeQuarters" />
+      <ItemGroup className="app-detail-section-content">
+        {Array.from({ length: count }, (_, index) => (
+          <AppDetailPlaceholderRow
+            key={index}
+            index={index}
+            media={media}
+            meta={meta}
+            trailing={trailing}
+            asListItem
+          />
+        ))}
+      </ItemGroup>
     </section>
   );
 }
 
 /**
- * Why a group's rows could not be read, with Try again: one row in the card, so the group keeps
- * its place and shape until a retry brings its rows.
+ * An inline read error with a retry action.
  */
 export function AppDetailStatusRow({ error, onRetry }: { error: string; onRetry: () => void }) {
   const { t } = useTranslation('apps');
   return (
-    <Item asChild size="sm" className="settings-card-row">
+    <Item asChild size="sm" className="app-detail-row">
       <li>
         <ItemContent>
           <p className="settings-inline-error" role="alert">

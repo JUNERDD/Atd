@@ -1,9 +1,8 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Ellipsis, Pencil, SquareArrowUpRightExit, SquarePen, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AppDetail, AppSummary } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
-import { Card, CardContent } from '@atd/ui/components/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,11 +12,9 @@ import {
   DropdownMenuTrigger,
 } from '@atd/ui/components/dropdown-menu';
 import { Spinner } from '@atd/ui/components/spinner';
-import { BarAction } from '../../components/bar-action';
 import { IconButton } from '../../components/icon-button';
-import { useOneLineActions } from '../../components/one-line-actions';
-import { useAgent } from '../agent/use-agent';
 import { AppIcon } from './app-icon';
+import { AppVersionHistory } from './app-versions';
 import type { AppIntent } from './use-app-intent';
 import './apps.css';
 
@@ -38,14 +35,8 @@ function useClamped(ref: RefObject<HTMLElement | null>, text: string) {
 }
 
 /**
- * The top of an app's page, like a pane banner in System Settings: the app's 64px icon, its name
- * and description, its version, when it was created and the task that built it, then what to do
- * with it. Open is the one filled action; Continue editing and More (Rename, Delete) follow in the
- * order the panel's app cards use. When the app names an accent color (`accentColor`, a validated
- * `#RRGGBB` from its manifest) the card takes a faint wash of it; otherwise it stays neutral.
- * From 480px of page width the name, details and actions share the column beside the icon;
- * below it the name stays beside the icon and the details and actions take the card's full width
- * (apps.css). A long description stays clamped to three lines until Show more.
+ * At wide widths the title, description and actions align with the detail content column.
+ * At narrower widths the description and actions use the full width below the icon and name.
  */
 export function AppDetailHero({
   app,
@@ -54,6 +45,7 @@ export function AppDetailHero({
   pending,
   onOpen,
   onEdit,
+  onRevert,
   onRename,
   onDelete,
 }: {
@@ -64,52 +56,38 @@ export function AppDetailHero({
   pending: AppIntent | null;
   onOpen: () => void;
   onEdit: () => void;
+  onRevert: (version: number) => void;
   onRename: () => void;
   onDelete: () => void;
 }) {
-  const { t, i18n } = useTranslation('apps');
+  const { t } = useTranslation('apps');
   const { t: tSettings } = useTranslation('settings');
-  const actionsRef = useOneLineActions<HTMLDivElement>();
-  const tasks = useAgent().snapshot?.tasks;
   const shown = detail ?? app;
   const description = shown.description.trim();
-  const created = new Date(app.createdAt).toLocaleDateString(i18n.language, {
-    dateStyle: 'medium',
-  });
-  const source = detail && tasks?.find(({ id }) => id === detail.sourceTaskId)?.title;
-  const accent = shown.accentColor;
   const descriptionRef = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);
   const clamped = useClamped(descriptionRef, description);
   return (
-    <Card
-      size="sm"
-      className="app-detail-hero"
-      // The app's own color, as data: apps.css mixes it into the card's wash.
-      style={accent ? ({ '--app-accent': accent } as CSSProperties) : undefined}
-      data-accent={accent ? '' : undefined}
-    >
-      <CardContent className="app-detail-hero-layout">
-        <AppIcon
-          appId={app.id}
-          revision={shown.revision}
-          size="lg"
-          className="app-detail-hero-icon"
-        />
-        <h2 className="app-detail-hero-name" title={shown.name}>
-          {shown.name}
-        </h2>
+    <header className="app-detail-hero">
+      <AppIcon
+        appId={app.id}
+        revision={shown.revision}
+        size="lg"
+        className="app-detail-hero-icon"
+      />
+      <h2 className="app-detail-hero-name" title={shown.name}>
+        {shown.name}
+      </h2>
+      {description && (
         <div className="app-detail-hero-body">
-          {description && (
-            <p
-              ref={descriptionRef}
-              className="app-detail-hero-description"
-              data-expanded={expanded || undefined}
-            >
-              {description}
-            </p>
-          )}
-          {description && (clamped || expanded) && (
+          <p
+            ref={descriptionRef}
+            className="app-detail-hero-description"
+            data-expanded={expanded || undefined}
+          >
+            {description}
+          </p>
+          {(clamped || expanded) && (
             <Button
               type="button"
               variant="link"
@@ -123,47 +101,52 @@ export function AppDetailHero({
                 : tSettings('extensions.descriptionMore')}
             </Button>
           )}
-          <p className="app-detail-meta">
-            {t('detail.meta', { version: shown.currentVersion, date: created })}
-          </p>
-          {source && <p className="app-detail-meta">{t('detail.builtIn', { task: source })}</p>}
         </div>
-        {/* One line: short of room, Continue editing shows its icon alone; Open keeps its label. */}
-        <div ref={actionsRef} className="app-detail-hero-actions">
-          <Button
-            type="button"
-            aria-disabled={busy || undefined}
-            aria-busy={pending === 'open' || undefined}
-            onClick={onOpen}
-          >
-            {pending === 'open' ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <SquareArrowUpRightExit data-icon="inline-start" />
-            )}
-            {t('panel.open')}
-          </Button>
-          <BarAction
-            type="button"
-            variant="outline"
-            aria-disabled={busy || undefined}
-            aria-busy={pending === 'edit' || undefined}
-            icon={
-              pending === 'edit' ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <SquarePen data-icon="inline-start" />
-              )
-            }
-            label={t('panel.edit')}
-            onClick={onEdit}
+      )}
+      <div className="app-detail-hero-actions">
+        <Button
+          type="button"
+          aria-disabled={busy || undefined}
+          aria-busy={pending === 'open' || undefined}
+          onClick={onOpen}
+        >
+          {pending === 'open' ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <SquareArrowUpRightExit data-icon="inline-start" />
+          )}
+          {t('panel.open')}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-disabled={busy || undefined}
+          aria-busy={pending === 'edit' || undefined}
+          onClick={onEdit}
+        >
+          {pending === 'edit' ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <SquarePen data-icon="inline-start" />
+          )}
+          {t('panel.edit')}
+        </Button>
+        <div className="flex gap-2">
+          <AppVersionHistory
+            appId={app.id}
+            appName={shown.name}
+            revision={shown.revision}
+            current={shown.currentVersion}
+            busy={busy}
+            pending={pending}
+            onRevert={onRevert}
           />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <IconButton
                 label={t('panel.more')}
                 aria-label={t('panel.moreLabel', { name: shown.name })}
-                variant="outline"
+                variant="ghost"
                 size="icon"
                 tooltip={false}
               >
@@ -187,7 +170,7 @@ export function AppDetailHero({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </header>
   );
 }

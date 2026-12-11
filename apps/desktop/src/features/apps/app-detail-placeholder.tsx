@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent } from '@atd/ui/components/card';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { Skeleton } from '@atd/ui/components/skeleton';
 import { LoadingPlaceholder, TextPlaceholder } from '../../components/loading-placeholder';
@@ -7,35 +6,30 @@ import { AppDetailSectionPlaceholder } from './app-detail-group';
 import './apps.css';
 
 /**
- * Pure inner shapes of an app's detail page: the 64px hero banner (responsive at `@container
- * settings (width >= 480px)`) and the Versions and Permissions section cards beneath it. Wrap in
- * `LoadingPlaceholder`.
+ * The identity header and Permissions section while an app loads.
  */
 export function AppDetailBodyShapes() {
   return (
     <>
-      <Card size="sm" className="app-detail-hero">
-        <CardContent className="app-detail-hero-layout">
-          <Skeleton className="app-detail-hero-icon size-16 shrink-0 rounded-xl" />
-          <div className="app-detail-hero-name">
-            <TextPlaceholder size="hero" width="twoFifths" className="w-full" />
+      <div className="app-detail-hero">
+        <Skeleton className="app-detail-hero-icon size-16 shrink-0 rounded-xl" />
+        <div className="app-detail-hero-name">
+          <TextPlaceholder size="hero" width="twoFifths" className="w-full" />
+        </div>
+        <div className="app-detail-hero-body">
+          <TextPlaceholder width="fourFifths" />
+          <TextPlaceholder width="half" />
+        </div>
+        <div className="app-detail-hero-actions">
+          <Skeleton className="h-8 w-20 shrink-0 rounded-2xl" />
+          <Skeleton className="h-4 w-24 shrink-0 rounded-md" />
+          <div className="flex h-8 items-center gap-2">
+            <Skeleton className="h-4 w-24 shrink-0 rounded-md" />
+            <Skeleton className="size-4 shrink-0 rounded-md" />
           </div>
-          <div className="app-detail-hero-body">
-            <div className="mb-1 flex min-w-0 flex-col">
-              <TextPlaceholder width="fourFifths" />
-              <TextPlaceholder width="half" />
-            </div>
-            <TextPlaceholder size="xs" width="third" />
-          </div>
-          <div className="app-detail-hero-actions">
-            <Skeleton className="h-8 w-20 shrink-0 rounded-2xl" />
-            <Skeleton className="h-8 w-36 shrink-0 rounded-2xl" />
-            <Skeleton className="size-8 shrink-0 rounded-2xl" />
-          </div>
-        </CardContent>
-      </Card>
-      <AppDetailSectionPlaceholder count={3} meta trailing="button" />
-      <AppDetailSectionPlaceholder count={2} media trailing="ask-switch" />
+        </div>
+      </div>
+      <AppDetailSectionPlaceholder count={2} trailing="ask-switch" />
     </>
   );
 }
