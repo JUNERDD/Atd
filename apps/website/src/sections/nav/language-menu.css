@@ -43,7 +43,7 @@
 }
 
 .language-menu__item[data-highlighted] {
-  background-color: var(--ink-3);
+  background-color: var(--popup-highlight);
 }
 
 .language-menu__check {

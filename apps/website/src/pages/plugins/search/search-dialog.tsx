@@ -1,46 +1,37 @@
 import { Command } from 'cmdk';
-import { Package, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import { useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useState } from 'react';
 import { plugins } from 'virtual:atd-plugins';
 import { useCopy, useLang } from '../../../i18n/lang';
 import { pagePath } from '../../../i18n/routes';
 import { ScrollArea } from '../../../ui/scroll-area';
+import { SearchResultItem } from '../../docs/search/result-item';
+import { useSearchDialogClose } from '../../docs/search/use-dialog-close';
 import { pluginsCopy } from '../copy';
+import { PluginPreviewMark } from '../plugin-preview-mark';
 import type { PluginSearchHit } from './engine';
 import { usePluginsSearch } from './use-plugins-search';
 import '../../docs/search/search.css';
 
 type Select = (href: string) => void;
 
+const iconsBySlug = new Map(plugins.map(({ slug, icon }) => [slug, icon]));
+
 function HitItem({ hit, select }: { hit: PluginSearchHit; select: Select }) {
   const t = useCopy(pluginsCopy);
   const { record, snippet } = hit;
-  const trail = t.categoryNames[record.category];
   return (
-    <Command.Item className="docs-search__item" value={record.id} onSelect={() => select(hit.href)}>
-      <Package className="docs-search__icon" aria-hidden="true" />
-      <span className="docs-search__body">
-        <span className="docs-search__trail">{trail}</span>
-        <span className="docs-search__title">{record.title}</span>
-        {snippet.parts.length === 0 ? null : (
-          <span className="docs-search__snippet">
-            {snippet.before ? '…' : null}
-            {snippet.parts.map((part, index) =>
-              part.mark ? (
-                <mark key={index} className="docs-search__mark">
-                  {part.text}
-                </mark>
-              ) : (
-                part.text
-              ),
-            )}
-            {snippet.after ? '…' : null}
-          </span>
-        )}
-      </span>
-    </Command.Item>
+    <SearchResultItem
+      value={record.id}
+      title={record.title}
+      context={t.categoryNames[record.category]}
+      leading={
+        <PluginPreviewMark icon={iconsBySlug.get(record.slug) ?? null} title={record.title} />
+      }
+      description={snippet}
+      onSelect={() => select(hit.href)}
+    />
   );
 }
 
@@ -50,19 +41,15 @@ function Browse({ select }: { select: Select }) {
   return (
     <Command.Group className="docs-search__group" heading={t.search.browse}>
       {plugins.map((plugin) => (
-        <Command.Item
+        <SearchResultItem
           key={plugin.slug}
-          className="docs-search__item"
           value={plugin.slug}
+          title={plugin.copy[lang].title}
+          context={t.categoryNames[plugin.category]}
+          leading={<PluginPreviewMark icon={plugin.icon} title={plugin.copy[lang].title} />}
+          description={plugin.copy[lang].tagline}
           onSelect={() => select(pagePath(lang, `plugins/${plugin.slug}`))}
-        >
-          <Package className="docs-search__icon" aria-hidden="true" />
-          <span className="docs-search__body">
-            <span className="docs-search__trail">{t.categoryNames[plugin.category]}</span>
-            <span className="docs-search__title">{plugin.copy[lang].title}</span>
-            <span className="docs-search__snippet">{plugin.copy[lang].tagline}</span>
-          </span>
-        </Command.Item>
+        />
       ))}
     </Command.Group>
   );
@@ -82,38 +69,23 @@ export function PluginsSearchDialog({
   const lang = useLang();
   const [query, setQuery] = useState('');
   const { status, hits, load } = usePluginsSearch(lang, query);
-  const returnFocus = useRef<Element | null>(null);
   const typed = query.trim() !== '';
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const select: Select = (href) => {
-    if (href !== pathname) returnFocus.current = null;
-    onOpenChange(false);
-    setQuery('');
-    void navigate(href);
-  };
+  const { rememberFocus, select, finishClose } = useSearchDialogClose(open, onOpenChange, () =>
+    setQuery(''),
+  );
 
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-        if (!next) setQuery('');
-      }}
-    >
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="docs-search__overlay" />
         <Dialog.Content
           className="docs-search"
           aria-describedby={undefined}
           onOpenAutoFocus={() => {
-            returnFocus.current = document.activeElement;
+            rememberFocus();
             load();
           }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            if (returnFocus.current instanceof HTMLElement) returnFocus.current.focus();
-          }}
+          onCloseAutoFocus={finishClose}
         >
           <Dialog.Title className="sr-only">{t.title}</Dialog.Title>
           <Command className="docs-search__command" label={t.title} shouldFilter={false} loop>

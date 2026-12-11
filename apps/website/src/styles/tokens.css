@@ -87,6 +87,7 @@
   --fill-secondary: light-dark(rgb(124 124 124 / 0.16), rgb(124 124 124 / 0.32));
   --fill-tertiary: light-dark(rgb(122 122 122 / 0.12), rgb(122 122 122 / 0.24));
   --fill-quaternary: light-dark(rgb(120 120 120 / 0.08), rgb(122 122 122 / 0.18));
+  --popup-highlight: var(--fill-tertiary);
   --separator: light-dark(rgb(64 64 64 / 0.12), rgb(86 86 86 / 0.5));
   --secondary-system-background: light-dark(#f2f2f2, #1c1c1c);
   --tertiary-system-background: light-dark(#fff, #2c2c2c);
@@ -179,6 +180,7 @@
     --fill-secondary: light-dark(rgb(124 124 124 / 0.24), rgb(124 124 124 / 0.4));
     --fill-tertiary: light-dark(rgb(122 122 122 / 0.2), rgb(122 122 122 / 0.32));
     --fill-quaternary: light-dark(rgb(120 120 120 / 0.16), rgb(122 122 122 / 0.26));
+    --popup-highlight: var(--fill-quaternary);
     --secondary-system-background: light-dark(#ebebeb, #242424);
     --tertiary-system-background: light-dark(#fff, #363636);
     --line-1: light-dark(rgb(0 0 0 / 0.24), rgb(255 255 255 / 0.2));

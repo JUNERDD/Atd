@@ -261,6 +261,18 @@
   filter: brightness(0);
 }
 
+.docs-search__leading > .plugin-card__mark {
+  inline-size: 100%;
+  border-radius: inherit;
+  font-size: 0.75rem;
+}
+
+.docs-search__leading > .plugin-card__mark:not(:has(img)) {
+  color-scheme: inherit;
+  background-color: transparent;
+  color: var(--fg-1);
+}
+
 .plugin-card__body {
   display: flex;
   flex: 1;
