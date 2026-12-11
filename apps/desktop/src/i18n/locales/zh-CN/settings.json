@@ -1471,7 +1471,6 @@
     "updatesTitle": "检查更新",
     "updatesNote": "更新会在后台下载，并在退出 Atd 时安装。",
     "updatesUnavailable": "开发版不会自动更新。请从官网安装正式版以获取更新。",
-    "openDiagnostics": "诊断与自检…",
     "links": {
       "title": "链接",
       "website": "官网",

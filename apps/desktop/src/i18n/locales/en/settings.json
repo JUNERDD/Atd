@@ -1473,7 +1473,6 @@
     "updatesTitle": "Check for updates",
     "updatesNote": "Updates download in the background and install when Atd quits.",
     "updatesUnavailable": "Development builds don't update. Install a release from the website to get updates.",
-    "openDiagnostics": "Diagnostics…",
     "links": {
       "title": "Links",
       "website": "Website",
