@@ -11,13 +11,13 @@ interface CasesCopy {
 export const casesCopy = {
   en: {
     title: 'At hand, in every detail.',
-    lede: 'From a quick selection to an app of your own. Ten ways to work with Atd.',
+    lede: 'Ask in Chrome, find a plugin, or build an app of your own.',
     index: 'Atd interfaces',
     imageUnavailable: 'This image could not be loaded.',
   },
   zh: {
     title: '每一步，都顺手。',
-    lede: '从一次选区，到一个自己的应用。看看 Atd 的十个工作界面。',
+    lede: '在 Chrome 里提问、探索插件市场，也能创建自己的应用。',
     index: 'Atd 界面',
     imageUnavailable: '图片暂时无法加载。',
   },

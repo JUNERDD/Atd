@@ -642,11 +642,11 @@ dev and preview servers at `/api/github`) revalidates the live count through the
 
 ## Interface showcase
 
-The showcase presents ten static product illustrations in three groups: in place (selection,
-review and screenshot), panel and conversation (main panel, conversation and Mini Panel), and
-apps and connections (computer use, Apps, automations and settings). Each scene is designed with
-editable, connected product components in the canonical Figma Website page, then exported as a
-1440 × 900 transparent WebP in English and Chinese. Product compositions have safe margins over
+The showcase presents twelve static product illustrations in three groups: in place (selection,
+review, screenshot and Atd for Chrome), panel and conversation (main panel, conversation and Mini
+Panel), and apps and connections (plugin marketplace, computer use, Apps, automations and settings).
+Each scene uses editable, connected product components on the canonical Figma Website page and is
+exported as a 1440 × 900 transparent WebP in English and Chinese. Product compositions have safe margins over
 one shared backdrop; Mini Panel anchors to the right, while the other scenes stay centered.
 The source nodes, backdrop credit and export settings are
 in [`public/cases/README.md`](public/cases/README.md). The homepage loads images only; earlier case
