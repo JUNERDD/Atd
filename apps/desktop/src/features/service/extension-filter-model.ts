@@ -28,7 +28,7 @@ export interface InstalledFilterState {
   kind: InstalledKindFilter;
   status: InstalledStatusFilter;
   groupBy: InstalledGroupBy;
-  disabledCollapsed: boolean;
+  disabledCollapsed: Record<'plugin' | 'app', boolean>;
 }
 
 export type ExtensionAttentionCode =
@@ -58,7 +58,7 @@ export const DEFAULT_INSTALLED_FILTER: InstalledFilterState = {
   kind: 'all',
   status: 'all',
   groupBy: 'status',
-  disabledCollapsed: true,
+  disabledCollapsed: { plugin: true, app: true },
 };
 
 /** Indexes official catalog entries by slug for O(1) enrichment lookups. */

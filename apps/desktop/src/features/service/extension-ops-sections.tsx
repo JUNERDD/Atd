@@ -1,3 +1,4 @@
+import { useId, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MARKETPLACE_CATEGORIES, type PluginSummary } from '@atd/agent-contracts';
@@ -9,19 +10,11 @@ import type { InstalledOpsEntry, MatchedHostEntry } from './use-extension-matche
 import type { ExtensionItemKind, PluginPageFocus } from './use-extension-route';
 import { usePluginLabels } from './use-plugin-labels';
 
-type SourceBucket = 'catalog' | 'app' | 'local' | 'git' | 'npm' | 'agent' | 'other';
-const SOURCE_ORDER: readonly SourceBucket[] = [
-  'catalog',
-  'app',
-  'local',
-  'git',
-  'npm',
-  'agent',
-  'other',
-];
+type PluginEntry = Extract<InstalledOpsEntry, { kind: 'plugin' }>;
+type SourceBucket = 'catalog' | 'local' | 'git' | 'npm' | 'agent' | 'other';
+const SOURCE_ORDER: readonly SourceBucket[] = ['catalog', 'local', 'git', 'npm', 'agent', 'other'];
 
-function entrySourceBucket(entry: InstalledOpsEntry): SourceBucket {
-  if (entry.kind === 'app') return 'app';
+function entrySourceBucket(entry: PluginEntry): SourceBucket {
   const kind = entry.plugin.source?.kind;
   if (
     kind === 'catalog' ||
@@ -32,15 +25,46 @@ function entrySourceBucket(entry: InstalledOpsEntry): SourceBucket {
   ) {
     return kind;
   }
-  if (entry.catalogEntry !== undefined) return 'catalog';
-  return 'other';
+  return entry.catalogEntry !== undefined ? 'catalog' : 'other';
 }
 
-/**
- * Renders filtered installed plugins and apps as calm macOS grouped operations lists: flat when
- * narrowed to a single status, or grouped by status (Attention -> Enabled -> collapsible Disabled),
- * category, or source.
- */
+function InstalledTypeSection({ title, children }: { title: string; children: ReactNode }) {
+  const titleId = useId();
+  return (
+    <section className="settings-extension-group" aria-labelledby={titleId}>
+      <h3 id={titleId} className="px-1 text-xs font-medium text-muted-foreground">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function InstalledSubgroup({
+  title,
+  attention = false,
+  children,
+}: {
+  title: string;
+  attention?: boolean;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <section className="settings-extension-group" aria-labelledby={titleId}>
+      <h4
+        id={titleId}
+        className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground"
+      >
+        {attention && <span className="extension-status-dot" data-tone="amber" aria-hidden />}
+        {title}
+      </h4>
+      {children}
+    </section>
+  );
+}
+
+/** Keeps plugin and app lists distinct while applying the selected grouping within each kind. */
 export function ExtensionOpsSections({
   items,
   filter,
@@ -121,156 +145,120 @@ export function ExtensionOpsSections({
     );
   };
 
-  if (filter.status !== 'all') {
-    return (
-      <section className="settings-extension-group" aria-label={t('extensions.title')}>
-        <ExtensionOpsGroup>{items.map(renderEntry)}</ExtensionOpsGroup>
-      </section>
-    );
-  }
+  const pluginRows = items.filter((entry) => entry.kind === 'plugin');
+  const appRows = items.filter((entry) => entry.kind === 'app');
+  const renderRows = (entries: readonly InstalledOpsEntry[]) => (
+    <ExtensionOpsGroup>{entries.map(renderEntry)}</ExtensionOpsGroup>
+  );
 
-  if (filter.groupBy === 'category') {
-    const sections: Array<{ key: string; title: string; rows: InstalledOpsEntry[] }> = [];
-    for (const category of MARKETPLACE_CATEGORIES) {
-      const rows = items.filter(
-        (item) => item.kind === 'plugin' && item.catalogEntry?.category === category,
-      );
-      if (rows.length) {
-        sections.push({
-          key: `cat:${category}`,
-          title: t('extensions.plugins.opsSections.categoryCount', {
-            label: t(`extensions.marketplace.shelves.${category}`),
-            count: rows.length,
-          }),
-          rows,
-        });
-      }
-    }
-    if (filter.kind === 'all') {
-      const appRows = items.filter((item) => item.kind === 'app');
-      if (appRows.length) {
-        sections.push({
-          key: 'cat:apps',
-          title: t('extensions.plugins.opsSections.categoryCount', {
-            label: t('extensions.plugins.opsSections.appsCategory'),
-            count: appRows.length,
-          }),
-          rows: appRows,
-        });
-      }
-    }
-    const otherRows = items.filter((item) => item.kind === 'plugin' && !item.catalogEntry);
-    if (otherRows.length) {
-      sections.push({
-        key: 'cat:other',
-        title: t('extensions.plugins.opsSections.categoryCount', {
-          label: t('extensions.plugins.opsSections.otherCategory'),
-          count: otherRows.length,
-        }),
-        rows: otherRows,
-      });
-    }
+  const renderStatusGroups = (entries: readonly InstalledOpsEntry[], kind: 'plugin' | 'app') => {
+    const attention = entries.filter((entry) => entry.attention !== null);
+    const enabled = entries.filter((entry) => entry.attention === null && entry.enabled);
+    const disabled = entries.filter((entry) => entry.attention === null && !entry.enabled);
+    const collapsed = filter.disabledCollapsed[kind];
+    const disabledTitle = t('extensions.plugins.opsSections.disabled', { count: disabled.length });
+
     return (
       <>
-        {sections.map((section) => (
-          <section
-            key={section.key}
-            className="settings-extension-group"
-            aria-label={section.title}
+        {attention.length > 0 && (
+          <InstalledSubgroup
+            title={t('extensions.plugins.opsSections.attention', { count: attention.length })}
+            attention
           >
-            <h3 className="px-1 text-xs font-medium text-muted-foreground">{section.title}</h3>
-            <ExtensionOpsGroup>{section.rows.map(renderEntry)}</ExtensionOpsGroup>
-          </section>
-        ))}
+            {renderRows(attention)}
+          </InstalledSubgroup>
+        )}
+        {enabled.length > 0 &&
+          (enabled.length === entries.length ? (
+            renderRows(enabled)
+          ) : (
+            <InstalledSubgroup
+              title={t('extensions.plugins.opsSections.enabled', { count: enabled.length })}
+            >
+              {renderRows(enabled)}
+            </InstalledSubgroup>
+          ))}
+        {disabled.length > 0 &&
+          (searching ? (
+            <InstalledSubgroup title={disabledTitle}>{renderRows(disabled)}</InstalledSubgroup>
+          ) : (
+            <div className="settings-extension-group">
+              <h4 className="m-0">
+                <button
+                  type="button"
+                  aria-expanded={!collapsed}
+                  className="inline-flex items-center gap-1 rounded-lg px-1 py-0.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
+                  onClick={() =>
+                    onFilterChange({
+                      disabledCollapsed: { ...filter.disabledCollapsed, [kind]: !collapsed },
+                    })
+                  }
+                >
+                  {collapsed ? (
+                    <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+                  ) : (
+                    <ChevronDown className="size-3.5 shrink-0" aria-hidden />
+                  )}
+                  <span>{disabledTitle}</span>
+                </button>
+              </h4>
+              {!collapsed && renderRows(disabled)}
+            </div>
+          ))}
       </>
     );
-  }
+  };
 
-  if (filter.groupBy === 'source') {
-    const sourceLabel = (bucket: SourceBucket) => {
-      if (bucket === 'app') return t('extensions.plugins.opsSections.appsCategory');
-      if (bucket === 'other') return t('extensions.plugins.opsSections.otherCategory');
-      return labels.source(bucket);
-    };
-    const sections = SOURCE_ORDER.flatMap((bucket) => {
-      const rows = items.filter((item) => entrySourceBucket(item) === bucket);
-      if (!rows.length) return [];
-      const title = t('extensions.plugins.opsSections.categoryCount', {
-        label: sourceLabel(bucket),
-        count: rows.length,
-      });
-      return [{ key: `src:${bucket}`, title, rows }];
-    });
-    return (
-      <>
-        {sections.map((section) => (
-          <section
-            key={section.key}
-            className="settings-extension-group"
-            aria-label={section.title}
-          >
-            <h3 className="px-1 text-xs font-medium text-muted-foreground">{section.title}</h3>
-            <ExtensionOpsGroup>{section.rows.map(renderEntry)}</ExtensionOpsGroup>
-          </section>
-        ))}
-      </>
-    );
-  }
+  const renderPluginGroups = () => {
+    if (filter.status !== 'all') return renderRows(pluginRows);
+    if (filter.groupBy === 'status') return renderStatusGroups(pluginRows, 'plugin');
 
-  // Default status grouping: strictly disjoint Attention -> Enabled -> collapsible Disabled.
-  const attentionItems = items.filter((item) => item.attention !== null);
-  const enabledItems = items.filter((item) => item.attention === null && item.enabled);
-  const disabledItems = items.filter((item) => item.attention === null && !item.enabled);
-  const expandDisabled = !filter.disabledCollapsed || searching;
-  const attentionTitle = t('extensions.plugins.opsSections.attention', {
-    count: attentionItems.length,
-  });
-  const enabledTitle = t('extensions.plugins.opsSections.enabled', {
-    count: enabledItems.length,
-  });
-  const disabledTitle = t('extensions.plugins.opsSections.disabled', {
-    count: disabledItems.length,
-  });
+    const other = t('extensions.plugins.opsSections.otherCategory');
+    const buckets =
+      filter.groupBy === 'category'
+        ? [
+            ...MARKETPLACE_CATEGORIES.map((category) => ({
+              key: category,
+              label: t(`extensions.marketplace.shelves.${category}`),
+              rows: pluginRows.filter((entry) => entry.catalogEntry?.category === category),
+            })),
+            {
+              key: 'other',
+              label: other,
+              rows: pluginRows.filter((entry) => !entry.catalogEntry),
+            },
+          ]
+        : SOURCE_ORDER.map((source) => ({
+            key: source,
+            label: source === 'other' ? other : labels.source(source),
+            rows: pluginRows.filter((entry) => entrySourceBucket(entry) === source),
+          }));
+    return buckets
+      .filter(({ rows }) => rows.length > 0)
+      .map(({ key, label, rows }) => (
+        <InstalledSubgroup
+          key={key}
+          title={t('extensions.plugins.opsSections.categoryCount', { label, count: rows.length })}
+        >
+          {renderRows(rows)}
+        </InstalledSubgroup>
+      ));
+  };
 
   return (
     <>
-      {attentionItems.length ? (
-        <section className="settings-extension-group" aria-label={attentionTitle}>
-          <h3 className="inline-flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground">
-            <span className="extension-status-dot" data-tone="amber" aria-hidden />
-            <span>{attentionTitle}</span>
-          </h3>
-          <ExtensionOpsGroup>{attentionItems.map(renderEntry)}</ExtensionOpsGroup>
-        </section>
-      ) : null}
-      {enabledItems.length ? (
-        <section className="settings-extension-group" aria-label={enabledTitle}>
-          <h3 className="px-1 text-xs font-medium text-muted-foreground">{enabledTitle}</h3>
-          <ExtensionOpsGroup>{enabledItems.map(renderEntry)}</ExtensionOpsGroup>
-        </section>
-      ) : null}
-      {disabledItems.length ? (
-        <section className="settings-extension-group" aria-label={disabledTitle}>
-          <h3 className="m-0">
-            <button
-              type="button"
-              aria-expanded={expandDisabled}
-              className="inline-flex items-center gap-1 rounded-lg px-1 py-0.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
-              onClick={() => onFilterChange({ disabledCollapsed: !filter.disabledCollapsed })}
-            >
-              {expandDisabled ? (
-                <ChevronDown className="size-3.5 shrink-0" aria-hidden />
-              ) : (
-                <ChevronRight className="size-3.5 shrink-0" aria-hidden />
-              )}
-              <span>{disabledTitle}</span>
-            </button>
-          </h3>
-          {expandDisabled ? (
-            <ExtensionOpsGroup>{disabledItems.map(renderEntry)}</ExtensionOpsGroup>
-          ) : null}
-        </section>
-      ) : null}
+      {pluginRows.length > 0 && (
+        <InstalledTypeSection title={t('extensions.plugins.opsSections.pluginsCategory')}>
+          {renderPluginGroups()}
+        </InstalledTypeSection>
+      )}
+      {appRows.length > 0 && (
+        <InstalledTypeSection title={t('extensions.plugins.opsSections.appsCategory')}>
+          {filter.status === 'all' && filter.groupBy === 'status'
+            ? renderStatusGroups(appRows, 'app')
+            : renderRows(appRows)}
+        </InstalledTypeSection>
+      )}
     </>
   );
 }

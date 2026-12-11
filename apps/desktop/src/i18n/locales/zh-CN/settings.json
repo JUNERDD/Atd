@@ -1059,6 +1059,7 @@
         "workspace": "内置与工作区",
         "categoryCount": "{{label}} · {{count}}",
         "otherCategory": "其他插件",
+        "pluginsCategory": "插件",
         "appsCategory": "应用"
       },
       "attention": {

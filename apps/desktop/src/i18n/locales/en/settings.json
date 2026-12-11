@@ -1061,6 +1061,7 @@
         "workspace": "Built-in & workspace",
         "categoryCount": "{{label}} · {{count}}",
         "otherCategory": "Other plugins",
+        "pluginsCategory": "Plugins",
         "appsCategory": "Apps"
       },
       "attention": {
