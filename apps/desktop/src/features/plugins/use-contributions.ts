@@ -17,7 +17,7 @@ import { isAppLanguage } from '../../client/settings-contract';
 import type { ServiceBridge } from '../../client/service/ipc';
 import { bridgeKeys } from '../../lib/bridge-cache';
 import { queryClient } from '../../lib/query-client';
-import { readServiceStatus, serviceListQuery, useServiceStatus } from '../service/use-service';
+import { serviceListQuery, useServiceStatus } from '../service/use-service';
 
 /** What a window knows of the slots' entries (`GET /v1/ui/contributions`). */
 export interface Contributions {
@@ -66,12 +66,13 @@ function contributionsQuery(language: AppLanguage, connected: boolean) {
 /**
  * Reads the answer in `language` outside React, before a window's first frame, so what summarizes
  * it (General › Interface layout) paints the answer instead of a loading line that it replaces a
- * moment later. Reads nothing while the service is away, as `useContributions` does.
+ * moment later. It does not wait for the page's own status: a new window's stream reports
+ * `connecting` until its first frame, while the relay already answers reads. When the service is
+ * away the relay answers 503 at once and the read fails quietly, leaving the hook to read once the
+ * stream connects.
  */
 export async function readContributions(language: AppLanguage): Promise<void> {
-  const status = await readServiceStatus();
-  if (status.state === 'connected')
-    await queryClient.fetchQuery(contributionsQuery(language, true));
+  await queryClient.fetchQuery(contributionsQuery(language, true));
 }
 
 /**
