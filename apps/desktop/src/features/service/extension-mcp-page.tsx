@@ -1,11 +1,17 @@
 import { Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
-import { FieldsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
+import { Skeleton } from '@atd/ui/components/skeleton';
+import {
+  FieldsPlaceholder,
+  LoadingPlaceholder,
+  TextPlaceholder,
+} from '../../components/loading-placeholder';
 import {
   ExtensionDetailFields,
   ExtensionDetailSection,
   ExtensionLoadError,
+  LabelPlaceholder,
   type DetailField,
 } from './extension-detail-fields';
 import { McpAccessFacts } from './extension-mcp-access';
@@ -16,6 +22,7 @@ import type { ExtensionMcpConfig } from './extension-detail-rows';
 import { ExtensionPage, type ExtensionPageBadge } from './extension-page';
 import { ExtensionRemoveButton } from './extension-remove-dialog';
 import type { ExtensionMcpRow } from './extension-rows';
+import { PluginMcpToolsPanel } from './plugin-mcp-tools-panel';
 import { useMcpConfig } from './use-mcp-config';
 import { useMcpStateLabel } from './use-mcp-state-label';
 
@@ -80,20 +87,32 @@ function McpUnkeptSection({ config }: { config: ExtensionMcpConfig }) {
 }
 
 /** A plugin server's connection as facts: it cannot be edited, only duplicated to Personal. */
-function McpConnectionFacts({ config }: { config: ExtensionMcpConfig | null }) {
+function McpConnectionFacts({
+  config,
+  row,
+}: {
+  config: ExtensionMcpConfig | null;
+  row?: ExtensionMcpRow | undefined;
+}) {
   const { t } = useTranslation('settings');
-  if (!config) return null;
+  const transport = config?.transport ?? row?.transport ?? null;
+  const endpoint = config
+    ? config.transport === 'stdio'
+      ? [config.command, ...config.args].filter(Boolean).join(' ')
+      : config.url
+    : (row?.endpoint ?? '');
+  if (!transport && !endpoint) return null;
   const fields: DetailField[] = [
-    { label: t('extensions.transport'), value: config.transport, mono: true },
-    ...(config.transport === 'stdio'
+    ...(transport ? [{ label: t('extensions.transport'), value: transport, mono: true }] : []),
+    ...(endpoint
       ? [
           {
-            label: t('extensions.command'),
-            value: [config.command, ...config.args].join(' '),
+            label: transport === 'stdio' ? t('extensions.command') : t('extensions.url'),
+            value: endpoint,
             mono: true,
           },
         ]
-      : [{ label: t('extensions.url'), value: config.url, mono: true }]),
+      : []),
   ];
   return (
     <ExtensionDetailSection label={t('extensions.mcpPage.connectionSection')}>
@@ -110,7 +129,7 @@ function McpDetailsPage({ serverId, ...props }: McpPageProps & { serverId: strin
   const { t } = useTranslation('settings');
   const stateLabel = useMcpStateLabel();
   const row = props.rows.find((item) => item.serverId === serverId);
-  const { loaded, retry } = useMcpConfig(serverId, Boolean(row));
+  const { loaded, retry } = useMcpConfig(row?.readOnly ? null : serverId, Boolean(row));
   const config = loaded && 'config' in loaded ? loaded.config : null;
   const tone: ExtensionPageBadge['tone'] =
     row?.state === 'error'
@@ -153,7 +172,18 @@ function McpDetailsPage({ serverId, ...props }: McpPageProps & { serverId: strin
         }
       >
         {status}
-        <McpConnectionFacts config={config} />
+        <McpConnectionFacts config={config} row={row} />
+        {row.state === 'ready' && row.toolCount > 0 ? (
+          <ExtensionDetailSection label={t('extensions.plugins.page.singleMcp.tools')}>
+            <div className="plugin-flow-group">
+              <PluginMcpToolsPanel
+                serverId={serverId}
+                revision={row.configRevision}
+                toolCount={row.toolCount}
+              />
+            </div>
+          </ExtensionDetailSection>
+        ) : null}
         <McpAccessFacts />
       </ExtensionPage>
     );
@@ -168,7 +198,9 @@ function McpDetailsPage({ serverId, ...props }: McpPageProps & { serverId: strin
         label={t('extensions.mcpPage.label')}
         title={serverId}
         badge={badge}
+        description={t('extensions.mcpDetailDescription')}
         backLabel={props.backLabel}
+        loadingFooter={!failure}
       >
         {failure ? (
           <ExtensionLoadError
@@ -177,10 +209,63 @@ function McpDetailsPage({ serverId, ...props }: McpPageProps & { serverId: strin
           />
         ) : (
           <>
-            {/* The status the editor opens with, then its connection form while that loads. */}
+            {/* The status the editor opens with, then its connection and access groups while config loads. */}
             {status}
             <LoadingPlaceholder label={t('extensions.detailLoading')}>
-              <FieldsPlaceholder />
+              <div className="extension-page-body settings-groups">
+                <section className="settings-group">
+                  <header className="settings-group-header">
+                    <div className="settings-group-heading">
+                      <LabelPlaceholder width="long" />
+                      <TextPlaceholder width="threeQuarters" />
+                    </div>
+                  </header>
+                  <div className="settings-fields">
+                    <div className="field-columns aligned-fields">
+                      <div className="settings-field">
+                        <TextPlaceholder width="third" className="w-full" />
+                        <Skeleton className="h-8 w-full" />
+                      </div>
+                      <div className="settings-field">
+                        <TextPlaceholder width="quarter" className="w-full" />
+                        <div className="settings-field">
+                          <Skeleton className="h-8 w-full" />
+                          <TextPlaceholder size="xs" width="fourFifths" />
+                        </div>
+                      </div>
+                    </div>
+                    <FieldsPlaceholder count={1} />
+                    <div className="settings-field">
+                      <TextPlaceholder width="third" />
+                      <Skeleton className="h-16 w-full" />
+                    </div>
+                  </div>
+                </section>
+                <section className="settings-group">
+                  <header className="settings-group-header">
+                    <div className="settings-group-heading">
+                      <LabelPlaceholder width="short" />
+                      <TextPlaceholder width="twoThirds" />
+                    </div>
+                  </header>
+                  <div className="settings-fields">
+                    <div className="settings-field">
+                      <TextPlaceholder width="third" />
+                      <div className="settings-field">
+                        <Skeleton className="h-8 w-full" />
+                        <TextPlaceholder size="xs" width="threeQuarters" />
+                      </div>
+                    </div>
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <TextPlaceholder width="twoFifths" />
+                        <TextPlaceholder size="xs" width="fourFifths" />
+                      </div>
+                      <Skeleton className="h-5 w-8 shrink-0 rounded-full" />
+                    </div>
+                  </div>
+                </section>
+              </div>
             </LoadingPlaceholder>
           </>
         )}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ovhcloud",
+  "version": "1.0.0",
+  "description": "Connect Atd to OVHcloud’s official regional endpoints (Europe, Canada, or United States) to manage public cloud instances, storage, DNS, and projects.",
+  "homepage": "https://help.ovhcloud.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "OVHcloud",
+    "url": "https://www.ovhcloud.com"
+  },
+  "keywords": ["ovhcloud", "cloud", "europe", "iaas", "storage", "dns"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "ovhcloud": {
+          "allowedHostSuffixes": [".ovhcloud.com"]
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ramp",
+  "version": "1.0.0",
+  "description": "Connect Atd to Ramp to inspect corporate card spend, vendor bills, reimbursements, and finance controls.",
+  "homepage": "https://docs.ramp.com/developer-api/v1/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["ramp", "spend", "corporate-cards", "finance", "bills", "expenses"]
+}

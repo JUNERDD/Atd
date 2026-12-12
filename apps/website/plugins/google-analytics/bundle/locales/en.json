@@ -1,0 +1,4 @@
+{
+  "prereq.uvx.label": "uv (provides uvx for Python tools)",
+  "prereq.uvx.auth": "Uses your local gcloud Application Default Credentials (gcloud auth application-default login) with read-only Analytics access."
+}

@@ -1,8 +1,7 @@
 import { Command } from 'cmdk';
 import { FileText, Hash, Search, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
-import { useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useState } from 'react';
 import { docs } from 'virtual:atd-docs';
 import { DOC_SECTIONS } from '../../../content/docs-sections';
 import { useCopy, useLang } from '../../../i18n/lang';
@@ -10,6 +9,8 @@ import { pagePath } from '../../../i18n/routes';
 import { ScrollArea } from '../../../ui/scroll-area';
 import { docsCopy } from '../copy';
 import type { DocSearchHit } from './engine';
+import { SearchResultItem } from './result-item';
+import { useSearchDialogClose } from './use-dialog-close';
 import { useDocsSearch } from './use-docs-search';
 import './search.css';
 
@@ -21,34 +22,14 @@ function HitItem({ hit, select }: { hit: DocSearchHit; select: Select }) {
   const title = record.heading ?? record.section ?? record.doc;
   const trail = [record.doc, record.heading === null ? null : record.section].filter(Boolean);
   return (
-    <Command.Item className="docs-search__item" value={record.id} onSelect={() => select(hit.href)}>
-      {record.anchor === null ? (
-        <FileText className="docs-search__icon" aria-hidden="true" />
-      ) : (
-        <Hash className="docs-search__icon" aria-hidden="true" />
-      )}
-      <span className="docs-search__body">
-        {record.anchor === null ? null : (
-          <span className="docs-search__trail">{trail.join(' › ')}</span>
-        )}
-        <span className="docs-search__title">{title}</span>
-        {snippet.parts.length === 0 ? null : (
-          <span className="docs-search__snippet">
-            {snippet.before ? '…' : null}
-            {snippet.parts.map((part, index) =>
-              part.mark ? (
-                <mark key={index} className="docs-search__mark">
-                  {part.text}
-                </mark>
-              ) : (
-                part.text
-              ),
-            )}
-            {snippet.after ? '…' : null}
-          </span>
-        )}
-      </span>
-    </Command.Item>
+    <SearchResultItem
+      value={record.id}
+      title={title}
+      context={record.anchor === null ? undefined : trail.join(' › ')}
+      leading={record.anchor === null ? <FileText /> : <Hash />}
+      description={snippet}
+      onSelect={() => select(hit.href)}
+    />
   );
 }
 
@@ -61,18 +42,14 @@ function Browse({ select }: { select: Select }) {
     return (
       <Command.Group key={section.id} className="docs-search__group" heading={section.title[lang]}>
         {inSection.map((doc) => (
-          <Command.Item
+          <SearchResultItem
             key={doc.slug}
-            className="docs-search__item"
             value={doc.slug}
+            title={doc.copy[lang].title}
+            leading={<FileText />}
+            description={doc.copy[lang].description}
             onSelect={() => select(pagePath(lang, `docs/${doc.slug}`))}
-          >
-            <FileText className="docs-search__icon" aria-hidden="true" />
-            <span className="docs-search__body">
-              <span className="docs-search__title">{doc.copy[lang].title}</span>
-              <span className="docs-search__snippet">{doc.copy[lang].description}</span>
-            </span>
-          </Command.Item>
+          />
         ))}
       </Command.Group>
     );
@@ -96,42 +73,23 @@ export function SearchDialog({
   const lang = useLang();
   const [query, setQuery] = useState('');
   const { status, hits, load } = useDocsSearch(lang, query);
-  // The keys that open search sit outside the dialog's root, so Radix has no trigger to give
-  // focus back to: the dialog remembers what had focus when it opened and returns it on close.
-  const returnFocus = useRef<Element | null>(null);
   const typed = query.trim() !== '';
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  // The dialog closes first, so the page underneath never flashes it. A result on another page
-  // takes focus to that page (lib/route-announcer); one on this page gives it back as on close.
-  const select: Select = (href) => {
-    if (href.split('#')[0] !== pathname) returnFocus.current = null;
-    onOpenChange(false);
-    setQuery('');
-    void navigate(href);
-  };
+  const { rememberFocus, select, finishClose } = useSearchDialogClose(open, onOpenChange, () =>
+    setQuery(''),
+  );
 
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-        if (!next) setQuery('');
-      }}
-    >
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="docs-search__overlay" />
         <Dialog.Content
           className="docs-search"
           aria-describedby={undefined}
           onOpenAutoFocus={() => {
-            returnFocus.current = document.activeElement;
+            rememberFocus();
             load();
           }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            if (returnFocus.current instanceof HTMLElement) returnFocus.current.focus();
-          }}
+          onCloseAutoFocus={finishClose}
         >
           <Dialog.Title className="sr-only">{t.title}</Dialog.Title>
           <Command className="docs-search__command" label={t.title} shouldFilter={false} loop>

@@ -8,7 +8,6 @@ import {
 import {
   ExtensionDetailFieldsPlaceholder,
   ExtensionDetailSection,
-  LabelPlaceholder,
 } from './extension-detail-fields';
 
 /** A folder and its files, then a second folder: rows of the tree at their depth and length. */
@@ -90,18 +89,17 @@ export function SkillFilesFallback() {
 }
 
 /**
- * A skill's details page while the skill is read: its facts, then the Files section with the
- * browser's frame, in the page's 20px rhythm.
+ * A skill's details page while the skill is read: its facts, then the Files section with its real
+ * static heading and browser frame, in the page's 20px `.extension-page-body` rhythm.
  */
 export function SkillDetailPlaceholder() {
   const { t } = useTranslation('settings');
   return (
-    <LoadingPlaceholder label={t('extensions.detailLoading')} className="gap-5">
-      <ExtensionDetailFieldsPlaceholder count={5} />
-      <div className="extension-detail-section skill-files">
-        <LabelPlaceholder />
-        <SkillBrowserPlaceholder />
-      </div>
-    </LoadingPlaceholder>
+    <>
+      <LoadingPlaceholder label={t('extensions.detailLoading')}>
+        <ExtensionDetailFieldsPlaceholder count={5} />
+      </LoadingPlaceholder>
+      <SkillFilesFallback />
+    </>
   );
 }

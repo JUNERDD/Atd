@@ -1,0 +1,57 @@
+category: developer
+order: 232
+updated: 2026-12-08
+en:
+  title: Clerk
+  tagline: Manage Clerk apps, users, and orgs with official framework skills.
+  summary: Connects Atd to Clerk with workspace OAuth sign-in and bundles seven official MIT skills for Clerk setup, Next.js and React patterns, Backend API, Organizations, and Billing.
+  overview: |-
+    Ship authentication, multi-tenant organizations, and subscription billing without wrestling with stale docs. Sign in once with your Clerk workspace to inspect apps, users, and session settings directly in Atd.
+
+    Includes seven official MIT Clerk skills covering quick setup, Next.js App Router, React, Backend REST API, Organizations, and Clerk Billing.
+  uses:
+    - title: Manage apps, users, and orgs
+      text: Inspect Clerk instances, user records, and organization memberships from your conversation.
+    - title: Follow current Next.js and React patterns
+      text: Use bundled Clerk skills for middleware, server components, and protected routes.
+    - title: Wire up Organizations and Billing
+      text: Add B2B team switching, entitlements, and pricing tables using official up-to-date patterns.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect Clerk organization roles and scaffold a protected Next.js route.
+    steps:
+      - user: Check the roles configured on our staging Clerk instance before I guard /admin.
+      - tool:
+          name: clerk:list_organization_roles
+          input: instance="staging"
+          output:
+            - org:admin · full billing & member access
+            - org:member · standard workspace access
+      - agent: 'Staging defines org:admin and org:member. Using the Next.js Clerk pattern, I can guard /admin with auth().protect({ role: "org:admin" }). Want me to apply it?'
+zh:
+  title: Clerk
+  tagline: 一站式管理 Clerk 应用、用户与组织，并内置多框架官方技能。
+  summary: 一键登录 Clerk 工作区，并附带 7 套官方 MIT 技能，覆盖快速接入、Next.js / React 范式、后端 API、多租户组织与 Billing 计费。
+  overview: |-
+    告别过时的认证代码范例。登录 Clerk 工作区后，即可在 Atd 中查询应用实例、用户、组织与会话配置，并直接对照本地项目快速落地。
+
+    内置 7 套 Clerk 官方 MIT 技能，涵盖 Next.js、React、后端 API、企业组织权限与订阅计费全套最新写法。
+  uses:
+    - title: 查询应用、用户与组织
+      text: 在任务面板中直接检索 Clerk 实例配置、用户状态与组织成员角色。
+    - title: 套用最新 Next.js 与 React 范式
+      text: 借助官方技能正确编写中间件、服务端组件鉴权与受保护路由。
+    - title: 快速接入组织与计费能力
+      text: 按官方推荐方式落地 B2B 团队切换、功能权益与订阅定价页。
+  demo:
+    surface: panel
+    caption: 让 Atd 核查 Clerk 预发环境的组织角色，并为 /admin 路由添加权限保护。
+    steps:
+      - user: 我要给 /admin 路由加鉴权，先帮我查一下 Clerk 预发环境配了哪些组织角色。
+      - tool:
+          name: clerk:list_organization_roles
+          input: instance="staging"
+          output:
+            - org:admin · 完整账单与成员管理权限
+            - org:member · 普通工作区权限
+      - agent: '预发环境配置了 org:admin 和 org:member。按 Next.js 最新范式，我可以用 auth().protect({ role: "org:admin" }) 保护 /admin，需要我直接加上吗？'

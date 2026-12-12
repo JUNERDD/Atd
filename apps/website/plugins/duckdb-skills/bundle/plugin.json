@@ -1,0 +1,60 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "duckdb-skills",
+  "version": "1.0.0",
+  "description": "Official MIT DuckDB CLI skills for querying local Parquet, CSV, JSON, SQLite, S3, and geospatial files with zero database server setup.",
+  "homepage": "https://github.com/duckdb/duckdb-skills",
+  "repository": "https://github.com/duckdb/duckdb-skills",
+  "license": "MIT",
+  "author": {
+    "name": "DuckDB Foundation",
+    "url": "https://duckdb.org"
+  },
+  "keywords": ["duckdb", "sql", "parquet", "csv", "json", "spatial", "analytics", "cli"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "duckdb",
+          "label": "%prereq.duckdb.label%",
+          "installUrl": "https://duckdb.org/docs/installation/",
+          "installCommand": "brew install duckdb",
+          "authHint": "%prereq.duckdb.authHint%"
+        }
+      ],
+      "contributes": {
+        "commands": [
+          {
+            "name": "duckdb-query",
+            "title": "%cmd.query.title%",
+            "description": "%cmd.query.desc%",
+            "argumentHint": "<SQL query or question>",
+            "symbol": "cylinder",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/duckdb-query.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "duckdb-profile",
+            "title": "%cmd.profile.title%",
+            "description": "%cmd.profile.desc%",
+            "argumentHint": "<path or URL to Parquet/CSV/JSON>",
+            "symbol": "tablecells",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/duckdb-profile.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

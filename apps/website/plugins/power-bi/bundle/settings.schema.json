@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["clientId"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "Microsoft Entra App Client ID",
+      "description": "Public client Application (client) ID registered in Microsoft Entra ID for Power BI access.",
+      "examples": ["00000000-0000-0000-0000-000000000000"],
+      "helpUrl": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+    }
+  }
+}

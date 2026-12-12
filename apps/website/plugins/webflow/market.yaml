@@ -1,0 +1,61 @@
+category: design
+order: 604
+updated: '2026-12-09'
+en:
+  title: Webflow
+  tagline: Manage Webflow CMS, audits, safe publishes, and code components.
+  summary: Connect Webflow MCP with 5 curated MIT skills and the `webflow-agent` subagent covering CMS migrations, WCAG/SEO audits, safe publishing, IX3 animations, and Code Components.
+  overview: |-
+    Keep marketing sites, CMS collections, and React Code Components moving safely without repetitive dashboard clicks. Sign in with Webflow via OAuth to inspect sites, update CMS items, edit SEO metadata, and publish changes under your workspace permissions.
+
+    Five curated MIT skills from `webflow/webflow-skills` plus the `webflow-agent` subagent bring structured workflows for CMS architecture, WCAG 2.1 accessibility and broken-link audits, plan-confirm-publish checks, Designer IX3 interactions, Code Components, DevLink, and Webflow Cloud.
+  uses:
+    - title: Architect & batch-update Webflow CMS
+      text: Plan collections, migrate external content, run diffed bulk updates, and compress CMS images to WebP/AVIF.
+    - title: Audit accessibility, SEO & safe publishes
+      text: Run WCAG 2.1, alt-text, link-checker, and WAF audits plus plan-confirm-publish workflows.
+    - title: Build Designer layouts & IX3 animations
+      text: Apply Flowkit naming, translate Figma frames, and author GSAP IX3 interactions via MCP.
+    - title: Ship Code Components & Webflow Cloud
+      text: Scaffold, convert, pre-check, and deploy React Code Components, DevLink exports, and Cloud apps.
+  demo:
+    surface: panel
+    caption: Run a Webflow accessibility and broken-link audit before a safe staging publish.
+    steps:
+      - user: Audit our /pricing page for WCAG issues and broken links before we publish to production.
+      - tool:
+          name: webflow:inspect_page
+          input: site="marketing-main" path="/pricing"
+          output:
+            - 2 images missing alt text; 1 broken docs anchor link
+            - 'Safe-publish diff: 4 page edits, 2 CMS items staged'
+      - agent: Found 2 images missing alt text and 1 broken anchor on `/pricing`. Want me to fix those first and show the final plan-confirm-publish diff?
+zh:
+  title: Webflow
+  tagline: 结合官方技能与子代理管理 Webflow CMS、站点审计与安全发布。
+  summary: 连接 Webflow MCP，内置 5 项 MIT 官方技能与 `webflow-agent` 子代理，覆盖 CMS 迁移、WCAG/SEO 审计、安全发布、IX3 动效、代码组件与 Webflow Cloud。
+  overview: |-
+    无需在后台反复点选，即可安全高效地维护营销官网、CMS 内容与 React 代码组件。通过 OAuth 连接 Webflow 后，Atd 可按你的工作区权限查看站点结构、批量更新 CMS 条目、优化 SEO 元数据并执行发布。
+
+    内置 `webflow/webflow-skills`（MIT）的 5 项精选技能及 `webflow-agent` 子代理，涵盖 CMS 架构与迁移、WCAG 2.1 无障碍与死链巡检、先核对差异再发布的安全流程、Designer IX3 交互、Code Components、DevLink 与 Webflow Cloud。
+  uses:
+    - title: 规划并批量维护 Webflow CMS
+      text: 设计集合模型、迁移历史内容、带差异预览批量更新条目并将图片压缩为 WebP/AVIF。
+    - title: 执行无障碍、死链审计与安全发布
+      text: 排查 WCAG 2.1、缺失 alt、失效链接与 WAF 规则，并通过确认清单安全发布上线。
+    - title: 搭建 Designer 页面与 IX3 交互
+      text: 套用 Flowkit 命名规范、承接 Figma 设计稿并通过 MCP 配置 GSAP IX3 动效。
+    - title: 开发代码组件与 Webflow Cloud
+      text: 脚手架生成、转换审计并部署 React 代码组件、DevLink 导出与 Cloud 应用。
+  demo:
+    surface: panel
+    caption: 上线前对 Webflow 定价页执行无障碍与死链体检并核对发布差异。
+    steps:
+      - user: 发布生产前帮我检查一下 /pricing 页面的 WCAG 无障碍问题和死链。
+      - tool:
+          name: webflow:inspect_page
+          input: site="marketing-main" path="/pricing"
+          output:
+            - 发现 2 张图片缺失 alt 文本、1 条文档锚点失效
+            - 待发布差异：4 处页面变更、2 条 CMS 条目
+      - agent: 在 `/pricing` 发现 2 处缺失 alt 与 1 条失效链接。需要先完成修复再展示最终安全发布确认清单吗？

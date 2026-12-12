@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "astra-db",
+  "version": "1.0.0",
+  "description": "Connect Atd to DataStax Astra DB to manage collections, query documents, and run vector similarity searches on Apache Cassandra.",
+  "homepage": "https://github.com/datastax/astra-db-mcp",
+  "repository": "https://github.com/datastax/astra-db-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "DataStax",
+    "url": "https://www.datastax.com"
+  },
+  "keywords": ["astra-db", "datastax", "cassandra", "vector", "nosql", "database", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

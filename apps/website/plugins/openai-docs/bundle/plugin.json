@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "openai-docs",
+  "version": "1.0.0",
+  "description": "Official public OpenAI Developer Documentation search covering Responses API, Agents SDK, Realtime API, and models.",
+  "homepage": "https://developers.openai.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["openai", "docs", "responses-api", "agents-sdk", "reference"]
+}

@@ -71,7 +71,7 @@ export function ConfigOptionList({
   children: ReactNode;
 }) {
   return (
-    <ScrollArea>
+    <ScrollArea barInset="flush" gutter="none" scrollShadow className="m-1">
       <div ref={listRef} className="model-config-effort-list">
         {children}
       </div>

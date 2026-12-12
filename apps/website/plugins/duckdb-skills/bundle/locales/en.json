@@ -1,0 +1,8 @@
+{
+  "prereq.duckdb.label": "DuckDB CLI (duckdb)",
+  "prereq.duckdb.authHint": "No account required. Run `duckdb --version` to verify the local CLI installation.",
+  "cmd.query.title": "Query with DuckDB",
+  "cmd.query.desc": "Run Friendly SQL or natural-language queries on local Parquet, CSV, JSON, or DuckDB files.",
+  "cmd.profile.title": "Profile Data File (DuckDB)",
+  "cmd.profile.desc": "Inspect schema, row counts, null rates, and distributions of a local or remote data file."
+}

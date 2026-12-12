@@ -65,43 +65,40 @@ export function HistoryList({
     overscan: 8,
   });
   return (
-    <ScrollArea
-      className="-mr-3 min-h-0 flex-1"
-      gutter="stable"
-      scrollShadow
-      viewportRef={viewport}
-    >
-      <ul
-        className="history-list"
-        style={{ '--history-list-height': `${virtualizer.getTotalSize()}px` } as CSSProperties}
-      >
-        {virtualizer.getVirtualItems().map((item) => {
-          const row = rows[item.index];
-          if (!row) return null;
-          return (
-            <li
-              key={item.key}
-              ref={virtualizer.measureElement}
-              data-index={item.index}
-              aria-setsize={rows.length}
-              aria-posinset={item.index + 1}
-              className="history-list-item"
-              data-later-section={row.laterSection || undefined}
-              style={{ '--history-row-y': `${item.start}px` } as CSSProperties}
-            >
-              {row.title !== null && <h3 className="history-section-title">{row.title}</h3>}
-              <HistoryTaskRow
-                entry={row.entry}
-                view={view}
-                now={now}
-                actions={actions}
-                onChoose={onChoose}
-              />
-            </li>
-          );
-        })}
-      </ul>
-      {children}
+    <ScrollArea className="-mr-4 min-h-0 flex-1" gutter="none" scrollShadow viewportRef={viewport}>
+      <div className="pr-4">
+        <ul
+          className="history-list"
+          style={{ '--history-list-height': `${virtualizer.getTotalSize()}px` } as CSSProperties}
+        >
+          {virtualizer.getVirtualItems().map((item) => {
+            const row = rows[item.index];
+            if (!row) return null;
+            return (
+              <li
+                key={item.key}
+                ref={virtualizer.measureElement}
+                data-index={item.index}
+                aria-setsize={rows.length}
+                aria-posinset={item.index + 1}
+                className="history-list-item"
+                data-later-section={row.laterSection || undefined}
+                style={{ '--history-row-y': `${item.start}px` } as CSSProperties}
+              >
+                {row.title !== null && <h3 className="history-section-title">{row.title}</h3>}
+                <HistoryTaskRow
+                  entry={row.entry}
+                  view={view}
+                  now={now}
+                  actions={actions}
+                  onChoose={onChoose}
+                />
+              </li>
+            );
+          })}
+        </ul>
+        {children}
+      </div>
     </ScrollArea>
   );
 }

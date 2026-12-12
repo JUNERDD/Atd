@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["vaultAddr", "vaultToken"],
+  "properties": {
+    "vaultAddr": {
+      "type": "string",
+      "title": "Vault Server Address",
+      "description": "Full URL of your self-hosted or HCP Vault instance.",
+      "examples": ["https://vault.example.com:8200"],
+      "helpUrl": "https://developer.hashicorp.com/vault/docs/commands#vault_addr"
+    },
+    "vaultToken": {
+      "type": "string",
+      "title": "Vault Token",
+      "description": "Least-privilege Vault token stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["hvs...."],
+      "helpUrl": "https://developer.hashicorp.com/vault/docs/concepts/tokens"
+    }
+  }
+}

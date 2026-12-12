@@ -1,0 +1,55 @@
+category: developer
+order: 225
+updated: 2026-12-08
+en:
+  title: Weights & Biases
+  tagline: Query W&B training runs, Weave traces, and sweep results in Atd.
+  summary: Connects Atd to Weights & Biases with an API key in your Keychain so the agent can compare model training curves, inspect Weave LLM traces, and summarize experiment reports.
+  overview: |-
+    Analyze model runs and Weave evaluations without exporting CSVs by hand. Add your W&B API key (saved in your macOS Keychain) and ask Atd to compare training loss curves, inspect hyperparameter sweeps, or review Weave traces.
+
+    Great for spotting divergence early and turning experiment tables into clear engineering notes.
+  uses:
+    - title: Compare training runs
+      text: Query loss curves, validation metrics, and hyperparams across experiments in a project.
+    - title: Inspect Weave LLM traces
+      text: Review evaluation runs, model outputs, and latency metrics captured in W&B Weave.
+    - title: Summarize experiment reports
+      text: Pull key takeaways from completed sweeps to guide the next training iteration.
+  demo:
+    surface: panel
+    caption: Ask Atd to compare validation loss across recent Weights & Biases runs.
+    steps:
+      - user: Which run in acme/reranker-v2 achieved the lowest eval_loss?
+      - tool:
+          name: wandb:query_runs
+          input: entity="acme" project="reranker-v2" order="+summary_metrics.eval_loss" limit=3
+          output:
+            - 'run-42 (lr=2e-5, warmup=0.1) · eval_loss: 0.184 · MRR@10: 0.871'
+      - agent: run-42 achieved the best eval_loss at 0.184 (MRR@10 0.871) with lr=2e-5 and 10% warmup. Want me to compare its config against your local training script?
+zh:
+  title: Weights & Biases
+  tagline: 在 Atd 中查询模型训练曲线、Weave 链路与超参扫描结果。
+  summary: 通过保存在钥匙串中的 API 密钥连接 Weights & Biases，让智能体对比训练 Run 指标、分析 Weave LLM 链路并汇总实验报告。
+  overview: |-
+    无需手动导出表格即可深度分析模型实验与 Weave 评测结果。填入保存在 macOS 钥匙串中的 W&B API 密钥后，智能体即可查询训练损失曲线、超参数扫描对比与 Weave 调用追踪。
+
+    帮你及早发现过拟合或发散趋势，并把实验数据整理为清晰结论。
+  uses:
+    - title: 对比模型训练 Run
+      text: 按项目查询不同实验的损失曲线、验证集指标与超参数差异。
+    - title: 分析 Weave 评测链路
+      text: 检视 W&B Weave 记录的 LLM 输出、评测得分与延迟分布。
+    - title: 汇总超参扫描结论
+      text: 快速提炼多组实验的最佳配置，指导下一轮训练调优。
+  demo:
+    surface: panel
+    caption: 让 Atd 在 Weights & Biases 中找出验证集损失最低的训练 Run。
+    steps:
+      - user: 帮我查一下 acme/reranker-v2 项目里 eval_loss 最低的是哪次 Run？
+      - tool:
+          name: wandb:query_runs
+          input: entity="acme" project="reranker-v2" order="+summary_metrics.eval_loss" limit=3
+          output:
+            - run-42（lr=2e-5, warmup=0.1）· eval_loss：0.184 · MRR@10：0.871
+      - agent: 目前效果最好的是 run-42，eval_loss 低至 0.184（MRR@10 达 0.871），学习率 2e-5、warmup 0.1。需要我对照你本地的训练脚本检查参数差异吗？

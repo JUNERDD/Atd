@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import {
   AppWindow,
+  Blocks,
   BookOpen,
   Bot,
   Brain,
@@ -40,6 +41,7 @@ const ICONS: Record<ChipKind, LucideIcon> = {
   file: FileText,
   folder: Folder,
   task: MessageSquare,
+  plugin: Blocks,
   mcpServer: Plug,
   agent: Bot,
   skill: BookOpen,
@@ -55,6 +57,7 @@ const LABEL_KEYS = {
   file: 'composer.chips.file',
   folder: 'composer.chips.folder',
   task: 'composer.chips.task',
+  plugin: 'composer.chips.plugin',
   mcpServer: 'composer.chips.mcpServer',
   agent: 'composer.chips.agent',
   skill: 'composer.chips.skill',

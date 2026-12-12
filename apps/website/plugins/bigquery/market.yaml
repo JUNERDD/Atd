@@ -1,0 +1,64 @@
+category: data
+order: 307
+updated: 2026-12-09
+shelfFeatured: true
+en:
+  title: Google BigQuery
+  tagline: Run governed BigQuery SQL with optimization, AI/ML & migration skills.
+  summary: Connects Atd to Google Cloud BigQuery with OAuth and four official Apache-2.0 skill packs for GoogleSQL, cost optimization, BigQuery AI/ML, and migrations.
+  overview: |-
+    Inspect BigQuery datasets, verify schemas, and run governed analytical SQL under your IAM permissions without local proxies. Enter your Google Cloud OAuth Client ID and billing project ID, then sign in directly in the browser.
+
+    Includes four curated official Google Cloud skill packs covering GoogleSQL/UDFs/BigFrames, query cost optimization and slot observability, BigQuery ML & generative AI SQL, and five-stage warehouse migrations.
+  uses:
+    - title: Author GoogleSQL, UDFs & BigFrames
+      text: Explore datasets, write clean SQL/JS/Python UDFs, and scale Python analytics with BigFrames.
+    - title: Optimize cost, slots & failures
+      text: Tune partitioning and clustering, inspect INFORMATION_SCHEMA slot usage, and troubleshoot failed jobs.
+    - title: Build BigQuery ML & AI SQL
+      text: Train BQML models, run Gemini inference and embeddings in SQL, and implement vector search.
+    - title: Plan end-to-end warehouse migrations
+      text: Follow Google Cloud guides for metadata extraction, SQL translation, data loading, and validation.
+  demo:
+    surface: panel
+    caption: Inspect BigQuery datasets and summarize weekly signups by acquisition channel.
+    steps:
+      - user: Check weekly new signups by channel in BigQuery for the last 2 weeks.
+      - tool:
+          name: bigquery:execute_sql
+          input: SELECT channel, COUNT(*) AS signups FROM growth.users WHERE created_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 14 DAY) GROUP BY 1
+          output:
+            - organic · 4,820
+            - referral · 1,940
+            - paid_search · 1,115
+      - agent: Over the last 14 days, BigQuery recorded 7,875 signups led by organic (4,820), referral (1,940), and paid_search (1,115).
+zh:
+  title: Google BigQuery
+  tagline: 直连 BigQuery 运行受控 SQL，内置优化、AI/ML 与迁移技能。
+  summary: 通过 Google Cloud OAuth 直连 BigQuery，内置 GoogleSQL 与 BigFrames、成本优化与观测、BigQuery AI/ML 及数仓迁移 4 大官方技能包。
+  overview: |-
+    无需本地代理，直接连接 Google Cloud 官方 BigQuery 托管服务。填写 GCP OAuth 客户端 ID 与计费项目 ID 后即可在浏览器登录，在个人 IAM 权限与审批门禁下执行查询。
+
+    内置 4 组 Google Cloud 官方 Apache-2.0 技能包，覆盖 GoogleSQL/UDF/BigFrames、分区聚簇成本优化与 Slot 观测、BigQuery ML 与生成式 AI SQL 以及五阶段数仓迁移。
+  uses:
+    - title: 编写 GoogleSQL、UDF 与 BigFrames
+      text: 探索嵌套 Schema，编写 SQL/JS/Python UDF 并用 BigFrames 扩展 Python 数据分析。
+    - title: 优化查询成本与排查任务故障
+      text: 调优分区与聚簇设计，通过 INFORMATION_SCHEMA 分析 Slot 负载并定位作业异常。
+    - title: 在 SQL 内运行 BigQuery AI/ML
+      text: 训练 BQML 模型，直接在 SQL 中调用生成式 AI、向量嵌入与相似度检索。
+    - title: 实施全流程数仓迁移与校验
+      text: 按官方指南推进元数据抽取、SQL 方言转换、批量导入与一致性校验。
+  demo:
+    surface: panel
+    caption: 在 BigQuery 中按渠道汇总近两周新增注册人数。
+    steps:
+      - user: 帮我查一下 BigQuery 里近 14 天各渠道的新增注册数。
+      - tool:
+          name: bigquery:execute_sql
+          input: SELECT channel, COUNT(*) AS signups FROM growth.users WHERE created_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 14 DAY) GROUP BY 1
+          output:
+            - organic · 4,820
+            - referral · 1,940
+            - paid_search · 1,115
+      - agent: 近 14 天共有 7,875 位新注册用户，其中自然流量 4,820、推荐 1,940、付费搜索 1,115。

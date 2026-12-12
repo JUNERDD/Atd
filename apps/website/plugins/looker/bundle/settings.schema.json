@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "required": ["instanceHost", "clientId"],
+  "properties": {
+    "instanceHost": {
+      "type": "string",
+      "title": "Looker Instance Hostname",
+      "description": "Your Looker host domain without https:// (for example, company.cloud.looker.com).",
+      "examples": ["company.cloud.looker.com"],
+      "helpUrl": "https://cloud.google.com/looker/docs/looker-managed-mcp-server"
+    },
+    "clientId": {
+      "type": "string",
+      "title": "Registered OAuth Client GUID",
+      "description": "Public OAuth client GUID registered by your Looker admin via register_oauth_client_app.",
+      "examples": ["atd-looker-client-guid"],
+      "helpUrl": "https://cloud.google.com/looker/docs/looker-managed-mcp-server"
+    }
+  }
+}

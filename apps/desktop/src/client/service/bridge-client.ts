@@ -39,8 +39,15 @@ export function createServiceBridge(
     mcpStatus: () => invoke({ action: 'mcpStatus' }),
     mcpServers: () => invoke({ action: 'mcpServers' }),
     mcpConnect: (serverId) => invoke({ action: 'mcpConnect', serverId }),
-    mcpAuthStart: (serverId) => invoke({ action: 'mcpAuthStart', serverId }),
+    mcpAuthStart: (serverId, options) =>
+      invoke({
+        action: 'mcpAuthStart',
+        serverId,
+        ...(options?.force ? { force: true } : {}),
+      }),
     mcpAuthComplete: (serverId, input) => invoke({ action: 'mcpAuthComplete', serverId, input }),
+    mcpLogout: (serverId) => invoke({ action: 'mcpLogout', serverId }),
+    mcpServerTools: (serverId) => invoke({ action: 'mcpServerTools', serverId }),
     mcpUpsert: (input) => invoke({ action: 'mcpUpsert', ...input }),
     mcpSetEnabled: (serverId, enabled) => invoke({ action: 'mcpSetEnabled', serverId, enabled }),
     mcpRemove: (serverId) => invoke({ action: 'mcpRemove', serverId }),
@@ -57,7 +64,15 @@ export function createServiceBridge(
     previewPlugin: (source) => invoke({ action: 'pluginsPreview', source }),
     previewPluginUpdate: (id) => invoke({ action: 'pluginsUpdatePreview', id }),
     readPluginPreview: (previewId) => invoke({ action: 'pluginsReadPreview', previewId }),
-    installPlugin: (previewId) => invoke({ action: 'pluginsInstall', previewId }),
+    installPlugin: (previewId, enable) =>
+      invoke({
+        action: 'pluginsInstall',
+        previewId,
+        ...(enable === undefined ? {} : { enable }),
+      }),
+    pluginCatalog: () => invoke({ action: 'pluginCatalog' }),
+    checkPluginPrerequisites: (commands) =>
+      invoke({ action: 'pluginPrerequisitesCheck', commands }),
     uninstallPlugin: (id) => invoke({ action: 'pluginsUninstall', id }),
     pluginShortcuts: () => invoke({ action: 'pluginShortcuts' }),
     decidePluginShortcut: (commandId, decision) =>

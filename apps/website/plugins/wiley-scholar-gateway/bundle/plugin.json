@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "wiley-scholar-gateway",
+  "version": "1.0.0",
+  "description": "Connect Atd to Wiley Scholar Gateway to semantically search peer-reviewed journals and retrieve verified DOI-backed scholarly evidence.",
+  "homepage": "https://www.wiley.com/en-us/ai-solutions/scholar-gateway",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["wiley", "academic-literature", "journals", "doi", "research", "citations"]
+}

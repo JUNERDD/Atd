@@ -1,0 +1,64 @@
+category: developer
+order: 101
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Cloudflare
+  tagline: Manage Workers, Durable Objects, Agents SDK, R2, D1, and KV.
+  summary: Connects Atd to Cloudflare’s official MCP server with 5 skill suites, 140+ references, and Workers rules covering Workers, Durable Objects, Agents SDK, and Wrangler.
+  overview: |-
+    Build, inspect, and troubleshoot across the Cloudflare developer platform without leaving your conversation. Sign in with your Cloudflare account once and let Atd inspect Workers deployments, KV, R2, and D1 resources, DNS, and AI Gateway settings.
+
+    Bundled official Cloudflare skills, Workers instruction rules, and over 140 deep references guide the agent across Workers best practices, stateful Durable Objects, Cloudflare Agents SDK, Wrangler CLI workflows, and full-stack framework deployments.
+  uses:
+    - title: Inspect Workers and edge storage
+      text: Check deployed Workers, KV namespaces, R2 buckets, and D1 databases in seconds without clicking through the dashboard.
+    - title: Build stateful Durable Objects and agents
+      text: Follow official patterns for SQLite-backed Durable Objects, WebSockets, alarms, and the Cloudflare Agents SDK.
+    - title: Follow production Workers rules
+      text: Enforce fresh compatibility dates, logs and traces observability, binding type sync, and CPU profiling.
+    - title: Ship with Wrangler and frameworks
+      text: Configure wrangler.jsonc, manage secrets, and deploy Next.js, Astro, Vite, or React Router apps cleanly.
+  demo:
+    surface: panel
+    caption: Atd checks a Cloudflare Worker deployment and inspects its R2 bucket bindings.
+    steps:
+      - user: Check why the docs-edge Worker is returning 500s and list its bindings.
+      - tool:
+          name: cloudflare:query_api
+          input: worker="docs-edge" inspect="deployments,bindings"
+          output:
+            - 'Latest deploy: 2026-12-09T07:42Z (active)'
+            - 'Bindings: KV(DOCS_CACHE), R2(ASSETS_BUCKET)'
+            - 'Warning: R2 bucket "assets-prod" missing CORS rule'
+      - agent: The Worker is active with KV and R2 bindings, and R2 bucket assets-prod is missing its CORS rule. Want me to inspect recent logs or propose the binding fix?
+zh:
+  title: Cloudflare
+  tagline: 管理 Workers、Durable Objects、Agents SDK、R2、D1 与 KV。
+  summary: 一键登录连接 Cloudflare 官方 MCP，内置 5 套核心技能、140+ 份参考指南与 Workers 全局规范，覆盖边缘开发全栈。
+  overview: |-
+    无需离开当前对话，即可跨 Cloudflare 开发者平台完成构建、巡检与排障。一键登录 Cloudflare 账号后，就能检查 Workers 部署状态、查看 KV / R2 / D1 资源，或核对 DNS 与 AI Gateway 配置。
+
+    插件内置 Cloudflare 官方技能体系、Workers 全局工程规范与 140 余份深度参考文档，全面覆盖 Workers 最佳实践、Durable Objects 有状态服务、Agents SDK、Wrangler CLI 与全栈框架部署。
+  uses:
+    - title: 一站式巡检 Workers 与边缘存储
+      text: 快速查看线上 Workers、KV 命名空间、R2 存储桶与 D1 数据库状态，免去反复切换控制台。
+    - title: 构建 Durable Objects 与智能体
+      text: 遵循官方实践开发基于 SQLite、WebSocket 与定时任务的 Durable Objects 及 Agents SDK 应用。
+    - title: 自动落实 Workers 生产规范
+      text: 内置全局规范确保兼容性日期最新、日志追踪开启、绑定类型同步与性能剖析到位。
+    - title: 高效驾驭 Wrangler 与前端框架
+      text: 规范配置 wrangler.jsonc、管理密钥并顺畅部署 Next.js、Astro、Vite 等全栈应用。
+  demo:
+    surface: panel
+    caption: 智能体检查 Cloudflare Worker 最新部署状态并排查 R2 绑定问题。
+    steps:
+      - user: 帮我看看 docs-edge 这个 Worker 为什么报 500，顺便列出它的绑定。
+      - tool:
+          name: cloudflare:query_api
+          input: worker="docs-edge" inspect="deployments,bindings"
+          output:
+            - 最新部署：2026-12-09T07:42Z（运行中）
+            - 已配置绑定：KV(DOCS_CACHE)、R2(ASSETS_BUCKET)
+            - 提示：R2 存储桶 assets-prod 缺少 CORS 规则
+      - agent: docs-edge 已正常部署并挂载了 KV 与 R2，但 assets-prod 缺少 CORS 规则。需要我继续拉取错误日志或准备修复配置吗？

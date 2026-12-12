@@ -3,14 +3,16 @@ import {
   authorizeMcp,
   OAuthIssuerMismatchError,
   type McpOAuthProvider,
-  type OAuthCallbackServer,
+  type McpOAuthStateStore,
 } from '@earendil-works/pi-mcp/oauth';
 import type { Logger } from '../logging.js';
 import { McpError, type ServerResolver } from './errors.js';
 import type { LaunchGate } from './launch-approvals.js';
 import type { McpConnectionStates } from './lifecycle.js';
+import type { McpOAuthCallbackServer } from './oauth-callback-server.js';
 import { IssuerRequiredError, type AuthorizationInput } from './oauth-callback.js';
 import { flowTargets, oauthClientSettings } from './oauth-client.js';
+import type { McpOAuthPageContext, McpOAuthPageOutcome } from './oauth-page.js';
 import type { OAuthProviders } from './oauth-provider.js';
 import type { KeychainOAuthStore } from './oauth-store.js';
 import { reuseKey } from './servers.js';
@@ -30,6 +32,7 @@ export interface SignInDeps {
   txns: CredentialTransactions;
   connections: McpConnectionControl;
   providers: OAuthProviders;
+  pageContext?: (record: McpServerConfig) => Promise<McpOAuthPageContext>;
   audit: (entry: Record<string, unknown>) => void;
   log: Logger;
 }
@@ -46,8 +49,12 @@ export interface PendingSignIn {
   /** The `state` parameter of the authorization URL. */
   readonly state: string;
   readonly provider: McpOAuthProvider;
+  /** The store `provider` reads and writes during sign-in (staged in memory when forced). */
+  readonly providerStore: McpOAuthStateStore;
   readonly store: KeychainOAuthStore;
-  readonly callback: OAuthCallbackServer | null;
+  /** Present on staged sign-ins: commits the in-memory draft to `store` inside `commitChecked`. */
+  readonly commitStaged?: () => Promise<void>;
+  readonly callback: McpOAuthCallbackServer | null;
   /** The redirect is elsewhere (https): only a pasted URL completes the sign-in. */
   readonly manual: boolean;
   readonly authorizationUrl: string;
@@ -91,26 +98,30 @@ export async function exchangeSignIn(
       });
       flow.check();
       // A retired store drops writes silently, and that must not read as a sign-in.
-      if (!(await pending.store.load())?.tokens) {
+      if (!(await pending.providerStore.load())?.tokens) {
         throw new McpError('conflict', serverId, 'The sign-in was not saved.');
       }
     },
     { kind: 'exchange', ...(signal ? { signal } : {}) },
   );
   try {
-    // The generation check comes after the write: a revoke that landed mid-flight rolls the
-    // tokens back out of the keychain.
-    await txns.commitChecked(pending.identity, pending.generation, async () => undefined);
+    // Generation check before committing staged tokens (or rolling back an unstaged write).
+    await txns.commitChecked(pending.identity, pending.generation, async () => {
+      await pending.commitStaged?.();
+    });
   } catch (error) {
     if (error instanceof LateWritebackProhibited) {
-      await pending.store.remove().catch(() => undefined);
-      states.set(serverId, 'disconnected', '');
+      if (!pending.commitStaged) {
+        await pending.store.remove().catch(() => undefined);
+      }
+      const current = currentServer(deps.servers, serverId);
+      if (current) states.set(serverId, idleState(current), '');
       audit({ server: serverId, tool: 'mcp:auth-complete', decision: 'revoked-rollback' });
     }
     throw error;
   }
-  await closeCallback(pending);
   await signedIn(deps, record, 'mcp:auth-complete');
+  await closeCallback(pending, { status: 'complete' });
 }
 
 /**
@@ -142,13 +153,24 @@ export async function signedIn(
   deps.audit({ server: record.serverId, tool, decision: 'authenticated' });
 }
 
-/** Closes the sign-in's callback server once, however many callers ask. */
-export function closeCallback(pending: PendingSignIn): Promise<void> {
-  pending.closing ??= pending.callback?.close().catch(() => undefined) ?? Promise.resolve();
+/** Closes the sign-in's callback server once, flushing any waiting browser response with `outcome`. */
+export function closeCallback(
+  pending: PendingSignIn,
+  outcome: McpOAuthPageOutcome = { status: 'error' },
+): Promise<void> {
+  pending.closing ??= pending.callback?.close(outcome).catch(() => undefined) ?? Promise.resolve();
   return pending.closing;
 }
 
 /** A disabled server stays disabled when its credentials change. */
 export function idleState(record: McpServerConfig): 'disabled' | 'disconnected' {
   return record.disabled ? 'disabled' : 'disconnected';
+}
+
+function currentServer(servers: ServerResolver, serverId: string): McpServerConfig | undefined {
+  try {
+    return servers.record(serverId);
+  } catch {
+    return undefined;
+  }
 }

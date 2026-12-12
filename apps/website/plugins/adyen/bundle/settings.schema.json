@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "required": ["apiKey"],
+  "properties": {
+    "apiKey": {
+      "type": "string",
+      "title": "Adyen API Key",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["AQEyhmfx..."],
+      "helpUrl": "https://docs.adyen.com/development-resources/api-credentials/"
+    },
+    "environment": {
+      "type": "string",
+      "title": "Environment",
+      "description": "Use TEST for sandbox work or LIVE for production accounts.",
+      "default": "TEST",
+      "oneOf": [
+        {
+          "const": "TEST",
+          "title": "Test (Sandbox)"
+        },
+        {
+          "const": "LIVE",
+          "title": "Live (Production)"
+        }
+      ]
+    }
+  }
+}

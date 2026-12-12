@@ -1,0 +1,57 @@
+category: business
+order: 511
+updated: 2026-12-08
+en:
+  title: Coinbase
+  tagline: Check Coinbase balances, USDC funds, and onchain payments.
+  summary: Connect your Coinbase account with one-click sign-in to inspect crypto balances, review transfers, and handle USDC payments with built-in financial safeguards.
+  overview: |-
+    Inspect digital asset balances and coordinate onchain payments directly from Atd. Sign in to Coinbase to view portfolio holdings, verify supported networks, check USDC balances, and review recent account activity.
+
+    This plugin includes Coinbase's MIT-licensed workflow and payment safety guides so every transfer or x402 settlement presents exact amounts, assets, networks, and destinations for your explicit approval before executing.
+  uses:
+    - title: Inspect balances and networks
+      text: Check spot holdings, USDC liquidity, and network support before planning a transfer.
+    - title: Review transaction history
+      text: Verify whether incoming deposits or outgoing settlements have finalized onchain.
+    - title: Enforce strict payment approvals
+      text: Follow built-in safeguards that verify exact amounts, recipients, and spend caps before any write.
+  demo:
+    surface: panel
+    caption: Check Coinbase USDC balance on Base before authorizing an outgoing payment.
+    steps:
+      - user: Check our available USDC balance on Base in Coinbase and list the last 2 transfers.
+      - tool:
+          name: coinbase:get_balances
+          input: asset="USDC" network="base" include_recent=2
+          output:
+            - 'USDC (Base): 4,820.50 USDC available'
+            - 'Recent: -250.00 USDC (settled) · +1,500.00 USDC (settled)'
+      - agent: You have 4,820.50 USDC available on Base. Both of the last two transfers (-250 USDC and +1,500 USDC) are settled.
+zh:
+  title: Coinbase
+  tagline: 查看 Coinbase 资产余额、USDC 资金与链上支付流。
+  summary: 一键登录 Coinbase 账号，实时查询加密资产余额、转账记录与 USDC 支付，并内置官方资金安全审批规范。
+  overview: |-
+    在 Atd 中安全管理链上账户与数字资产支付。登录 Coinbase 后，智能体可查询资产持仓、确认目标网络与 USDC 可用余额，并核查近期链上转账结算状态。
+
+    内置 Coinbase 官方 MIT 许可的工作流与支付安全技能，任何转账或 x402 支付在执行前都会清晰列明资产、金额、网络与收款地址，等待你明确批准。
+  uses:
+    - title: 核查余额与支持网络
+      text: 在发起转账前快速确认各币种余额、USDC 流动性及目标链网络。
+    - title: 追踪链上交易状态
+      text: 核实入账充值与出账支付是否已完成链上确认。
+    - title: 严格执行资金审批规范
+      text: 遵循内置防误操作规则，任何资金变动均需核对精确条款并二次确认。
+  demo:
+    surface: panel
+    caption: 查询 Coinbase 在 Base 网络上的 USDC 余额与近期转账状态。
+    steps:
+      - user: 帮我查一下 Coinbase 在 Base 网络上的可用 USDC 余额和最近 2 笔转账。
+      - tool:
+          name: coinbase:get_balances
+          input: asset="USDC" network="base" include_recent=2
+          output:
+            - USDC (Base)：可用 4,820.50 USDC
+            - 近期记录：-250.00 USDC（已结算）· +1,500.00 USDC（已结算）
+      - agent: 你在 Base 网络上当前可用余额为 4,820.50 USDC，最近两笔转账（-250 USDC 与 +1,500 USDC）均已完成结算。

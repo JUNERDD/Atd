@@ -1,0 +1,44 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hubspot",
+  "version": "1.1.0",
+  "description": "Connect Atd to HubSpot CRM MCP with official HubSpot Sales & Partner skills and subagents for account research, call prep, daily briefs, pipeline pulse, and renewals.",
+  "homepage": "https://developers.hubspot.com/mcp",
+  "repository": "https://github.com/HubSpot/hubspot-mcp-plugins",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["hubspot", "crm", "contacts", "deals", "tickets", "sales", "pipeline", "skills"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpAuth": {
+        "hubspot": {
+          "clientId": "${settings.clientId}",
+          "clientSecretSetting": "clientSecret"
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        },
+        "agents": [
+          {
+            "name": "account-research",
+            "description": "Performs parallel research on a HubSpot contact and their company, pulling CRM data, deals, notes, tasks, email history, and company context into a structured account summary.",
+            "file": "agents/account-research.md"
+          },
+          {
+            "name": "brief-fetcher",
+            "description": "Runs parallel data fetches for the Daily Brief skill across HubSpot cold contacts, overdue tasks, stalling deals, and connected channels, returning one structured JSON payload.",
+            "file": "agents/brief-fetcher.md"
+          }
+        ]
+      }
+    }
+  }
+}

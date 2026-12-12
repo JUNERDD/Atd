@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "attio",
+  "version": "1.0.0",
+  "description": "Connect Atd to Attio CRM to search custom objects, records, lists, deals, and collaborative workspace notes.",
+  "homepage": "https://docs.attio.com/docs/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["attio", "crm", "records", "deals", "lists", "notes"]
+}

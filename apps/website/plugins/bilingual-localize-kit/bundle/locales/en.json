@@ -1,0 +1,7 @@
+{
+  "inst.desc": "Standing EN/ZH localization discipline: preserve placeholders, code symbols, UI length limits, and idiomatic register.",
+  "cmd.localize.title": "Localize copy (EN ↔ ZH)",
+  "cmd.localize.desc": "Translate and adapt product copy, UI strings, or release notes between natural English and Simplified Chinese.",
+  "cmd.audit.title": "Audit i18n catalogs",
+  "cmd.audit.desc": "Inspect locale files for missing keys, extra keys, mismatched interpolation placeholders, and untranslated UI literals."
+}

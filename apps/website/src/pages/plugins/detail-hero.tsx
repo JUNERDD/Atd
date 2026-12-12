@@ -104,24 +104,18 @@ export function PluginHero({ entry, detail }: { entry: PluginEntry; detail: Plug
   const demo = detail.copy[lang].demo;
 
   return (
-    <header className="plugin-hero">
-      <div className="plugin-hero__copy" data-reveal-group="">
-        <p className="legend plugin-hero__shelf" data-reveal="fade">
-          {t.categoryNames[entry.category]}
-        </p>
-        <h1 id="plugin-detail-title" className="plugin-hero__title" data-reveal="rise">
+    <header className="plugin-hero" data-reveal="fade">
+      <div className="plugin-hero__copy">
+        <p className="legend plugin-hero__shelf">{t.categoryNames[entry.category]}</p>
+        <h1 id="plugin-detail-title" className="plugin-hero__title">
           {copy.title}
         </h1>
-        <p className="plugin-hero__tagline" data-reveal="fade">
-          {copy.tagline}
-        </p>
-        <p className="plugin-hero__summary" data-reveal="fade">
-          {copy.summary}
-        </p>
-        <div className="plugin-hero__install" data-reveal="fade">
+        <p className="plugin-hero__tagline">{copy.tagline}</p>
+        <p className="plugin-hero__summary">{copy.summary}</p>
+        <div className="plugin-hero__install">
           <PluginInstallBar plugin={entry} />
         </div>
-        <div className="plugin-hero__facts" data-reveal="fade">
+        <div className="plugin-hero__facts">
           <Glance entry={entry} detail={detail} />
         </div>
       </div>

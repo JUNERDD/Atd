@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pipedream",
+  "version": "1.0.0",
+  "description": "Connect Atd to Pipedream Connect to access prebuilt tools across 3,000+ APIs using Keychain-stored credentials and managed downstream app links.",
+  "homepage": "https://pipedream.com/docs/connect/mcp/developers",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["pipedream", "connect", "automation", "apis", "integrations"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

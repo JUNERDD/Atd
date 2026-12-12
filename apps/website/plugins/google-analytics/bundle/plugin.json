@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-analytics",
+  "version": "1.0.0",
+  "description": "Official Google Analytics 4 local server for read-only property lookups, real-time traffic, acquisition channels, funnels, and custom reports using local gcloud ADC.",
+  "homepage": "https://github.com/googleanalytics/google-analytics-mcp",
+  "repository": "https://github.com/googleanalytics/google-analytics-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Google",
+    "url": "https://analytics.google.com"
+  },
+  "keywords": ["google-analytics", "ga4", "analytics", "traffic", "marketing", "reports"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "curl -LsSf https://astral.sh/uv/install.sh | sh",
+          "authHint": "%prereq.uvx.auth%"
+        }
+      ]
+    }
+  }
+}

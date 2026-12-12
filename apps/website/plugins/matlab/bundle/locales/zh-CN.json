@@ -1,0 +1,6 @@
+{
+  "prereq.matlab.label": "MathWorks MATLAB 本地服务程序（需本机已装 MATLAB R2021a+）",
+  "prereq.matlab.authHint": "需本机已安装并激活有效的个人/学术 MATLAB（R2021a 及以上）单用户许可，遵循 MathWorks 软件许可协议。",
+  "setting.matlabRoot.title": "MATLAB 安装目录",
+  "setting.matlabRoot.desc": "本机 MATLAB 安装根目录路径（请勿包含末尾的 /bin）。"
+}

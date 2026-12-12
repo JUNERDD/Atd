@@ -1,0 +1,64 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "research-rigor-kit",
+  "version": "1.0.0",
+  "description": "Declarative scientific rigor toolkit with citation-auditor and methodology-reviewer subagents, /audit-claims and /review-methods commands, and an evidence-synthesis skill.",
+  "homepage": "https://atd.best/plugins/research-rigor-kit",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["science", "research", "citations", "methodology", "peer-review", "subagent"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "commands": [
+          {
+            "name": "audit-claims",
+            "title": "%cmd.claims.title%",
+            "description": "%cmd.claims.desc%",
+            "argumentHint": "<file path or draft text to audit>",
+            "symbol": "checkmark.seal",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/audit-claims.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "review-methods",
+            "title": "%cmd.methods.title%",
+            "description": "%cmd.methods.desc%",
+            "argumentHint": "<manuscript, protocol, or experiment plan>",
+            "symbol": "flask",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/review-methods.md"
+            },
+            "placements": ["slash"]
+          }
+        ],
+        "agents": [
+          {
+            "name": "citation-auditor",
+            "description": "Audits factual claims, quantitative numbers, and bibliographic citations in research drafts against primary sources to flag misquotations, overclaimed evidence, and unverifiable references.",
+            "file": "agents/citation-auditor.md",
+            "tools": ["read", "grep", "find", "ls", "web_search", "fetch_content"]
+          },
+          {
+            "name": "methodology-reviewer",
+            "description": "Critiques experimental design, sampling, baselines, confounding variables, statistical validity, data leakage, and generalizability in research manuscripts or evaluation plans.",
+            "file": "agents/methodology-reviewer.md",
+            "tools": ["read", "grep", "find", "ls"]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,14 +1,11 @@
 import {
   errorMessage,
   type McpServerConfig,
+  type McpServerToolsResponse,
   type McpServerUpsertRequest,
   type McpSnapshot,
 } from '@atd/agent-contracts';
-import type { ConfirmStore } from '../confirms.js';
 import { KeyringBackend } from '../credentials/keyring.js';
-import type { EventLog } from '../event-log.js';
-import type { Logger } from '../logging.js';
-import type { ResourceStore } from '../resources.js';
 import { McpApprovalBroker } from './approval.js';
 import { migrateSignIns } from './authority-migration.js';
 import { McpNotices } from './callbacks.js';
@@ -18,18 +15,22 @@ import { ConnectionManager } from './connect.js';
 import { McpError } from './errors.js';
 import { McpFacade } from './facade.js';
 import { LaunchApprovals } from './launch-approvals.js';
-import { resolveHttpUrl, resolveLaunch } from './launch-resolve.js';
+import { resolveHttpUrl, resolveOAuthHeadersFor } from './launch-resolve.js';
 import { buildSnapshot, McpConnectionStates } from './lifecycle.js';
 import { McpAuthManager } from './oauth-flow.js';
+import { readMcpOAuthIdentity } from './oauth-identity.js';
+import { resolveMcpOAuthPageContext } from './oauth-page.js';
 import { OAuthProviders } from './oauth-provider.js';
 import { upsertRecord } from './server-edits.js';
 import { McpServerRecords, type RecordChange } from './server-records.js';
-import { bearerSecrets, reuseKey, toLaunchSpec } from './servers.js';
+import { bearerSecrets, reuseKey } from './servers.js';
 import { loadRunMcpSelection } from './staging.js';
 import { prepareMcpTools, type McpProxyHost } from './tool-proxies.js';
 import { CredentialTransactions } from './transactions.js';
 import { createTransport } from './transports.js';
-import type { McpAuthorityOptions, McpConnections } from './types.js';
+import type { McpAuthorityDeps, McpAuthorityOptions, McpConnections } from './types.js';
+
+export type { McpAuthorityDeps };
 
 /**
  * Single MCP authority per service profile (D6): the composition root of the server records,
@@ -37,19 +38,6 @@ import type { McpAuthorityOptions, McpConnections } from './types.js';
  * reach MCP only through the facade. No model session takes part in MCP management, so nothing
  * here can call a model.
  */
-
-export interface McpAuthorityDeps {
-  serviceId: string;
-  dataDir: string;
-  /** Where a stdio server without its own cwd starts. */
-  cwd: string;
-  events: EventLog;
-  confirms: ConfirmStore;
-  resources: ResourceStore;
-  log: Logger;
-  audit?: (entry: Record<string, unknown>) => void;
-}
-
 export class McpAuthority {
   private snapshotRevision = 0;
   private closed = false;
@@ -134,20 +122,16 @@ export class McpAuthority {
       log: deps.log,
       // OAuth requests to the server's origin carry the record's own headers, resolved as a connect
       // resolves them (R8); a header that cannot be resolved fails the request, sanitized.
-      headersFor: async (record) => {
-        const launch = await resolveLaunch(record, toLaunchSpec(record), {
-          defaultCwd: deps.cwd,
-          env: process.env,
-          bearerToken: null,
-        });
-        return launch.kind === 'stdio' ? {} : launch.headers;
-      },
+      headersFor: (record) => resolveOAuthHeadersFor(record, deps.cwd),
     });
     await migrateSignIns(deps, records, providers, states);
     // The gate needs the connections' launch spec and the connections need the gate: the closure
     // breaks the cycle, and nothing calls it before `connections` exists.
-    const launches = await LaunchApprovals.load(deps, records, (record) =>
-      connections.launchSpec(record),
+    const launches = await LaunchApprovals.load(
+      deps,
+      records,
+      (record) => connections.launchSpec(record),
+      (record) => readMcpOAuthIdentity(record, providers, resolveHttpUrl),
     );
     const connections = new ConnectionManager({
       servers: records,
@@ -159,6 +143,7 @@ export class McpAuthority {
       counter: countCatalog,
       transports: options.transports ?? createTransport,
       memory,
+      dataDir: deps.dataDir,
       defaultCwd: deps.cwd,
       log: deps.log,
     });
@@ -177,6 +162,8 @@ export class McpAuthority {
       txns: transactions,
       connections,
       providers,
+      pageContext: (record) =>
+        resolveMcpOAuthPageContext(records, deps.dataDir, deps.language, record),
       resolveHttpUrl,
       notices: new McpNotices(deps.events, deps.log),
       audit,
@@ -268,13 +255,17 @@ export class McpAuthority {
    */
   private async apply(tool: string, change: RecordChange): Promise<void> {
     const incoming = new Map(change.next.map((record) => [record.serverId, record]));
-    const leaving = change.previous.filter((old) => incoming.get(old.serverId)?.disabled ?? true);
+    const leaving = change.previous.filter((old) => {
+      const next = incoming.get(old.serverId);
+      return !next || next.disabled || next.revision !== old.revision;
+    });
     for (const old of leaving) {
       for (const identity of this.identities.get(old.serverId) ?? [])
         this.transactions.revoke(identity);
     }
     await change.commit();
     for (const old of leaving) {
+      await this.authManager.discardPending(old.serverId);
       if (old.disabled && incoming.has(old.serverId)) continue;
       await this.connections.disconnectLeaving(old.serverId).catch((error: unknown) => {
         this.deps.log.warn('MCP disconnect failed.', {
@@ -304,6 +295,12 @@ export class McpAuthority {
     );
   }
 
+  /** Passive read-only tool summaries from live cache or catalog memory; never dials. */
+  passiveTools(serverId: string): McpServerToolsResponse {
+    const record = this.servers.record(serverId);
+    return { serverId: record.serverId, tools: this.connections.passiveTools(record) };
+  }
+
   /** Binds run-frozen runner proxies; catalog changes never leak into a run. */
   async prepareRunnerTools(host: McpProxyHost, signal?: AbortSignal) {
     this.assertOpen();
@@ -316,6 +313,7 @@ export class McpAuthority {
         facade: this.facade,
         records: await this.runServers(host.runId()),
         rendered: (serverId, tool) => this.servers.renderedTool(serverId, tool),
+        pluginOf: (serverId) => this.servers.pluginSource(serverId)?.id,
         ...(selection ? { selected: selection.tools } : {}),
       },
       signal,

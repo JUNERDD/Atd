@@ -1,0 +1,55 @@
+category: developer
+order: 218
+updated: 2026-12-08
+en:
+  title: BugSnag
+  tagline: Track app stability scores, crash breadcrumbs, and live errors.
+  summary: Connects Atd to SmartBear BugSnag with one-click sign-in so the agent can check release stability, inspect mobile and web crash traces, and help fix open errors.
+  overview: |-
+    Keep mobile and web stability front and center while you code. Sign in once with your BugSnag account to query release stability scores, examine stack traces and user breadcrumbs, and prioritize open crashes without leaving Atd.
+
+    No local installation or manual token management required.
+  uses:
+    - title: Check release stability
+      text: Monitor crash-free session rates across iOS, Android, and web releases.
+    - title: Inspect crash breadcrumbs
+      text: Read event timelines, device metadata, and stack traces right next to your code.
+    - title: Prioritize high-impact errors
+      text: Filter open BugSnag errors by severity, release stage, and affected user count.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect the top open crash in BugSnag for the latest iOS release.
+    steps:
+      - user: What is hurting our iOS 4.3.0 stability score in BugSnag?
+      - tool:
+          name: bugsnag:list_errors
+          input: project="ios-app" release="4.3.0" sort="users"
+          output:
+            - 'EXC_BAD_ACCESS in ImageCache.evict() · 612 users · stability impact: -0.9%'
+      - agent: ImageCache.evict() accounts for most of the drop in 4.3.0 (612 affected users). Want me to fetch the latest event breadcrumbs and inspect ImageCache.swift?
+zh:
+  title: BugSnag
+  tagline: 追踪移动与 Web 应用稳定性评分、崩溃面包屑与线上异常。
+  summary: 一键登录 SmartBear BugSnag，让智能体查看版本稳定性评分、分析崩溃面包屑与调用栈，直接定位源码缺陷。
+  overview: |-
+    在写代码的同时实时掌握移动与 Web 端稳定性。登录 BugSnag 账号后，即可在 Atd 中查询各版本崩溃率、阅读异常堆栈与用户操作面包屑，并筛选影响面最大的线上错误。
+
+    无需本地安装或手动维护令牌。
+  uses:
+    - title: 核查版本稳定性评分
+      text: 随时查看 iOS、Android 与 Web 新版本的无崩溃会话比例。
+    - title: 还原崩溃前操作轨迹
+      text: 结合设备信息、用户面包屑与完整堆栈，快速复现崩溃路径。
+    - title: 聚焦高影响度缺陷
+      text: 按受影响用户数与严重级别筛选未解决错误，优先修复关键问题。
+  demo:
+    surface: panel
+    caption: 让 Atd 查询 BugSnag 中拉低 iOS 4.3.0 稳定性评分的主要崩溃。
+    steps:
+      - user: BugSnag 里是什么崩溃拉低了 iOS 4.3.0 的稳定性评分？
+      - tool:
+          name: bugsnag:list_errors
+          input: project="ios-app" release="4.3.0" sort="users"
+          output:
+            - ImageCache.evict() 触发 EXC_BAD_ACCESS · 影响 612 位用户 · 稳定性 -0.9%
+      - agent: 4.3.0 稳定性下降主要由 ImageCache.evict() 崩溃引起，已影响 612 位用户。需要我拉取面包屑轨迹并检查本地的 ImageCache.swift 吗？

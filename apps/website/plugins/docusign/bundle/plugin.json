@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "docusign",
+  "version": "1.0.0",
+  "description": "Connect Atd to Docusign using your Integration Key and Client Secret stored in Keychain to track envelopes, inspect templates, and manage e-signature workflows.",
+  "homepage": "https://developers.docusign.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["docusign", "esignature", "agreements", "contracts", "envelopes"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpAuth": {
+        "docusign": {
+          "clientId": "${settings.clientId}",
+          "clientSecretSetting": "clientSecret"
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

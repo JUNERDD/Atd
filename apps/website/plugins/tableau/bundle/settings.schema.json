@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["clientId"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "Tableau OAuth Client ID",
+      "description": "OAuth 2.0 public client ID registered for your Tableau Cloud site.",
+      "examples": ["tableau-oauth-client-id"],
+      "helpUrl": "https://tableau.github.io/tableau-mcp/"
+    }
+  }
+}

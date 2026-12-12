@@ -1,0 +1,40 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aws-api",
+  "version": "1.1.0",
+  "description": "Inspect AWS resources via your local IAM profile and apply official AWS Labs skills for Aurora DSQL, Amplify Gen 2, Location Service, and service documentation.",
+  "homepage": "https://awslabs.github.io/mcp/servers/aws-api-mcp-server/",
+  "repository": "https://github.com/awslabs/agent-plugins",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "AWS Labs",
+    "url": "https://github.com/awslabs"
+  },
+  "keywords": [
+    "aws",
+    "cli",
+    "iam",
+    "dsql",
+    "amplify",
+    "location-service",
+    "documentation",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "uv (uvx)",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv",
+          "authHint": "Uses your local ~/.aws profiles or AWS SSO login"
+        }
+      ]
+    }
+  }
+}

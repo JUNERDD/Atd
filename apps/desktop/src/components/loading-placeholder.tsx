@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Item, ItemContent, ItemGroup, ItemMedia } from '@atd/ui/components/item';
+import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia } from '@atd/ui/components/item';
 import { Skeleton } from '@atd/ui/components/skeleton';
 import { cn } from '@atd/ui/lib/utils';
 import './loading-placeholder.css';
@@ -58,6 +58,13 @@ const DESCRIPTION_WIDTHS: readonly LineWidth[] = [
   'fourFifths',
   'threeFifths',
 ];
+const META_WIDTHS: readonly LineWidth[] = ['third', 'twoFifths', 'quarter', 'half'];
+
+export type TextPlaceholderSize = 'xs' | 'sm' | 'title' | 'hero' | 'heading';
+export type TextPlaceholderSlot = 'item-title' | 'item-description';
+export type ItemsPlaceholderSize = 'default' | 'sm' | 'xs';
+export type ItemsPlaceholderMedia = 'icon' | 'tile' | 'brand' | 'none';
+export type ItemsPlaceholderTrailing = 'switch' | 'switch-more' | 'button' | 'badge-icon' | 'none';
 
 /** The length of row `index`'s line in a column whose lines vary as `widths` does. */
 function lineWidth(widths: readonly LineWidth[], index: number): LineWidth {
@@ -66,72 +73,170 @@ function lineWidth(widths: readonly LineWidth[], index: number): LineWidth {
 
 /**
  * One line of text: a rounded bar centered in the line box of the text it stands in for, so a
- * swap to real text keeps the height. `sm` matches 14/20 text, `xs` 12/16, `heading` a page
- * title's 24/32.
+ * swap to real text keeps the height. `xs` matches 12/16, `sm` 14/20, `title` 18/24 (plugin
+ * identity title), `hero` 20/28 (app detail hero name), and `heading` a page title's 24/32.
+ * Setting `slot` stamps `data-slot` on the line box so `ItemMedia`'s description alignment matches
+ * loaded `Item` rows.
  */
 export function TextPlaceholder({
   size = 'sm',
   width = 'half',
+  slot,
+  className,
 }: {
-  size?: 'sm' | 'xs' | 'heading';
+  size?: TextPlaceholderSize;
   width?: LineWidth;
+  slot?: TextPlaceholderSlot | undefined;
+  className?: string | undefined;
 }) {
   return (
     <span
+      data-slot={slot}
       className={cn(
         'flex items-center',
-        size === 'heading' ? 'h-8' : size === 'sm' ? 'h-5' : 'h-4',
+        size === 'xs' && 'h-4',
+        size === 'sm' && 'h-5',
+        size === 'title' && 'h-6',
+        size === 'hero' && 'h-7',
+        size === 'heading' && 'h-8',
+        className,
       )}
     >
       <Skeleton
         data-width={width}
         className={cn(
           'line-placeholder rounded-full',
-          size === 'heading' ? 'h-5' : size === 'sm' ? 'h-3' : 'h-2.5',
+          size === 'xs' && 'h-2.5',
+          size === 'sm' && 'h-3',
+          size === 'title' && 'h-4',
+          size === 'hero' && 'h-4.5',
+          size === 'heading' && 'h-5',
         )}
       />
     </span>
   );
 }
 
+function renderItemMedia(media: ItemsPlaceholderMedia) {
+  switch (media) {
+    case 'icon':
+      return (
+        <ItemMedia variant="icon">
+          <Skeleton className="size-4 rounded-md" />
+        </ItemMedia>
+      );
+    case 'tile':
+      // Rendered directly without `ItemMedia` so extension-page `[data-slot="item-media"]` rules
+      // do not draw a second bordered box around the 32px tile skeleton.
+      return <Skeleton className="size-8 shrink-0 rounded-lg" />;
+    case 'brand':
+      return <Skeleton className="size-5.5 shrink-0 rounded-sm" />;
+    case 'none':
+      return null;
+  }
+}
+
+function renderItemTrailing(trailing: ItemsPlaceholderTrailing, trailingSlot: ReactNode) {
+  if (trailingSlot !== undefined) {
+    return trailingSlot ? <ItemActions className="shrink-0">{trailingSlot}</ItemActions> : null;
+  }
+  switch (trailing) {
+    case 'switch':
+      return (
+        <ItemActions className="shrink-0">
+          <Skeleton className="h-5 w-8 shrink-0 rounded-full" />
+        </ItemActions>
+      );
+    case 'switch-more':
+      return (
+        <ItemActions className="shrink-0">
+          <Skeleton className="h-5 w-8 shrink-0 rounded-full" />
+          <Skeleton className="size-7 shrink-0 rounded-2xl" />
+        </ItemActions>
+      );
+    case 'button':
+      return (
+        <ItemActions className="shrink-0">
+          <Skeleton className="h-7 w-16 shrink-0 rounded-2xl" />
+        </ItemActions>
+      );
+    case 'badge-icon':
+      return (
+        <ItemActions className="shrink-0">
+          <Skeleton className="h-5 w-14 shrink-0 rounded-full" />
+          <Skeleton className="size-7 shrink-0 rounded-2xl" />
+        </ItemActions>
+      );
+    case 'none':
+      return null;
+  }
+}
+
 /**
- * Rows of an `ItemGroup` list (commands, automations, runs, app permissions): an icon, a title over
- * a description, and an optional trailing switch, at the same `Item` size and padding as the rows.
- * `variant` matches the rows' own `Item` variant (outlined rows stand alone in a list); `inCard`
- * gives the rows the `settings-card-row` geometry of lists inside a settings card.
+ * Rows of an `ItemGroup` list (settings cards, commands, automations, extensions, providers, runs):
+ * each row renders an `Item asChild` `<li>` at the real rows' size, variant, media, text stack and
+ * `ItemActions` footprint. The description line sets `data-slot="item-description"` so `ItemMedia`
+ * aligns to the first line exactly as in loaded rows; `inCard` applies `settings-card-row`.
  */
 export function ItemsPlaceholder({
   count = 3,
   size = 'default',
   variant = 'default',
+  media = 'icon',
+  titleSize = 'sm',
   description = true,
+  descriptionSize = 'sm',
+  meta = false,
   trailing = 'switch',
+  trailingSlot,
   inCard = false,
+  listClassName,
+  rowClassName,
 }: {
   count?: number;
-  size?: 'default' | 'sm';
+  size?: ItemsPlaceholderSize;
   variant?: 'default' | 'outline';
+  media?: ItemsPlaceholderMedia;
+  titleSize?: 'sm' | 'xs';
   description?: boolean;
-  trailing?: 'switch' | 'none';
+  descriptionSize?: 'sm' | 'xs';
+  meta?: boolean;
+  trailing?: ItemsPlaceholderTrailing;
+  /** Custom trailing controls rendered inside `ItemActions` instead of the `trailing` preset. */
+  trailingSlot?: ReactNode;
   inCard?: boolean;
+  listClassName?: string | undefined;
+  rowClassName?: string | undefined;
 }) {
   return (
-    <ItemGroup>
+    <ItemGroup className={listClassName}>
       {Array.from({ length: count }, (_, index) => (
         <Item
           key={index}
+          asChild
           size={size}
           variant={variant}
-          className={inCard ? 'settings-card-row' : undefined}
+          className={cn(inCard && 'settings-card-row', rowClassName)}
         >
-          <ItemMedia variant="icon">
-            <Skeleton className="size-4 rounded-md" />
-          </ItemMedia>
-          <ItemContent>
-            <TextPlaceholder width={lineWidth(TITLE_WIDTHS, index)} />
-            {description && <TextPlaceholder width={lineWidth(DESCRIPTION_WIDTHS, index)} />}
-          </ItemContent>
-          {trailing === 'switch' && <Skeleton className="h-5 w-8 shrink-0 rounded-full" />}
+          <li>
+            {renderItemMedia(media)}
+            <ItemContent>
+              <TextPlaceholder
+                size={titleSize}
+                slot="item-title"
+                width={lineWidth(TITLE_WIDTHS, index)}
+              />
+              {description && (
+                <TextPlaceholder
+                  size={descriptionSize}
+                  slot="item-description"
+                  width={lineWidth(DESCRIPTION_WIDTHS, index)}
+                />
+              )}
+              {meta && <TextPlaceholder size="xs" width={lineWidth(META_WIDTHS, index)} />}
+            </ItemContent>
+            {renderItemTrailing(trailing, trailingSlot)}
+          </li>
         </Item>
       ))}
     </ItemGroup>
@@ -140,13 +245,20 @@ export function ItemsPlaceholder({
 
 /**
  * Labeled fields of an editor or detail form: a label line over a control at the shared 32px
- * control height, with the label-to-control and field-to-field rhythm of the editor forms.
+ * control height, with the 8px label-to-control (`.settings-field`) and 16px field-to-field
+ * (`.editor-fields` / `.settings-fields`) rhythm of the editor forms.
  */
-export function FieldsPlaceholder({ count = 3 }: { count?: number }) {
+export function FieldsPlaceholder({
+  count = 3,
+  className,
+}: {
+  count?: number;
+  className?: string | undefined;
+}) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className={cn('flex min-w-0 flex-col gap-4', className)}>
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="flex flex-col gap-2">
+        <div key={index} className="flex min-w-0 flex-col gap-2">
           <TextPlaceholder width={lineWidth(TITLE_WIDTHS, index)} />
           <Skeleton className="h-8 w-full" />
         </div>

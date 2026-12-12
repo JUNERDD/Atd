@@ -1,0 +1,58 @@
+category: developer
+order: 643
+updated: 2026-12-08
+authMode: none
+en:
+  title: LangChain
+  tagline: Live LangChain & LangGraph docs plus official agent & eval skills.
+  summary: Zero-auth access to live LangChain and LangGraph documentation, paired with official MIT skills for agents, tracing, and evaluations.
+  overview: |-
+    Build observable LangChain and LangGraph workflows with up-to-date docs and official engineering guides. This plugin works right away with zero accounts—connecting Atd directly to live docs.langchain.com while bundling six MIT-licensed LangChain skills.
+
+    Move smoothly from graph design and human-in-the-loop persistence to LangSmith tracing, experiment runs, monitoring, and structured agent evaluations.
+  uses:
+    - title: Query current LangGraph APIs
+      text: Verify StateGraph, checkpointers, interrupts, and middleware syntax against live docs.
+    - title: Instrument tracing and monitoring
+      text: Follow official skills to wire clean run traces, feedback loops, and production alerts.
+    - title: Design rigorous agent evaluations
+      text: Build repeatable datasets, evaluators, and experiment comparisons before shipping changes.
+  demo:
+    surface: panel
+    caption: Verify current LangGraph persistence APIs and design an observable agent workflow.
+    steps:
+      - user: Check the latest LangGraph docs for human-in-the-loop interrupts and design an approval node.
+      - tool:
+          name: langchain-docs:search_docs
+          input: query="LangGraph interrupt Command resume checkpointer"
+          output:
+            - 'Matched: Human-in-the-loop with interrupt() and Command(resume=...)'
+            - Verified checkpointer thread_id requirement for durable pause/resume
+      - agent: Verified the current interrupt() and Command(resume=...) pattern in LangGraph docs. I will wire the approval node with a persistent checkpointer and matching eval test.
+zh:
+  title: LangChain
+  tagline: 免登录查阅 LangChain 与 LangGraph 文档，附官方开发评估技能。
+  summary: 零配置直连 LangChain 与 LangGraph 实时官方文档，并随包附带智能体构建、链路追踪与评估工程技能。
+  overview: |-
+    用最新官方文档与官方工程方法论搭建可观测的 LangChain 与 LangGraph 应用。本插件无需登录或密钥，添加后即可查询实时 docs.langchain.com，并随包提供 6 套官方 MIT 技能。
+
+    从图状态编排、人工审批中断，到全链路追踪、线上监控与自动化评估实验，全程紧贴最新版本写法。
+  uses:
+    - title: 实时查证 LangGraph 最新写法
+      text: 核对 StateGraph、持久化检查点、人工中断与中间件签名，避开旧版迁移坑。
+    - title: 规范接入追踪与运行监控
+      text: 参照官方技能补全链路追踪、错误归因与线上运行观测指标。
+    - title: 构建可复现的智能体评估体系
+      text: 设计评估数据集、自动评分器与对比实验，量化每次提示词或图结构改动效果。
+  demo:
+    surface: panel
+    caption: 查证最新版 LangGraph 人工审批中断写法并搭建可观测节点。
+    steps:
+      - user: 查一下最新版 LangGraph 文档里人工审批中断的写法，帮我设计一个带审核节点的图。
+      - tool:
+          name: langchain-docs:search_docs
+          input: query="LangGraph interrupt Command resume checkpointer"
+          output:
+            - 已命中：interrupt() 与 Command(resume=...) 人工介入模式
+            - 已确认持久化暂停/恢复需配合 checkpointer 与 thread_id
+      - agent: 已核实最新版 interrupt() 与 Command(resume=...) 规范，接下来为你编写带持久化检查点与配套评估用例的审批节点。

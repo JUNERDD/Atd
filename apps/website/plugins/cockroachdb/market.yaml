@@ -1,0 +1,61 @@
+category: data
+order: 316
+updated: 2026-12-09
+en:
+  title: CockroachDB Cloud
+  tagline: Manage distributed SQL with 34 CockroachDB workflows & 3 subagents.
+  summary: Connects Atd to CockroachDB Cloud with OAuth, five official Apache-2.0 skill packs covering 34 workflows, and three specialist subagents (DBA, Developer, Operator).
+  overview: |-
+    Diagnose and operate distributed SQL clusters without hopping across consoles. Sign in to CockroachDB Cloud once to explore clusters, inspect schemas, analyze EXPLAIN plans, and check hot ranges behind Atd approvals.
+
+    Bundles five official skill packs spanning SQL/multi-region app design, live diagnostics, cluster operations, security/CIS governance, and MOLT migrations, plus dedicated DBA, Developer, and Operator subagents.
+  uses:
+    - title: Design hotspot-free distributed SQL
+      text: Use UUID keys, SQLSTATE 40001 retry patterns, and multi-region localities with cockroachdb-developer.
+    - title: Diagnose plans, contention & hotspots
+      text: Triage live SQL, statement fingerprints, range distribution, and table stats with cockroachdb-dba.
+    - title: Operate clusters & security posture
+      text: Run health checks, upgrades, CIS/Cloud security audits, CMEK, and RBAC hardening with cockroachdb-operator.
+    - title: Migrate databases with MOLT
+      text: Plan online migrations from Postgres, MySQL, Oracle, or MSSQL using MOLT Fetch, Replicator, and Verify.
+  demo:
+    surface: panel
+    caption: Analyze a slow CockroachDB Cloud query plan and spot missing index coverage.
+    steps:
+      - user: Explain why lookups by external_order_id on orders are slow in our CockroachDB cluster.
+      - tool:
+          name: cockroachdb:explain_query
+          input: cluster="prod-us" sql="SELECT * FROM orders WHERE external_order_id = $1"
+          output:
+            - 'scan · table: orders@orders_pkey (full scan)'
+            - 'estimated row count: 4,200,000'
+      - agent: The query falls back to a full scan on orders_pkey across 4.2M rows. Adding a secondary index on (external_order_id) will turn it into a point lookup.
+zh:
+  title: CockroachDB Cloud
+  tagline: 分布式 SQL 诊断与运维，内置 34 项官方技能与 3 位专家子智能体。
+  summary: 一键登录 CockroachDB Cloud，内置覆盖 34 项官方实践的 5 大技能包，以及 DBA、开发者、运维 SRE 三位专家子智能体。
+  overview: |-
+    无需在多区域集群控制台间反复切换。一键登录 CockroachDB Cloud 即可探查集群拓扑、分析 EXPLAIN 执行计划并排查热点 Range，所有读写操作均由审批把关。
+
+    完整整合 5 组官方 Apache-2.0 技能包（分布式 SQL 与多区域开发、实时诊断、集群运维、安全合规治理、MOLT 迁移）及 cockroachdb-dba、developer、operator 三位子智能体。
+  uses:
+    - title: 设计无热点分布式表与多区域架构
+      text: 结合 cockroachdb-developer 规范落地 UUID 主键、40001 事务重试与多区域表分布。
+    - title: 剖析慢查询、锁争用与热点 Range
+      text: 借助 cockroachdb-dba 排查实时 SQL、语句指纹、Range 分布与统计信息漂移。
+    - title: 推进集群运维与安全合规审计
+      text: 由 cockroachdb-operator 辅助完成健康巡检、版本升级、CIS 安全审计与 RBAC 加固。
+    - title: 使用 MOLT 工具平滑迁移数据库
+      text: 通过 MOLT Fetch、Replicator 与 Verify 完成从 Postgres/MySQL/Oracle 的在线迁移校验。
+  demo:
+    surface: panel
+    caption: 在 CockroachDB Cloud 中分析慢查询计划并定位全表扫描。
+    steps:
+      - user: 帮我分析一下 CockroachDB 里按 external_order_id 查 orders 为什么很慢。
+      - tool:
+          name: cockroachdb:explain_query
+          input: cluster="prod-us" sql="SELECT * FROM orders WHERE external_order_id = $1"
+          output:
+            - 'scan · table: orders@orders_pkey (全表扫描)'
+            - 预估扫描行数：4,200,000
+      - agent: 该查询退化为了对 orders_pkey 的 420 万行全表扫描。为 external_order_id 建立二级索引后即可转为精准点查。

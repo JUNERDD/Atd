@@ -1,0 +1,58 @@
+category: developer
+order: 642
+updated: 2026-12-08
+authMode: none
+en:
+  title: Anthropic Claude Docs
+  tagline: Search official Claude API endpoints, SDK guides, and model specs.
+  summary: Instant, zero-auth lookup into official Anthropic Claude Developer Platform docs, API schemas, and prompt-caching guides.
+  overview: |-
+    Keep every Claude integration aligned with Anthropic’s latest API specification. This plugin works right away with zero sign-in, providing live read-only lookup across Claude Developer Platform documentation, endpoint schemas, and SDK references.
+
+    Verify prompt-caching headers, extended thinking parameters, tool-use schemas, batch APIs, and current model IDs before writing a single line of code.
+  uses:
+    - title: Inspect exact API endpoint schemas
+      text: Verify Messages API, Batches, Files, and streaming event payloads straight from Anthropic docs.
+    - title: Optimize prompt caching and thinking
+      text: Check exact cache_control breakpoints, TTL tiers, and extended thinking budget rules.
+    - title: Confirm current model IDs and limits
+      text: Verify active Claude model identifiers, context sizes, and feature compatibility matrix.
+  demo:
+    surface: panel
+    caption: Look up exact Claude Messages API prompt-caching rules from live docs.
+    steps:
+      - user: Check Anthropic docs for the minimum token threshold and breakpoint rules for prompt caching.
+      - tool:
+          name: anthropic-docs:search_docs
+          input: query="prompt caching cache_control minimum tokens breakpoints"
+          output:
+            - 'Matched: Prompt Caching guide (up to 4 cache_control breakpoints)'
+            - Verified per-model minimum cacheable prefix lengths and TTL rules
+      - agent: 'According to live Anthropic docs, you can set up to 4 cache_control: { type: "ephemeral" } breakpoints, placed after your static system instructions and tool definitions.'
+zh:
+  title: Anthropic Claude 文档
+  tagline: 免登录查询 Claude 官方 API 端点定义、模型规格与 SDK 指南。
+  summary: 零配置即装即用，实时检索 Claude 开发者平台官方文档、接口 Schema 与提示词缓存规范。
+  overview: |-
+    确保每次调用 Claude 接口都严格对齐 Anthropic 最新文档。本插件无需登录与密钥，添加后即可实时检索 Claude 开发者平台官方文档、端点参数定义与 SDK 最佳实践。
+
+    写代码前随时核验提示词缓存断点、扩展思考参数、工具调用格式、批处理接口以及最新模型 ID。
+  uses:
+    - title: 精确查阅官方 API 端点定义
+      text: 直接核对 Messages、Batches、Files 与流式事件字段，避免参数不匹配。
+    - title: 用对提示词缓存与思考预算
+      text: 查清 cache_control 断点位置、最小缓存长度与扩展思考配置规则。
+    - title: 核实最新模型 ID 与能力矩阵
+      text: 即时确认当前在役 Claude 模型代号、上下文长度与特性支持情况。
+  demo:
+    surface: panel
+    caption: 在 Claude 实时文档中查证提示词缓存断点与最小令牌门槛。
+    steps:
+      - user: 查一下 Anthropic 官方文档里提示词缓存的最小 token 门槛和断点放置规则。
+      - tool:
+          name: anthropic-docs:search_docs
+          input: query="prompt caching cache_control minimum tokens breakpoints"
+          output:
+            - 已命中：Prompt Caching 官方指南（最多 4 处 cache_control 断点）
+            - 已核对各型号最小可缓存前缀长度与 TTL 规则
+      - agent: 据 Anthropic 最新文档，单次请求最多可设置 4 个 ephemeral 缓存断点，推荐放在静态系统指令与工具定义末尾以最大化命中率。

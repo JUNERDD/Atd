@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { localize, pluginPermissions, reviewHosts, type NormalizedPlugin } from '@atd/plugin-kit';
 import { Value } from 'typebox/value';
 import { parse } from 'yaml';
+import { validateAtdBundleWith } from './plugins-validate-atd.ts';
 import { capabilityTier } from './src/content/plugins-capabilities.ts';
 import { PluginMarketSchema, type PluginMarket } from './src/content/plugins-market-schema.ts';
 import type {
@@ -45,6 +46,11 @@ const HEX_ALPHA = /^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$/;
 
 export function failPlugin(slug: string, message: string): never {
   throw new Error(`Plugin "${slug}": ${message}`);
+}
+
+/** Validates `best.atd` hooks, instruction budget, prompt commands, automations, agents, and standalone surfaces. */
+export function validateAtdBundle(slug: string, plugin: NormalizedPlugin, bundleDir: string): void {
+  validateAtdBundleWith(slug, plugin, bundleDir, failPlugin);
 }
 
 /** Reads and validates `market.yaml` for one curated plugin. */

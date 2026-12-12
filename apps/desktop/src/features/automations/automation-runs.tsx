@@ -16,7 +16,11 @@ import {
   EmptyTitle,
 } from '@atd/ui/components/empty';
 import { ItemGroup } from '@atd/ui/components/item';
-import { ItemsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
+import {
+  ItemsPlaceholder,
+  LoadingPlaceholder,
+  TextPlaceholder,
+} from '../../components/loading-placeholder';
 import { showErrorToast } from '../../components/toast-store';
 import { useAgent } from '../agent/use-agent';
 import { ExtensionLoadError } from '../service/extension-detail-fields';
@@ -149,13 +153,17 @@ export function AutomationRuns({
 }
 
 /**
- * Run rows while the history loads (inside a `LoadingPlaceholder`): the settings card and the
- * small in-card rows `RunRow` uses, with no trailing control since most runs have none.
+ * Run rows while the history loads (inside a `LoadingPlaceholder`): the settings card with 3-line
+ * in-card rows (title, summary, meta) and trailing Open task button footprint, followed by the
+ * history-limit footnote line at `.automation-runs-body`'s 8px rhythm.
  */
 export function RunRowsPlaceholder() {
   return (
-    <Card size="sm" className="settings-card">
-      <ItemsPlaceholder size="sm" trailing="none" inCard />
-    </Card>
+    <div className="flex min-w-0 flex-col gap-2">
+      <Card size="sm" className="settings-card">
+        <ItemsPlaceholder size="sm" meta trailing="button" inCard />
+      </Card>
+      <TextPlaceholder width="half" />
+    </div>
   );
 }

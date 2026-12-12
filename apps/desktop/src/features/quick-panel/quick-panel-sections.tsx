@@ -3,6 +3,7 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useState,
   type ReactNode,
   type Ref,
 } from 'react';
@@ -16,6 +17,8 @@ import { useSectionPin, type QuickSection, type SectionScroller } from './use-se
 
 /** The highlight sliding to another section: a selection move, so no bounce. */
 const SLIDE: Transition = { type: 'spring', visualDuration: 0.2, bounce: 0 };
+/** Instant placement on open or when sibling sections resize the right-aligned bar. */
+const INSTANT: Transition = { duration: 0 };
 /** The section bar's width on the list's host, which every heading ends before (quick-panel.css). */
 const BAR_WIDTH = '--quick-panel-bar-width';
 
@@ -62,8 +65,10 @@ export function QuickPanelSections({
   const { t } = useTranslation('panel');
   const host = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
-  // A fresh id per opening, so the highlight never slides in from a previous opening's bar.
-  const capsule = useId();
+  // A fresh id per opening, so the highlight never slides in from a previous opening's bar, and
+  // instant snaps whenever sibling sections resize the right-aligned bar while the highlighted
+  // section stays the same.
+  const baseId = useId();
   const { scrolled, pinned, atBottom, target, overlay, scrollTo, scrollBy, stop } = useSectionPin({
     list,
     sections,
@@ -72,6 +77,35 @@ export function QuickPanelSections({
   useImperativeHandle(ref, () => ({ scrollTo, stop }), [scrollTo, stop]);
   const showBar = sections.length >= 2;
   const highlight = target ?? (atBottom && active !== null ? active : pinned);
+  const highlightedId = sections[highlight]?.id ?? null;
+  const barSignature = sections.map((section) => section.id).join('\n');
+  const [capsuleState, setCapsuleState] = useState({
+    open,
+    opening: 0,
+    sectionId: highlightedId,
+    barSignature,
+    slide: false,
+  });
+  if (capsuleState.open !== open) {
+    setCapsuleState({
+      open,
+      opening: capsuleState.opening + (open ? 1 : 0),
+      sectionId: highlightedId,
+      barSignature,
+      slide: false,
+    });
+  } else if (capsuleState.sectionId !== highlightedId) {
+    setCapsuleState({
+      ...capsuleState,
+      sectionId: highlightedId,
+      barSignature,
+      slide: capsuleState.sectionId !== null && highlightedId !== null,
+    });
+  } else if (capsuleState.barSignature !== barSignature) {
+    setCapsuleState({ ...capsuleState, barSignature, slide: false });
+  }
+  const capsule = `${baseId}:${capsuleState.opening}`;
+  const capsuleTransition = capsuleState.slide ? SLIDE : INSTANT;
 
   /** Marks the clipped ends of an overflowing bar, which quick-panel.css fades. */
   const markEdges = () => {
@@ -171,7 +205,7 @@ export function QuickPanelSections({
                     // The pressed ghost fill, drawn as the same 22px circle as the hover wash.
                     <motion.span
                       layoutId={capsule}
-                      transition={SLIDE}
+                      transition={capsuleTransition}
                       className="absolute inset-0.75 rounded-full bg-muted dark:bg-input"
                     />
                   )}

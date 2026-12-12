@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mercado-pago",
+  "version": "1.0.0",
+  "description": "Connect Atd to Mercado Pago for Latin American payment docs, credentials, webhook simulation, test users, and integration quality checks.",
+  "homepage": "https://www.mercadopago.com/developers/en/docs/mcp-server/overview",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["mercado-pago", "payments", "latam", "checkout", "webhooks"]
+}

@@ -54,9 +54,10 @@ rect.context-category {
   grid-template-columns: 0.625rem minmax(0, 1fr) 3.5rem 4.5rem;
 }
 
-/* An expanded group's list ends where the row text ends, 6px short of the rows, whose own right
-   padding comes out of their last track (they are subgrids); its last column is narrower by the
-   same 6px, so its tokens and counts line up with the rows' tokens and percentages. */
+/* An expanded group's list pads 12px back from the 4px bar rail (`pr-3`), ending where the row
+   text ends — 6px short of the rows, whose own right padding comes out of their last track (they
+   are subgrids); its last column is narrower by the same 6px, so its tokens and counts line up
+   with the rows' tokens and percentages. */
 .context-items {
   grid-template-columns: 0.625rem minmax(0, 1fr) 3.5rem 4.125rem;
 }

@@ -1,0 +1,12 @@
+{
+  "cmd.brainstorm.title": "设计头脑风暴",
+  "cmd.brainstorm.desc": "通过聚焦提问与方案权衡，将初步想法打磨为清晰的架构设计。",
+  "cmd.writePlan.title": "编写实施计划",
+  "cmd.writePlan.desc": "将已确认的设计拆解为粒度清晰、带文件路径与验收命令的可执行任务。",
+  "cmd.tdd.title": "红-绿-重构 TDD",
+  "cmd.tdd.desc": "严格遵循测试驱动开发：先写失败测试、再写最小实现、最后安全重构。",
+  "cmd.debug.title": "系统化根因排错",
+  "cmd.debug.desc": "按复现、回溯根因、验证假设、补齐回归测试四阶段严谨排错。",
+  "cmd.verify.title": "交付前实证核验",
+  "cmd.verify.desc": "在宣称完成前重新运行编译、检查与测试，并以最新命令输出为依据。"
+}

@@ -1,0 +1,126 @@
+/*
+ * Shared styles for plugin install previews and permission groups (`PluginInstallPreviewView`,
+ * `PermissionGroups`, `PluginDiagnostics`). Imported directly by those components and by
+ * `settings.css` so review sheets in both the Task Panel and Settings windows style and wrap
+ * long monospace values identically.
+ */
+.settings-field-note {
+  color: var(--ata-text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.settings-section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+/* One card of label/value rows; labels share a column sized by the longest one. */
+.extension-detail-fields {
+  display: grid;
+  grid-template-columns: fit-content(10rem) minmax(0, 1fr);
+  gap: 8px 20px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-xl);
+  background: var(--ata-surface-raised-wash);
+  font-size: 13px;
+  line-height: 20px;
+}
+.extension-detail-fields > div {
+  display: contents;
+}
+.extension-detail-fields dt {
+  color: var(--muted-foreground);
+}
+.extension-detail-fields dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.extension-detail-fields dd[data-mono='true'] {
+  font-size: 12px;
+  word-break: break-all;
+}
+.extension-detail-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+/* What a plugin could not import, one note per line with its level icon and location. */
+.plugin-diagnostics,
+.plugin-review-list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-xl);
+  background: var(--ata-surface-raised-wash);
+  font-size: 13px;
+  line-height: 20px;
+  list-style: none;
+}
+.plugin-diagnostics > li {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+}
+.plugin-diagnostics > li > svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+}
+.plugin-diagnostics > li[data-level='error'] > svg {
+  color: var(--destructive);
+}
+.plugin-diagnostics > li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plugin-diagnostics .font-mono {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+/* Commands and URLs a bundle would run or reach, in full so they can be reviewed. */
+.plugin-review-list > li {
+  min-width: 0;
+  font-size: 12px;
+  word-break: break-all;
+}
+/* A group of settings rows in one card: the card owns the edge and corners, hairlines divide
+   the rows, and each row's fill reaches the card edge. */
+.settings-card[data-slot='card'] {
+  gap: 0;
+  padding-block: 0;
+}
+.settings-card > [data-slot='item-group'] {
+  gap: 0;
+}
+/* Only inside a card: a row standing alone keeps the Item's own rounded corners. Matched by class
+   rather than `data-slot`, which a row's context-menu trigger replaces with its own. */
+.settings-card .settings-card-row {
+  border-radius: 0;
+}
+/* Rows meet square, but the card's first and last rows take its own corners through the group,
+   so a row's fill and focus ring follow the card's curve instead of being cut by its clip. */
+.settings-card > [data-slot='item-group']:first-child,
+.settings-card > [data-slot='item-group'] > .settings-card-row:first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.settings-card > [data-slot='item-group']:last-child,
+.settings-card > [data-slot='item-group'] > .settings-card-row:last-child {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+/* Only inside a card too: standalone rows keep their rounded corners, which a hairline would bend. */
+.settings-card .settings-card-row + .settings-card-row {
+  border-top-color: var(--border);
+}

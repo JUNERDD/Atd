@@ -1,0 +1,61 @@
+category: developer
+order: 220
+updated: 2026-12-09
+en:
+  title: incident.io
+  tagline: Triage incidents, on-call, and postmortems with official SRE skills.
+  summary: Connects Atd to incident.io with OAuth and four official MIT skill packs covering incident triage, on-call/catalog, postmortems, and architecture.
+  overview: |-
+    Stay focused on mitigation instead of digging through war-room threads. Sign in with incident.io to inspect live incidents, responder roles, on-call schedules, service catalog ownership, and follow-up actions inside Atd.
+
+    Includes four curated official skill packs for incident response and stakeholder updates, on-call/catalog operations, blameless postmortems and reliability reviews, and telemetry-driven architecture mapping.
+  uses:
+    - title: Triage live incidents cleanly
+      text: Pull severity, timeline, responder roles, and craft clear stakeholder updates during active outages.
+    - title: Query on-call & service catalog
+      text: Check escalation schedules, service ownership, dependencies, and run workspace diagnostics.
+    - title: Draft postmortems & reviews
+      text: Synthesize blameless postmortems, follow-up items, and recurring reliability reviews from incident history.
+    - title: Map telemetry & architecture
+      text: Correlate incident signals against service architecture maps to isolate blast radius faster.
+  demo:
+    surface: panel
+    caption: Ask Atd to list open follow-up actions from recent incident.io incidents.
+    steps:
+      - user: Show open follow-up actions from our last week of incident.io incidents.
+      - tool:
+          name: incident-io:list_follow_ups
+          input: status="outstanding" timeframe="7d"
+          output:
+            - 'INC-142 · Add circuit breaker to currency lookup · owner: Platform'
+            - 'INC-145 · Alert when queue lag exceeds 60s · owner: Core'
+      - agent: There are 2 outstanding follow-ups from the past week. Want me to inspect the currency lookup module to start on the INC-142 fix?
+zh:
+  title: incident.io
+  tagline: 联动排查 incident.io 事故、值班与复盘，内置官方 SRE 技能。
+  summary: 一键登录 incident.io，内置事故响应与沟通、值班与服务目录、事后复盘与可靠性评审、架构与遥测 4 大官方 MIT 技能包。
+  overview: |-
+    把精力集中在故障止损而非翻找群聊记录。登录 incident.io 账号后，即可在 Atd 中查询活跃事故、响应分工、值班排班、服务目录与后续跟进项。
+
+    同时内置 4 组官方精选技能包，覆盖线上应急响应与用户沟通、值班与服务目录查询、无指责复盘与可靠性评审，以及服务架构与遥测关联分析。
+  uses:
+    - title: 高效推进线上应急响应
+      text: 实时拉取事故等级、指挥分工与进展时间线，并起草清晰的对外同步更新。
+    - title: 查询值班排班与服务目录
+      text: 快速核对值班人、升级路径、服务归属依赖并运行工作区诊断。
+    - title: 撰写复盘报告与可靠性评审
+      text: 基于事故记录生成无指责 Postmortem、追踪行动项并开展周期性可靠性复盘。
+    - title: 关联遥测信号与服务架构
+      text: 结合服务架构图与事故遥测数据，加速定位故障传播范围与根因。
+  demo:
+    surface: panel
+    caption: 让 Atd 列出 incident.io 最近一周尚未完成的事故跟进项。
+    steps:
+      - user: 列出 incident.io 最近一周还没完成的事故跟进项。
+      - tool:
+          name: incident-io:list_follow_ups
+          input: status="outstanding" timeframe="7d"
+          output:
+            - INC-142 · 为汇率查询接口增加熔断器 · 负责：Platform
+            - INC-145 · 队列积压超 60 秒触发告警 · 负责：Core
+      - agent: 过去一周共有 2 项未完成跟进任务。需要我先打开汇率查询模块，帮你实现 INC-142 的熔断逻辑吗？

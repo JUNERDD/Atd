@@ -1,0 +1,86 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "impeccable-design",
+  "version": "1.0.0",
+  "description": "Apache-2.0 UI design craft system from pbakaus/impeccable with typography, layout, critique, technical audit, polish, hardening, and distillation workflows.",
+  "homepage": "https://github.com/pbakaus/impeccable",
+  "repository": "https://github.com/pbakaus/impeccable",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Paul Bakaus",
+    "url": "https://github.com/pbakaus/impeccable"
+  },
+  "keywords": ["design", "ui", "ux", "critique", "audit", "polish", "typography", "accessibility"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "commands": [
+          {
+            "name": "design-audit",
+            "title": "%cmd.audit.title%",
+            "description": "%cmd.audit.desc%",
+            "argumentHint": "<component or page path>",
+            "symbol": "checklist",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/design-audit.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "design-critique",
+            "title": "%cmd.critique.title%",
+            "description": "%cmd.critique.desc%",
+            "argumentHint": "<screen, flow, or component>",
+            "symbol": "eye",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/design-critique.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "design-polish",
+            "title": "%cmd.polish.title%",
+            "description": "%cmd.polish.desc%",
+            "argumentHint": "<component or view to refine>",
+            "symbol": "sparkles",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/design-polish.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "design-harden",
+            "title": "%cmd.harden.title%",
+            "description": "%cmd.harden.desc%",
+            "argumentHint": "<component or flow to harden>",
+            "symbol": "shield.lefthalf.filled",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/design-harden.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "design-distill",
+            "title": "%cmd.distill.title%",
+            "description": "%cmd.distill.desc%",
+            "argumentHint": "<crowded view or component>",
+            "symbol": "slider.horizontal.3",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/design-distill.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

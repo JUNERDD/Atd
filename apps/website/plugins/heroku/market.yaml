@@ -1,0 +1,61 @@
+category: developer
+order: 108
+updated: '2026-12-09'
+en:
+  title: Heroku
+  tagline: Scaffold, review, deploy & operate Heroku apps with official skills.
+  summary: Connects Atd to Heroku with account sign-in and bundles 9 official Heroku skills plus the read-only deploy-readiness-reviewer subagent.
+  overview: |-
+    Operate Heroku apps and delivery pipelines without leaving Atd. Sign in with your Heroku account to check dyno formations, inspect releases, review add-on health, and diagnose app issues while every write prompts for approval.
+
+    Bundles all 9 official Heroku skills curated into 4 lifecycle workflows (preflight & scaffolding, build/deploy/go-live, deploy status & app claiming, teardown) plus the read-only `deploy-readiness-reviewer` subagent that verifies your Heroku deploy contract.
+  uses:
+    - title: Scaffold Heroku-ready apps
+      text: Run preflight checks and generate Python, Node, Rails, Go, or static apps matching Heroku standards.
+    - title: Verify readiness with a reviewer agent
+      text: Run the read-only deploy-readiness-reviewer subagent to check Procfile, project.toml, $PORT, and add-ons.
+    - title: Deploy, promote, and claim previews
+      text: Launch anonymous preview deploys, check build status, claim apps, and promote through Pipelines.
+    - title: Operate dynos and tear down cleanly
+      text: Inspect crashed dynos, config vars, and add-ons, or tear down temporary environments safely.
+  demo:
+    surface: panel
+    caption: Atd checks Heroku dyno status and recent releases for a production app.
+    steps:
+      - user: Check dyno status and the latest release on acme-web-prod in Heroku.
+      - tool:
+          name: heroku:get_app_info
+          input: app="acme-web-prod" include="dynos,releases"
+          output:
+            - 'web: 2x Standard-2X (up) · worker: 1x Standard-1X (crashed)'
+            - 'Latest release: v184 · "Upgrade Sidekiq concurrency" (18m ago)'
+      - agent: Web dynos are healthy, but worker.1 crashed shortly after release v184. Want me to fetch the worker logs or compare v184 against v183?
+zh:
+  title: Heroku
+  tagline: 借助官方技能与评审智能体，在 Atd 中脚手架生成、部署并运维 Heroku。
+  summary: 一键登录连接 Heroku 平台，内置官方 9 项全生命周期技能与只读 deploy-readiness-reviewer 上线前评审子智能体。
+  overview: |-
+    无需在仪表盘之间反复切换，即可在 Atd 中完成 Heroku 应用开发、部署与线上排障。登录 Heroku 账号后，可查看 Dyno 状态、发布历史、插件健康度与流水线晋级，每次变更操作均需你确认。
+
+    插件内置由 Heroku 官方 9 项技能整合而成的 4 组生命周期工作流（环境预检与脚手架、构建与匿名预览部署、状态排查与认领、安全销毁），并附带只读 `deploy-readiness-reviewer` 子智能体在部署前严格核验契约。
+  uses:
+    - title: 脚手架生成合规 Heroku 应用
+      text: 执行本地预检并按官方规范生成 Python、Node、Rails、Go 或静态站点项目。
+    - title: 上线前只读合规评审
+      text: 调用 deploy-readiness-reviewer 子智能体核查 Procfile、project.toml、$PORT 与插件绑定。
+    - title: 部署、检查状态并认领应用
+      text: 支持匿名预览部署、实时追踪构建与 Dyno 异常、认领应用以及 Pipeline 晋级上线。
+    - title: 排查运行故障与安全销毁
+      text: 核查崩溃 Dyno 与配置项，并在需要时按安全步骤清理临时应用与附加组件。
+  demo:
+    surface: panel
+    caption: 智能体检查 Heroku 生产应用的 Dyno 状态与最近发布记录。
+    steps:
+      - user: 查一下 Heroku 上 acme-web-prod 的 Dyno 状态和最近版本。
+      - tool:
+          name: heroku:get_app_info
+          input: app="acme-web-prod" include="dynos,releases"
+          output:
+            - web：2x Standard-2X（正常）· worker：1x Standard-1X（已崩溃）
+            - 最新版本：v184（18 分钟前发布）
+      - agent: Web 实例运行正常，但 worker.1 在 v184 发布后发生崩溃。需要我继续拉取 worker 日志或对比 v183 的变更吗？

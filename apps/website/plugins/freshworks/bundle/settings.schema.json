@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["tenantHost", "apiKey"],
+  "properties": {
+    "tenantHost": {
+      "type": "string",
+      "title": "Freshworks Tenant Host",
+      "description": "Your Freshdesk, Freshservice, or Freshworks host (for example acme.freshdesk.com).",
+      "examples": ["acme.freshdesk.com"],
+      "helpUrl": "https://developers.freshworks.com/"
+    },
+    "apiKey": {
+      "type": "string",
+      "title": "Freshworks API Key",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["your-freshworks-api-key"],
+      "helpUrl": "https://support.freshdesk.com/en/support/solutions/articles/215517-how-to-find-your-api-key"
+    }
+  }
+}

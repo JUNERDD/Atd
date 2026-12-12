@@ -4,4 +4,4 @@
  * `engine-mismatch` and cannot be turned on. Raise the minor version when the host adds API a
  * plugin may rely on, and the major version when it removes or changes any.
  */
-export const ATD_HOST_API_VERSION = '1.0.0';
+export const ATD_HOST_API_VERSION = '1.1.0';

@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["apiKey"],
+  "properties": {
+    "apiKey": {
+      "type": "string",
+      "title": "Google Maps API Key",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["AIzaSy..."],
+      "helpUrl": "https://console.cloud.google.com/google/maps-apis/credentials"
+    }
+  }
+}

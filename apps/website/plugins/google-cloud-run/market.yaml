@@ -1,0 +1,57 @@
+category: developer
+order: 120
+updated: 2026-12-08
+en:
+  title: Google Cloud Run
+  tagline: Deploy apps to Cloud Run and inspect revisions and live logs.
+  summary: Google Cloud’s official Cloud Run integration reusing your local Google Cloud credentials to deploy code or containers and check service logs.
+  overview: |-
+    Ship containerized web services and APIs to Google Cloud Run right from Atd. Reusing your existing local Google Cloud Application Default Credentials, you can deploy a workspace folder or image, check active revisions, and inspect runtime error logs.
+
+    Every deployment or traffic shift pauses for your explicit confirmation before touching your GCP project.
+  uses:
+    - title: Deploy directly from your workspace
+      text: Build and deploy source folders or container images to Google Cloud Run in one conversation.
+    - title: Inspect revisions and traffic splits
+      text: Check which revision serves production traffic, memory limits, and concurrency settings.
+    - title: Read Cloud Run error logs
+      text: Pull startup errors and HTTP 5xx traces straight into the task panel to debug faster.
+  demo:
+    surface: panel
+    caption: Atd checks a Google Cloud Run service’s active revision and error logs.
+    steps:
+      - user: Check the latest revision and error logs for pdf-renderer on Cloud Run.
+      - tool:
+          name: google-cloud-run:get_service_log
+          input: project="acme-prod" region="us-central1" service="pdf-renderer"
+          output:
+            - Revision pdf-renderer-00019-k9p (100% traffic)
+            - 'Error: Container exceeded memory limit of 512MiB during render'
+      - agent: Revision pdf-renderer-00019-k9p hit its 512MiB memory limit while rendering. Want me to bump the service memory to 1GiB?
+zh:
+  title: Google Cloud Run
+  tagline: 直接部署代码或容器到 Cloud Run，并查看修订版本与运行日志。
+  summary: Google Cloud 官方 Cloud Run 工具，复用本机 GCP 凭据一键部署服务与排查运行报错。
+  overview: |-
+    无需离开 Atd，即可将本地项目目录或容器镜像部署到 Google Cloud Run。插件复用你本机的 Google Cloud 应用默认凭据（ADC），支持查看服务版本、流量分配与实时错误日志。
+
+    所有部署和配置修改均会在执行前征求你的同意。
+  uses:
+    - title: 从本地目录一键部署
+      text: 直接将当前工作区代码或容器镜像发布至 Google Cloud Run 服务。
+    - title: 核对版本与流量分配
+      text: 查看当前承载生产流量的修订版本、内存上限与并发配置。
+    - title: 快速定位运行期报错
+      text: 拉取容器启动失败与 5xx 异常日志，结合源码快速修复。
+  demo:
+    surface: panel
+    caption: 智能体排查 Google Cloud Run 服务最新修订版本的内存超限错误。
+    steps:
+      - user: 帮我查一下 Cloud Run 上 pdf-renderer 的最新版本和错误日志。
+      - tool:
+          name: google-cloud-run:get_service_log
+          input: project="acme-prod" region="us-central1" service="pdf-renderer"
+          output:
+            - 修订版本 pdf-renderer-00019-k9p（100% 流量）
+            - 报错：渲染过程中超出 512MiB 内存限制
+      - agent: pdf-renderer-00019-k9p 在渲染时触发了 512MiB 内存上限。需要我将服务内存规格调升至 1GiB 吗？

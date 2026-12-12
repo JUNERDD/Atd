@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "required": ["connectionString", "username", "password"],
+  "properties": {
+    "connectionString": {
+      "type": "string",
+      "title": "Couchbase Connection String",
+      "description": "Cluster connection string (couchbases:// for Capella or couchbase:// for local clusters).",
+      "examples": ["couchbases://cb.example.cloud.couchbase.com"],
+      "helpUrl": "https://docs.couchbase.com/cloud/get-started/connect.html"
+    },
+    "username": {
+      "type": "string",
+      "title": "Database Username",
+      "description": "Couchbase database access username.",
+      "examples": ["analytics-reader"],
+      "helpUrl": "https://docs.couchbase.com/cloud/clusters/manage-database-users.html"
+    },
+    "password": {
+      "type": "string",
+      "title": "Database Password",
+      "description": "Database user password, stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["••••••••"],
+      "helpUrl": "https://docs.couchbase.com/cloud/clusters/manage-database-users.html"
+    }
+  }
+}

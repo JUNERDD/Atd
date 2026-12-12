@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["kibanaHost", "apiKey"],
+  "properties": {
+    "kibanaHost": {
+      "type": "string",
+      "title": "Kibana Hostname",
+      "description": "Hostname of your Elastic Cloud or self-hosted Kibana 9.2+ deployment (without https://).",
+      "examples": ["my-deployment.kb.us-central1.gcp.cloud.es.io"],
+      "helpUrl": "https://www.elastic.co/docs/solutions/search/agent-builder/mcp"
+    },
+    "apiKey": {
+      "type": "string",
+      "title": "Elastic API Key",
+      "description": "Base64-encoded Elastic API key stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["VnVhQ2ZHY0JD..."],
+      "helpUrl": "https://www.elastic.co/docs/reference/security/api-keys"
+    }
+  }
+}

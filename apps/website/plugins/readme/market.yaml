@@ -1,0 +1,57 @@
+category: productivity
+order: 420
+updated: 2026-12-08
+en:
+  title: ReadMe
+  tagline: Connect your ReadMe API hub and developer guides to Atd.
+  summary: Point Atd at your ReadMe project domain to search interactive API references, onboarding guides, and changelogs directly in conversation.
+  overview: |-
+    Bring your team’s or partner’s ReadMe developer hub straight into Atd. Enter your project’s ReadMe hostname (such as your-project.readme.io or a custom docs domain) to connect directly.
+
+    Look up endpoint payloads, authentication steps, and changelog entries without switching back and forth to browser documentation.
+  uses:
+    - title: Query interactive API references
+      text: Check endpoint schemas, error codes, and sample requests straight from your ReadMe hub.
+    - title: Support custom documentation domains
+      text: Connect either a standard readme.io subdomain or your company’s custom docs hostname.
+    - title: Verify guides and changelogs
+      text: Keep onboarding steps and migration guides aligned with the latest published documentation.
+  demo:
+    surface: panel
+    caption: Search a connected ReadMe developer hub for rate-limit headers and retry behavior.
+    steps:
+      - user: Check our ReadMe API hub for rate-limit headers and recommended backoff behavior.
+      - tool:
+          name: readme:search
+          input: query="rate limit headers backoff"
+          output:
+            - Rate Limiting · X-RateLimit-Remaining & Retry-After
+            - Recommended exponential backoff starting at 1s
+      - agent: Your ReadMe API docs list X-RateLimit-Remaining and Retry-After headers, with exponential backoff starting at 1 second on HTTP 429 responses.
+zh:
+  title: ReadMe
+  tagline: 将你的 ReadMe 开发者中心与 API 文档接入 Atd。
+  summary: 填写你的 ReadMe 项目域名或自定义文档域名，直接在对话中检索 API 参考、开发指南与变更日志。
+  overview: |-
+    把企业或合作伙伴的 ReadMe 开发者文档中心直接带到对话面板里。只需输入你的 ReadMe 子域名（如 your-project.readme.io）或自定义 HTTPS 文档域名即可连接。
+
+    随时核对接口请求体、鉴权方式与版本变更记录，无需在浏览器和编辑器之间来回翻查。
+  uses:
+    - title: 实时查询 API 参考规范
+      text: 直接检索接口参数、错误码与请求示例，减少手工翻阅文档的时间。
+    - title: 兼容项目子域与自定义域名
+      text: 同时支持标准 readme.io 子域名与企业自有文档站点域名。
+    - title: 核对指南与版本变更日志
+      text: 在开发或客户支持时快速引用最新发布的迁移说明与功能公告。
+  demo:
+    surface: panel
+    caption: 检索已连接的 ReadMe 文档站核对限流响应头与退避策略。
+    steps:
+      - user: 查一下我们 ReadMe 文档中心里关于接口限流响应头和重试退避的说明。
+      - tool:
+          name: readme:search
+          input: query="rate limit headers backoff"
+          output:
+            - Rate Limiting · X-RateLimit-Remaining 与 Retry-After
+            - 建议从 1 秒起始进行指数退避重试
+      - agent: ReadMe 文档说明限流通过 X-RateLimit-Remaining 与 Retry-After 响应头返回，遇到限流时建议从 1 秒开始指数退避重试。

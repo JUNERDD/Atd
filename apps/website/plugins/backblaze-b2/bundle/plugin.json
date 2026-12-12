@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "backblaze-b2",
+  "version": "1.0.0",
+  "description": "Connect Atd to Backblaze Labs’ official B2 toolkit to manage buckets, files, application keys, Object Lock compliance, and S3-compatible storage.",
+  "homepage": "https://github.com/backblaze-labs/b2-mcp",
+  "repository": "https://github.com/backblaze-labs/b2-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Backblaze Labs",
+    "url": "https://www.backblaze.com"
+  },
+  "keywords": ["backblaze", "b2", "object-storage", "s3", "object-lock"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

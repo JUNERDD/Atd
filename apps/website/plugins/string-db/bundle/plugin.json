@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "string-db",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the STRING REST API for protein-protein interaction networks and functional enrichment (GO, KEGG, Pfam).",
+  "homepage": "https://string-db.org/help/api/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["string-db", "ppi", "protein-interactions", "enrichment", "proteomics"]
+}

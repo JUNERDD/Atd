@@ -1,0 +1,57 @@
+category: science
+order: 708
+updated: 2026-12-08
+en:
+  title: Crossref
+  tagline: Resolve DOIs, verify references, and inspect publisher metadata.
+  summary: Uses the official Crossref REST API to resolve DOIs, audit bibliography accuracy, detect fabricated references, and query the Open Funder Registry.
+  overview: |-
+    Keep every bibliography accurate and verifiable. Crossref is the authoritative DOI registration agency for scholarly publishing, providing canonical titles, authors, journals, publication dates, license links, and grant funder records.
+
+    No login is needed; Atd follows Crossref Polite Pool conventions to verify references and catch mismatched or non-existent DOIs before submission.
+  uses:
+    - title: Audit reference lists for accuracy
+      text: Verify that every DOI resolves to the claimed title, authors, venue, and publication year.
+    - title: Resolve DOIs to canonical metadata
+      text: Turn bare DOIs into clean formatted citations with exact journal volume, issue, and page numbers.
+    - title: Look up Open Funder Registry records
+      text: Find standardized funding agency identifiers and grant-linked publications across publishers.
+  demo:
+    surface: panel
+    caption: Verify a bibliography against Crossref and flag a mismatched DOI.
+    steps:
+      - user: Verify the DOIs in my references.bib against Crossref and flag any mismatches.
+      - tool:
+          name: bash
+          input: curl -s "https://api.crossref.org/works/10.1038%2Fs41586-021-03819-2"
+          output:
+            - 7/8 DOIs verified exact title + author match
+            - '1 mismatch flagged: 10.1126/science.abc1234 -> 404 Not Found'
+      - agent: 'Checked all 8 references against Crossref: 7 match publisher metadata exactly, and 1 DOI (10.1126/science.abc1234) does not exist. Want me to search for the correct DOI by title?'
+zh:
+  title: Crossref
+  tagline: 权威解析 DOI、核验参考文献真伪并查询基金资助编号。
+  summary: 调用 Crossref 官方公开接口解析 DOI 出版元数据、批量校验参考文献准确性并检索 Open Funder Registry 资助机构。
+  overview: |-
+    确保每一条参考文献都经得起出版级核查。Crossref 是全球学术出版的核心 DOI 注册机构，提供权威的论文题名、作者、期刊卷期、发表日期、许可链接与资助机构编号。
+
+    免登录即可使用，智能体遵循免费 Polite Pool 规范帮你排查拼错、张冠李戴或虚构的 DOI。
+  uses:
+    - title: 批量核查参考文献真伪
+      text: 逐条对照 Crossref 出版记录，自动标出不存在或作者年份不符的 DOI。
+    - title: 将 DOI 转为标准题录
+      text: 把零散的 DOI 链接还原为包含卷、期、页码和正式刊名的规范引文。
+    - title: 检索基金资助标准编号
+      text: 查询 Open Funder Registry 资助机构 ID 及关联出版成果。
+  demo:
+    surface: panel
+    caption: 对照 Crossref 出版库批量核验参考文献中的 DOI 准确性。
+    steps:
+      - user: 帮我用 Crossref 核对 references.bib 里的 DOI，标出有问题的条目。
+      - tool:
+          name: bash
+          input: curl -s "https://api.crossref.org/works/10.1038%2Fs41586-021-03819-2"
+          output:
+            - 7/8 条 DOI 标题与作者完全匹配
+            - 发现 1 条异常：10.1126/science.abc1234 返回 404
+      - agent: 已完成 8 条文献核验：7 条与 Crossref 出版元数据一致，另有 1 条 DOI 无效。需要我按论文标题帮你反查正确 DOI 吗？

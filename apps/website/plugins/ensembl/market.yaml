@@ -1,0 +1,57 @@
+category: science
+order: 723
+updated: 2026-12-08
+en:
+  title: Ensembl
+  tagline: Query gene coordinates, orthologs, liftover, and VEP annotations.
+  summary: Queries the official EMBL-EBI Ensembl REST API for gene and transcript models, cross-species orthologs, GRCh37/GRCh38 mapping, and VEP variant effects.
+  overview: |-
+    Bring Ensembl genomics annotations straight into variant triage and bioinformatics scripting. This skill queries official EMBL-EBI Ensembl endpoints for canonical MANE transcripts, Compara orthologs across model organisms, GRCh37-to-GRCh38 coordinate mapping, and Variant Effect Predictor (VEP) consequences.
+
+    No login is needed, and responses always state the exact genome assembly and transcript version.
+  uses:
+    - title: Predict variant consequences with VEP
+      text: Annotate HGVS notations or rsIDs with predicted molecular consequences, SIFT/PolyPhen scores, and affected transcripts.
+    - title: Inspect gene and MANE transcripts
+      text: Retrieve genomic coordinates, exon structures, and canonical MANE Select transcript identifiers cleanly.
+    - title: Map orthologs and genome builds
+      text: Find mouse or zebrafish orthologs via Compara and convert coordinates between GRCh37 and GRCh38.
+  demo:
+    surface: panel
+    caption: Run Ensembl VEP annotation and inspect canonical transcript coordinates for a variant.
+    steps:
+      - user: Annotate rs113488022 with Ensembl VEP and identify the affected MANE Select transcript.
+      - tool:
+          name: bash
+          input: 'curl -sH "Content-Type: application/json" "https://rest.ensembl.org/vep/human/id/rs113488022"'
+          output:
+            - GRCh38 chr7:140753336 A>T · BRAF p.Val600Glu (missense_variant)
+            - 'MANE Select: ENST00000646891.2 · SIFT deleterious (0) · PolyPhen probably_damaging'
+      - agent: Ensembl VEP (GRCh38) maps rs113488022 to BRAF p.Val600Glu on MANE Select transcript ENST00000646891.2, predicted deleterious by SIFT and probably damaging by PolyPhen.
+zh:
+  title: Ensembl
+  tagline: 查询基因转录本坐标、跨物种同源基因、版本映射与 VEP 变异预测。
+  summary: 调用 EMBL-EBI Ensembl 官方接口执行基因坐标查询、MANE 转录本检索、Compara 同源比对、GRCh37/38 映射与 VEP 变异注释。
+  overview: |-
+    把权威 Ensembl 基因组注释融入变异解读与生信脚本开发。本技能直连 EMBL-EBI 官方接口，支持查询标准 MANE Select 转录本、模式生物同源基因、GRCh37 与 GRCh38 坐标转换以及 VEP 变异效应预测。
+
+    免登录即可使用，所有输出均明确标注参考基因组版本与转录本编号。
+  uses:
+    - title: 运行 VEP 变异效应预测
+      text: 输入 HGVS 或 rsID，获取变异分子后果、SIFT/PolyPhen 致害评分及受影响转录本。
+    - title: 查询基因与 MANE 转录本
+      text: 提取基因染色体坐标、外显子结构以及临床推荐的 MANE Select 转录本编号。
+    - title: 跨物种同源与基因组坐标转换
+      text: 查询小鼠等模式生物直系同源基因，并在 GRCh37 与 GRCh38 之间准确换算区间。
+  demo:
+    surface: panel
+    caption: 通过 Ensembl VEP 注释变异位点并确认受影响的 MANE Select 转录本。
+    steps:
+      - user: 用 Ensembl VEP 注释一下 rs113488022，列出受影响的 MANE Select 转录本。
+      - tool:
+          name: bash
+          input: 'curl -sH "Content-Type: application/json" "https://rest.ensembl.org/vep/human/id/rs113488022"'
+          output:
+            - GRCh38 chr7:140753336 A>T · BRAF p.Val600Glu（错义变异）
+            - MANE Select：ENST00000646891.2 · SIFT 有害 (0) · PolyPhen 高度可能致害
+      - agent: Ensembl VEP（GRCh38）将 rs113488022 注释为 BRAF p.Val600Glu 错义变异，对应 MANE Select 转录本 ENST00000646891.2，SIFT 与 PolyPhen 均预测为有害。

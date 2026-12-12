@@ -1,0 +1,4 @@
+{
+  "settings.clientId.title": "Fellow OAuth Client ID",
+  "settings.clientId.desc": "Public OAuth client ID configured in your Fellow workspace integration settings."
+}

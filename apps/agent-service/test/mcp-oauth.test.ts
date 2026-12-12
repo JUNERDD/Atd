@@ -39,6 +39,15 @@ const redirects: Record<string, string> = {
 
 before(async () => {
   harness = await startTestService();
+  assert.equal(
+    (
+      await harness.call('/v1/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({ language: 'en' }),
+      })
+    ).status,
+    200,
+  );
   mock = await startOAuthMock();
   const servers = Object.entries(redirects).map(([serverId, redirectUri]) =>
     httpRecord(serverId, {}, { url: mock.url, auth: { type: 'oauth', scope: null, redirectUri } }),
@@ -95,10 +104,18 @@ test('a server that needs a sign-in says so; the callback completes it by itself
   });
 
   const visited = await approveAuthorization(authorizationUrl, { visit: true });
-  assert.deepEqual(visited.callback, {
-    status: 200,
-    text: 'Authorization complete. You may close this window.',
-  });
+  assert.equal(visited.callback?.status, 200);
+  assert.equal(visited.callback?.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.equal(visited.callback?.headers.get('cache-control'), 'no-store');
+  assert.equal(visited.callback?.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(visited.callback?.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(
+    visited.callback?.headers.get('content-security-policy') ?? '',
+    /^default-src 'none'; style-src 'sha256-[^']+'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'$/,
+  );
+  assert.match(visited.callback?.text ?? '', /^<!doctype html><html lang="en">/);
+  assert.match(visited.callback?.text ?? '', /<h1>oauth-main is connected<\/h1>/);
+  assert.match(visited.callback?.text ?? '', /Credentials stay in your macOS keychain\./);
   await waitFor(async () => (await row('oauth-main')).state === 'disconnected');
   assert.equal((await post('/v1/mcp/connect', 'oauth-main')).status, 200);
   const ready = await row('oauth-main');

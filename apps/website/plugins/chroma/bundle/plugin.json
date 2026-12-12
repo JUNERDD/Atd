@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "chroma",
+  "version": "1.0.0",
+  "description": "Connect Atd to a local persistent Chroma vector database for zero-key semantic collections, similarity search, and metadata filtering.",
+  "homepage": "https://github.com/chroma-core/chroma-mcp",
+  "repository": "https://github.com/chroma-core/chroma-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Chroma",
+    "url": "https://www.trychroma.com"
+  },
+  "keywords": ["chroma", "vector", "embeddings", "rag", "search", "database", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ]
+    }
+  }
+}

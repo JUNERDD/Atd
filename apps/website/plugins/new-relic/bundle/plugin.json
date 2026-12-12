@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "new-relic",
+  "version": "1.0.0",
+  "description": "Connect Atd to New Relic with OAuth sign-in to run NRQL queries, inspect entity health, and correlate alerts and logs.",
+  "homepage": "https://docs.newrelic.com/docs/mcp-server/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "New Relic",
+    "url": "https://newrelic.com"
+  },
+  "keywords": ["new-relic", "nrql", "apm", "observability", "alerts", "logs"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpAuth": {
+        "new-relic": {
+          "clientId": "pUWGgnjsQ0bydqCbavTPpw=="
+        }
+      }
+    }
+  }
+}

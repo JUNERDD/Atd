@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gitlab",
+  "version": "1.0.0",
+  "description": "Connect Atd to GitLab with OAuth sign-in to browse projects, review merge requests, track issues, and diagnose CI/CD pipeline failures.",
+  "homepage": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "GitLab",
+    "url": "https://gitlab.com"
+  },
+  "keywords": ["gitlab", "merge-requests", "issues", "ci-cd", "git"]
+}

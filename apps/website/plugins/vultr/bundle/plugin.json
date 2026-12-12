@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "vultr",
+  "version": "1.0.0",
+  "description": "Connect Atd to Vultr’s official read-only cloud platform to safely inspect compute instances, networking, firewalls, and billing usage.",
+  "homepage": "https://www.vultr.com/docs/vultr-mcp-server/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Vultr",
+    "url": "https://www.vultr.com"
+  },
+  "keywords": ["vultr", "iaas", "cloud", "compute", "firewalls"]
+}

@@ -1,0 +1,57 @@
+category: design
+order: 613
+updated: 2026-12-08
+en:
+  title: Replicate
+  tagline: Discover and run hosted open-source media models on Replicate.
+  summary: Connect your Replicate account to browse FLUX, video, upscaling, and audio models, run predictions, and fetch outputs.
+  overview: |-
+    Run thousands of open-source creative models without provisioning GPUs or maintaining API scripts. Connect your Replicate account through hosted browser sign-in to search models, inspect parameter schemas, launch predictions, and track results directly inside Atd.
+
+    Ideal for rapid visual experiments, batch upscaling, background removal, and comparing open-weight image or video models side by side.
+  uses:
+    - title: Explore hosted open-source models
+      text: Search Replicate collections for FLUX, upscalers, restoration, video, and audio models.
+    - title: Run and track predictions
+      text: Submit generation jobs with validated parameters and retrieve finished asset URLs automatically.
+    - title: Compare visual outputs quickly
+      text: Test the same prompt across multiple community or official models before picking a winner.
+  demo:
+    surface: panel
+    caption: Run FLUX and an upscaler on Replicate to produce crisp product visuals.
+    steps:
+      - user: Generate a ceramic coffee mug shot with FLUX on Replicate and upscale it 2x.
+      - tool:
+          name: replicate:create_prediction
+          input: model="black-forest-labs/flux-1.1-pro" prompt="Matte ceramic mug on warm oak"
+          output:
+            - Prediction pred_9f2a succeeded (4.1s)
+            - 'Upscaled 2x asset ready: 2048×1365 PNG'
+      - agent: Your ceramic mug hero shot is generated and upscaled to 2048×1365. Ready to try another backdrop or generate matching variants?
+zh:
+  title: Replicate
+  tagline: 一键检索并运行 Replicate 上海量托管开源媒体模型。
+  summary: 登录 Replicate 账号，直接调用 FLUX、超分修复、视频与音频模型，自动轮询并取回成品。
+  overview: |-
+    无需自备 GPU 或编写推理脚本，即可运行数千款托管开源创意模型。通过浏览器授权绑定 Replicate 账号后，Atd 可直接搜索模型目录、查看输入参数、提交预测任务并拉取生成结果。
+
+    非常适合快速视觉探索、商品主图批量超分、背景抠图以及多模型横向画质对比。
+  uses:
+    - title: 探索海量开源媒体模型
+      text: 按用途检索 FLUX、超分放大、老图修复、视频与语音等托管开源模型。
+    - title: 提交并追踪生成任务
+      text: 自动校验参数并轮询任务状态，完成后直接返回可下载的成品链接。
+    - title: 横向对比不同模型效果
+      text: 用同一组提示词快速试跑多款模型，直观选出最契合品牌调性的方案。
+  demo:
+    surface: panel
+    caption: 在 Replicate 依次调用 FLUX 与超分模型产出高清商品主图。
+    steps:
+      - user: 在 Replicate 上用 FLUX 生成一张哑光陶瓷咖啡杯主图，再做 2 倍超分放大。
+      - tool:
+          name: replicate:create_prediction
+          input: model="black-forest-labs/flux-1.1-pro" prompt="暖橡木桌面哑光陶瓷杯"
+          output:
+            - 任务 pred_9f2a 已完成（耗时 4.1 秒）
+            - 2 倍超分成品就绪：2048×1365 PNG
+      - agent: 哑光陶瓷杯主图已生成并超分至 2048×1365。需要换一组背景材质，还是继续批量生成同系列配图？

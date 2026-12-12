@@ -14,6 +14,7 @@ import {
 import { isAppPlugin } from '../apps/app-plugin.js';
 import { AppOverlayStore } from '../apps/plugin/overlay-store.js';
 import { LedgerNotFound } from '../ledger.js';
+import { redactMcpEndpoint } from '../mcp/endpoint-redaction.js';
 import { automationDiagnostics } from './automations.js';
 import { mapPluginComponents } from './components.js';
 import { developmentOf } from './development-state.js';
@@ -45,10 +46,12 @@ export function toSummary(
 ): PluginSummary {
   const { runtimeContentHash: _trustedOnly, ...summary } = plugin;
   const app = plugin.origin === 'installed' ? apps.find(plugin.id) : undefined;
+  const diagnostics = [...plugin.diagnostics, ...extra];
   return {
     ...summary,
+    needsConfig: summary.needsConfig || diagnostics.some((d) => d.code === 'needs-config'),
     ...(app ? { displayName: app.name, app: { version: app.currentVersion } } : {}),
-    diagnostics: [...plugin.diagnostics, ...extra],
+    diagnostics,
   };
 }
 
@@ -100,17 +103,36 @@ function toItem(
   language: string,
 ): PluginItem {
   const { title, description } = itemText(view, installed, item, language);
+  const component = installed?.plugin.components.find(
+    (entry) => entry.kind === item.kind && entry.name === item.localName,
+  );
+  const mcp =
+    component?.kind === 'mcp'
+      ? (() => {
+          const endpoint = redactMcpEndpoint(component.transport);
+          return {
+            transport: component.transport.type,
+            ...(endpoint ? { endpoint } : {}),
+            oauth: component.transport.type === 'http' && component.transport.oauth !== undefined,
+            headerNames:
+              component.transport.type === 'http'
+                ? Object.keys(component.transport.headers).map((header) => header.slice(0, 256))
+                : [],
+          };
+        })()
+      : undefined;
   return {
     pluginId: item.pluginId,
     kind: item.kind,
     localName: item.localName,
     name: item.name,
     ...(title === undefined ? {} : { title: title.slice(0, 256) }),
-    description: description.slice(0, 4000),
+    description: (mcp ? (mcp.endpoint ?? '') : description).slice(0, 4000),
     itemEnabled: item.itemEnabled,
     enabled: item.enabled,
     ...(item.blockedBy ? { blockedBy: item.blockedBy } : {}),
     readOnly: isReadOnly(plugin),
+    ...(mcp === undefined ? {} : { mcp }),
   };
 }
 
@@ -188,6 +210,7 @@ export async function pluginDetail(
         : { set: true, value };
   }
   const development = await developmentOf(host.dataDir, installed);
+  const presentation = installed.plugin.atd?.detail;
   const surfaces = surfaceSummaries(view, installed, language);
   const { settings, diagnostics: settingDiagnostics } = await pluginSettingsView(
     await PluginSettingsStore.for(host.dataDir, host.log),
@@ -208,6 +231,7 @@ export async function pluginDetail(
       ...settingDiagnostics,
     ]),
     manifest: installed.plugin.manifest,
+    ...(presentation ? { presentation } : {}),
     resolved: installed.resolved,
     items,
     userConfig: installed.plugin.userConfig,

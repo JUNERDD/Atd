@@ -65,6 +65,19 @@ export const RawInstructionSchema = Type.Object(
   closed,
 );
 
+export const RawAgentSchema = Type.Object(
+  {
+    name: Name,
+    description: Type.String({ minLength: 1, maxLength: 4000 }),
+    file: RelPathSchema,
+    tools: Type.Optional(
+      Type.Array(Type.String({ minLength: 1, maxLength: 256 }), { maxItems: 256 }),
+    ),
+    model: Type.Optional(Type.String({ minLength: 1, maxLength: 256 })),
+  },
+  closed,
+);
+
 export const RawRuleSchema = Type.Object(
   {
     name: Name,
@@ -251,6 +264,7 @@ export const RawAtdSchema = Type.Object(
       Type.Object(
         {
           instructions: Type.Optional(Type.Unknown()),
+          agents: Type.Optional(Type.Unknown()),
           rules: Type.Optional(Type.Unknown()),
           themes: Type.Optional(Type.Unknown()),
           tools: Type.Optional(Type.Unknown()),
@@ -258,6 +272,7 @@ export const RawAtdSchema = Type.Object(
           views: Type.Optional(Type.Unknown()),
           surfaces: Type.Optional(Type.Unknown()),
           settings: Type.Optional(Type.Unknown()),
+          detail: Type.Optional(Type.Unknown()),
           layout: Type.Optional(Type.Unknown()),
           statusItems: Type.Optional(Type.Unknown()),
           automations: Type.Optional(Type.Unknown()),
@@ -267,6 +282,12 @@ export const RawAtdSchema = Type.Object(
         closed,
       ),
     ),
+    /** Pre-registered public or BYOA OAuth clients by MCP server name; read by `loadMcpAuth`. */
+    mcpAuth: Type.Optional(Type.Unknown()),
+    /** Host allowlist policies for templated HTTP MCP URLs; read by `loadMcpPolicies`. */
+    mcpPolicies: Type.Optional(Type.Unknown()),
+    /** External local CLI prerequisites checked on `PATH`; read by `loadPrerequisites`. */
+    prerequisites: Type.Optional(Type.Unknown()),
     /** The directory of `<lng>.json` tables; read by `loadLocales`. */
     locales: Type.Optional(Type.Unknown()),
   },

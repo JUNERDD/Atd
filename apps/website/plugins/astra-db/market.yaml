@@ -1,0 +1,57 @@
+category: data
+order: 323
+updated: 2026-12-08
+en:
+  title: DataStax Astra DB
+  tagline: Manage Astra DB collections, documents, and vector search.
+  summary: Connects Atd to DataStax Astra DB using your endpoint and Keychain-stored token for collection management, document queries, and vector search.
+  overview: |-
+    Work with DataStax Astra DB collections and vector-enabled documents straight from Atd. Enter your database endpoint and application token once—safely stored in macOS Keychain—to inspect collections, search records, and verify embeddings.
+
+    Ideal for teams running Apache Cassandra or RAG knowledge bases on Astra DB who want fast inspection without writing one-off scripts.
+  uses:
+    - title: Browse collections and schemas
+      text: List Astra DB collections, inspect document shapes, and verify vector dimensions.
+    - title: Run semantic document searches
+      text: Test vector similarity queries and metadata filters directly against live collections.
+    - title: Manage records with approval
+      text: Create, update, or clean up test documents safely behind Atd’s confirmation prompt.
+  demo:
+    surface: panel
+    caption: Search vector-indexed product manuals stored in DataStax Astra DB.
+    steps:
+      - user: Search the docs_kb collection in Astra DB for entries about webhook retries.
+      - tool:
+          name: astra-db:FindRecord
+          input: collection="docs_kb" query="webhook exponential backoff retry"
+          output:
+            - doc_412 · Webhook Delivery & Retry Policy (score 0.91)
+            - doc_489 · Handling Duplicate Event IDs (score 0.85)
+      - agent: 'Found 2 relevant documents in docs_kb: "Webhook Delivery & Retry Policy" (0.91) and "Handling Duplicate Event IDs" (0.85).'
+zh:
+  title: DataStax Astra DB
+  tagline: 管理 Astra DB 文档集合并执行向量相似度检索。
+  summary: 通过数据库端点与钥匙串令牌连接 DataStax Astra DB，在对话中查看集合、检索文档并验证向量召回效果。
+  overview: |-
+    无需编写临时脚本，即可在 Atd 中直接操作 DataStax Astra DB 集合与向量文档。填入一次数据库端点和应用令牌（自动存于 macOS 钥匙串），即可检索记录与检查向量配置。
+
+    适合基于 Apache Cassandra 或 Astra DB 构建 RAG 知识库与高并发文档服务的团队。
+  uses:
+    - title: 浏览集合与文档结构
+      text: 快速列出 Astra DB 中的集合、字段样例与向量维度配置。
+    - title: 验证向量相似度检索
+      text: 结合元数据过滤直接测试线上集合的语义召回相关度。
+    - title: 受控读写与维护记录
+      text: 在每次操作确认下新增、更新或清理测试文档。
+  demo:
+    surface: panel
+    caption: 在 Astra DB 的 docs_kb 集合中检索关于 Webhook 重试策略的文档。
+    steps:
+      - user: 帮我在 Astra DB 的 docs_kb 集合里搜一下 Webhook 重试策略相关文档。
+      - tool:
+          name: astra-db:FindRecord
+          input: collection="docs_kb" query="webhook exponential backoff retry"
+          output:
+            - doc_412 · Webhook 投递与重试策略（相关度 0.91）
+            - doc_489 · 幂等处理重复事件 ID（相关度 0.85）
+      - agent: 在 docs_kb 中检索到 2 篇高相关文档：《Webhook 投递与重试策略》（0.91）与《幂等处理重复事件 ID》（0.85）。

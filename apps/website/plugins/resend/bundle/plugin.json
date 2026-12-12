@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "resend",
+  "version": "1.1.0",
+  "description": "Connect Atd to Resend with 5 MIT official skills and 60 reference guides covering Resend API, deliverability (SPF/DKIM/DMARC), React Email templates, secure AI agent inboxes, and Resend CLI.",
+  "homepage": "https://resend.com/docs/knowledge-base/mcp-server",
+  "repository": "https://github.com/resend/resend-skills",
+  "license": "MIT",
+  "author": {
+    "name": "Resend",
+    "url": "https://resend.com"
+  },
+  "keywords": [
+    "resend",
+    "email",
+    "react-email",
+    "transactional",
+    "deliverability",
+    "broadcasts",
+    "skills"
+  ]
+}

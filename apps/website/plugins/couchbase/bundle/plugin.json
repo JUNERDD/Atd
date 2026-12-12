@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "couchbase",
+  "version": "1.0.0",
+  "description": "Connect Atd to Couchbase Capella or self-managed clusters to run SQL++ queries, inspect scopes and collections, and check documents.",
+  "homepage": "https://github.com/Couchbase-Ecosystem/mcp-server-couchbase",
+  "repository": "https://github.com/Couchbase-Ecosystem/mcp-server-couchbase",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Couchbase",
+    "url": "https://www.couchbase.com"
+  },
+  "keywords": ["couchbase", "capella", "sql++", "n1ql", "nosql", "database", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

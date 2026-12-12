@@ -1,0 +1,57 @@
+category: science
+order: 727
+updated: 2026-12-08
+en:
+  title: STRING
+  tagline: Build protein interaction networks and run functional enrichment.
+  summary: Queries the official STRING API to extract high-confidence protein-protein interactions, separate physical vs functional edges, and run GO/KEGG enrichment.
+  overview: |-
+    Explore protein interaction neighborhoods and pathway enrichment right from your task panel. This skill calls the official STRING Consortium API to map gene lists, retrieve high-confidence physical or functional interaction edges, and run statistical enrichment across GO, KEGG, Reactome, and Pfam.
+
+    No login is needed, and outputs transparently break down experimental, curated database, and text-mining evidence scores under CC-BY-4.0 attribution.
+  uses:
+    - title: Extract high-confidence PPI partners
+      text: Find physical binding partners or functional interactors above a 0.70 or 0.90 confidence cutoff.
+    - title: Inspect evidence channels clearly
+      text: Separate experimental and curated complex evidence from literature co-mention text-mining scores.
+    - title: Run gene-set enrichment analysis
+      text: Test differentially expressed protein lists for enriched GO terms, KEGG pathways, and Pfam domains.
+  demo:
+    surface: panel
+    caption: Retrieve high-confidence physical interaction partners for human KRAS from STRING.
+    steps:
+      - user: Find top physical interaction partners of human KRAS in STRING (score >= 0.90).
+      - tool:
+          name: bash
+          input: curl -s -X POST "https://string-db.org/api/json/interaction_partners" -d "identifiers=KRAS&species=9606&network_type=physical&required_score=900..."
+          output:
+            - RAF1 (0.999) · BRAF (0.999) · SOS1 (0.999) · PIK3CA (0.998) · NF1 (0.997)
+            - Experimental + database channels confirmed for all top 5 edges
+      - agent: STRING (physical network, score >= 0.90) returns RAF1, BRAF, SOS1, PIK3CA, and NF1 as top human KRAS binding partners, each backed by experimental and curated database evidence.
+zh:
+  title: STRING
+  tagline: 构建蛋白-蛋白互作网络（PPI）并计算 GO/KEGG 功能富集。
+  summary: 调用 STRING 官方公开接口提取高置信度蛋白互作边、区分物理结合与文本挖掘证据并开展 GO/KEGG/Pfam 功能富集分析。
+  overview: |-
+    在对话中高效分析蛋白互作网络与差异基因功能富集。本技能直连 STRING 联盟（SIB/CPR/EMBL）官方接口，支持按物种映射蛋白 ID、筛选高置信物理或功能互作伙伴，并一键完成 GO、KEGG、Reactome 与 Pfam 富集检验。
+
+    免登录即可使用，输出自动拆解实验、数据库与文本挖掘分项得分并保留 CC-BY-4.0 署名。
+  uses:
+    - title: 提取高置信度互作伙伴
+      text: 按 0.70 或 0.90 阈值筛选物理复合物结合伙伴或功能关联蛋白。
+    - title: 透明拆解互作证据来源
+      text: 清晰区分湿实验验证、人工审校数据库与文献共现文本挖掘分值。
+    - title: 一键运行基因集功能富集
+      text: 对差异蛋白列表快速计算 GO、KEGG、Pfam 富集 FDR 与蛋白网络显著性。
+  demo:
+    surface: panel
+    caption: 在 STRING 中检索人源 KRAS 的高置信物理互作伙伴。
+    steps:
+      - user: 用 STRING 查一下人源 KRAS 置信度 >= 0.90 的核心物理互作蛋白。
+      - tool:
+          name: bash
+          input: curl -s -X POST "https://string-db.org/api/json/interaction_partners" -d "identifiers=KRAS&species=9606&network_type=physical&required_score=900..."
+          output:
+            - RAF1 (0.999) · BRAF (0.999) · SOS1 (0.999) · PIK3CA (0.998) · NF1 (0.997)
+            - 前 5 条互作边均具备实验与权威数据库双证据支撑
+      - agent: STRING 物理互作网络（>= 0.90）中人源 KRAS 的核心结合伙伴包括 RAF1、BRAF、SOS1、PIK3CA 与 NF1，均具实验与数据库确证。需要继续做这组基因的通路富集吗？

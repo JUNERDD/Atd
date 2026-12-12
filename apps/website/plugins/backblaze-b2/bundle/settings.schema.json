@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["applicationKeyId", "applicationKey"],
+  "properties": {
+    "applicationKeyId": {
+      "type": "string",
+      "title": "Application Key ID",
+      "description": "Your Backblaze B2 application key ID (a scoped non-master key is recommended).",
+      "examples": ["005a1b2c3d4e5f60000000001"],
+      "helpUrl": "https://secure.backblaze.com/app_keys.htm"
+    },
+    "applicationKey": {
+      "type": "string",
+      "title": "Application Key",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["K005..."],
+      "helpUrl": "https://secure.backblaze.com/app_keys.htm"
+    }
+  }
+}

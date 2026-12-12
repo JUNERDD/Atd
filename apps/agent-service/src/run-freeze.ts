@@ -26,15 +26,12 @@ import {
 } from './plugins/run-content.js';
 import { freezeRunPlugins, releaseRunPlugins } from './plugins/run-snapshot.js';
 import type { PluginSkillSet } from './plugins/skill-set.js';
-import {
-  resolveRunReferences,
-  type ReferenceContext,
-  type RunReferences,
-} from './references/material.js';
-import { takeTaskReferences } from './references/staging.js';
+import type { ReferenceContext, RunReferences } from './references/material.js';
+import type { PluginReferenceSource } from './references/plugin.js';
 import { computerToolFor } from './computer/tool-set.js';
 import { recordRunPrepDegradation } from './diagnostics/run-prep-ring.js';
 import { ResourceStore } from './resources.js';
+import { freezeReferencesForRun } from './run-freeze-references.js';
 import { freezeSkillsForRun } from './run-freeze-skills.js';
 import { skillProfilePaths } from './skills/profile.js';
 import { skillChars, type RunSkills } from './skills/run-skills.js';
@@ -57,6 +54,7 @@ export interface RunFreezeDeps {
 /** What a run's freeze resolved for its material and session. */
 export interface FrozenSelections {
   references: RunReferences;
+  pluginRecommendations: string;
   skills: RunSkills;
   /** The skills the run's model is told about and may load (skills/skill-catalog.ts). */
   catalog: RunSkillCatalog;
@@ -119,16 +117,20 @@ export async function freezeRunSelections(
     permissions: agentPermissions,
     plugins: plugins.agents,
   });
-  const references = await freezeReferencesForRun(deps, run, {
+  const { references, pluginRecommendations } = await freezeReferencesForRun(deps, run, {
     toolCeiling,
     mcp,
     skillChars: chars,
     memoryChars: runMemoryChars(memory),
     agents: catalogAgents,
+    plugins: plugins.source,
+    pluginTools: plugins.content.agent.tools,
+    skillCatalog: catalog,
   });
   const agents = catalogAgents.registered.map(({ agent }) => agent);
   return {
     references,
+    pluginRecommendations,
     skills,
     catalog,
     memory,
@@ -236,6 +238,7 @@ async function freezePlugins(
   skills: PluginSkillSet;
   agents: ReadonlyMap<string, PluginAgent>;
   content: RunPluginContent;
+  source: PluginReferenceSource | null;
 }> {
   try {
     const plugins = await freezeRunPlugins(deps.ctx.paths.root, run.id);
@@ -265,7 +268,12 @@ async function freezePlugins(
       ...(content.missing.length ? { pluginContentMissing: content.missing } : {}),
       ...(content.ignoredHooks.length ? { pluginHooksIgnored: content.ignoredHooks } : {}),
     });
-    return { skills: plugins.skills, agents, content };
+    return {
+      skills: plugins.skills,
+      agents,
+      content,
+      source: { view: plugins.view, snapshot: plugins.snapshot },
+    };
   } catch (error) {
     recordRunPrepDegradation(run.id, 'freeze_plugins', 'plugins_degraded');
     deps.ctx.log.warn('Plugin freeze degraded: plugins are unavailable to this run.', {
@@ -283,36 +291,9 @@ async function freezePlugins(
       },
       agents: new Map(),
       content: NO_PLUGIN_CONTENT,
+      source: null,
     };
   }
-}
-
-/**
- * Resolves the references staged for this run against the tool ceiling, MCP
- * state, skills and catalog subagents frozen just before (references/material.ts).
- * They reach the run only through its material, so nothing is written per run
- * and nothing needs a release.
- */
-async function freezeReferencesForRun(
-  deps: RunFreezeDeps,
-  run: TaskRun,
-  frozen: Pick<ReferenceContext, 'toolCeiling' | 'mcp' | 'skillChars' | 'memoryChars' | 'agents'>,
-): Promise<RunReferences> {
-  const references = await takeTaskReferences(deps.ctx.paths.root, deps.taskId);
-  const resolved = await resolveRunReferences(
-    {
-      ledger: deps.ctx.ledger,
-      dataDir: deps.ctx.paths.root,
-      agentDir: deps.ctx.paths.agentDir,
-      log: deps.ctx.log,
-      taskId: deps.taskId,
-      run,
-      ...frozen,
-    },
-    references,
-  );
-  for (const entry of resolved.audit) deps.audit({ taskId: deps.taskId, runId: run.id, ...entry });
-  return resolved;
 }
 
 /** Freezes the run's MCP servers and its staged tool selection, if any. */

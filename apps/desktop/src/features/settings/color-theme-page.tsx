@@ -3,8 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { CircleAlert } from 'lucide-react';
 import { BUILTIN_THEME, DEFAULT_PANEL_BACKGROUND } from '@atd/agent-contracts';
 import { Card } from '@atd/ui/components/card';
+import { Item, ItemContent } from '@atd/ui/components/item';
 import { RadioGroup } from '@atd/ui/components/radio-group';
+import { Skeleton } from '@atd/ui/components/skeleton';
 import type { SettingsSnapshot } from '../../client/settings-contract';
+import { LoadingPlaceholder, TextPlaceholder } from '../../components/loading-placeholder';
 import { useSystemAppearance } from '../../theme/panel-background/system-appearance';
 import { useThemeChoice } from '../../theme/plugin-theme/apply';
 import { ColorThemeOptionRow } from './color-theme-option';
@@ -14,6 +17,48 @@ import { useColorTheme } from './use-color-theme';
 import './color-theme.css';
 
 const BUILTIN_OPTION: ColorThemeOption = { value: BUILTIN_THEME, plugin: null, problem: null };
+
+const THEME_PLACEHOLDER_ROWS = [
+  { title: 'twoFifths', wideBadge: false },
+  { title: 'third', wideBadge: true },
+] as const;
+
+/**
+ * Plugin theme rows while the theme catalog is still arriving: matches `ColorThemeOptionRow`
+ * (radio circle, title + plugin source badge, dual light/dark swatches) inside the same card, with
+ * top hairlines so rows divide cleanly below the built-in row without extra wrappers or borders.
+ */
+function ColorThemeOptionsPlaceholder({ label }: { label: string }) {
+  return (
+    <LoadingPlaceholder label={label}>
+      {THEME_PLACEHOLDER_ROWS.map((row, index) => (
+        <Item
+          key={index}
+          size="sm"
+          className="settings-card-row color-theme-option items-start gap-y-2.5 border-t-border"
+        >
+          <span className="color-theme-radio">
+            <Skeleton className="size-4 rounded-full" />
+          </span>
+          <div className="color-theme-label flex">
+            <ItemContent className="gap-1">
+              <TextPlaceholder width={row.title} />
+              <div className="color-theme-meta">
+                <Skeleton
+                  className={row.wideBadge ? 'h-5 w-20 rounded-2xl' : 'h-5 w-16 rounded-2xl'}
+                />
+              </div>
+            </ItemContent>
+          </div>
+          <span className="color-theme-preview">
+            <Skeleton className="h-7.5 w-11 rounded-md" />
+            <Skeleton className="h-7.5 w-11 rounded-md" />
+          </span>
+        </Item>
+      ))}
+    </LoadingPlaceholder>
+  );
+}
 
 /**
  * General › Color theme, a sub-page of General's history: one radio per theme, the built-in one
@@ -68,8 +113,8 @@ export function ColorThemePage({ snapshot }: { snapshot: SettingsSnapshot | null
                 <ColorThemeOptionRow key={option.value} option={option} />
               ))}
             </RadioGroup>
+            {options === null && <ColorThemeOptionsPlaceholder label={t('colorTheme.loading')} />}
           </Card>
-          {options === null && <p className="settings-field-note">{t('colorTheme.loading')}</p>}
           {fallback && <p className="settings-field-note">{t('colorTheme.fallback')}</p>}
           <p className="settings-field-note">{t('colorTheme.note')}</p>
           {settings.failed && (

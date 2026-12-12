@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ahrefs",
+  "version": "1.0.0",
+  "description": "Connect Atd to Ahrefs for backlink intelligence, keyword research, organic traffic estimates, and competitor SEO analysis.",
+  "homepage": "https://ahrefs.com/api",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["ahrefs", "seo", "backlinks", "keywords", "content-marketing"]
+}

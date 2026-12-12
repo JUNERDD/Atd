@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "descope",
+  "version": "1.0.0",
+  "description": "Connect Atd to Descope with OAuth sign-in to manage users, tenants, authentication Flows, and Agentic Identity Hub policies.",
+  "homepage": "https://docs.descope.com",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Descope",
+    "url": "https://www.descope.com"
+  },
+  "keywords": ["descope", "authentication", "passkeys", "flows", "sso", "tenants"]
+}

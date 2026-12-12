@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "northflank",
+  "version": "1.0.0",
+  "description": "Connect Atd to Northflank’s official remote platform to inspect projects, microservices, jobs, build pipelines, and cluster workloads.",
+  "homepage": "https://northflank.com/docs/v1/application/getting-started/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Northflank",
+    "url": "https://northflank.com"
+  },
+  "keywords": ["northflank", "containers", "microservices", "paas", "kubernetes"]
+}

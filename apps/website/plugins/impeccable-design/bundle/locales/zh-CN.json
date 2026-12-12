@@ -1,0 +1,12 @@
+{
+  "cmd.audit.title": "前端技术与无障碍审计",
+  "cmd.audit.desc": "系统检查无障碍、对比度、响应式边界与组件语义，输出按严重度分级的缺陷清单。",
+  "cmd.critique.title": "界面设计评审",
+  "cmd.critique.desc": "依据 Impeccable 评审量表审视视觉层次、排版节奏、布局结构与交互清晰度。",
+  "cmd.polish.title": "发版前视觉打磨",
+  "cmd.polish.desc": "在不破坏既有风格的前提下精修对齐、间距、微交互状态与细节一致性。",
+  "cmd.harden.title": "界面边界场景加固",
+  "cmd.harden.desc": "排查并修复长文案溢出、多语言适配、空态/错误态/加载态与键盘可用性问题。",
+  "cmd.distill.title": "界面降噪提纯",
+  "cmd.distill.desc": "剔除冗余容器、重复文案与装饰性干扰，让界面主次结构一目了然。"
+}

@@ -1,0 +1,62 @@
+category: developer
+order: 201
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: GitHub
+  tagline: Manage repos, PRs, issues, Actions, and security with official skills.
+  summary: Connects Atd to GitHub via a Keychain PAT and bundles official GitHub skills for PR reviews, backlog triage, Actions debugging, and security alerts.
+  overview: |-
+    Work across GitHub repositories without bouncing between tabs. Give Atd scoped access with a personal access token kept in macOS Keychain to search code, review pull requests, triage issues, and trace failing GitHub Actions jobs.
+
+    Bundles 5 curated workflows distilled from GitHub's official 18-skill catalog—covering pull requests, issue and project management, CI failure triage, security alerts, and codebase exploration—while every write remains behind Atd approval.
+  uses:
+    - title: Author and review pull requests
+      text: Draft PRs, leave line-anchored review feedback, and resolve review threads using official GitHub workflows.
+    - title: Triage issues and project boards
+      text: File structured issues, clean up backlogs and labels, and keep GitHub Projects boards aligned.
+    - title: Debug Actions and cut releases
+      text: Inspect failing workflow logs to pinpoint root causes and assemble changelogs for new releases.
+    - title: Triage code security alerts
+      text: Investigate Dependabot, code scanning, and secret scanning alerts alongside the affected source files.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect a failing GitHub Actions run and summarize the root cause.
+    steps:
+      - user: 'Why did the CI workflow fail on acme/api PR #418?'
+      - tool:
+          name: github:list_workflow_runs
+          input: owner="acme" repo="api" branch="fix/rate-limit"
+          output:
+            - 'Run #9042 · CI · conclusion: failure'
+            - 'Failed job: integration-tests (exit code 1)'
+      - agent: 'Run #9042 failed in integration-tests on branch fix/rate-limit. Want me to pull the failing job logs and inspect the PR diff?'
+zh:
+  title: GitHub
+  tagline: 结合官方技能，在 Atd 中高效处理仓库、PR、议题与安全告警。
+  summary: 通过钥匙串个人访问令牌连接 GitHub，并内置官方 PR 评审、议题分诊、Actions 排错与安全告警处置技能。
+  overview: |-
+    无需在浏览器标签页之间反复切换，即可在对话中完成 GitHub 研发协作。借助保存在 macOS 钥匙串中的个人访问令牌，智能体可检索代码、审阅拉取请求、整理议题并定位失败的 Actions 流水线。
+
+    插件内置由 GitHub 官方 18 项技能精编而成的 5 组工作流，覆盖 PR 全流程、议题与项目看板、CI 排错、安全告警处置与代码库探索，且所有写入操作均需你明确批准。
+  uses:
+    - title: 起草与评审拉取请求
+      text: 按官方工作流撰写 PR 说明、定位逐行评审意见并逐条收口未解决讨论。
+    - title: 整理议题与项目看板
+      text: 创建结构化议题、治理标签与积压队列，并同步更新 GitHub Projects 看板。
+    - title: 排查 Actions 与准备发布
+      text: 读取失败任务日志定位根因，并汇总自上个标签以来的变更日志准备发版。
+    - title: 处置代码安全告警
+      text: 结合源码排查 Dependabot、代码扫描与密钥泄露告警，输出可落地的修复建议。
+  demo:
+    surface: panel
+    caption: '让 Atd 排查 acme/api PR #418 上失败的 GitHub Actions 流水线。'
+    steps:
+      - user: '帮我看看 acme/api 的 PR #418 为什么 CI 挂了？'
+      - tool:
+          name: github:list_workflow_runs
+          input: owner="acme" repo="api" branch="fix/rate-limit"
+          output:
+            - 'Run #9042 · CI · 状态：failure'
+            - 失败任务：integration-tests（退出码 1）
+      - agent: '分支 fix/rate-limit 的第 #9042 次运行在 integration-tests 任务中失败了。需要我拉取失败日志并对照 PR 差异一起分析吗？'

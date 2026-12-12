@@ -1,0 +1,61 @@
+category: developer
+order: 134
+updated: '2026-12-09'
+en:
+  title: Pulumi
+  tagline: Manage Pulumi stacks, ESC secrets, and IaC migrations with skills.
+  summary: Connects Atd to Pulumi Cloud with one-click sign-in and bundles 20 official Pulumi skills covering IaC best practices, ESC, Delivery, troubleshooting, and migrations.
+  overview: |-
+    Keep multi-cloud Infrastructure as Code in sync right from Atd. Sign in once with your Pulumi account to inspect stacks, review update summaries, detect cross-cloud drift, and audit compliance policies.
+
+    Bundles 20 official Pulumi skills curated into 5 focused workflows: Pulumi IaC and ComponentResources, ESC secrets and Delivery/Automation API, failed-operation debugging, Terraform/CloudFormation/CDK/ARM migrations, and Pulumi Agents.
+  uses:
+    - title: Author clean Pulumi IaC & components
+      text: Apply official patterns for Output<T>, secrets, ComponentResources, and safe provider upgrades.
+    - title: Configure ESC, Delivery & Automation
+      text: Set up Pulumi ESC dynamic credentials, Delivery pipelines, and programmatic Automation API runs.
+    - title: Migrate from Terraform, CFN, CDK & ARM
+      text: Translate HCL, CloudFormation, CDK, Bicep, or discovered cloud resources into Pulumi stacks.
+    - title: Debug failed operations & drift
+      text: Inspect live Pulumi Cloud stack state and troubleshoot failed previews, updates, or state locks.
+  demo:
+    surface: panel
+    caption: Atd inspects a Pulumi stack’s latest update and drift status.
+    steps:
+      - user: Check the prod stack status for core-infra in Pulumi and flag any drift.
+      - tool:
+          name: pulumi:get_stack
+          input: org="acme" project="core-infra" stack="prod"
+          output:
+            - 'Last update: #94 succeeded (48 resources)'
+            - 'Drift check: 1 modified resource (aws:ec2/securityGroup:api-sg)'
+      - agent: core-infra/prod has 48 managed resources and 1 drifted security group (api-sg). Want me to inspect the exact rule diff?
+zh:
+  title: Pulumi
+  tagline: 结合官方技能管理 Pulumi 堆栈、ESC 密钥与多云 IaC 迁移。
+  summary: 一键登录连接 Pulumi Cloud，并内置官方 20 项技能精编而成的 5 组工作流，覆盖 IaC 规范、ESC、Delivery、排错与异构迁移。
+  overview: |-
+    在 Atd 中让多云基础设施代码始终与云端真实状态保持一致。使用 Pulumi 账号一键登录后，即可查看堆栈输出、审阅更新记录、检测跨云配置漂移并检查合规策略。
+
+    内置由 Pulumi 官方 20 项技能整合而成的 5 组工作流：Pulumi 最佳实践与 ComponentResource 编写、ESC 密钥与 Delivery/Automation API、失败操作排错、Terraform/CloudFormation/CDK/ARM 迁移以及 Pulumi Agents 自动化。
+  uses:
+    - title: 编写规范的 Pulumi 代码与组件
+      text: 遵循官方 Output<T>、密钥隔离、ComponentResource 封装与 Provider 升级规范。
+    - title: 配置 ESC、Delivery 与 Automation
+      text: 落地 Pulumi ESC 动态 OIDC 凭据、Delivery 流水线与编程式多堆栈编排。
+    - title: 从 Terraform/CFN/CDK/ARM 迁移
+      text: 按官方迁移指南转换 HCL、CloudFormation、CDK、Bicep 模板并导入既有状态。
+    - title: 排查失败更新与云端漂移
+      text: 结合实时堆栈状态定位预览或更新报错、状态冲突与控制台手工改动差异。
+  demo:
+    surface: panel
+    caption: 智能体检查 Pulumi 生产资源栈状态并发现安全组漂移。
+    steps:
+      - user: 帮我查一下 Pulumi 上 core-infra/prod 栈的状态，看看有没有配置漂移。
+      - tool:
+          name: pulumi:get_stack
+          input: org="acme" project="core-infra" stack="prod"
+          output:
+            - 最近更新：#94 成功（共 48 项资源）
+            - 漂移检测：发现 1 项变更（aws:ec2/securityGroup:api-sg）
+      - agent: core-infra/prod 共托管 48 项资源，检测到安全组 api-sg 存在线上漂移。需要我继续展开具体规则差异吗？

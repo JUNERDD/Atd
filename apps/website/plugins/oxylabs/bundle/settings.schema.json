@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["apiToken"],
+  "properties": {
+    "apiToken": {
+      "type": "string",
+      "title": "Oxylabs API Token",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["oxy_..."],
+      "helpUrl": "https://dashboard.oxylabs.io"
+    }
+  }
+}

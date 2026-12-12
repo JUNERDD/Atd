@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["apiKey"],
+  "properties": {
+    "apiKey": {
+      "type": "string",
+      "title": "ScrapeGraphAI API Key",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["sgai-..."],
+      "helpUrl": "https://scrapegraphai.com/"
+    }
+  }
+}

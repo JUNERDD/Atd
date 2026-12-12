@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "brave-search",
+  "version": "1.0.0",
+  "description": "Official Brave Search local server powered by Brave independent web index using a Keychain-stored API key.",
+  "homepage": "https://brave.com/search/api/",
+  "repository": "https://github.com/brave/brave-search-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Brave Software",
+    "url": "https://brave.com"
+  },
+  "keywords": ["brave-search", "web-search", "privacy", "news", "local-search"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

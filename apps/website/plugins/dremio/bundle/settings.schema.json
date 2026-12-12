@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["dremioUri", "dremioPat"],
+  "properties": {
+    "dremioUri": {
+      "type": "string",
+      "title": "Dremio API URI",
+      "description": "Base URI for your Dremio Cloud or Software cluster.",
+      "examples": ["https://api.dremio.cloud"],
+      "helpUrl": "https://docs.dremio.com/current/reference/api/"
+    },
+    "dremioPat": {
+      "type": "string",
+      "title": "Personal Access Token",
+      "description": "Dremio Personal Access Token, stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["dremio_pat_..."],
+      "helpUrl": "https://docs.dremio.com/current/security/authentication/personal-access-tokens/"
+    }
+  }
+}

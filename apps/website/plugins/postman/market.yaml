@@ -1,0 +1,59 @@
+category: developer
+order: 240
+updated: 2026-12-09
+en:
+  title: Postman
+  tagline: Design, test, mock, and monitor APIs with official Postman skills.
+  summary: Connects Atd to Postman with OAuth, five official Apache-2.0 skill packs for API engineering, testing, mocking, CI, and Collection v3, plus workflow guidance.
+  overview: |-
+    Keep API contracts, collections, mocks, and tests in sync with your codebase. Sign in with Postman to browse workspaces, collections, environments, and specs directly inside Atd.
+
+    Includes five curated official skill packs covering API design & discovery, HTTP/Playwright/webhook/MCP/load testing, mocking & service simulation, CI gates & monitoring, and Collection Schema v3, plus built-in workflow instructions.
+  uses:
+    - title: Design & review HTTP contracts
+      text: Discover APIs, spot breaking contract changes, and generate typed clients or OpenAPI documentation.
+    - title: Test APIs, webhooks, MCP & load
+      text: Run endpoint assertions, Playwright network captures, webhook replays, MCP checks, and load tests.
+    - title: Mock & simulate dependencies
+      text: Stand up mock APIs, simulate downstream failure modes, and drive runs with datasets safely.
+    - title: Wire CI gates & Collection v3
+      text: Add governance lint, AI-readiness checks, scheduled monitors, and Git-tracked Collection v3 files.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect a Postman collection and generate a typed client helper.
+    steps:
+      - user: Inspect the Billing API collection in Postman and show the Create Invoice request shape.
+      - tool:
+          name: postman:getCollection
+          input: collectionName="Billing API"
+          output:
+            - 'POST {{baseUrl}}/v2/invoices · body: { customerId, currency, lineItems[] } · 201 Created'
+      - agent: Create Invoice posts { customerId, currency, lineItems[] } to /v2/invoices and returns 201 Created. Want me to generate a typed TypeScript helper for it?
+zh:
+  title: Postman
+  tagline: 直连 Postman 集合与规范，内置 API 工程、测试、Mock 与 CI 技能。
+  summary: 一键登录 Postman，内置 API 设计、接口与负载测试、Mock 仿真、CI 门禁与监控、Collection v3 等 5 大官方技能包及工作流指引。
+  overview: |-
+    让接口契约、集合、Mock 与测试用例始终与本地代码同步。登录 Postman 后即可在 Atd 内直读工作区、请求集合、环境变量与 API 规范。
+
+    内置 5 组官方 Apache-2.0 技能包与常驻工作流指引，涵盖接口设计与破坏性变更评审、HTTP/Playwright/Webhook/MCP/负载测试、依赖仿真、CI 质量门禁及 Collection Schema v3。
+  uses:
+    - title: 设计与评审 HTTP 接口契约
+      text: 检索团队 API、及早识别破坏性变更，并生成强类型客户端与接口文档。
+    - title: 覆盖接口、Webhook 与负载测试
+      text: 执行断言测试、Playwright 抓包联动、Webhook 回调测试、MCP 校验与并发压测。
+    - title: 构建 API Mock 与依赖仿真
+      text: 模拟未就绪或异常下游服务，结合数据集与环境变量安全参数化请求。
+    - title: 接入 CI 门禁与 Collection v3
+      text: 配置自动化治理检查、定时监控、AI 友好度评估与 Git 托管的 v3 集合文件。
+  demo:
+    surface: panel
+    caption: 让 Atd 读取 Postman 中的 Billing API 集合并查看创建账单请求结构。
+    steps:
+      - user: 帮我查一下 Postman 里 Billing API 集合中 Create Invoice 的请求体结构。
+      - tool:
+          name: postman:getCollection
+          input: collectionName="Billing API"
+          output:
+            - POST {{baseUrl}}/v2/invoices · 请求体：{ customerId, currency, lineItems[] } · 201 Created
+      - agent: Create Invoice 需要向 /v2/invoices 提交 { customerId, currency, lineItems[] }，成功返回 201。需要我直接生成对应的 TypeScript 调用函数吗？

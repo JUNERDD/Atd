@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dremio",
+  "version": "1.0.0",
+  "description": "Connect Atd to Dremio open lakehouse to run federated Apache Iceberg SQL queries, browse semantic views, and inspect job profiles.",
+  "homepage": "https://github.com/dremio/dremio-mcp",
+  "repository": "https://github.com/dremio/dremio-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Dremio",
+    "url": "https://www.dremio.com"
+  },
+  "keywords": ["dremio", "iceberg", "lakehouse", "sql", "analytics", "warehouse", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+category: business
+order: 539
+updated: 2026-12-08
+en:
+  title: Zapier
+  tagline: Run cross-app actions across thousands of SaaS tools with Zapier.
+  summary: Sign in once to your Zapier account to trigger enabled actions across your connected apps without setting up individual integrations.
+  overview: |-
+    Bridge thousands of business apps through a single connection. Sign in to your Zapier account to expose only the specific app actions you choose in Zapier—such as adding spreadsheet rows, posting team alerts, updating calendars, or syncing CRM leads—while Zapier handles downstream app credentials and token refreshes.
+
+    Every triggered action asks for your confirmation in Atd before running.
+  uses:
+    - title: Trigger actions across SaaS tools
+      text: Run curated Zapier actions across spreadsheets, CRMs, email, and ticketing apps from chat.
+    - title: Control exact action permissions
+      text: Choose inside Zapier which apps and actions are exposed to your assistant.
+    - title: Chain multi-step business tasks
+      text: Turn research notes or meeting summaries into updates across multiple tools in one go.
+  demo:
+    surface: panel
+    caption: Run an enabled Zapier action to log a qualified lead into your tracking sheet.
+    steps:
+      - user: Log Northwind Bio as a qualified partner lead via our Zapier Partner Sheet action.
+      - tool:
+          name: zapier:run_action
+          input: action="partner_sheet_add_row" company="Northwind Bio" status="Qualified"
+          output:
+            - 'Action executed: Google Sheets · Added row #148 (Northwind Bio · Qualified)'
+      - agent: 'Done—Northwind Bio has been added as row #148 in your Partner Sheet through Zapier.'
+zh:
+  title: Zapier
+  tagline: 通过 Zapier 一键联动数千款 SaaS 应用动作与工作流。
+  summary: 一键登录 Zapier 账号，在对话中安全调用已授权的跨应用动作，免去逐个配置下游服务凭据。
+  overview: |-
+    通过单一入口联通数千款常用商业软件。登录你的 Zapier 账号后，你只需在 Zapier 中勾选希望开放的具体动作（例如写入表格、同步线索或发送团队通知），下游应用的连接与令牌刷新均由 Zapier 统一托管。
+
+    每一次外部动作触发在执行前都会在 Atd 中向你确认。
+  uses:
+    - title: 跨应用执行日常动作
+      text: 直接在对话中调用电子表格、CRM、工单与协作软件的常用操作。
+    - title: 细粒度控制开放权限
+      text: 按需在 Zapier 后台精准限定智能体可访问的应用与动作清单。
+    - title: 串联多步骤办公流
+      text: 将调研结论或会议纪要一步同步到多个业务系统，减少重复粘贴。
+  demo:
+    surface: panel
+    caption: 通过已授权的 Zapier 动作将合格线索写入合作伙伴跟踪表。
+    steps:
+      - user: 用 Zapier 把 Northwind Bio 作为已确认合作伙伴录入跟踪表。
+      - tool:
+          name: zapier:run_action
+          input: action="partner_sheet_add_row" company="Northwind Bio" status="Qualified"
+          output:
+            - 动作已执行：Google Sheets · 已新增第 148 行（Northwind Bio · Qualified）
+      - agent: 已完成，已通过 Zapier 将 Northwind Bio 添加到合作伙伴跟踪表第 148 行。

@@ -94,6 +94,7 @@ export function QuickPanel({
     skills: open && slash !== null && slash.drill === null && !running,
     agents: open && mention !== null,
     mcp: open && mention !== null,
+    plugins: open && mention !== null,
   });
   const commands = useAgentCommands();
   const memories = useMemoryList(open && mention !== null);
@@ -121,6 +122,8 @@ export function QuickPanel({
     attachmentCount,
     agents: lists.agents,
     mcp: lists.mcp,
+    plugins: lists.plugins,
+    catalog: lists.catalog,
     commands,
     memories,
     applications,

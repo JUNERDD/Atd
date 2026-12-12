@@ -198,6 +198,10 @@
   .provider-connection-list .provider-model-trigger {
     flex: 1 1 auto;
   }
+  .provider-connection-list .provider-model-trigger-placeholder {
+    flex: 1 1 auto;
+    width: auto;
+  }
 }
 /* The row's second line: the plan badge and the allowance on one 20px line. Above the breakpoint
    the line sizes the identity column's floor; in a stacked row narrower than the line, the badge
@@ -434,6 +438,13 @@
 .model-picker [data-slot='command-input-wrapper'] {
   flex-shrink: 0;
 }
+/* Compact popover lists fade over 16px in the panel too (secondary windows already use 16px via
+   window-scroll.css, whose higher specificity preserves reduced-transparency hairlines), and scroll
+   padding keeps keyboard-focused items clear of the faded edges. */
+.model-picker [data-slot='scroll-area-viewport'] {
+  --scroll-shadow-size: calc(var(--spacing) * 4);
+  scroll-padding-block: var(--scroll-shadow-size, 0px);
+}
 .model-picker-scoped {
   /* A single 4px inset keeps the 18px surface concentric with 14px options. */
   border-radius: var(--radius-2xl);
@@ -588,13 +599,11 @@ button.model-config-row-nav:disabled {
   font-weight: 500;
 }
 /* A long list (many offered context windows) scrolls, in its ScrollArea, between the back header
-   and the footnote within the popover's bounded height; the padding keeps focus outlines inside
-   the scroller. */
+   and the footnote within the popover's bounded height. */
 .model-config-effort-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 4px;
 }
 .model-config-effort-option {
   display: flex;

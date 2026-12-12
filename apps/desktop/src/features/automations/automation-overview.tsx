@@ -24,7 +24,6 @@ import {
 } from '@atd/ui/components/empty';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { useCompositionQuery } from '@atd/ui/lib/ime';
-import { ItemsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
 import { showErrorToast } from '../../components/toast-store';
 import { useActionFooter } from '../../components/use-overlay-footer';
 import { ExtensionLoadError } from '../service/extension-detail-fields';
@@ -34,6 +33,7 @@ import { useSettingsSectionExit } from '../settings/settings-navigation';
 import { SettingsSearchField } from '../settings/settings-search-field';
 import { needsNewTime } from './automation-draft';
 import { AutomationList } from './automation-list';
+import { AutomationListPlaceholder } from './automation-placeholder';
 import { triggerNames } from './automation-words';
 import { useAutomationSwitches } from './use-automation-switches';
 import { automationsBridge, type useAutomations } from './use-automations';
@@ -114,10 +114,7 @@ export function AutomationOverview({
             error ? (
               <ExtensionLoadError message={error} onRetry={retry} />
             ) : (
-              // Rows at the list's `Item` size; the trailing switch stands in for the controls.
-              <LoadingPlaceholder label={t('list.loading')}>
-                <ItemsPlaceholder size="sm" variant="outline" />
-              </LoadingPlaceholder>
+              <AutomationListPlaceholder label={t('list.loading')} />
             )
           ) : automations.length ? (
             <AutomationList

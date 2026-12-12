@@ -1,0 +1,57 @@
+category: developer
+order: 639
+updated: 2026-12-08
+en:
+  title: Spider
+  tagline: High-speed web crawling, link discovery, and clean scraping.
+  summary: Connect your Spider.cloud API key in Keychain to crawl full websites at high speed, map links, and scrape clean text.
+  overview: |-
+    Crawl large documentation sites and discover URLs in seconds with Spider.cloud’s high-concurrency engine. Save your Spider API key once in macOS Keychain and Atd handles the local Spider runner automatically without manual environment variables.
+
+    Map every link on a domain, pull compact Markdown snapshots, and feed clean web corpora into your research or migration tasks.
+  uses:
+    - title: Discover every link on a domain
+      text: Rapidly enumerate documentation sections, sitemaps, and nested routes before crawling.
+    - title: Crawl sites at high concurrency
+      text: Collect dozens of pages in parallel and return streamlined Markdown or plain text.
+    - title: Scrape individual pages cleanly
+      text: Grab fast, clean snapshots of reference docs or changelogs with minimal latency.
+  demo:
+    surface: panel
+    caption: Map a documentation site and collect concise Markdown pages using Spider.
+    steps:
+      - user: Use Spider to discover all /docs/api links on this site and pull concise text for the auth pages.
+      - tool:
+          name: spider:crawl
+          input: url="https://example.dev/docs/api" limit=15 return_format="markdown"
+          output:
+            - Discovered 42 routes under /docs/api in 1.8s
+            - Crawled 5 auth reference pages as compact Markdown
+      - agent: Mapped 42 API documentation routes and pulled all 5 authentication pages as compact Markdown, ready for your integration spec.
+zh:
+  title: Spider
+  tagline: 高并发整站爬取、链接发现与精简正文高速抓取。
+  summary: 通过钥匙串安全保存 Spider.cloud API 密钥，高速扫描整站链接并批量导出精简 Markdown 正文。
+  overview: |-
+    借助 Spider.cloud 高并发爬取引擎，在数秒内完成大型文档站的链接发现与内容采集。只需在弹窗中保存一次 API 密钥（自动存入 macOS 钥匙串），无需配置环境变量即可在 Atd 中直接使用。
+
+    非常适合快速盘点站点路径、批量抓取文档资料以及构建精简参考语料。
+  uses:
+    - title: 高速盘点整站链接地图
+      text: 秒级发现目标域名下的全部文档路径、子目录与嵌套页面。
+    - title: 高并发批量抓取整站正文
+      text: 并行拉取数十个页面并统一转换为精简 Markdown 或纯文本。
+    - title: 低延迟提取单页参考内容
+      text: 快速获取接口文档或更新说明的干净正文快照，随时投入分析。
+  demo:
+    surface: panel
+    caption: 用 Spider 扫描文档站 API 目录并导出鉴权相关页面精简文本。
+    steps:
+      - user: 用 Spider 扫描这个文档站 /docs/api 下的全部链接，把鉴权相关页面拉成精简文本。
+      - tool:
+          name: spider:crawl
+          input: url="https://example.dev/docs/api" limit=15 return_format="markdown"
+          output:
+            - 1.8 秒内发现 /docs/api 下共 42 条路由
+            - 已抓取 5 篇鉴权参考页并转为精简 Markdown
+      - agent: 已梳理出 42 条 API 文档路径，并将全部 5 篇鉴权文档整理为精简 Markdown，随时可用于接口接入。

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "clickhouse",
+  "version": "1.1.0",
+  "description": "Connect Atd to ClickHouse Cloud MCP with official Apache-2.0 skills, 50+ optimization and architecture rules, chDB SQL, Node.js client patterns, and ClickStack OTel guides.",
+  "homepage": "https://clickhouse.com/docs/use-cases/AI/MCP",
+  "repository": "https://github.com/ClickHouse/agent-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "ClickHouse",
+    "url": "https://clickhouse.com"
+  },
+  "keywords": [
+    "clickhouse",
+    "analytics",
+    "warehouse",
+    "olap",
+    "sql",
+    "chdb",
+    "opentelemetry",
+    "skills"
+  ]
+}

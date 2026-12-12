@@ -1,0 +1,55 @@
+category: developer
+order: 224
+updated: 2026-12-08
+en:
+  title: LangSmith
+  tagline: Trace multi-step agent runs, inspect Prompt Hub, and review evals.
+  summary: Connects Atd to LangSmith with one-click sign-in so the agent can query run traces, pull Prompt Hub templates, inspect evaluation datasets, and check usage metrics.
+  overview: |-
+    See exactly what happened inside complex multi-step agent runs without digging through nested web panels. Sign in once with LangSmith to inspect traces, tool inputs, Prompt Hub versions, and evaluation outcomes right in Atd.
+
+    Ideal for debugging LangChain, LangGraph, or custom traced agent pipelines.
+  uses:
+    - title: Debug multi-step agent traces
+      text: Inspect nested LLM calls, tool arguments, latencies, and errors across a full run tree.
+    - title: Pull Prompt Hub templates
+      text: Fetch versioned prompt templates and compare changes directly against local code.
+    - title: Review evals and token usage
+      text: Check experiment metrics, feedback scores, and project token spend.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect slow LangSmith runs for a production agent project.
+    steps:
+      - user: Show the slowest LangSmith runs in research-graph over the last 24 hours.
+      - tool:
+          name: langsmith:list_runs
+          input: project="research-graph" order_by="latency_desc" limit=3
+          output:
+            - run_8f2a · 48.2s · 14 steps · repeated retry on web_fetch node
+      - agent: The slowest run (run_8f2a, 48.2s) spent most of its time retrying the web_fetch node 6 times. Want me to inspect the node inputs and error messages?
+zh:
+  title: LangSmith
+  tagline: 追踪多步智能体运行链路、拉取 Prompt Hub 并核查评测。
+  summary: 一键登录 LangSmith，让智能体查询运行链路树、获取 Prompt Hub 模板、查看评测实验结果与项目用量指标。
+  overview: |-
+    不必在层层折叠的网页追踪树里逐节点点开。登录 LangSmith 账号后，即可在 Atd 中直接查询多步智能体运行记录、工具参数、Prompt Hub 版本与评测指标。
+
+    非常适合排查 LangChain、LangGraph 或自定义链路埋点的智能体系统。
+  uses:
+    - title: 透视多步智能体链路
+      text: 查看完整调用树中的模型回复、工具入参、耗时瓶颈与报错节点。
+    - title: 同步 Prompt Hub 模板
+      text: 拉取带版本号的提示词模板并与本地实现对照差异。
+    - title: 核查评测与用量统计
+      text: 查看实验得分、人工反馈与各项目 Token 消耗趋势。
+  demo:
+    surface: panel
+    caption: 让 Atd 查询 LangSmith 中过去 24 小时耗时最长的智能体运行。
+    steps:
+      - user: 查一下 LangSmith 里 research-graph 项目过去 24 小时最慢的几次运行。
+      - tool:
+          name: langsmith:list_runs
+          input: project="research-graph" order_by="latency_desc" limit=3
+          output:
+            - run_8f2a · 48.2s · 14 步 · web_fetch 节点反复重试
+      - agent: 最慢的一次运行是 run_8f2a（耗时 48.2 秒），主要卡在 web_fetch 节点连续重试了 6 次。需要我查看它的输入和报错信息吗？

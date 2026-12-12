@@ -1,0 +1,16 @@
+{
+  "theme.warmPaper.title": "暖纸",
+  "theme.swissInk.title": "瑞士油墨",
+  "theme.highContrast.title": "高对比（AAA）",
+  "theme.warmPaper.description": "柔和的纸色，搭配偏暖的深墨色。",
+  "theme.warmPaper.light.alt": "采用暖纸浅色外观的 Atd 任务面板",
+  "theme.warmPaper.dark.alt": "采用暖纸深色外观的 Atd 任务面板",
+  "theme.swissInk.description": "干净的灰阶，配清晰的墨蓝。",
+  "theme.swissInk.light.alt": "采用瑞士油墨浅色外观的 Atd 任务面板",
+  "theme.swissInk.dark.alt": "采用瑞士油墨深色外观的 Atd 任务面板",
+  "theme.highContrast.description": "文字与背景的明暗区分更加清晰。",
+  "theme.highContrast.light.alt": "采用高对比（AAA）浅色外观的 Atd 任务面板",
+  "theme.highContrast.dark.alt": "采用高对比（AAA）深色外观的 Atd 任务面板",
+  "appearance.light": "浅色",
+  "appearance.dark": "深色"
+}

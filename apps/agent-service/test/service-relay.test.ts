@@ -39,7 +39,6 @@ const SHELL_MCP_PATHS = new Set(
     'reconnect',
     'revoke',
     'refresh',
-    'logout',
     'tools/list',
     'tools/call',
     'resources/list',
@@ -123,6 +122,8 @@ test('the route manifest classifies every route the service serves', async () =>
     'PUT /v1/mcp/servers/:serverId',
     'POST /v1/mcp/servers/:serverId/enabled',
     'DELETE /v1/mcp/servers/:serverId',
+    'GET /v1/mcp/servers/:serverId/tools',
+    'POST /v1/mcp/logout',
     // Launch approvals: granting is shell-only, withdrawing and the notice are the renderer's.
     'GET /v1/admin/approvals/mcp/:serverId',
     'POST /v1/admin/approvals/mcp',

@@ -1,0 +1,57 @@
+category: science
+order: 714
+updated: 2026-12-08
+en:
+  title: RDKit
+  tagline: Compute molecular descriptors, fingerprints, and 3D conformers.
+  summary: Guides local Python cheminformatics workflows with open-source RDKit for SMILES sanitization, Lipinski/QED scoring, Morgan similarity, and conformers.
+  overview: |-
+    Run fast, private cheminformatics calculations directly on your Mac without uploading proprietary structures to external servers. This skill guides Atd to write modern RDKit Python scripts for descriptor tables, PAINS alerts, Morgan fingerprint clustering, SMARTS substructure matching, and ETKDG 3D conformer generation.
+
+    Runs completely offline in your local Python environment once the open-source rdkit package is installed.
+  uses:
+    - title: Score drug-likeness and PAINS alerts
+      text: Batch-calculate Lipinski metrics, QED scores, TPSA, and medicinal-chemistry structural alerts from SMILES or SDF files.
+    - title: Compute Morgan Tanimoto similarity
+      text: Use modern RDKit fingerprint generators to rank analog similarity or cluster compound libraries locally.
+    - title: Generate 3D ETKDG conformers
+      text: Embed and MMFF-minimize 3D molecular geometries and export clean SDF files for downstream modeling.
+  demo:
+    surface: panel
+    caption: Evaluate a local CSV of candidate SMILES for Lipinski rules, QED, and PAINS alerts using RDKit.
+    steps:
+      - user: Run RDKit on candidates.csv to compute QED, Lipinski pass/fail, and PAINS flags.
+      - tool:
+          name: bash
+          input: python3 -c "from rdkit import Chem, QED; ..." candidates.csv
+          output:
+            - Parsed 120/120 valid SMILES · 108 pass Lipinski Ro5
+            - 9 PAINS alerts flagged · median QED = 0.74 · wrote scored_candidates.csv
+      - agent: 'Scored all 120 molecules locally with RDKit: 108 pass Lipinski rules, 9 triggered PAINS alerts, and median QED is 0.74. Saved the full table to scored_candidates.csv.'
+zh:
+  title: RDKit
+  tagline: 本地计算分子描述符、类药性、指纹相似度与 3D 构象。
+  summary: 基于开源 RDKit Python 库在本地完成 SMILES 校验、Lipinski/QED 类药性评估、Morgan 指纹相似度、子结构匹配与 3D 构象生成。
+  overview: |-
+    无需把保密分子结构上传到外部云端，即可在 Mac 本地完成专业化学信息学分析。本技能指导智能体使用新版 RDKit API 编写可复现脚本，覆盖分子描述符计算、PAINS 结构警报、Morgan 指纹聚类、SMARTS 子结构检索与 ETKDG 3D 构象优化。
+
+    依赖本机 Python 环境中的开源 rdkit 包，全程离线免鉴权。
+  uses:
+    - title: 批量评估类药性与 PAINS 警报
+      text: 从 SMILES 或 SDF 批量计算 Lipinski 五规则、QED 分值、TPSA 并标记潜在干扰结构。
+    - title: 计算 Morgan 指纹相似度
+      text: 采用现代 RDKit 指纹生成器在本地开展类似物排序与化合物库聚类。
+    - title: 生成 3D ETKDG 优化构象
+      text: 自动加氢、嵌入三维构象并执行 MMFF 力场优化，导出标准 SDF 文件。
+  demo:
+    surface: panel
+    caption: 使用本地 RDKit 对候选分子列表批量计算 QED、Lipinski 规则与 PAINS 警报。
+    steps:
+      - user: 用本地 RDKit 给 candidates.csv 算一下 QED、Lipinski 达标情况和 PAINS 警报。
+      - tool:
+          name: bash
+          input: python3 -c "from rdkit import Chem, QED; ..." candidates.csv
+          output:
+            - 成功解析 120/120 条 SMILES · 108 个通过 Lipinski 五规则
+            - 检出 9 个 PAINS 警报 · 中位 QED = 0.74 · 已输出 scored_candidates.csv
+      - agent: 已在本地完成全部 120 个候选分子评估：108 个满足 Lipinski 规则，9 个命中 PAINS 警报，中位 QED 为 0.74，完整结果已保存至 scored_candidates.csv。

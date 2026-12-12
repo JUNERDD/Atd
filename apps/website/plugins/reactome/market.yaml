@@ -1,0 +1,57 @@
+category: science
+order: 729
+updated: 2026-12-08
+en:
+  title: Reactome
+  tagline: Explore curated biological pathways, reactions, and enrichment.
+  summary: Queries the Reactome Content and Analysis Services for peer-reviewed signaling and metabolic pathways, reaction steps, and gene-list enrichment.
+  overview: |-
+    Trace molecular mechanisms step by step using peer-reviewed pathway curation. Reactome models human signaling, metabolism, immune regulation, and disease pathways down to individual complexes and biochemical reactions.
+
+    No login is needed; Atd can browse pathway hierarchies for any protein or run live over-representation analysis on your gene lists with CC-BY-4.0 attribution.
+  uses:
+    - title: Run live pathway enrichment
+      text: Submit differentially expressed gene symbols to Reactome Analysis Service and rank pathways by FDR.
+    - title: Trace mechanistic reaction steps
+      text: Walk down from top-level pathways to specific molecular reactions, inputs, catalysts, and outputs.
+    - title: Map proteins to curated pathways
+      text: Find every Reactome pathway involving a UniProt protein along with stable R-HSA identifiers.
+  demo:
+    surface: panel
+    caption: Run Reactome pathway enrichment on a list of upregulated genes.
+    steps:
+      - user: Run Reactome pathway enrichment for TP53, CDKN1A, BAX, BBC3, and GADD45A.
+      - tool:
+          name: bash
+          input: 'curl -s -X POST -H "Content-Type: text/plain" "https://reactome.org/AnalysisService/identifiers/projection" --data-binary ...'
+          output:
+            - R-HSA-3700989 · Transcriptional Regulation by TP53 · FDR 1.4e-8 (5/5 found)
+            - R-HSA-6804757 · Regulation of TP53 Degradation · FDR 3.2e-5
+      - agent: Reactome Analysis Service top hit is Transcriptional Regulation by TP53 (R-HSA-3700989, FDR 1.4e-8, all 5 genes matched), followed by TP53 apoptosis and cell-cycle arrest sub-pathways.
+zh:
+  title: Reactome
+  tagline: 查询人工审校信号与代谢通路层级、分子反应及通路富集分析。
+  summary: 调用 Reactome Content 与 Analysis 官方公开接口，探索同行审校生物通路、分子反应步骤并对基因列表开展通路富集分析。
+  overview: |-
+    沿着人工审校的分子反应链清晰拆解生物学机制。Reactome 系统化收录了人类与模式生物的信号转导、代谢、免疫与疾病通路，精确到每个蛋白复合物与反应事件。
+
+    免登录即用，支持按蛋白反查通路层级或提交基因列表实时计算富集 FDR，遵循 CC-BY-4.0 署名规范。
+  uses:
+    - title: 实时开展基因集通路富集
+      text: 提交差异表达基因列表，直接返回按 FDR 排序的显著 Reactome 通路与命中比例。
+    - title: 逐层拆解分子反应事件
+      text: 从宏观通路下钻到具体反应步骤，查看底物、催化剂与产物复合物。
+    - title: 反查蛋白所属人工审校通路
+      text: 输入 UniProt 登录号快速列出全部关联的 R-HSA 稳定通路编号。
+  demo:
+    surface: panel
+    caption: 通过 Reactome Analysis Service 对一组上调基因运行通路富集分析。
+    steps:
+      - user: 用 Reactome 对 TP53、CDKN1A、BAX、BBC3、GADD45A 做一下通路富集分析。
+      - tool:
+          name: bash
+          input: 'curl -s -X POST -H "Content-Type: text/plain" "https://reactome.org/AnalysisService/identifiers/projection" --data-binary ...'
+          output:
+            - R-HSA-3700989 · TP53 转录调控 · FDR 1.4e-8（命中 5/5）
+            - R-HSA-6804757 · TP53 降解调控 · FDR 3.2e-5
+      - agent: Reactome 最显著富集通路为 TP53 转录调控（R-HSA-3700989，FDR 1.4e-8，5 个基因全部命中），其次为细胞周期阻滞与线粒体凋亡子通路。

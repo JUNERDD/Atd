@@ -1,6 +1,7 @@
-import { errorMessage, type McpServerConfig } from '@atd/agent-contracts';
+import { errorMessage, type McpServerConfig, type McpToolSummary } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
-import type { CountMemory } from './catalog-memory.js';
+import { resolveBundledNpx } from './bundled-npx.js';
+import { filterAllowedTools, toToolSummary, type CountMemory } from './catalog-memory.js';
 import { MCP_REQUEST_TIMEOUT_MS } from './constants.js';
 import { ConnectOvertaken, translateConnectError } from './connect-errors.js';
 import { McpError, type McpStateSink, type SecretResolver, type ServerResolver } from './errors.js';
@@ -40,6 +41,8 @@ export interface ConnectionDeps {
   transports: McpTransportFactory;
   /** Keeps each server's last-known counts across restarts. */
   memory: CountMemory;
+  /** Profile root directory (`<dataDir>/mcp-npx-cache` isolates bundled `npx` downloads). */
+  dataDir?: string;
   /** The authority's cwd: where a stdio server without its own cwd starts. */
   defaultCwd: string;
   log: Logger;
@@ -143,8 +146,23 @@ export class ConnectionManager implements McpConnections {
         cwd: record.stdio.cwd,
         env: record.stdio.env,
       });
-      if (!probe.ok || !probe.resolved) throw new Error(probe.detail);
-      spec.command = probe.resolved;
+      if (probe.ok && probe.resolved) {
+        spec.command = probe.resolved;
+        return spec;
+      }
+      if (record.stdio.command.trim() === 'npx') {
+        const bundled = resolveBundledNpx(this.deps.dataDir ?? this.deps.defaultCwd, {
+          ...process.env,
+          ...spec.env,
+        });
+        if (bundled) {
+          spec.command = bundled.command;
+          spec.args = [bundled.npxCliPath, '--cache', bundled.cacheDir, ...(spec.args ?? [])];
+          spec.env = { ...spec.env, ...bundled.env };
+          return spec;
+        }
+      }
+      throw new Error(probe.detail);
     }
     return spec;
   }
@@ -166,6 +184,17 @@ export class ConnectionManager implements McpConnections {
     return known ?? { tools: 0, resources: 0, prompts: 0 };
   }
 
+  /** Passive read-only tool summaries from the live base connection or catalog memory; never dials. */
+  passiveTools(record: McpServerConfig): McpToolSummary[] {
+    const key = reuseKey(record);
+    const open = this.pool.get(physicalName(record));
+    const summaries =
+      open?.reuseKey === key
+        ? open.tools().map(toToolSummary)
+        : (this.deps.memory.recallTools?.(record.serverId, key) ?? []);
+    return filterAllowedTools(record, summaries);
+  }
+
   async closeAll(): Promise<void> {
     await this.pool.closeAll();
     await this.deps.oauth.settled();
@@ -179,7 +208,12 @@ export class ConnectionManager implements McpConnections {
    */
   private remember(connection: McpLiveConnection): void {
     if (!this.recordOf(connection.serverId)) return;
-    this.deps.memory.remember(connection.serverId, connection.reuseKey, connection.counts());
+    this.deps.memory.remember(
+      connection.serverId,
+      connection.reuseKey,
+      connection.counts(),
+      connection.tools().map(toToolSummary),
+    );
   }
 
   private recordOf(serverId: string): McpServerConfig | undefined {

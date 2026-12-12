@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "coinbase",
+  "version": "1.0.0",
+  "description": "Connect Atd to Coinbase for hosted account lookups, wallet balances, USDC transfers, and x402 payments, paired with MIT-licensed safety skills.",
+  "homepage": "https://github.com/coinbase/agents",
+  "repository": "https://github.com/coinbase/agents",
+  "license": "MIT",
+  "author": {
+    "name": "Coinbase",
+    "url": "https://www.coinbase.com"
+  },
+  "keywords": ["coinbase", "crypto", "usdc", "payments", "onchain", "wallet"]
+}

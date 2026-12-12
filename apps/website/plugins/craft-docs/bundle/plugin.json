@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "craft-docs",
+  "version": "1.0.0",
+  "description": "Connect Atd to Craft Docs to search, read, and edit documents and daily notes across your selected Craft spaces.",
+  "homepage": "https://www.craft.do",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["craft", "notes", "documents", "daily-notes", "apple"]
+}

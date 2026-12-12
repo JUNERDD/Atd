@@ -1,0 +1,61 @@
+category: developer
+order: 112
+updated: '2026-12-09'
+en:
+  title: Fastly
+  tagline: Manage Fastly CDN, VCL, Compute, Next-Gen WAF, and Stats.
+  summary: Connects Atd to Fastly’s official MCP server with all 10 Fastly Agent Toolkit skills covering CDN/CLI, VCL/Falco/Fiddle, Compute/Viceroy, NGWAF, and Stats.
+  overview: |-
+    Inspect, test, and operate Fastly CDN, VCL, Compute, and Next-Gen WAF services directly from Atd. Review active service versions, origin backends, dictionaries, and ACLs, and run targeted surrogate-key purges with confirmation.
+
+    Bundled official Fastly Agent Toolkit skills equip the agent across all 10 upstream domains—Fastly CLI, reference architectures, Falco VCL linting, Fastly Fiddle and xVCL simulation, Viceroy/Fastlike local Compute dev, Next-Gen WAF rules, and real-time Stats telemetry.
+  uses:
+    - title: Manage CDN services and CLI workflows
+      text: Inspect service versions, backends, edge dictionaries, reference architectures, and safe surrogate-key purges.
+    - title: Lint and test VCL with Falco & Fiddle
+      text: Validate VCL logic locally with Falco, xVCL, and Fastly Fiddle test cases before activating changes.
+    - title: Develop Compute locally with Viceroy
+      text: Run and debug WebAssembly Compute services and edge routing locally using Viceroy and Fastlike.
+    - title: Tune Next-Gen WAF and query Stats
+      text: Audit NGWAF security signals and rules alongside live cache hit ratios, origin latency, and error metrics.
+  demo:
+    surface: panel
+    caption: Atd checks a Fastly service’s active version and prepares a targeted purge.
+    steps:
+      - user: Check the active Fastly version for assets-cdn and inspect its backends.
+      - tool:
+          name: fastly:execute
+          input: service="assets-cdn" inspect="active_version,backends"
+          output:
+            - 'Active version: 42 (locked)'
+            - 'Backends: origin-us-east (healthy), origin-eu-west (healthy)'
+      - agent: assets-cdn is running active version 42 with both US and EU origins healthy. Want me to check cache hit stats or purge a specific surrogate key?
+zh:
+  title: Fastly
+  tagline: 全面管理 Fastly CDN、VCL、Compute、NGWAF 与实时指标。
+  summary: 接入 Fastly 官方 MCP，内置全部 10 项 Fastly Agent Toolkit 官方技能，覆盖 CDN/CLI、Falco/Fiddle、Viceroy、NGWAF 与 Stats。
+  overview: |-
+    在 Atd 中直接检查、测试并运维 Fastly CDN、VCL、Compute 与 Next-Gen WAF 服务。快速查看激活版本、源站后端、边缘字典与 ACL，并在确认后执行按 URL 或 Surrogate Key 的精准缓存刷新。
+
+    内置全部 10 项官方 Fastly Agent Toolkit 技能与参考手册，完整涵盖 Fastly CLI、边缘参考架构、Falco/Fiddle/xVCL 测试仿真、Viceroy/Fastlike 本地 Compute 调试、NGWAF 安全策略与实时 Stats 指标分析。
+  uses:
+    - title: 巡检 CDN 服务与 CLI 工作流
+      text: 快速核对激活版本、源站后端、边缘字典、官方架构蓝图并安全执行精准缓存刷新。
+    - title: 用 Falco 与 Fiddle 验证 VCL
+      text: 在上线前借助 Falco、xVCL 与 Fastly Fiddle 本地静态检查并仿真验证 VCL 逻辑。
+    - title: 使用 Viceroy 本地调试 Compute
+      text: 通过 Viceroy 与 Fastlike 在本地运行和排查 WebAssembly Compute 边缘服务。
+    - title: 配置 NGWAF 并分析实时指标
+      text: 审查 Next-Gen WAF 安全规则与限流策略，实时查询缓存命中率、回源延迟与错误统计。
+  demo:
+    surface: panel
+    caption: 智能体查看 Fastly 服务当前激活版本与源站健康度。
+    steps:
+      - user: 帮我看看 Fastly 上 assets-cdn 当前的激活版本和源站配置。
+      - tool:
+          name: fastly:execute
+          input: service="assets-cdn" inspect="active_version,backends"
+          output:
+            - 当前激活版本：v42（已锁定）
+            - 源站：origin-us-east（健康）、origin-eu-west（健康）
+      - agent: assets-cdn 当前激活版本为 v42，美东与欧洲两个源站均健康。需要我继续查看命中率统计或刷新指定 Surrogate Key 吗？

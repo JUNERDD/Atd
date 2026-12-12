@@ -1,0 +1,57 @@
+category: developer
+order: 124
+updated: 2026-12-08
+en:
+  title: Google Maps Platform
+  tagline: Query live Places, Routes, and Google Maps SDK docs right from Atd.
+  summary: Combines Google Maps Platform’s official documentation assistant and Grounding Lite geographic data (Places, ratings, Routes) using your Keychain API key.
+  overview: |-
+    Build location-aware apps and query real-world places directly inside Atd. This official Google Maps Platform plugin pairs Maps Code Assist for accurate SDK integration guidance with Grounding Lite for real-time Places, reviews, and Routes data.
+
+    Your Google Maps API key is saved securely in macOS Keychain and never exposed in prompts.
+  uses:
+    - title: Search live Places and details
+      text: Look up verified businesses, addresses, opening hours, and ratings grounded in Google Maps data.
+    - title: Calculate routes and travel times
+      text: Check driving, transit, or walking distances and travel durations between locations.
+    - title: Generate accurate Maps SDK code
+      text: Use Maps Code Assist to follow current Maps JavaScript, Places, and Routes API patterns.
+  demo:
+    surface: panel
+    caption: Atd checks real-time travel time and nearby places via Google Maps Platform.
+    steps:
+      - user: How long is the drive from SFO Terminal 2 to Moscone West right now?
+      - tool:
+          name: mapstools:compute_routes
+          input: origin="SFO Terminal 2" destination="Moscone West, San Francisco" mode="DRIVE"
+          output:
+            - 'Distance: 21.4 km (13.3 mi)'
+            - 'Estimated duration: 24 mins via US-101 N'
+      - agent: It is 21.4 km (13.3 mi) via US-101 N, taking about 24 minutes by car right now.
+zh:
+  title: Google Maps Platform
+  tagline: 在 Atd 中查询实时地点、路线耗时与 Google Maps 官方开发文档。
+  summary: 结合 Google Maps 官方开发代码助手与实时地理数据服务，支持地点检索、评价与路线规划。
+  overview: |-
+    在对话中同时获得 Google Maps 官方 SDK 开发辅助与实时地理信息能力。插件整合了 Maps Code Assist 文档助手与 Grounding Lite 地理工具，支持查询真实地点、营业状态、评分与路线耗时。
+
+    你的 Google Maps API Key 由 macOS 钥匙串安全保管，绝不进入模型可见上下文。
+  uses:
+    - title: 检索真实地点与详情
+      text: 查询地址、营业时间、评分与周边商户信息，结果基于实时地图数据。
+    - title: 估算路线与通行耗时
+      text: 计算两地之间的驾车、步行或公共交通距离与预计时间。
+    - title: 辅助编写地图 SDK 代码
+      text: 借助官方开发文档助手准确集成 Maps JavaScript、Places 与 Routes 接口。
+  demo:
+    surface: panel
+    caption: 智能体调用 Google Maps Platform 查询两地实时驾车距离与耗时。
+    steps:
+      - user: 帮我查一下现在从旧金山机场 T2 开车到 Moscone West 大概多久。
+      - tool:
+          name: mapstools:compute_routes
+          input: origin="SFO Terminal 2" destination="Moscone West, San Francisco" mode="DRIVE"
+          output:
+            - 距离：21.4 公里
+            - 预计耗时：24 分钟（经 US-101 N）
+      - agent: 经 US-101 N 全程约 21.4 公里，当前驾车预计需要 24 分钟。

@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["apiKey"],
+  "properties": {
+    "apiKey": {
+      "type": "string",
+      "title": "Pinecone API Key",
+      "description": "API key from the Pinecone Console, stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["pcsk_..."],
+      "helpUrl": "https://app.pinecone.io/organizations/-/keys"
+    }
+  }
+}

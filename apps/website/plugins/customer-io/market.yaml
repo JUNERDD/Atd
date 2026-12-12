@@ -1,0 +1,57 @@
+category: business
+order: 531
+updated: 2026-12-08
+en:
+  title: Customer.io
+  tagline: Inspect Customer.io segments, lifecycle campaigns, and messages.
+  summary: Connect your Customer.io workspace with role-based sign-in to search user segments, review lifecycle flows, and check message delivery metrics.
+  overview: |-
+    Keep product-led messaging and lifecycle campaigns aligned with your product team. Sign in to Customer.io to inspect customer attributes, verify segment membership, review campaign delivery metrics, and diagnose why a user did or did not enter a lifecycle workflow.
+
+    Permissions follow your workspace role and read/write scopes, and every write action waits for your approval.
+  uses:
+    - title: Debug user lifecycle journeys
+      text: Check customer attributes, recent events, and segment membership to verify trigger logic.
+    - title: Review campaign performance
+      text: Inspect delivery, open, click, and bounce metrics across onboarding and retention flows.
+    - title: Audit segments and broadcasts
+      text: Verify audience rules and message content before launching product announcements.
+  demo:
+    surface: panel
+    caption: Check onboarding campaign delivery and open rates in Customer.io.
+    steps:
+      - user: Summarize delivery and open rates for our Trial Onboarding campaign in Customer.io.
+      - tool:
+          name: customer-io:campaign_metrics
+          input: campaign="Trial Onboarding" days=30
+          output:
+            - 'Sent: 6,420 · Delivered: 99.1% · Opened: 48.4% · Clicked: 12.7%'
+            - Step 3 (Day 5 Tips) had the highest click rate at 17.2%
+      - agent: Trial Onboarding sent 6,420 messages over the past 30 days with 99.1% delivery, 48.4% opens, and 12.7% clicks—Step 3 (Day 5 Tips) led clicks at 17.2%.
+zh:
+  title: Customer.io
+  tagline: 查看 Customer.io 用户分群、生命周期触达与发送表现。
+  summary: 一键登录 Customer.io 工作区，检索用户分群、排查触发链路并复盘生命周期营销活动数据。
+  overview: |-
+    让产品增长与生命周期消息编排更加透明可控。登录你的 Customer.io 工作区后，智能体可查询用户属性与近期行为事件、核验分群命中逻辑、复盘新手引导与留存触达表现，并快速定位消息未触发原因。
+
+    所有权限严格遵循工作区读写角色，任何写入修改均需你确认后执行。
+  uses:
+    - title: 排查生命周期触发链路
+      text: 查看单个用户的属性、事件与分群归属，快速核验触达条件是否命中。
+    - title: 复盘消息送达与点击表现
+      text: 汇总引导流与召回活动的送达率、打开率、点击率及退信情况。
+    - title: 上线前复核分群与广播
+      text: 在发布产品公告前核查目标受众规则与内容摘要。
+  demo:
+    surface: panel
+    caption: 汇总 Customer.io 试用引导活动过去 30 天的送达与点击表现。
+    steps:
+      - user: 帮我汇总 Customer.io 里试用引导活动近 30 天的送达率和打开率。
+      - tool:
+          name: customer-io:campaign_metrics
+          input: campaign="Trial Onboarding" days=30
+          output:
+            - 已发送：6,420 · 送达率：99.1% · 打开率：48.4% · 点击率：12.7%
+            - 第 3 步（第 5 天使用技巧）点击率最高，达 17.2%
+      - agent: 试用引导活动近 30 天共发送 6,420 封，送达率 99.1%、打开率 48.4%、点击率 12.7%，其中第 3 步（第 5 天技巧）点击表现最佳（17.2%）。

@@ -1,0 +1,58 @@
+category: design
+order: 603
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Mobbin
+  tagline: Research real app screens and redesign UI with proven flows.
+  summary: Connect your Mobbin account to search real mobile and web app flows, paired with official Mobbin redesign and UX writing skills.
+  overview: |-
+    Ground interface decisions in real shipped products instead of guesswork. Sign in with your Mobbin account to search hundreds of thousands of iOS, Android, and web screens across onboarding, checkout, paywalls, and settings flows.
+
+    Official Mobbin skills guide Atd through structured design benchmarking, clearer interface copy, and principled screen redesigns tailored to your existing design system.
+  uses:
+    - title: Benchmark top product flows
+      text: Search how leading mobile and web apps structure onboarding, checkout, empty states, and pricing.
+    - title: Redesign screens with real references
+      text: Pair visual pattern research with Mobbin redesign checklists to upgrade cluttered layouts.
+    - title: Tighten interface microcopy
+      text: Apply plain-writing guidelines to make headings, buttons, and error states concise and clear.
+  demo:
+    surface: panel
+    caption: Search Mobbin checkout flows and propose a cleaner layout for an existing screen.
+    steps:
+      - user: Find top iOS subscription paywall patterns on Mobbin and suggest improvements for ours.
+      - tool:
+          name: mobbin:search_screens
+          input: platform="ios" pattern="paywall" category="productivity"
+          output:
+            - 18 matching flows · Linear, Notion, Bear, Craft, Things
+            - 'Common traits: annual savings toggle, 3-bullet value list, sticky CTA'
+      - agent: I compared 5 high-clarity iOS paywalls. Moving billing cadence to a compact toggle and trimming the feature list to 3 scannable rows will cut above-the-fold clutter.
+zh:
+  title: Mobbin
+  tagline: 检索海量真实应用界面与流程，辅助高效改版设计。
+  summary: 登录 Mobbin 账号检索 iOS、Android 与 Web 真实产品截图，并附带官方页面改版与界面文案技能。
+  overview: |-
+    用经过市场验证的真实产品案例驱动界面决策。登录你的 Mobbin 账号后，可在对话中按场景检索数十万张真实应用页面与交互流程，覆盖注册引导、付费墙、结账与设置页等关键环节。
+
+    随包附带的 Mobbin 官方技能还会引导智能体提炼竞品共性、精简界面微文案，并在你现有的设计规范内输出落地的改版建议。
+  uses:
+    - title: 拆解头部产品交互流程
+      text: 按平台与场景快速检索一流应用的引导页、订阅页、空状态与筛选体验。
+    - title: 有据可依地改版现有页面
+      text: 结合真实参考案例与官方改版方法论，重构信息层级杂乱的界面布局。
+    - title: 打磨清晰的界面微文案
+      text: 运用简洁写作原则优化按钮、标题与报错提示，降低用户理解成本。
+  demo:
+    surface: panel
+    caption: 检索 Mobbin 优秀订阅页模式并给出当前界面的优化方案。
+    steps:
+      - user: 帮我在 Mobbin 上查一下优秀 iOS 效率应用的订阅付费页模式，并给我们的页面提改版建议。
+      - tool:
+          name: mobbin:search_screens
+          input: platform="ios" pattern="paywall" category="productivity"
+          output:
+            - 匹配 18 套流程 · Notion、Craft、Bear 等参考案例
+            - 共性特征：年付折扣切换、3 条核心权益、底部常驻主按钮
+      - agent: 对比 5 款清晰度最高的 iOS 付费页后，建议将年/月切换收进顶部紧凑开关，并把权益精简为 3 条直白要点以减轻首屏负担。

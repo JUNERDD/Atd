@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "statsig",
+  "version": "1.0.0",
+  "description": "Connect Atd to Statsig with OAuth sign-in to check A/B experiment significance, feature gate configurations, and product metric impact.",
+  "homepage": "https://docs.statsig.com",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Statsig",
+    "url": "https://www.statsig.com"
+  },
+  "keywords": ["statsig", "experiments", "ab-testing", "feature-gates", "metrics"]
+}

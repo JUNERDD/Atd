@@ -1,0 +1,63 @@
+category: developer
+order: 110
+updated: '2026-12-09'
+en:
+  title: Fly.io
+  tagline: Manage Fly Machines, Postgres, volumes & Sprites with official skills.
+  summary: Uses your signed-in local Fly CLI alongside Fly.io's official skill and 16 reference playbooks for Machines, fly.toml, volumes, TLS certs, Managed Postgres, and Sprites.
+  overview: |-
+    Control Fly.io apps across global edge regions directly from Atd. Connects through your local `fly` CLI and reuses your existing `fly auth login` session—no separate API keys required.
+
+    Bundles Fly.io's official MIT-licensed `fly` skill with all 16 reference playbooks covering app launch, `fly.toml`, deploy strategies, scaling, Machines, volumes, secrets, networking & TLS certs, Managed Postgres, Tigris storage, triage, safety, and Sprites.
+  uses:
+    - title: Launch, deploy & configure fly.toml
+      text: Follow official playbooks for fly launch, rolling deploys, release commands, health checks, and rollbacks.
+    - title: Operate Machines, scaling & volumes
+      text: Inspect Machine states across regions, scale compute, and manage persistent volumes and snapshots.
+    - title: Manage Postgres, Tigris & networking
+      text: Configure Managed Postgres, Tigris object storage, Flycast private networking, and TLS certificates.
+    - title: Debug failures & operate Sprites
+      text: Use official triage playbooks for 502/OOM crashes, logs, safety guardrails, and Fly Sprites sandboxes.
+  demo:
+    surface: panel
+    caption: Atd inspects Fly Machines across regions using the local Fly CLI.
+    steps:
+      - user: Check the status of all Fly Machines for realtime-gateway.
+      - tool:
+          name: fly-io:machines_list
+          input: app="realtime-gateway"
+          output:
+            - iad · 2 machines started (healthy)
+            - fra · 2 machines started (healthy)
+            - nrt · 1 machine stopped (auto-stop idle)
+      - agent: realtime-gateway has 4 healthy machines running in iad and fra, plus 1 idle auto-stopped machine in nrt.
+zh:
+  title: Fly.io
+  tagline: 复用本机 Fly CLI 与官方技能，全流程管理 Machines、Postgres 与卷。
+  summary: 复用本机已登录的 Fly CLI，并内置 Fly.io 官方技能及 16 篇参考手册，覆盖 Machines、fly.toml、持久化卷、托管 Postgres、网络证书与 Sprites。
+  overview: |-
+    在 Atd 中直接管控遍布全球边缘区域的 Fly.io 应用。插件通过本机已安装的 `fly` CLI 复用现有 `fly auth login` 会话，无需额外配置密钥。
+
+    内置 Fly.io 官方 MIT 开源 `fly` 技能及其全部 16 篇参考指南，覆盖新应用初始化、`fly.toml` 完整配置、部署与回滚策略、扩缩容、Machines、持久化卷、托管 Postgres、Tigris 对象存储、故障排查与 Sprites 沙箱。
+  uses:
+    - title: 初始化部署与调优 fly.toml
+      text: 遵循官方手册完成 fly launch、发布策略、健康检查配置与安全回滚。
+    - title: 管理全球 Machines 与持久化卷
+      text: 跨地域查看实例状态、调整规格与自动休眠，并操作持久化卷快照与扩容。
+    - title: 配置托管 Postgres 与边缘网络
+      text: 搭建 Managed Postgres、Tigris 对象存储、Flycast 内网路由与自定义域名 TLS 证书。
+    - title: 排查线上故障与使用 Sprites
+      text: 按官方排错剧本定位 502/OOM 崩溃，遵循高危操作护栏并管理 Sprites 沙箱。
+  demo:
+    surface: panel
+    caption: 智能体通过本机 Fly CLI 检查多区域 Fly Machines 运行状态。
+    steps:
+      - user: 帮我查一下 realtime-gateway 在各区域的 Fly Machines 状态。
+      - tool:
+          name: fly-io:machines_list
+          input: app="realtime-gateway"
+          output:
+            - iad：2 台运行中（健康）
+            - fra：2 台运行中（健康）
+            - nrt：1 台已停止（空闲自动休眠）
+      - agent: realtime-gateway 目前在 iad 和 fra 各有 2 台健康运行，nrt 区域有 1 台处于空闲自动休眠状态。

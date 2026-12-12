@@ -1,0 +1,4 @@
+{
+  "settings.clientId.title": "Google OAuth 客户端 ID",
+  "settings.clientId.desc": "在你的 Google Cloud 项目中为 Google Workspace 访问创建的公开 OAuth 2.0 客户端 ID。"
+}

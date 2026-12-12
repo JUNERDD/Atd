@@ -144,13 +144,14 @@ export function QuickPanelSurface({
             onDismiss={onDismiss}
           >
             {view.body ? (
-              <ScrollArea scrollShadow className="min-h-0 flex-1">
+              <ScrollArea scrollShadow barInset="flush" className="min-h-0 flex-1">
                 {view.body}
               </ScrollArea>
             ) : (
               <CommandList
                 ref={setList}
                 label={t('quickPanel.listLabel')}
+                gutter="none"
                 scrollShadow
                 className="max-h-none min-h-0 flex-1"
               >

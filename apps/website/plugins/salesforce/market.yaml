@@ -1,0 +1,63 @@
+category: business
+order: 524
+updated: '2026-12-09'
+en:
+  title: Salesforce
+  tagline: Develop, query, and audit Salesforce orgs with official sf-skills.
+  summary: Connect Salesforce MCP with 6 curated Apache-2.0 sf-skills, 6 slash commands, and 2 subagents for Apex, SOQL, Flows, LWC, DevOps Center, and Well-Architected reviews.
+  overview: |-
+    Bring enterprise Salesforce development and org administration into Atd. Connect your Salesforce Org using your External Client App Consumer Key with strict `.salesforce.com` host pinning.
+
+    Curated Apache-2.0 skills from `forcedotcom/sf-skills` cover Apex & bulk tests, SOQL/SOSL, metadata XML & Flows, SFDX org lifecycles, DevOps Center & LWC, and Well-Architected & Code Analyzer audits—paired with 6 slash commands and `salesforce-dev` plus `architecture-review` subagents.
+  uses:
+    - title: Author Apex, SOQL, Flows & LWC
+      text: Generate governor-limit-safe Apex classes, bulk tests, selective SOQL, Flows, and accessible LWC.
+    - title: Manage SFDX orgs & metadata safely
+      text: Retrieve, ground, and deploy metadata with `/setup`, `/status`, `/org`, `/project`, and `/login`.
+    - title: Run Well-Architected code audits
+      text: Delegate read-only Trusted/Easy/Adaptable reviews to `architecture-review` and Code Analyzer.
+    - title: Operate DevOps Center & security
+      text: Resolve promotion conflicts, configure permission sets, and set up Shield Platform Encryption.
+  demo:
+    surface: panel
+    caption: Check connected Salesforce org status and run a Well-Architected review.
+    steps:
+      - command:
+          title: /status
+      - tool:
+          name: salesforce:org_status
+          input: target-org=sandbox-dev
+          output:
+            - 'Org: sandbox-dev (Enterprise, API v63.0)'
+            - 'Project: 48 Apex classes, 22 LWC, 14 Flows'
+      - agent: Connected to `sandbox-dev` (API v63.0). Want me to run the `architecture-review` subagent across your Apex triggers and permission sets?
+zh:
+  title: Salesforce
+  tagline: 结合官方 sf-skills 开发、查询并评审 Salesforce Org。
+  summary: 连接 Salesforce MCP，内置 6 项精选 Apache-2.0 sf-skills、6 个斜杠命令与 2 个子代理，覆盖 Apex、SOQL、Flow、LWC、DevOps Center 与 Well-Architected 架构评审。
+  overview: |-
+    将企业级 Salesforce 开发与 Org 管理能力带入 Atd。使用 External Client App Consumer Key 连接你的 Salesforce Org，并严格限定 `.salesforce.com` 域名安全策略。
+
+    精选自 `forcedotcom/sf-skills`（Apache-2.0）的 6 项核心技能涵盖 Apex 与批量测试、SOQL/SOSL、元数据与 Flow、SFDX Org 生命周期、DevOps Center 与 LWC 以及 Well-Architected 架构与代码扫描，并配备 6 个快捷命令与 `salesforce-dev`、`architecture-review` 子代理。
+  uses:
+    - title: 规范编写 Apex、SOQL、Flow 与 LWC
+      text: 生成符合并发与配额限制的 Apex、251+ 批量测试、高效 SOQL 与无障碍 LWC 组件。
+    - title: 高效管理 SFDX Org 与元数据
+      text: 通过 `/setup`、`/status`、`/org`、`/project` 等命令快速体检环境并安全部署元数据。
+    - title: 开展 Well-Architected 架构审计
+      text: 调用只读 `architecture-review` 子代理与 Code Analyzer 输出带源码定位的评估报告。
+    - title: 协同 DevOps Center 与安全配置
+      text: 排查管道合并冲突、生成最小权限集并配置 Shield 平台加密策略。
+  demo:
+    surface: panel
+    caption: 查看已连接的 Salesforce Org 状态并准备开展架构评审。
+    steps:
+      - command:
+          title: /status
+      - tool:
+          name: salesforce:org_status
+          input: target-org=sandbox-dev
+          output:
+            - 'Org: sandbox-dev（Enterprise，API v63.0）'
+            - 项目统计：48 个 Apex 类、22 个 LWC、14 个 Flow
+      - agent: 当前已连接 `sandbox-dev`（API v63.0）。需要我启动 `architecture-review` 子代理审阅你的 Apex 触发器与权限集吗？

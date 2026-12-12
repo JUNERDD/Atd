@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "zapier",
+  "version": "1.0.0",
+  "description": "Connect Atd to Zapier to trigger cross-app actions and automated workflows across thousands of SaaS tools through one account sign-in.",
+  "homepage": "https://zapier.com/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["zapier", "automation", "zaps", "workflows", "saas", "integrations"]
+}

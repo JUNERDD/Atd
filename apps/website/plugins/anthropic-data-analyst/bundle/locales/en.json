@@ -1,0 +1,8 @@
+{
+  "cmd.analyzeData.title": "Analyze Dataset",
+  "cmd.analyzeData.desc": "Run a structured explore, quantify, and validate analysis workflow on local or warehouse data.",
+  "cmd.writeSql.title": "Write Analytical SQL",
+  "cmd.writeSql.desc": "Author dialect-aware CTE SQL queries with fan-out checks and null-safe aggregations.",
+  "cmd.buildDashboard.title": "Build HTML Dashboard",
+  "cmd.buildDashboard.desc": "Generate a self-contained interactive HTML dashboard with KPI cards, charts, and filters."
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "jina-ai",
+  "version": "1.0.0",
+  "description": "Official public Jina AI Reader, web-to-Markdown, PDF extraction, and semantic reranking tools ready with zero setup.",
+  "homepage": "https://jina.ai/",
+  "repository": "https://github.com/jina-ai/MCP",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Jina AI",
+    "url": "https://jina.ai"
+  },
+  "keywords": ["jina-ai", "reader", "markdown", "pdf", "rerank", "web"]
+}

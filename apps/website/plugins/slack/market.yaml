@@ -1,0 +1,65 @@
+category: productivity
+order: 426
+updated: '2026-12-09'
+en:
+  title: Slack
+  tagline: Search Slack, run slash digests, and build Block Kit apps.
+  summary: Connect Slack MCP with official skills for search, messaging, Block Kit, and Slack CLI apps—plus five slash commands for digests, standups, and announcements.
+  overview: |-
+    Turn fast-moving Slack channels into clear context without getting pulled into notification noise. Enter your Slack App credentials once—stored securely in macOS Keychain—and sign in with your own user permissions.
+
+    Alongside live Slack MCP search and drafting, this bundle ships official Slack skills for Block Kit UI design, Web API scopes, and Slack CLI app deployment, plus ready-to-run `/channel-digest`, `/summarize-channel`, `/find-discussions`, `/standup`, and `/draft-announcement` commands.
+  uses:
+    - title: Run instant channel digests & standups
+      text: Use `/channel-digest`, `/summarize-channel`, and `/standup` to catch up across busy threads.
+    - title: Find discussions and draft updates
+      text: Search cross-channel context with `/find-discussions` and compose approved drafts via `/draft-announcement`.
+    - title: Design validated Block Kit layouts
+      text: Craft Slack messages, interactive modals, Home tabs, and approval flows with official Block Kit guides.
+    - title: Build, test, and deploy Slack apps
+      text: Scaffold Bolt apps with the Slack CLI, look up Web API OAuth scopes, and deploy to Heroku or Railway.
+  demo:
+    surface: panel
+    caption: Run a Slack slash command to summarize channel threads and draft a status update.
+    steps:
+      - command:
+          title: /summarize-channel
+          hint: '#launch-readiness'
+      - tool:
+          name: slack:read_channel
+          input: channel=#launch-readiness limit=100
+          output:
+            - 42 messages, 6 active threads since yesterday
+            - 'Blocker: iOS signing cert expires Friday'
+      - agent: 'Summarized #launch-readiness across 3 topics: release sign-off, QA regressions, and the Friday iOS cert renewal blocker. Want me to save a draft update?'
+zh:
+  title: Slack
+  tagline: 检索 Slack 会话、运行斜杠摘要命令并构建 Block Kit 应用。
+  summary: 连接 Slack MCP 并集成官方检索、消息撰写、Block Kit 与应用开发技能，附带频道摘要、站会日报与公告起草等 5 个斜杠命令。
+  overview: |-
+    把高频滚动的 Slack 讨论沉淀为清晰上下文，不再被消息提醒打断。只需配置一次你的 Slack 应用凭据（安全存放在 macOS 钥匙串中），即可按本人权限检索与协作。
+
+    除实时 Slack MCP 工具外，插件内置官方 Block Kit 布局、Web API 权限范围与 Slack CLI 应用生命周期技能，并提供 `/channel-digest`、`/summarize-channel`、`/find-discussions`、`/standup` 与 `/draft-announcement` 五个即用命令。
+  uses:
+    - title: 一键生成频道摘要与站会日报
+      text: 运行 `/channel-digest`、`/summarize-channel` 与 `/standup` 快速梳理跨频道进展。
+    - title: 定位历史讨论与起草公告
+      text: 用 `/find-discussions` 追踪主题上下文，并用 `/draft-announcement` 生成规范草稿。
+    - title: 设计规范的 Block Kit 界面
+      text: 遵循官方组件指南编写消息卡片、交互弹窗、应用主页与审批交互。
+    - title: 创建、测试并部署 Slack 应用
+      text: 结合 Slack CLI、Web API 权限指南与部署脚本完成应用全流程开发。
+  demo:
+    surface: panel
+    caption: 运行 Slack 斜杠命令总结频道关键讨论与阻塞项。
+    steps:
+      - command:
+          title: /summarize-channel
+          hint: '#launch-readiness'
+      - tool:
+          name: slack:read_channel
+          input: channel=#launch-readiness limit=100
+          output:
+            - 昨日至今共 42 条消息、6 个活跃主题串
+            - 阻塞项：iOS 签名证书将于周五过期
+      - agent: 已按发布评审、QA 回归与周五 iOS 证书续期阻塞项完成汇总。需要为你生成一份公告草稿吗？

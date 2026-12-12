@@ -1,0 +1,58 @@
+category: science
+order: 702
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: PubMed / NCBI
+  tagline: Search PubMed articles, MeSH terms, and NCBI biomedical records.
+  summary: Equips Atd to search PubMed and NCBI databases via official NIH E-utilities, retrieve abstracts, build MeSH queries, and cross-link PMC records.
+  overview: |-
+    Turn biomedical literature questions into reproducible NIH/NLM searches right inside Atd. This ready-to-use skill teaches the agent how to build precise MeSH queries, fetch structured PubMed abstracts, inspect publication metadata, and follow links to PubMed Central or NCBI Gene.
+
+    It works immediately without sign-in under NCBI public rate limits, and smoothly takes advantage of an optional NCBI API key for larger systematic reviews.
+  uses:
+    - title: Build reproducible MeSH searches
+      text: Combine MeSH terms, date filters, and publication types to capture relevant clinical and preclinical studies.
+    - title: Retrieve abstracts and PMIDs
+      text: Pull structured bibliographic summaries and abstracts with exact PMIDs and DOIs for citation verification.
+    - title: Cross-link NCBI databases
+      text: Follow links from PubMed papers to open-access PMC full text, citing articles, or associated NCBI Gene entries.
+  demo:
+    surface: panel
+    caption: Run a MeSH-filtered PubMed search for recent randomized trials and summarize top abstracts.
+    steps:
+      - user: Search PubMed for 2024-2026 randomized trials on GLP-1 agonists in MASH.
+      - tool:
+          name: bash
+          input: curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=..."
+          output:
+            - 'count=18 · top PMIDs: 39612481, 39488102, 39104553'
+            - Fetched summaries & abstracts via esummary/efetch
+      - agent: Found 18 PubMed records matching your MeSH and trial filters. Here are the 3 most recent phase 2/3 trials with primary histologic endpoints, PMIDs, and DOIs.
+zh:
+  title: PubMed / NCBI
+  tagline: 检索 PubMed 生物医学文献、MeSH 主题词与 NCBI 关联记录。
+  summary: 通过 NIH/NLM 官方 E-utilities 接口检索 PubMed/PMC 文献摘要、构建规范 MeSH 检索式并跨库关联基因与引文记录。
+  overview: |-
+    把生物医学文献调研变成可复现的 NIH/NLM 规范检索。添加后无需登录即可使用，智能体将按官方 E-utilities 规则组合 MeSH 主题词与发表类型过滤条件，拉取结构化摘要、PMID 与 DOI，并沿关联链路定位 PMC 开放全文或 NCBI 基因条目。
+
+    默认遵循官方公开限速规范，也支持在本地配置免费 NCBI 密钥以加速大规模系统性综述。
+  uses:
+    - title: 构建规范 MeSH 检索式
+      text: 组合主题词、临床研究类型与发表年份，精准筛选高质量循证医学文献。
+    - title: 提取摘要与精准 PMID
+      text: 批量拉取论文摘要与题录信息，输出可核验的 PMID 与 DOI 引文清单。
+    - title: 跨库追踪 PMC 与基因记录
+      text: 从 PubMed 论文一键关联开放获取 PMC 全文、被引文献及 NCBI Gene 条目。
+  demo:
+    surface: panel
+    caption: 按 MeSH 主题词检索 PubMed 近期随机对照临床试验并汇总核心摘要。
+    steps:
+      - user: 帮我检索 PubMed 上 2024–2026 年关于 GLP-1 激动剂治疗 MASH 的随机对照试验。
+      - tool:
+          name: bash
+          input: curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=..."
+          output:
+            - 共检索到 18 篇 · 优先 PMID：39612481, 39488102, 39104553
+            - 已通过 esummary/efetch 提取题录与摘要
+      - agent: 按 MeSH 与临床试验条件筛选出 18 篇 PubMed 文献。以下列出最新的 3 项 II/III 期试验的主要组织学终点、PMID 与 DOI。

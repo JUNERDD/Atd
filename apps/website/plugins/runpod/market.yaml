@@ -1,0 +1,61 @@
+category: developer
+order: 133
+updated: '2026-12-09'
+en:
+  title: RunPod GPU Cloud
+  tagline: Manage GPU Pods, Serverless & vLLM with official skills and commands.
+  summary: RunPod's official GPU cloud MCP server paired with 18 official skills for Pods, Serverless, vLLM, templates, and cost audits plus 2 migration slash commands.
+  overview: |-
+    Orchestrate AI training and inference workloads on RunPod without leaving Atd. Store your RunPod API key once in macOS Keychain to inspect and manage GPU Pods, Serverless endpoints, templates, and persistent network volumes.
+
+    Bundles 18 official RunPod skills curated into 5 workflows—overview & MCP/runpodctl, Pods & templates, Serverless/vLLM/Flash, cost & usage audits, and API/cloud migrations—plus `/migrate` and `/migrate-cloud` slash commands.
+  uses:
+    - title: Deploy and diagnose GPU Pods
+      text: Provision Pods, build or repair container/ComfyUI templates, and troubleshoot stuck instances.
+    - title: Ship Serverless & vLLM endpoints
+      text: Serve Hugging Face models with worker-vllm, run Flash workloads, and monitor queue depth.
+    - title: Audit GPU spend and idle pods
+      text: Spot idle H100/A40 pods and analyze RunPod usage metrics before costs pile up.
+    - title: Run guided migration commands
+      text: Use /migrate (REST v2) and /migrate-cloud (Modal, AWS, Vast.ai, Replicate) slash commands.
+  demo:
+    surface: panel
+    caption: Atd checks active RunPod GPU Pods and Serverless inference endpoints.
+    steps:
+      - user: List any running GPU Pods on RunPod so I can stop idle ones.
+      - tool:
+          name: runpod:list_pods
+          input: status="RUNNING"
+          output:
+            - pod-ft-7b · 1x H100 SXM · running 6h (GPU util 0% last 40m)
+            - pod-eval-02 · 1x A40 · running 1h (GPU util 78%)
+      - agent: pod-ft-7b (H100 SXM) has been at 0% GPU utilization for 40 minutes while pod-eval-02 is active. Want me to stop pod-ft-7b?
+zh:
+  title: RunPod GPU 云
+  tagline: 管理 GPU Pods、Serverless 与 vLLM，内置官方技能与迁移斜杠命令。
+  summary: 通过钥匙串保存 API 密钥接入 RunPod 官方服务，并内置 18 项官方技能（Pods、Serverless、vLLM、成本审计）与 2 条迁移斜杠命令。
+  overview: |-
+    在 Atd 中一站式编排 RunPod 上的 AI 训练与推理算力。将 RunPod API 密钥保存在 macOS 钥匙串后，即可直接查看并管理运行中的 GPU Pods、Serverless 端点、镜像模板与持久化网络卷。
+
+    插件将 RunPod 官方 18 项技能精编为 5 组工作流，覆盖平台总览与 runpodctl、Pod 部署与排障、Serverless/vLLM/Flash 推理、成本与用量审计以及 API/跨云迁移，并附带 `/migrate` 与 `/migrate-cloud` 两条斜杠命令。
+  uses:
+    - title: 部署与诊断 GPU Pods
+      text: 快速拉起训练或开发 Pod，定制或修复容器与 ComfyUI 模板并排查异常实例。
+    - title: 上线 Serverless 与 vLLM 推理
+      text: 按官方指南部署 Hugging Face vLLM 端点、Runpod Flash 任务并观测队列负载。
+    - title: 审计算力账单与闲置 GPU
+      text: 及时发现长时间低利用率的 GPU Pod 并核查资源消耗，避免算力空转浪费。
+    - title: 一键发起 API 与跨云迁移
+      text: 通过 /migrate（升级 REST v2）和 /migrate-cloud（从 Modal/AWS/Vast.ai 迁移）执行标准化迁移。
+  demo:
+    surface: panel
+    caption: 智能体盘点 RunPod 上运行中的 GPU 实例并识别闲置卡。
+    steps:
+      - user: 帮我看看 RunPod 上现在开着哪些 GPU Pod，把闲置的找出来。
+      - tool:
+          name: runpod:list_pods
+          input: status="RUNNING"
+          output:
+            - pod-ft-7b · 1x H100 SXM · 已运行 6 小时（近 40 分钟利用率 0%）
+            - pod-eval-02 · 1x A40 · 已运行 1 小时（利用率 78%）
+      - agent: pod-ft-7b（H100 SXM）已连续 40 分钟 GPU 利用率为 0%，pod-eval-02 仍在高负载运行。需要我帮你停止 pod-ft-7b 吗？

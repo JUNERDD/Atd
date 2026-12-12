@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "google-analytics": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "analytics-mcp", "google-analytics-mcp"]
+    }
+  }
+}

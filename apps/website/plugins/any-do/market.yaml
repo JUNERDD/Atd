@@ -1,0 +1,58 @@
+category: productivity
+order: 401
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Any.do
+  tagline: Organize tasks, reminders, calendars, and boards in one place.
+  summary: Connect your Any.do workspace to view daily schedules, add tasks with reminders, and keep team boards moving from Atd.
+  overview: |-
+    Plan your day without bouncing between your task list and calendar. Connecting Any.do lets Atd read upcoming tasks, subtasks, recurring reminders, and shared workspace boards directly in conversation.
+
+    Turn meeting notes into scheduled follow-ups, reschedule overdue items, or check what is on your plate today while every change waits for your approval.
+  uses:
+    - title: Plan your day in seconds
+      text: Review today’s tasks alongside calendar events and prioritize what matters before work begins.
+    - title: Capture tasks with reminders
+      text: Create tasks, subtasks, and recurring reminders straight from notes or chat conversations.
+    - title: Keep shared boards current
+      text: Update assignees, due dates, and statuses across family or team boards without leaving Atd.
+  demo:
+    surface: panel
+    caption: Review today’s Any.do agenda and schedule a follow-up task with a reminder.
+    steps:
+      - user: What is on my Any.do list for today, and can you add a reminder to send the Q2 deck at 4 PM?
+      - tool:
+          name: any-do:list_tasks
+          input: due="today" status="open"
+          output:
+            - 10:00 · Review launch checklist (Work)
+            - 14:30 · Confirm catering headcount (Personal)
+      - agent: You have 2 open tasks today. Ready to add "Send Q2 deck" for 4:00 PM with a reminder once you approve.
+zh:
+  title: Any.do
+  tagline: 在 Atd 中一站式整理待办、提醒、日程与协作看板。
+  summary: 连接你的 Any.do 账号，直接在对话中查看每日安排、创建带提醒的待办与子任务，并同步更新共享看板。
+  overview: |-
+    无需在待办清单与日历之间来回切换。连接 Any.do 后，Atd 可以直接读取你的今日待办、子任务、周期提醒与团队协作看板。
+
+    把会议纪要快速拆解成带截止时间的行动项，或批量顺延未完成任务；每一项新增与修改都会先经过你的确认。
+  uses:
+    - title: 快速梳理今日日程
+      text: 把待办任务与日历安排放在一起浏览，开工前迅速排定轻重缓急。
+    - title: 一句话记下周期提醒
+      text: 直接从对话或笔记创建任务、子任务与定时提醒，避免遗漏跟进事项。
+    - title: 同步更新共享看板
+      text: 无需切出工作流即可调整团队或家庭看板的负责人、日期与完成状态。
+  demo:
+    surface: panel
+    caption: 查看今日 Any.do 待办安排，并添加下午四点的提醒任务。
+    steps:
+      - user: 看看我今天 Any.do 里还有什么待办，再帮我加一个下午 4 点发送 Q2 演示稿的提醒。
+      - tool:
+          name: any-do:list_tasks
+          input: due="today" status="open"
+          output:
+            - 10:00 · 核对上线检查清单（工作）
+            - 14:30 · 确认活动用餐人数（个人）
+      - agent: 你今天还有 2 项未完成待办。确认后我就可以为你新建「下午 4:00 发送 Q2 演示稿」任务并开启提醒。

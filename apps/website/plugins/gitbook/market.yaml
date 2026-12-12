@@ -1,0 +1,57 @@
+category: productivity
+order: 417
+updated: 2026-12-08
+en:
+  title: GitBook
+  tagline: Search team product docs and knowledge spaces in GitBook.
+  summary: Connect your GitBook organization to look up guides, verify product behavior, and draft accurate release notes or customer answers.
+  overview: |-
+    Ground technical writing and customer answers in your team’s latest documentation. Connecting GitBook lets Atd search across your authorized documentation spaces and read current pages in real time.
+
+    Verify documented APIs, compare release notes against existing guides, or answer product questions accurately without hunting through nested docs.
+  uses:
+    - title: Answer questions from live docs
+      text: Search product guides and internal handbooks so replies reflect what is currently published.
+    - title: Spot documentation gaps fast
+      text: Cross-check new features against existing GitBook pages to see what needs updating before launch.
+    - title: Draft consistent release notes
+      text: Reference terminology and structure straight from your team’s official GitBook spaces.
+  demo:
+    surface: panel
+    caption: Search a GitBook knowledge space to verify SSO configuration instructions.
+    steps:
+      - user: Check our GitBook docs for what SAML identity providers we officially support.
+      - tool:
+          name: gitbook:search_content
+          input: query="SAML identity providers"
+          output:
+            - 'Enterprise SSO Guide · Supported IdPs: Okta, Entra ID, Google Workspace'
+            - SCIM Provisioning · Setup checklist
+      - agent: According to your Enterprise SSO Guide in GitBook, Okta, Microsoft Entra ID, and Google Workspace are officially supported for SAML SSO.
+zh:
+  title: GitBook
+  tagline: 实时检索团队 GitBook 产品文档与知识空间。
+  summary: 连接你的 GitBook 组织，在 Atd 中即时查阅最新产品手册与内部规范，辅助撰写发布说明与客户答疑。
+  overview: |-
+    让技术写作与客户支持始终基于团队最新发布的文档内容。连接 GitBook 后，Atd 可以在授权的知识空间内实时搜索并阅读最新页面。
+
+    无论是在上线前核对文档遗漏、核验对外说明，还是撰写口径一致的发布公告，都能一键获取准确依据。
+  uses:
+    - title: 基于实时文档精准答疑
+      text: 直接检索已发布的产品指南与内部手册，确保回复与现行版本一致。
+    - title: 快速定位文档更新缺口
+      text: 对照新功能变更检索既有 GitBook 页面，提前列出需同步修订的章节。
+    - title: 统一发布说明术语口径
+      text: 参考团队现有文档结构与名词定义，高效起草版本更新说明。
+  demo:
+    surface: panel
+    caption: 检索 GitBook 文档库核对企业单点登录支持的身份提供商。
+    steps:
+      - user: 查一下我们 GitBook 文档里写明官方支持哪些 SAML 身份提供商？
+      - tool:
+          name: gitbook:search_content
+          input: query="SAML identity providers"
+          output:
+            - Enterprise SSO Guide · 支持 Okta、Entra ID、Google Workspace
+            - SCIM Provisioning · 配置检查清单
+      - agent: 根据 GitBook 中的《Enterprise SSO Guide》，目前官方支持 Okta、Microsoft Entra ID 与 Google Workspace 三家 SAML 身份提供商。

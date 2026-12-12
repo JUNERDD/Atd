@@ -20,7 +20,7 @@ export function FeaturesHub() {
   return (
     <section className="blog hub plate" aria-labelledby="hub-title">
       <div className="blog__inner container">
-        <header className="blog__intro" data-reveal-group="">
+        <header className="blog__intro" data-reveal-group="" data-reveal-lead="">
           <h1
             id="hub-title"
             className="blog__title dot-text"

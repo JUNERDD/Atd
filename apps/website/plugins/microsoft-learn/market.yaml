@@ -1,0 +1,58 @@
+category: productivity
+order: 419
+updated: 2026-12-08
+authMode: none
+en:
+  title: Microsoft Learn
+  tagline: Search official Microsoft docs and code samples with zero setup.
+  summary: Instant access to live Microsoft Learn technical documentation, Azure architecture guides, and authoritative code examples with no sign-in required.
+  overview: |-
+    Get up-to-date answers directly from Microsoft’s official documentation library the moment you add this plugin—no account or credentials needed.
+
+    Search Azure, .NET, TypeScript, Microsoft 365, PowerShell, and Windows references in real time so technical guidance and code snippets stay current instead of relying on stale docs.
+  uses:
+    - title: Verify current Azure and .NET APIs
+      text: Look up official reference pages and breaking changes before writing or reviewing code.
+    - title: Pull authoritative code examples
+      text: Fetch Microsoft-maintained snippets and CLI examples straight into your conversation.
+    - title: Explore architecture best practices
+      text: Reference Microsoft Learn guidance on security, identity, and cloud reliability instantly.
+  demo:
+    surface: panel
+    caption: Search Microsoft Learn directly for official Azure Managed Identity guidance.
+    steps:
+      - user: Look up Microsoft Learn guidance on connecting Azure Functions to Key Vault with managed identities.
+      - tool:
+          name: microsoft-learn:microsoft_docs_search
+          input: query="Azure Functions Key Vault reference managed identity"
+          output:
+            - Use Key Vault references for App Service and Azure Functions
+            - Grant Key Vault Secrets User role to system-assigned identity
+      - agent: Microsoft Learn recommends assigning a system-assigned managed identity, granting the "Key Vault Secrets User" RBAC role, and referencing secrets via @Microsoft.KeyVault(...).
+zh:
+  title: Microsoft Learn
+  tagline: 零配置实时检索微软官方文档与权威代码示例。
+  summary: 无需登录或配置凭据，添加后即刻直连 Microsoft Learn 公开文档库，获取最新 Azure、.NET、M365 与 Windows 技术指南。
+  overview: |-
+    添加即可直接联网查阅微软官方技术文档库，零账号门槛、开箱即用。
+
+    实时检索 Azure、.NET、Microsoft 365、PowerShell 与 Windows 官方文档与权威代码示例，避免依赖过时接口或猜测参数用法。
+  uses:
+    - title: 核验最新 Azure 与 .NET 接口
+      text: 在编码与方案评审前直接查阅官方参考文档，避免过时 API 误用。
+    - title: 获取官方维护的代码示例
+      text: 实时拉取微软官方示例片段与命令行用法，加快排障与集成速度。
+    - title: 速查云架构最佳实践
+      text: 随时引用 Microsoft Learn 关于身份认证、安全加固与高可用架构的权威指南。
+  demo:
+    surface: panel
+    caption: 免登录直查 Microsoft Learn 关于 Azure 托管标识访问密钥库的官方指南。
+    steps:
+      - user: 帮我查一下 Microsoft Learn 上 Azure Functions 通过托管标识读取 Key Vault 的官方推荐配置。
+      - tool:
+          name: microsoft-learn:microsoft_docs_search
+          input: query="Azure Functions Key Vault reference managed identity"
+          output:
+            - Use Key Vault references for App Service and Azure Functions
+            - 为系统分配的托管标识授予 Key Vault Secrets User 角色
+      - agent: 官方文档建议为函数应用开启系统分配的托管标识，授予 Key Vault Secrets User 角色，并在应用配置中使用 @Microsoft.KeyVault(...) 引用密钥。

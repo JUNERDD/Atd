@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "required": ["apiKey", "secretKey"],
+  "properties": {
+    "apiKey": {
+      "type": "string",
+      "title": "Alpaca API Key",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["PKxxxxxxxxxxxxxxxxxx"],
+      "helpUrl": "https://app.alpaca.markets/paper/dashboard/overview"
+    },
+    "secretKey": {
+      "type": "string",
+      "title": "Alpaca Secret Key",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["your-alpaca-secret-key"],
+      "helpUrl": "https://app.alpaca.markets/paper/dashboard/overview"
+    },
+    "paperTrade": {
+      "type": "string",
+      "title": "Trading Mode",
+      "description": "Defaults to Paper Trading for safety.",
+      "default": "True",
+      "oneOf": [
+        {
+          "const": "True",
+          "title": "Paper trading (simulated)"
+        },
+        {
+          "const": "False",
+          "title": "Live trading"
+        }
+      ]
+    }
+  }
+}

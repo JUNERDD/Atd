@@ -1,0 +1,59 @@
+category: developer
+order: 210
+updated: 2026-12-09
+en:
+  title: Grafana
+  tagline: Query Grafana metrics & logs with LGTM, Alloy, Cloud, and k6 skills.
+  summary: Connects Atd to Grafana via mcp-grafana with official Apache-2.0 skills for PromQL/LGTM, dashboards, alerting, OpenTelemetry/Alloy, Cloud Ops, and k6.
+  overview: |-
+    Ask plain-language questions over Grafana dashboards, Prometheus metrics, and Loki logs using a Keychain-stored service account token and the official local mcp-grafana connector.
+
+    Ships five curated official Grafana skill packs spanning PromQL & LGTM performance RCA, JSON dashboard & alerting authoring, OpenTelemetry/Alloy/Beyla pipelines, Grafana Cloud cardinality/cost control, and k6 load testing.
+  uses:
+    - title: Write PromQL, LogQL & LGTM RCA
+      text: Query Prometheus, Loki, Tempo, Mimir, and Pyroscope with battle-tested query and RCA guides.
+    - title: Build dashboards, alerts & SLOs
+      text: Author dashboard JSON, data source provisioning YAML/Terraform, and Grafana Alerting/IRM rules.
+    - title: Configure OTel, Alloy & Beyla
+      text: Instrument services with OpenTelemetry, Alloy pipelines, and eBPF auto-instrumentation.
+    - title: Control Cloud spend & run k6 tests
+      text: Fix Prometheus cardinality spikes, tune Adaptive Metrics, and author or investigate k6 load tests.
+  demo:
+    surface: panel
+    caption: Ask Atd to query recent error rates in Prometheus through Grafana.
+    steps:
+      - user: Check the 5xx rate for payments-api over the past 30 minutes in Grafana.
+      - tool:
+          name: grafana:query_prometheus
+          input: expr="sum(rate(http_requests_total{service=\"payments-api\",status=~\"5..\"}[5m]))"
+          output:
+            - 'Peak: 14.2 req/s at 14:10 UTC (baseline: 0.1 req/s)'
+      - agent: payments-api 5xx errors jumped to 14.2 req/s at 14:10 UTC. Want me to pull matching Loki error logs from the same window?
+zh:
+  title: Grafana
+  tagline: 直查 Prometheus/Loki 与看板，内置 LGTM、Alloy、云运维与 k6 技能。
+  summary: 通过官方 mcp-grafana 连接 Grafana，内置 PromQL/LGTM、看板与告警、OTel/Alloy、云成本治理与 k6 压测 5 大 Apache-2.0 技能包。
+  overview: |-
+    使用保存在 macOS 钥匙串中的服务账号令牌与官方本地 mcp-grafana 连接器，在对话中直接查询 Grafana 看板、Prometheus 指标与 Loki 日志。
+
+    内置 5 组官方精选技能包，覆盖 PromQL 与 LGTM 全栈性能定位、看板 JSON 与告警编排、OpenTelemetry/Alloy/Beyla 采集管道、云端高基数与成本治理以及 k6 性能压测。
+  uses:
+    - title: 高效编写 PromQL 与 LGTM 排障
+      text: 结合官方指南编写精准 PromQL/LogQL，联动 Tempo 链路与 Pyroscope 剖析性能。
+    - title: 编排看板、数据源与告警规则
+      text: 规范生成仪表盘 JSON、YAML/Terraform 数据源配置与 Grafana Alerting/IRM 告警。
+    - title: 搭建 OTel、Alloy 与 Beyla 采集
+      text: 快速完成 OpenTelemetry 埋点、Alloy 采集流水线与 Beyla eBPF 无侵入监控。
+    - title: 治理高基数成本并执行 k6 压测
+      text: 排查 Prometheus 指标基数膨胀、配置 Adaptive Metrics，并编写分析 k6 负载测试。
+  demo:
+    surface: panel
+    caption: 让 Atd 通过 Grafana 查询 payments-api 过去 30 分钟的 5xx 错误率。
+    steps:
+      - user: 用 Grafana 查一下 payments-api 过去 30 分钟的 5xx 错误率。
+      - tool:
+          name: grafana:query_prometheus
+          input: expr="sum(rate(http_requests_total{service=\"payments-api\",status=~\"5..\"}[5m]))"
+          output:
+            - 峰值：14:10 UTC 达到 14.2 req/s（日常基线 0.1 req/s）
+      - agent: payments-api 在 14:10 UTC 出现 5xx 激增，峰值达 14.2 req/s。需要我顺带拉取该时段的 Loki 错误日志吗？

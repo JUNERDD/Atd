@@ -1,0 +1,57 @@
+category: developer
+order: 130
+updated: 2026-12-08
+en:
+  title: Akamai Cloud (Linode)
+  tagline: Inspect Linode instances, LKE clusters, regions, and plan pricing.
+  summary: Akamai’s official read-only cloud integration using your Keychain-stored Linode token to inspect compute nodes, LKE clusters, and global regions.
+  overview: |-
+    Query your Akamai Cloud (Linode) inventory and compare global regions safely inside Atd. Designed as a read-only official tool, it uses a read-only Linode personal access token stored in macOS Keychain.
+
+    Inspect running Linode compute instances, LKE Kubernetes clusters, regional capability matrices, and plan pricing without risk of modifying live infrastructure.
+  uses:
+    - title: Inspect Linodes and LKE clusters
+      text: Check compute instances, IP addresses, node pools, and region distribution safely.
+    - title: Compare global regions and plans
+      text: Look up regional feature availability and transparent monthly pricing across Linode instance types.
+    - title: Read-only by design
+      text: Works cleanly with a read-only Linode token kept safely in your macOS Keychain.
+  demo:
+    surface: panel
+    caption: Atd checks Linode instances and compares GPU/compute plan availability.
+    steps:
+      - user: List our running Linodes in Frankfurt and check LKE cluster status.
+      - tool:
+          name: akamai-cloud:list_linodes
+          input: region="eu-central" include="lke"
+          output:
+            - eu-edge-1 · g6-dedicated-4 · running (eu-central)
+            - 'LKE: prod-eu-lke · 3 nodes ready (v1.31)'
+      - agent: eu-edge-1 is running in eu-central, and LKE cluster prod-eu-lke has all 3 nodes ready on Kubernetes v1.31.
+zh:
+  title: Akamai Cloud (Linode)
+  tagline: 只读巡检 Linode 计算节点、LKE 集群与全球区域机型定价。
+  summary: 通过钥匙串只读令牌连接 Akamai 官方云检索服务，安全查看实例、集群状态与区域可用性。
+  overview: |-
+    在 Atd 中安全盘点你的 Akamai Cloud（Linode）资源并比对全球区域机型。插件为官方只读设计，仅需在 macOS 钥匙串中配置只读权限的 Linode 个人令牌。
+
+    支持随时查询 Linode 计算节点、LKE 托管 Kubernetes 集群状态、区域能力清单与透明月度定价。
+  uses:
+    - title: 安全巡检 Linode 与 LKE 集群
+      text: 只读查看各区域计算实例、节点池与运行状态，避免误改线上资源。
+    - title: 比对全球区域与机型定价
+      text: 快速查询不同区域支持的产品能力与实例月度资费。
+    - title: 最小只读令牌保护
+      text: 推荐配合只读 Linode 令牌使用，凭据安全保存于本机钥匙串。
+  demo:
+    surface: panel
+    caption: 智能体巡检法兰克福区域的 Linode 实例与 LKE 集群状态。
+    steps:
+      - user: 帮我查一下法兰克福区域运行中的 Linode 实例和 LKE 集群状态。
+      - tool:
+          name: akamai-cloud:list_linodes
+          input: region="eu-central" include="lke"
+          output:
+            - eu-edge-1 · g6-dedicated-4 · 运行中（eu-central）
+            - LKE：prod-eu-lke · 3 节点就绪（v1.31）
+      - agent: eu-central 区域中 eu-edge-1 运行正常，LKE 集群 prod-eu-lke 全部 3 个节点均已就绪（v1.31）。

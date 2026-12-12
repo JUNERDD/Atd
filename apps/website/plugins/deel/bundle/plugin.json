@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "deel",
+  "version": "1.0.0",
+  "description": "Connect Atd to Deel to inspect global EOR employees, contractor agreements, international payroll runs, and onboarding compliance status.",
+  "homepage": "https://developer.deel.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["deel", "payroll", "eor", "contractors", "global-hr", "compliance"]
+}

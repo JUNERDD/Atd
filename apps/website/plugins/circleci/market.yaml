@@ -1,0 +1,57 @@
+category: developer
+order: 204
+updated: 2026-12-08
+en:
+  title: CircleCI
+  tagline: Diagnose failed CircleCI builds, flaky tests, and config errors.
+  summary: Connects Atd to CircleCI with one-click sign-in so the agent can pull failed pipeline logs, identify flaky test runs, and help fix your workflow configuration.
+  overview: |-
+    Turn CircleCI failures into actionable code fixes inside Atd. Sign in to CircleCI with the permission level you prefer, and let the agent pull build failure logs, test timing trends, and workflow status straight into your session.
+
+    It pairs naturally with local edits when fixing broken tests or tuning .circleci/config.yml.
+  uses:
+    - title: Pull build failure logs
+      text: Fetch failing job output for the current branch or pull request without switching to the browser.
+    - title: Spot flaky tests early
+      text: Inspect CircleCI test insights to separate genuine regressions from intermittent failures.
+    - title: Fix pipeline configuration
+      text: Validate and troubleshoot .circleci/config.yml syntax, caching, and job dependencies.
+  demo:
+    surface: panel
+    caption: Ask Atd to retrieve CircleCI failure logs for the current feature branch.
+    steps:
+      - user: Get the CircleCI failure details for my current branch feat/oauth-refresh.
+      - tool:
+          name: circleci:get_build_failure_logs
+          input: branch="feat/oauth-refresh"
+          output:
+            - 'Job: test-unit · 1 failure in auth/refresh.test.ts:44'
+            - Expected status 200, received 401 (expired nonce)
+      - agent: The test-unit job failed at auth/refresh.test.ts:44 with a 401 expired nonce error. Should I open that test and trace the refresh handler?
+zh:
+  title: CircleCI
+  tagline: 诊断 CircleCI 失败构建、不稳定测试与配置问题。
+  summary: 一键登录 CircleCI，让智能体拉取失败流水线日志、识别不稳定测试并协助修复 .circleci/config.yml 配置。
+  overview: |-
+    将 CircleCI 构建报错直接转化为本地代码修复。在浏览器中选择读写权限完成登录后，智能体即可获取当前分支的失败日志、测试稳定性报告与流水线状态。
+
+    无论是定位失败单测还是排查工作流配置错误，都可在同一对话内闭环完成。
+  uses:
+    - title: 直接拉取失败日志
+      text: 无需打开网页控制台，按分支或 PR 快速获取失败 Job 的完整报错。
+    - title: 识别不稳定测试
+      text: 借助 CircleCI 测试洞察区分真实回归与偶发抖动用例。
+    - title: 排查流水线配置
+      text: 辅助校验与修复 .circleci/config.yml 中的缓存、依赖与作业定义。
+  demo:
+    surface: panel
+    caption: 让 Atd 拉取当前分支在 CircleCI 中的构建失败日志。
+    steps:
+      - user: 拉一下 feat/oauth-refresh 分支在 CircleCI 上的失败详情。
+      - tool:
+          name: circleci:get_build_failure_logs
+          input: branch="feat/oauth-refresh"
+          output:
+            - 任务：test-unit · auth/refresh.test.ts:44 失败
+            - 期望状态码 200，实际返回 401（nonce 已过期）
+      - agent: test-unit 任务在 auth/refresh.test.ts:44 因 nonce 过期返回 401 而失败。需要我打开对应测试并追踪刷新逻辑吗？

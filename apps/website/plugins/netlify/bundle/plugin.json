@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "netlify",
+  "version": "1.1.0",
+  "description": "Connect Atd to Netlify with official skills and rules for deployments, frameworks, Functions, Edge Functions, Database, Blobs, CDN caching, Identity, and AI Gateway.",
+  "homepage": "https://docs.netlify.com/build/build-with-ai/netlify-mcp-server/",
+  "repository": "https://github.com/netlify/context-and-tools",
+  "license": "MIT",
+  "author": {
+    "name": "Netlify",
+    "url": "https://www.netlify.com"
+  },
+  "keywords": [
+    "netlify",
+    "deploy",
+    "edge-functions",
+    "functions",
+    "blobs",
+    "database",
+    "frameworks",
+    "skills"
+  ]
+}

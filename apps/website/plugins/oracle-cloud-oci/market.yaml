@@ -1,0 +1,57 @@
+category: developer
+order: 126
+updated: 2026-12-08
+en:
+  title: Oracle Cloud (OCI)
+  tagline: Inspect OCI compute instances, VCN networks, and compartments.
+  summary: Oracle’s official OCI cloud toolkit reusing your local ~/.oci/config credentials to inspect compute, networking, and tenancy resources.
+  overview: |-
+    Inspect and troubleshoot Oracle Cloud Infrastructure directly from Atd. Built on Oracle’s official OCI Python SDK toolkit, it reuses your local `~/.oci/config` profile without requiring separate keys inside Atd.
+
+    Check compute instance states, Virtual Cloud Network (VCN) subnets, security lists, and compartment inventory while every change waits for your confirmation.
+  uses:
+    - title: Inspect OCI compute and compartments
+      text: List running instances, shapes, and availability domains across tenancy compartments.
+    - title: Review VCN networking and routing
+      text: Check subnets, route tables, and security lists when diagnosing connectivity issues.
+    - title: Reuse existing OCI config profiles
+      text: Reads your local ~/.oci/config directly so private keys stay where you already manage them.
+  demo:
+    surface: panel
+    caption: Atd inspects OCI compute instances in a compartment using ~/.oci/config.
+    steps:
+      - user: List running compute instances in our prod-app OCI compartment.
+      - tool:
+          name: oracle-cloud-oci:list_instances
+          input: compartment="prod-app" lifecycleState="RUNNING"
+          output:
+            - app-node-1 · VM.Standard.A1.Flex (4 OCPU, 24 GB) · RUNNING
+            - app-node-2 · VM.Standard.A1.Flex (4 OCPU, 24 GB) · RUNNING
+      - agent: Found 2 running VM.Standard.A1.Flex instances (app-node-1 and app-node-2) in the prod-app compartment.
+zh:
+  title: Oracle Cloud (OCI)
+  tagline: 巡检 Oracle Cloud 计算实例、VCN 网络与租户区间资源。
+  summary: Oracle 官方 OCI 云工具，复用本机 ~/.oci/config 凭据管理计算实例、虚拟云网络与区间资源。
+  overview: |-
+    在 Atd 中直接查看与排查 Oracle Cloud Infrastructure（OCI）云资源。插件基于 Oracle 官方 OCI Python SDK 工具，直接复用本机 `~/.oci/config` 配置与私钥，无需额外导入凭据。
+
+    支持按区间巡检计算实例、VCN 子网、安全列表与路由配置，所有变更操作均会提前征求确认。
+  uses:
+    - title: 巡检计算实例与租户区间
+      text: 快速查看各区间运行中的实例规格、可用域与生命周期状态。
+    - title: 排查 VCN 网络与安全策略
+      text: 核对子网路由表与安全列表规则，快速定位网络不通原因。
+    - title: 复用本机 OCI 凭据配置
+      text: 直接读取 ~/.oci/config，私钥无需离开原有本机目录。
+  demo:
+    surface: panel
+    caption: 智能体查询指定 OCI 区间内运行中的计算实例。
+    steps:
+      - user: 帮我列出 OCI 里 prod-app 区间正在运行的计算实例。
+      - tool:
+          name: oracle-cloud-oci:list_instances
+          input: compartment="prod-app" lifecycleState="RUNNING"
+          output:
+            - app-node-1 · VM.Standard.A1.Flex（4 OCPU / 24 GB）· 运行中
+            - app-node-2 · VM.Standard.A1.Flex（4 OCPU / 24 GB）· 运行中
+      - agent: prod-app 区间共有 2 台运行中的 VM.Standard.A1.Flex 实例：app-node-1 与 app-node-2。

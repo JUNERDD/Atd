@@ -1,0 +1,57 @@
+category: business
+order: 544
+updated: 2026-12-08
+en:
+  title: cobrief
+  tagline: Search European public tenders, review RFPs, and track bids.
+  summary: Sign in to your cobrief workspace to discover relevant public procurement tenders, read tender documents, and monitor your bid pipeline.
+  overview: |-
+    Stay ahead of European public-sector tenders without manually combing through procurement portals. Sign in to your cobrief workspace to search matching public tenders, extract mandatory qualification criteria from tender PDFs, and check deadlines across your active bid pipeline.
+
+    Access inherits your cobrief workspace permissions, and every pipeline update waits for your approval.
+  uses:
+    - title: Discover relevant tenders
+      text: Search European public procurement opportunities filtered by CPV codes, country, and budget.
+    - title: Extract RFP requirements fast
+      text: Read tender specifications inside your workspace to summarize eligibility and scoring weights.
+    - title: Track active bid deadlines
+      text: Review submission cutoffs, Q&A windows, and bid owners across your pipeline.
+  demo:
+    surface: panel
+    caption: Check upcoming European tender deadlines and qualification criteria in cobrief.
+    steps:
+      - user: Show active cloud infrastructure tenders in our cobrief workspace due in the next 14 days.
+      - tool:
+          name: cobrief:list_tenders
+          input: topic="cloud infrastructure" due_within_days=14 status="active"
+          output:
+            - NO-2026-884 · Municipal Data Platform · Est. €1.2M · Q&A closes in 4 days
+            - SE-2026-412 · Managed Hosting Services · Est. €650k · Submission in 11 days
+      - agent: Found 2 active cloud tenders due within 14 days. NO-2026-884 (€1.2M) closes Q&A in 4 days—want me to summarize its mandatory certification requirements?
+zh:
+  title: cobrief
+  tagline: 检索欧洲公共采购招标情报、审阅标书并管理投标管线。
+  summary: 一键登录 cobrief 工作区，搜索匹配的欧洲公共招投标项目、提炼标书资质要求并跟踪截标节点。
+  overview: |-
+    无需逐个翻查各国政府采购门户，即可高效跟进欧洲公共采购机会。登录你的 cobrief 工作区后，智能体可按行业编码、国家与预算筛选招标公告，阅读工作区内的标书文档并提炼资质门槛与评分权重。
+
+    访问严格继承工作区权限，所有投标管线更新均需经你确认。
+  uses:
+    - title: 精准发现匹配标讯
+      text: 按 CPV 分类、国家地区与预算规模快速筛选欧洲公共采购项目。
+    - title: 提炼标书硬性要求
+      text: 阅读工作区招标文件，迅速整理资质门槛、评分标准与风险条款。
+    - title: 把控投标关键节点
+      text: 汇总近期答疑截止日、截标时间与内部负责人分工。
+  demo:
+    surface: panel
+    caption: 查看 cobrief 工作区未来 14 天内截止的欧洲云基础设施招标项目。
+    steps:
+      - user: 帮我查一下 cobrief 工作区里未来 14 天内截止的云基础设施招标项目。
+      - tool:
+          name: cobrief:list_tenders
+          input: topic="cloud infrastructure" due_within_days=14 status="active"
+          output:
+            - NO-2026-884 · 市政数据平台 · 预算约 €1.2M · 4 天后截止答疑
+            - SE-2026-412 · 托管云服务 · 预算约 €650k · 11 天后截标
+      - agent: 未来 14 天有 2 个在跟云基础设施招标项目，其中 NO-2026-884（€1.2M）将在 4 天后截止答疑。需要我提炼它的强制认证要求吗？

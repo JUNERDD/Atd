@@ -62,8 +62,17 @@ function AppWidgetRow({
     ? t('detail.widgets.noPreview')
     : t('detail.widgets.refreshes', { count: widget.refreshMinutes });
   return (
-    <Item asChild size="sm" className="settings-card-row">
+    <Item asChild size="sm" className="app-detail-row app-widget-detail-row">
       <li>
+        <ItemContent>
+          <ItemTitle className="wrap-anywhere whitespace-normal">{widget.title}</ItemTitle>
+          {widget.description && (
+            <ItemDescription className="line-clamp-2 whitespace-normal">
+              {widget.description}
+            </ItemDescription>
+          )}
+          <p className="app-detail-meta">{`${sizes} · ${status}`}</p>
+        </ItemContent>
         <ItemMedia>
           <span
             {...gesture}
@@ -81,15 +90,6 @@ function AppWidgetRow({
             )}
           </span>
         </ItemMedia>
-        <ItemContent className="min-w-[min(120px,100%)]">
-          <ItemTitle className="whitespace-normal">{widget.title}</ItemTitle>
-          {widget.description && (
-            <ItemDescription className="line-clamp-2 whitespace-normal">
-              {widget.description}
-            </ItemDescription>
-          )}
-          <p className="app-detail-meta">{`${sizes} · ${status}`}</p>
-        </ItemContent>
       </li>
     </Item>
   );
@@ -119,7 +119,9 @@ export function AppWidgetsSection({
   return (
     <AppDetailSection
       title={t('detail.widgets.title')}
-      footer={t('detail.widgets.footer', { name: appName })}
+      footer={
+        <p className="app-detail-footnote">{t('detail.widgets.footer', { name: appName })}</p>
+      }
       notice={
         !available && (
           <Alert className="app-widgets-notice bg-transparent">

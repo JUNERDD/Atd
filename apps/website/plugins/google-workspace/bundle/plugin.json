@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-workspace",
+  "version": "1.1.0",
+  "description": "Connect Atd to Gmail, Drive, Calendar, Docs, Sheets, Slides, Meet, Chat, and Tasks via the Google Workspace CLI MCP server with 6 workflow skill suites covering all 95 official skills and recipes.",
+  "homepage": "https://github.com/googleworkspace/cli",
+  "repository": "https://github.com/googleworkspace/cli",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Google Workspace CLI Contributors",
+    "url": "https://github.com/googleworkspace/cli"
+  },
+  "keywords": [
+    "google-workspace",
+    "gmail",
+    "google-drive",
+    "google-calendar",
+    "google-docs",
+    "google-sheets",
+    "google-meet",
+    "workflows"
+  ]
+}

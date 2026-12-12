@@ -1,0 +1,57 @@
+category: business
+order: 506
+updated: 2026-12-08
+en:
+  title: Razorpay
+  tagline: Track Razorpay payments, payment links, refunds, and settlements.
+  summary: Connect your Razorpay merchant account to look up payment captures, create payment links, review settlement payouts, and handle customer refunds.
+  overview: |-
+    Manage merchant payment operations directly from your workspace. Sign in to Razorpay to check captured or failed payments, generate customer payment links, reconcile bank settlements, and inspect refund timelines without switching dashboards.
+
+    Atd requires your confirmation before creating payment links, capturing charges, or issuing refunds.
+  uses:
+    - title: Investigate payment status
+      text: Look up UPI, card, or netbanking payments by ID or date and identify failure reasons fast.
+    - title: Create customer payment links
+      text: Generate hosted Razorpay payment links with exact amounts, descriptions, and expiry dates.
+    - title: Reconcile settlements and refunds
+      text: Track bank settlement batches and verify refund completion for support tickets.
+  demo:
+    surface: panel
+    caption: Review recent Razorpay settlements and check whether payouts cleared.
+    steps:
+      - user: Show our latest Razorpay settlements from this week.
+      - tool:
+          name: razorpay:list_settlements
+          input: days=7 count=5
+          output:
+            - setl_Q4k91 · INR 2,48,500 · processed · UTR 43421988120
+            - setl_Q4j22 · INR 1,92,300 · processed · UTR 43401124509
+      - agent: Two settlements cleared this week totaling INR 4,40,800, both marked processed with UTR numbers. Want me to inspect any failed payments from the same period?
+zh:
+  title: Razorpay
+  tagline: 管理 Razorpay 收单流水、收款链接、退款与商户结算。
+  summary: 一键登录 Razorpay 商户账号，查询订单与支付状态、生成客户收款链接、核对结算打款及退款进度。
+  overview: |-
+    在 Atd 中直接处理印度及新兴市场商户收单事务。登录 Razorpay 账号后，智能体可按单号或日期排查支付失败原因、创建收款链接、核对银行结算批次及 UTR 凭证，并追踪客户退款状态。
+
+    创建收款链接或发起退款等变更操作在执行前都会请求你的确认。
+  uses:
+    - title: 快速排查支付状态
+      text: 按交易号查询 UPI、银行卡或网银支付记录，定位失败原因。
+    - title: 生成客户收款链接
+      text: 快速创建带金额与说明的 Razorpay 收款链接，方便催款与收单。
+    - title: 核对结算与退款进度
+      text: 查看银行结算批次与 UTR 号，及时响应客服退款核查需求。
+  demo:
+    surface: panel
+    caption: 核对本周 Razorpay 结算批次与到账 UTR 凭证。
+    steps:
+      - user: 帮我查一下本周 Razorpay 的最新结算记录。
+      - tool:
+          name: razorpay:list_settlements
+          input: days=7 count=5
+          output:
+            - setl_Q4k91 · INR 2,48,500 · 已结算 · UTR 43421988120
+            - setl_Q4j22 · INR 1,92,300 · 已结算 · UTR 43401124509
+      - agent: 本周共有 2 笔已完成的结算，合计 INR 4,40,800，均已附带银行 UTR 编号。需要我继续排查同期支付失败的订单吗？

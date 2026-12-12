@@ -200,7 +200,7 @@ export async function createLiveState(
       // Before the harness, so the memory sections render after the skill catalog and the plugin
       // instructions.
       sessionSkillCatalog(() => deps.currentMaterial().catalog),
-      sessionPluginInstructions(() => deps.currentMaterial().pluginInstructions),
+      sessionPluginInstructions(deps.currentMaterial),
       sessionSkills({ runId: deps.currentRunId, skills: () => deps.currentMaterial().skills }),
       loadSkillTool({ catalog: () => deps.currentMaterial().catalog }),
       // Before the harness: it marks a compaction prepared ahead of the memory learner's hook.

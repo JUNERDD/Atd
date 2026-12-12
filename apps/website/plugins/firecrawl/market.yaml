@@ -1,0 +1,63 @@
+category: developer
+order: 628
+updated: 2026-12-09
+shelfFeatured: true
+authMode: optional-oauth
+en:
+  title: Firecrawl
+  tagline: Scrape, crawl, and research the web with 6 slash commands & skills.
+  summary: Connects Atd to Firecrawl with OAuth, four official MIT research/intelligence skills, and six slash commands (/search, /scrape, /map, /crawl, /agent, /setup).
+  overview: |-
+    Turn live websites into clean, source-cited Markdown without brittle scripts. Sign in with Firecrawl once to run searches, extract structured page content, map documentation trees, and crawl multi-page sites.
+
+    Ships four curated official skill packs (core scraping, deep research & docs, SEO & visual design extraction, leads & market listings) plus six ready-to-run slash commands: /search, /scrape, /map, /crawl, /agent, and /setup.
+  uses:
+    - title: Run /search, /scrape, /map & /crawl
+      text: Invoke focused Firecrawl slash commands directly in chat with automatic source URL citations.
+    - title: Synthesize deep web research
+      text: Use /agent and deep-research skills to read live docs, papers, news, and transcripts.
+    - title: Audit SEO, pricing & design systems
+      text: Run technical SEO audits, extract site brand/DESIGN.md tokens, and compare SaaS pricing plans.
+    - title: Research leads, jobs & listings
+      text: Find and enrich business contacts, job postings, local businesses, travel fares, and market filings.
+  demo:
+    surface: panel
+    caption: Scrape a JS-rendered changelog site with Firecrawl and extract breaking changes.
+    steps:
+      - user: Use Firecrawl to scrape the SDK v5 changelog site and list every breaking API change.
+      - tool:
+          name: firecrawl:firecrawl_scrape
+          input: url="https://docs.example.dev/changelog" formats=["markdown"]
+          output:
+            - Rendered SPA page → 4,820 words clean Markdown
+            - Identified 6 breaking changes across v5.0–v5.2
+      - agent: I scraped the live changelog and extracted all 6 breaking changes, grouped by migration impact and affected endpoints.
+zh:
+  title: Firecrawl
+  tagline: 实时抓取、爬网与深度调研，内置 6 条斜杠命令与官方技能包。
+  summary: 一键登录 Firecrawl，内置 4 大官方 MIT 网络调研与情报技能包，以及 /search、/scrape、/map、/crawl、/agent、/setup 命令。
+  overview: |-
+    无需编写脆弱的爬虫脚本，将实时网页转为带来源引用的干净 Markdown。一键登录 Firecrawl 即可检索网页、精准抓取正文、绘制站点目录并进行多页研究。
+
+    内置 4 组官方技能包（核心抓取、深度调研与文档、SEO 与设计系统提取、线索与市场信息）及 6 条即用斜杠命令：/search、/scrape、/map、/crawl、/agent 与 /setup。
+  uses:
+    - title: 直接调用 6 条 Firecrawl 斜杠命令
+      text: 在对话中使用 /search、/scrape、/map、/crawl 与 /agent 快速检索并附带来源链接。
+    - title: 开展多源深度调研与文档阅读
+      text: 追踪最新官方文档、学术论文、行业新闻与音视频字幕，生成有据可查的结论。
+    - title: 执行 SEO 审计与设计系统提取
+      text: 检查页面 SEO 结构、抽取网站品牌与 DESIGN.md 视觉规范并对比产品定价方案。
+    - title: 收集商机线索与市场公开数据
+      text: 检索并补全企业联系信息、招聘岗位、本地商户、差旅价格与公开财报信息。
+  demo:
+    surface: panel
+    caption: 用 Firecrawl 抓取动态渲染的更新日志页并汇总破坏性变更。
+    steps:
+      - user: 用 Firecrawl 抓取这份 SDK v5 更新日志网页，整理出所有破坏性接口变更。
+      - tool:
+          name: firecrawl:firecrawl_scrape
+          input: url="https://docs.example.dev/changelog" formats=["markdown"]
+          output:
+            - 已渲染动态页面并转为 4,820 字干净 Markdown
+            - 共识别 v5.0–v5.2 期间 6 处破坏性变更
+      - agent: 已抓取完整更新日志并整理出全部 6 项破坏性变更，按影响面与迁移建议分好了组。

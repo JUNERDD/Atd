@@ -18,7 +18,7 @@ export function BlogIndex() {
   return (
     <section className="blog plate" aria-labelledby="blog-title">
       <div className="blog__inner container">
-        <header className="blog__intro" data-reveal-group="">
+        <header className="blog__intro" data-reveal-group="" data-reveal-lead="">
           <h1
             id="blog-title"
             className="blog__title dot-text"

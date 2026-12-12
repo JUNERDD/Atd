@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "browserbase",
+  "version": "1.0.0",
+  "description": "Connect Atd to Browserbase hosted cloud browsers with Stagehand semantic actions, isolated sessions, and web extraction.",
+  "homepage": "https://docs.browserbase.com/integrations/mcp/introduction",
+  "repository": "https://github.com/browserbase/mcp-server-browserbase",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Browserbase",
+    "url": "https://www.browserbase.com"
+  },
+  "keywords": ["browserbase", "stagehand", "cloud-browser", "automation", "scraping"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "buildkite",
+  "version": "1.0.0",
+  "description": "Connect Atd to Buildkite with OAuth sign-in to inspect pipeline builds, read failing job logs, analyze flaky tests, and unblock deployments.",
+  "homepage": "https://github.com/buildkite/buildkite-mcp-server",
+  "repository": "https://github.com/buildkite/buildkite-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Buildkite",
+    "url": "https://buildkite.com"
+  },
+  "keywords": ["buildkite", "ci-cd", "pipelines", "builds", "test-analytics"]
+}

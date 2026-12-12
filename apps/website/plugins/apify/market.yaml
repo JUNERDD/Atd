@@ -1,0 +1,57 @@
+category: developer
+order: 629
+updated: 2026-12-08
+en:
+  title: Apify
+  tagline: Discover and run thousands of Apify scraping and web Actors.
+  summary: Sign in with Apify to search Apify Store Actors, execute structured data extractions, and pull clean dataset results.
+  overview: |-
+    Tap into thousands of battle-tested web scraping and automation Actors without maintaining fragile scrapers. Connect your Apify account to discover the best Actor for a site, configure inputs, run jobs in the cloud, and inspect structured dataset rows inside Atd.
+
+    Every Actor run respects your Apify account quota and prompts for approval before launching billable cloud runs.
+  uses:
+    - title: Find specialized site Actors
+      text: Search Apify Store for maintained extractors covering e-commerce, maps, jobs, and social sites.
+    - title: Run cloud scraping jobs on demand
+      text: Execute Actors with validated JSON inputs and stream structured dataset items back to Atd.
+    - title: Inspect and export past datasets
+      text: Query previous Actor runs, filter rows, and summarize trends or export clean tables.
+  demo:
+    surface: panel
+    caption: Search Apify Store for a product review Actor and pull a clean sample dataset.
+    steps:
+      - user: Find a maintained Apify Actor for public product listings and pull 20 sample items.
+      - tool:
+          name: apify:call_actor
+          input: actor="apify/website-content-crawler" maxCrawlPages=20
+          output:
+            - Run run_4k91 succeeded (20 structured items stored)
+            - Normalized title, price, rating, and availability fields
+      - agent: Collected 20 normalized product records from the Apify dataset. Ready to summarize price distribution or export them to CSV?
+zh:
+  title: Apify
+  tagline: 按需发现并运行 Apify 商店数千个网页抓取与自动化 Actor。
+  summary: 一键登录 Apify 账号，检索社区与官方抓取 Actor、云端执行采集任务并拉取结构化数据集。
+  overview: |-
+    无需从零维护易失效的爬虫脚本，即可复用 Apify 商店数千个成熟的数据采集与自动化 Actor。登录你的 Apify 账号后，Atd 可按场景挑选合适 Actor、校验参数并在云端执行，直接取回干净的结构化记录。
+
+    每次启动云端采集任务前都会向你确认，并严格按你的账号配额运行。
+  uses:
+    - title: 按场景挑选成熟采集 Actor
+      text: 从 Apify 商店快速检索电商、公开目录、地图、招聘与社媒等专用抓取工具。
+    - title: 云端运行并拉取结构化样本
+      text: 按校验后的参数触发云端任务，直接把清洗后的 JSON 数据集带回对话分析。
+    - title: 复查并导出历史采集结果
+      text: 查询过往任务产出的 Dataset 条目，快速汇总规律或导出 CSV 表格。
+  demo:
+    surface: panel
+    caption: 在 Apify 运行抓取 Actor 并获取 20 条结构化商品样本数据。
+    steps:
+      - user: 在 Apify 里找一个稳定维护的网页内容采集 Actor，拉取 20 条公开商品样本。
+      - tool:
+          name: apify:call_actor
+          input: actor="apify/website-content-crawler" maxCrawlPages=20
+          output:
+            - 任务 run_4k91 执行成功（入库 20 条结构化记录）
+            - 已提取标题、价格、评分与库存状态字段
+      - agent: 已从 Apify 数据集拉回 20 条规范化的商品记录，需要帮你分析价格分布还是直接导出为 CSV？

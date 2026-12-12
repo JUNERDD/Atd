@@ -123,9 +123,8 @@ enum PointerStyle {
   }
 }
 
-/// The pointer's colours: the release film's coral, the values of the typing trace's private
-/// `Coral` (``InsertionTraceOverlay``), so both of Atd's marks over other apps look the same.
-/// Kept in step by hand while that palette stays private to its file.
+/// The pointer's coral palette for Atd's live pointer mark over target apps, paired with high-contrast
+/// light and dark edges so the ring and label stay legible across light, mid-tone, and dark content.
 enum PointerPalette {
   static let coral = color(255, 106, 61)
   static let deep = color(226, 71, 28)

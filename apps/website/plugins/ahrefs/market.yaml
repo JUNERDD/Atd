@@ -1,0 +1,57 @@
+category: business
+order: 529
+updated: 2026-12-08
+en:
+  title: Ahrefs
+  tagline: Explore Ahrefs backlinks, keyword metrics, and organic SEO traffic.
+  summary: Sign in to your Ahrefs account to inspect Domain Rating, referring domains, keyword difficulty, and competitor organic pages.
+  overview: |-
+    Power content strategy and technical SEO research with Ahrefs data inside Atd. Sign in with your Ahrefs Lite or higher plan to check Domain Rating, inspect new or lost backlinks, evaluate keyword traffic potential, and dissect top-performing competitor pages directly in your chat.
+
+    Queries are read-only and draw from your Ahrefs account's monthly API units.
+  uses:
+    - title: Inspect backlink profiles
+      text: Check Domain Rating, referring domains, anchor text, and newly gained or lost links.
+    - title: Evaluate keyword potential
+      text: Review search volume, traffic potential, and ranking difficulty before writing new guides.
+    - title: Reverse-engineer top pages
+      text: See which competitor pages drive the most organic traffic and which terms they rank for.
+  demo:
+    surface: panel
+    caption: Check Domain Rating and top organic landing pages for a competitor in Ahrefs.
+    steps:
+      - user: Check Ahrefs Domain Rating and top 3 organic pages for example.com.
+      - tool:
+          name: ahrefs:site_explorer
+          input: target="example.com" report="top_pages" limit=3
+          output:
+            - DR 76 · 4,820 referring domains · ~118k monthly organic visits
+            - 'Top page: /guides/api-rate-limiting · 18.4k visits/mo · #1 for "api rate limiting"'
+      - agent: example.com holds DR 76 across 4,820 referring domains (~118k monthly visits), led by /guides/api-rate-limiting at 18.4k visits/mo.
+zh:
+  title: Ahrefs
+  tagline: 查询 Ahrefs 权威外链、关键词难度与竞品自然搜索流量。
+  summary: 一键登录 Ahrefs 账号，分析域名权重（DR）、引荐外链、关键词流量潜力与竞品高流量页面。
+  overview: |-
+    在 Atd 中直接调用 Ahrefs 权威 SEO 数据库。使用 Lite 及以上计划的 Ahrefs 账号登录后，智能体可查询站点 DR 权重、新增或流失外链、关键词自然流量潜力，并拆解竞争对手排名最高的着陆页。
+
+    查询均为只读分析，按 Ahrefs 账户月度 API 额度计费。
+  uses:
+    - title: 分析站点外链档案
+      text: 查看域名权重（DR）、引荐域名数量、锚文本分布及近期外链增减。
+    - title: 评估关键词流量潜力
+      text: 立项写作前核对搜索量、流量潜力与首页排名难度。
+    - title: 拆解竞品高流量页面
+      text: 找出为竞品贡献最多自然流量的核心文章及其核心排名词。
+  demo:
+    surface: panel
+    caption: 使用 Ahrefs 查看目标站点的 DR 权重与核心自然流量页面。
+    steps:
+      - user: 帮我查一下 example.com 在 Ahrefs 上的 DR 权重和自然流量最高的页面。
+      - tool:
+          name: ahrefs:site_explorer
+          input: target="example.com" report="top_pages" limit=3
+          output:
+            - DR 76 · 4,820 个引荐域名 · 预估月自然访问 11.8 万
+            - 最高流量页：/guides/api-rate-limiting · 月访 1.84 万 · 排名第 1
+      - agent: example.com 当前 DR 为 76（4,820 个引荐域名，月自然访问约 11.8 万），核心流量页为 /guides/api-rate-limiting（月访 1.84 万）。

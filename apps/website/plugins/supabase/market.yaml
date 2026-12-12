@@ -1,0 +1,58 @@
+category: data
+order: 311
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Supabase
+  tagline: Manage Postgres schemas, RLS policies, branches, and logs.
+  summary: One-click OAuth connection to Supabase paired with official Postgres best-practice skills for safe schema design, migrations, and debugging.
+  overview: |-
+    Work across your Supabase projects without copying service keys or switching browser tabs. Sign in once to inspect tables, test migrations on database branches, check Edge Function logs, and review Row Level Security policies.
+
+    Bundled official Postgres best-practice guides keep schema changes, indexes, and RLS rules fast and secure from the first draft.
+  uses:
+    - title: Inspect tables and run SQL
+      text: Explore schemas, check row data, and verify migrations across your Supabase projects.
+    - title: Audit Row Level Security
+      text: Review RLS policies and indexes using Supabase’s official Postgres best-practice checklist.
+    - title: Debug logs and Edge Functions
+      text: Pull recent Postgres, Auth, and Edge Function logs right into your debugging thread.
+  demo:
+    surface: panel
+    caption: Audit missing RLS policies and check slow Postgres queries on Supabase.
+    steps:
+      - user: Check if any public tables in my Supabase project are missing RLS policies.
+      - tool:
+          name: supabase:get_advisors
+          input: project_id="proj_web" type="security"
+          output:
+            - WARN · public.audit_exports has RLS disabled
+            - OK · 14 other public tables have RLS enabled
+      - agent: 'Found 1 security warning: public.audit_exports has RLS disabled. Want me to draft a migration enabling RLS with a workspace-scoped policy?'
+zh:
+  title: Supabase
+  tagline: 一站式管理 Postgres 表结构、RLS 策略、分支与实时日志。
+  summary: 一键登录 Supabase 并内置官方 Postgres 最佳实践技能，让智能体安全审查表结构、迁移分支、RLS 与函数日志。
+  overview: |-
+    无需复制密钥或频繁切换控制台，一键登录即可直连你的 Supabase 项目。智能体可探查 Postgres 表结构、在隔离分支验证迁移、排查 Edge Functions 日志并检查安全顾问告警。
+
+    随附的官方 Postgres 最佳实践技能帮助团队从第一版表结构就避开索引和 RLS 性能陷阱。
+  uses:
+    - title: 探查库表并验证迁移
+      text: 直接查看表结构、执行只读核对 SQL 并在分支上安全演练变更。
+    - title: 审查 RLS 与安全策略
+      text: 结合官方安全顾问与最佳实践清单检查行级权限与索引设计。
+    - title: 一站排查多类日志
+      text: 在排障对话中直接拉取 Postgres、Auth 与 Edge Functions 实时日志。
+  demo:
+    surface: panel
+    caption: 在 Supabase 中检查缺失行级安全策略的公开数据表。
+    steps:
+      - user: 帮我检查 Supabase 项目里有没有漏开 RLS 的公开表。
+      - tool:
+          name: supabase:get_advisors
+          input: project_id="proj_web" type="security"
+          output:
+            - 告警 · public.audit_exports 未启用 RLS
+            - 正常 · 其余 14 张公开表均已启用 RLS
+      - agent: 发现 1 处安全告警：public.audit_exports 未开启行级安全。需要我帮你起草一份开启 RLS 并按工作区隔离的迁移脚本吗？

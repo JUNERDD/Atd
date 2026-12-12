@@ -6,26 +6,39 @@ import { ScrollShadowDefaultContext } from '@atd/ui/lib/scroll-shadow-context';
 type ScrollOrientation = 'vertical' | 'horizontal' | 'both';
 
 /**
- * How a scroll area keeps its bars off the content. Each bar gets a lane the width of the bar plus
- * a 4px gap, taken from the viewport so content never runs under the bar at any scroll position.
- * - `auto` (default): an axis reserves its lane while its content overflows, so areas that do not
- *   scroll keep their full width.
+ * How a scroll area keeps its bars off the content. Each reserved lane is coupled in CSS
+ * (`packages/ui/src/styles.css`) to `var(--scroll-bar-size)` + the active edge inset +
+ * `var(--scroll-bar-gap)` (18px at default `barInset="inset"`, 14px at `barInset="flush"`), giving
+ * the 7px thumb a 6px gap to the viewport edge regardless of bar inset overrides.
+ * - `auto` (default): an axis reserves its lane while content overflows past `OVERFLOW_THRESHOLD_PX`,
+ *   so areas that do not scroll keep their full width.
  * - `stable`: the lanes are always reserved, so content does not reflow when overflow starts;
- *   for page-level scrollers whose content grows and shrinks while the user works.
- * - `none`: the content's own padding already clears the bars (the panel and settings pages,
- *   whose bars float in that padding), or the bar floats over the content like a macOS overlay
- *   scroller (the option lists of menus, selects and command lists, where a lane would leave an
- *   empty strip beside every row); nothing is reserved.
+ *   for scrollers whose content grows and shrinks while the user works.
+ * - `none`: the content's own padding already clears the bars (for example full-bleed page,
+ *   dialog, or popover scrollers whose bars float inside that padding); nothing is reserved.
  */
 type ScrollGutter = 'auto' | 'stable' | 'none';
 
+/**
+ * Distance between the scrollbar track and the scroll root's outer edges (`--scroll-bar-inset`).
+ * - `inset` (default): 4px track inset (5px to the visible 7px thumb), keeping bars clear of
+ *   container borders and rounded corners.
+ * - `flush`: 0px track inset (1px to the thumb), for scrollers whose parent already provides edge
+ *   padding (such as `p-1` menus/selects/command lists or pre-inset page scrollers).
+ */
+type ScrollBarInset = 'inset' | 'flush';
+
 function ScrollAreaRoot({
   className,
+  barInset = 'inset',
   ...props
-}: React.ComponentProps<typeof ScrollAreaPrimitive.Root>) {
+}: React.ComponentProps<typeof ScrollAreaPrimitive.Root> & {
+  barInset?: ScrollBarInset;
+}) {
   return (
     <ScrollAreaPrimitive.Root
       data-slot="scroll-area"
+      data-bar-inset={barInset === 'flush' ? 'flush' : undefined}
       className={cn('relative flex min-h-0 min-w-0 flex-col overflow-hidden', className)}
       {...props}
     />
@@ -33,10 +46,11 @@ function ScrollAreaRoot({
 }
 
 /**
- * The scrolling surface. It owns the bar lanes (`gutter`) and the edge fade (`scrollShadow`),
- * because both follow its own overflow; `orientation` names the axes that scroll and must match
- * the bars rendered beside it. The lane is a margin rather than padding: padding would scroll away
- * with content that also overflows along the other axis.
+ * The scrolling surface. It owns the bar lanes (`gutter`), overflow reporting (`data-overflow-*`),
+ * and the edge fade (`scrollShadow`), because all three follow its own overflow; `orientation`
+ * names the axes that scroll and must match the bars rendered beside it. The lane is a margin
+ * rather than padding: padding would scroll away with content that also overflows along the other
+ * axis.
  */
 function ScrollAreaViewport({
   className,
@@ -72,11 +86,13 @@ function ScrollAreaViewport({
   const shadows = (scrollShadow ?? defaultShadow) && scrollsY;
   const state = useViewportState(node, {
     edges: shadows,
-    overflowY: gutter === 'auto' && scrollsY,
-    overflowX: gutter === 'auto' && scrollsX,
+    overflowY: scrollsY,
+    overflowX: scrollsX,
   });
-  const laneY = scrollsY && (gutter === 'stable' || (gutter === 'auto' && has(state, OVERFLOW_Y)));
-  const laneX = scrollsX && (gutter === 'stable' || (gutter === 'auto' && has(state, OVERFLOW_X)));
+  const overflowY = scrollsY && has(state, OVERFLOW_Y);
+  const overflowX = scrollsX && has(state, OVERFLOW_X);
+  const laneY = scrollsY && (gutter === 'stable' || (gutter === 'auto' && overflowY));
+  const laneX = scrollsX && (gutter === 'stable' || (gutter === 'auto' && overflowX));
   return (
     <ScrollAreaPrimitive.Viewport
       ref={setRefs}
@@ -84,12 +100,14 @@ function ScrollAreaViewport({
       className={cn(
         'min-h-0 min-w-0 flex-1 rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 [&>div]:block!',
         scrollsX && '[&>div]:table!',
-        laneY && 'mr-3',
-        laneX && 'mb-3',
         shadows && 'scroll-shadowed',
         className,
       )}
       {...props}
+      data-lane-y={laneY || undefined}
+      data-lane-x={laneX || undefined}
+      data-overflow-y={scrollsY ? (overflowY ? 'true' : 'false') : undefined}
+      data-overflow-x={scrollsX ? (overflowX ? 'true' : 'false') : undefined}
       data-top-scroll={(shadows && has(state, MORE_ABOVE)) || undefined}
       data-bottom-scroll={(shadows && has(state, MORE_BELOW)) || undefined}
     />
@@ -103,6 +121,7 @@ function ScrollArea({
   viewportProps,
   orientation = 'vertical',
   gutter = 'auto',
+  barInset = 'inset',
   scrollShadow,
   ...props
 }: React.ComponentProps<typeof ScrollAreaRoot> & {
@@ -118,7 +137,7 @@ function ScrollArea({
   scrollShadow?: boolean;
 }) {
   return (
-    <ScrollAreaRoot {...props}>
+    <ScrollAreaRoot barInset={barInset} {...props}>
       <ScrollAreaViewport
         ref={viewportRef}
         orientation={orientation}
@@ -137,6 +156,7 @@ function ScrollArea({
 }
 
 const SHADOW_EDGE_PX = 1;
+const OVERFLOW_THRESHOLD_PX = 1;
 const MORE_ABOVE = 1;
 const MORE_BELOW = 2;
 const OVERFLOW_Y = 4;
@@ -164,21 +184,24 @@ interface ViewportWatch {
 }
 
 /**
- * Overflow bits for a viewport, as the bars see it: Radix shows a bar when the viewport's offset
- * size is below its scroll size, so a lane appears exactly when its bar can.
+ * Overflow bits for a viewport. Requires >`OVERFLOW_THRESHOLD_PX` of scrollable distance so 1px
+ * subpixel rounding neither reserves a lane nor exposes a phantom Radix bar (suppressed in CSS via
+ * `data-overflow-*`).
  */
 function readViewport(node: HTMLDivElement, watch: ViewportWatch): number {
   let state = 0;
-  if (watch.edges) {
-    const maxScroll = node.scrollHeight - node.clientHeight;
-    // Overscroll or a transient offset cannot reveal an edge when the content actually fits.
-    if (maxScroll > SHADOW_EDGE_PX) {
+  if (watch.edges || watch.overflowY) {
+    const maxScrollY = node.scrollHeight - node.clientHeight;
+    if (watch.edges && maxScrollY > SHADOW_EDGE_PX) {
+      // Overscroll or a transient offset cannot reveal an edge when the content actually fits.
       if (node.scrollTop > SHADOW_EDGE_PX) state |= MORE_ABOVE;
-      if (node.scrollTop < maxScroll - SHADOW_EDGE_PX) state |= MORE_BELOW;
+      if (node.scrollTop < maxScrollY - SHADOW_EDGE_PX) state |= MORE_BELOW;
     }
+    if (watch.overflowY && maxScrollY > OVERFLOW_THRESHOLD_PX) state |= OVERFLOW_Y;
   }
-  if (watch.overflowY && node.offsetHeight < node.scrollHeight) state |= OVERFLOW_Y;
-  if (watch.overflowX && node.offsetWidth < node.scrollWidth) state |= OVERFLOW_X;
+  if (watch.overflowX && node.scrollWidth - node.clientWidth > OVERFLOW_THRESHOLD_PX) {
+    state |= OVERFLOW_X;
+  }
   return state;
 }
 
@@ -229,7 +252,7 @@ function ScrollBar({
       data-orientation={orientation}
       orientation={orientation}
       className={cn(
-        'group/scrollbar flex touch-none p-px transition-colors select-none data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:h-full data-vertical:w-2.5 data-vertical:border-l data-vertical:border-l-transparent',
+        'group/scrollbar flex touch-none p-px transition-colors select-none data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:border-l data-vertical:border-l-transparent',
         className,
       )}
       {...props}
@@ -242,4 +265,11 @@ function ScrollBar({
   );
 }
 
-export { ScrollArea, ScrollAreaRoot, ScrollAreaViewport, ScrollBar, type ScrollGutter };
+export {
+  ScrollArea,
+  ScrollAreaRoot,
+  ScrollAreaViewport,
+  ScrollBar,
+  type ScrollBarInset,
+  type ScrollGutter,
+};

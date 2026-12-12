@@ -4,7 +4,7 @@
 
 **A quiet, open-source AI desktop agent for macOS** — _anything, anytime, anywhere, to do._
 
-Select text, capture your screen, ask about a page in Chrome, or press **⌘ ⇧ Space** to start a conversation. Atd brings your cloud or local models, MCP tools, plugins, computer use, and local context into a small desktop panel—for everyday work, coding tasks, and apps of your own.
+Select text, capture your screen, ask about a page in Chrome, or press **⌘ ⇧ Space** to start a conversation. Use your choice of cloud or local models, connect tools from the built-in plugin marketplace, and pick up tasks from the desktop panel.
 
 **macOS 15+ · Apple silicon and Intel · Signed and notarized by Apple**
 
@@ -50,9 +50,10 @@ Change these in **Settings → General**. The menu bar icon is another way to op
 - **Pick up where you left off.** A new conversation opens on a home screen that lists the tasks running, waiting on you, or holding a result you haven't read, with **Review** on any that waits. Your enabled commands sit in a row above the composer.
 - **Use your models.** Connect cloud, local, and custom providers—including ChatGPT plan sign-in, API keys, cloud services, and local runtimes such as Ollama, LM Studio, llama.cpp, and vLLM. Save reusable **Model aliases** that bundle a connection, model, context window, and reasoning effort, and switch them with `⌘ ⇧ M` or `/model`. For providers that report it, see how much of a coding plan or prepaid balance is left in **Settings → Models** and the composer's model menu.
 - **Make work reusable.** Save commands with parameters and up to eight shortcuts. Add skills, subagents, and MCP servers individually or through plugins.
-- **Extend Atd with plugins.** Beyond skills, commands, subagents, and MCP servers, a plugin can add instructions and rules for the agent, hooks and tools, commands in Atd's own places, views, menu bar items, settings, color themes, pages, automations, and triggers. Install one from the [plugin marketplace](https://atd.best/plugins), a folder, a Git repository, or an npm package; Atd lists what it contains, runs, and reaches before you install it, and plugins start turned off. Ask Atd to build one under **Create** in **Settings → Extensions → Add**, or build it in your own project with the `atd` command that ships with Atd ([plugin docs](https://atd.best/docs/plugins)). Share a plugin you build by publishing its built `.atd/build` bundle (or `plugin/` for declarative-only plugins) via Git or npm, or open a GitHub pull request to submit it to the curated marketplace.
+- **Explore and connect plugins.** In **Settings → Extensions → Explore**, search the [plugin marketplace](https://atd.best/plugins) for a service, skill, or theme. Follow the plugin's setup steps to sign in, enter an API key, or connect a local tool. Use **Installed** to manage connections and review updates. In a task, type `@` and select an installed plugin under **Extensions** to point Atd to its available tools or skills.
+- **Build and share plugins.** Plugins can supply skills, commands, subagents, and MCP servers, as well as tools, hooks, views, color themes, menu bar items, and automations. Start from **Settings → Extensions → Add → Create → Plugin**, or use the bundled `atd` command in your own project. Share the built `.atd/build` bundle (or `plugin/` for a declarative-only plugin) via Git or npm, or submit it to the curated marketplace. See the [plugin development guide](https://atd.best/docs/plugins).
 - **Answer in place.** Run a command from the selection toolbar or its shortcut: tap to use the options you picked last, or hold to choose them. Its answer can replace the selected text, go in after it or at the cursor, be copied, show in a floating Markdown card, or open in a conversation.
-- **Build personal apps.** Describe a small tool, create it in a conversation, and open it from **My apps** in the task panel header. Apps can have an independent window, their own backend, and desktop widgets; return to the task to refine them, and manage them under the **Apps** filter in **Settings → Extensions**.
+- **Build personal apps.** Describe a small tool and open it again from **My apps** in the task panel header. Apps can have their own window, backend, and desktop widgets. Return to the task to refine them, or open an app under **Settings → Extensions → Installed → Apps** to manage permissions and read earlier change notes in **Version history** before reverting.
 - **Work across websites and apps.** Let a task request access to the websites and Mac apps it needs. Websites run in your own signed-in Chrome through **Atd for Chrome**, or in a separate browser environment. Manage that access, Atd for Chrome, browser environments, and computer-use controls in **Settings → Computer use**.
 - **Run work automatically.** Schedule prompts or saved commands, react to folder changes, run when your Mac is idle, or chain work after another automation. Inspect status and run history, and pause automations from settings.
 - **Keep control.** Set permissions per task, manage the shell allowlist, review stored memories, and pause memory learning.
@@ -79,7 +80,7 @@ The extension isn't in the Chrome Web Store: Atd keeps it in a folder on your Ma
 
 ## Interface previews
 
-These previews are cropped from **1440 × 900** interface scenes in the UI designs and exported at 2×; they are not captures of the running app. Together with the main panel above, they show ten interfaces. Click an image to open it at full size.
+These illustrations show Atd's interfaces with sample data. Click an image to open it at full size.
 
 ### In place
 
@@ -121,6 +122,21 @@ _Screenshot tool: capture an area and mark the details that matter._
 
 ### Apps and connections
 
+<table>
+  <tr>
+    <th width="50%">Atd for Chrome</th>
+    <th width="50%">Plugin marketplace</th>
+  </tr>
+  <tr>
+    <td width="50%"><a href="apps/website/public/media/blog/0.13.0/atd-for-chrome.en.webp"><img src="apps/website/public/media/blog/0.13.0/atd-for-chrome.en.webp" width="100%" alt="Atd’s prompt on a page in Chrome with a selected table attached to the question" /></a></td>
+    <td width="50%"><a href="apps/website/public/media/blog/0.13.1/explore.en.webp"><img src="apps/website/public/media/blog/0.13.1/explore.en.webp" width="100%" alt="The Explore tab in Atd’s Extensions settings, with plugin search and categories" /></a></td>
+  </tr>
+  <tr>
+    <td>Ask about a page in your own browser and point Atd to a specific part of it.</td>
+    <td>Find a plugin in Atd, see what it adds, and follow its connection steps.</td>
+  </tr>
+</table>
+
 [![Atd's live pointer filling in an expense form in its own browser profile, with the Mini Panel at the edge of the screen](.github/readme/computer-use.jpg)](.github/readme/computer-use.jpg)
 
 _Computer use: with your permission, Atd works websites and apps with a pointer of its own._
@@ -133,9 +149,9 @@ _My apps: turn an idea into an app you can open again._
 
 _Automations: scheduled tasks, folder workflows, and idle-time memory consolidation, with run status and a shared pause control._
 
-[![Connect OpenAI in Settings: the ChatGPT plan tab, the consent and background-use switches, and Sign in to ChatGPT](.github/readme/settings.jpg)](.github/readme/settings.jpg)
+[![Plan usage shown alongside model connections in Settings and at the top of the model picker](apps/website/public/media/blog/0.13.0/plan-usage.en.webp)](apps/website/public/media/blog/0.13.0/plan-usage.en.webp)
 
-_Models and settings: connect a ChatGPT plan or API credentials, after agreeing to what the connection shares._
+_Models: see the remaining plan allowance or prepaid balance for providers that report usage._
 
 ## Data and permissions
 
@@ -143,7 +159,7 @@ _Models and settings: connect a ChatGPT plan or API credentials, after agreeing 
 - **Model and tool access.** Requests go to the model providers you configure. Tools and MCP servers can access the files or external services allowed by their configuration and the task's permissions.
 - **Credentials.** Provider and MCP credentials are stored in your Mac’s keychain.
 - **Approval controls.** Each task can use Manual approval, Auto approval, or Always allow; new installations start on Auto approval, which still asks when an action looks risky. Always allow still asks for a few actions, such as saving an automation or an MCP server. Settings also owns the shell allowlist and memory-learning controls.
-- **Plugins.** Nothing runs during install, and plugins start turned off. Atd asks once for each permission a plugin needs, and an update that asks for more runs with only what you approved until you accept the changes. Plugin code runs in a sandbox with no network of its own and reaches only the hosts it declares, unless you choose **Trust this plugin** for one installed from your Mac or built by Atd.
+- **Plugins.** When a plugin requires review, Atd shows its contents and requested access before installation. New plugins that go through review start switched off and ask for their permissions when enabled. Some marketplace plugins can be used after their connection steps. An update gains additional access after you accept it. Plugin code runs in a sandbox and reaches only declared hosts, unless you choose **Trust this plugin** for a plugin you installed from your Mac or built in Atd.
 - **Lifecycle and diagnostics.** Atd starts its local agent service when you open the app and stops it when you quit. To troubleshoot permissions, toolchains, or network issues, open **Diagnostics** beside **About** in Settings to run the 7-layer Doctor, test live probes without recording text or pixels, or preview and export a redacted support bundle (it includes a redacted tail of Atd for Chrome's log); **Export Diagnostics…** and **Show Service Logs** are also available from the menu bar menu.
 
 ## Contributing

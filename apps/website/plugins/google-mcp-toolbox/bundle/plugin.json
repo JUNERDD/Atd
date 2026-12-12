@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-mcp-toolbox",
+  "version": "1.0.0",
+  "description": "Connect Atd to Google Cloud MCP Toolbox for Databases to run parameterized queries across BigQuery, AlloyDB, Spanner, Cloud SQL, Firestore, and Looker.",
+  "homepage": "https://googleapis.github.io/genai-toolbox/",
+  "repository": "https://github.com/googleapis/mcp-toolbox",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Google Cloud",
+    "url": "https://cloud.google.com"
+  },
+  "keywords": [
+    "google-cloud",
+    "bigquery",
+    "alloydb",
+    "spanner",
+    "cloud-sql",
+    "firestore",
+    "database",
+    "data"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "toolbox",
+          "label": "%prereq.toolbox.label%",
+          "installUrl": "https://googleapis.github.io/genai-toolbox/getting-started/introduction/",
+          "installCommand": "brew install mcp-toolbox",
+          "authHint": "%prereq.toolbox.authHint%"
+        }
+      ]
+    }
+  }
+}

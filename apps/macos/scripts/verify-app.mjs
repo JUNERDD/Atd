@@ -30,6 +30,8 @@
  * it runs from a checkout without node_modules. Exits 0 when everything holds; otherwise prints
  * the failing file and rule and exits 1.
  */
+import { access, realpath } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { MACHO_ARCHS } from './arch.mjs';
@@ -63,29 +65,45 @@ function readOptions() {
   return { mode, values };
 }
 
+async function verifyBundledNpx(packDir) {
+  const packRoot = await realpath(packDir);
+  const packReq = createRequire(path.join(packRoot, 'package.json'));
+  const appKitPkg = packReq.resolve('@atd/app-kit/package.json');
+  const npmPkg = createRequire(appKitPkg).resolve('npm/package.json');
+  const npxCli = await realpath(path.join(path.dirname(npmPkg), 'bin', 'npx-cli.js'));
+  await access(npxCli);
+  if (!npxCli.startsWith(`${packRoot}${path.sep}`))
+    throw new Error(`Bundled npm/bin/npx-cli.js resolves outside the pack (${npxCli}).`);
+}
+
 try {
   const { mode, values } = readOptions();
   // Absolute, because the checks spawn the verified Node from other working directories.
-  if (mode === 'pack')
+  if (mode === 'pack') {
+    const pack = path.resolve(values.pack);
     await verifyPack({
       node: path.resolve(values.node),
-      pack: path.resolve(values.pack),
+      pack,
       arch: values.arch,
     });
-  else if (mode === 'addons')
+    await verifyBundledNpx(pack);
+  } else if (mode === 'addons')
     await verifyAddons({
       node: path.resolve(values.node),
       lock: path.resolve(values.lock),
       dir: path.resolve(values.dir),
       arch: values.arch,
     });
-  else
+  else {
+    const app = path.resolve(values.app);
     await verifyApp({
-      app: path.resolve(values.app),
+      app,
       feedUrl: values['feed-url'],
       arm64FeedUrl: values['arm64-feed-url'],
       publicEdKey: values['public-ed-key'],
     });
+    await verifyBundledNpx(path.join(app, 'Contents', 'Resources', 'agent-service'));
+  }
   process.stdout.write(`verify-app ${mode}: all checks passed\n`);
 } catch (error) {
   process.stderr.write(`verify-app: ${error.message}\n`);

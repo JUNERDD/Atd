@@ -1,0 +1,57 @@
+category: science
+order: 713
+updated: 2026-12-08
+en:
+  title: ChEMBL
+  tagline: Search bioactive small molecules, IC50/Ki data, and drug targets.
+  summary: Queries the live EMBL-EBI ChEMBL REST API for drug-like molecules, target potency measurements, mechanisms of action, and chemical similarity.
+  overview: |-
+    Ground medicinal chemistry and target selectivity questions in curated EMBL-EBI bioactivity records. This skill queries the live ChEMBL REST API for IC50/Ki potencies, target mechanisms, clinical development phases, and SMILES similarity or substructure matches.
+
+    No data dumps are bundled; results are fetched live from EMBL-EBI with proper CC-BY-SA-3.0 data attribution.
+  uses:
+    - title: Compare target IC50 and Ki potencies
+      text: Retrieve standardized bioactivity measurements and pChEMBL values while keeping binding and functional assays separate.
+    - title: Run live similarity and substructure search
+      text: Find known bioactive analogs in ChEMBL directly from a query SMILES string and Tanimoto cutoff.
+    - title: Inspect drug mechanisms and phases
+      text: Check approved indications, clinical phase status, and target mechanisms of action for candidate compounds.
+  demo:
+    surface: panel
+    caption: Query ChEMBL for potent EGFR inhibitors with standardized IC50 bioactivity data.
+    steps:
+      - user: Find top EGFR (CHEMBL203) inhibitors in ChEMBL with IC50 under 5 nM and max phase 4.
+      - tool:
+          name: bash
+          input: curl -s "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL203..."
+          output:
+            - CHEMBL3353410 (Osimertinib) · IC50 = 1.2 nM · pChEMBL 8.92 · Phase 4
+            - CHEMBL1173655 (Afatinib) · IC50 = 0.5 nM · pChEMBL 9.30 · Phase 4
+      - agent: Retrieved approved EGFR inhibitors from EMBL-EBI ChEMBL (CC-BY-SA-3.0) with IC50 < 5 nM, including afatinib and osimertinib, separated by assay type.
+zh:
+  title: ChEMBL
+  tagline: 检索类药小分子活性（IC50/Ki）、靶点机制与结构相似度。
+  summary: 实时调用 EMBL-EBI ChEMBL 官方接口查询小分子生物活性、靶点作用机制、临床阶段及 SMILES 相似度与子结构匹配。
+  overview: |-
+    让药物化学与靶点选择性调研直接依托 EMBL-EBI 权威活性库。本技能实时查询 ChEMBL 公开接口，提取标准化 IC50/Ki 与 pChEMBL 效价、靶点作用机制、临床分期，以及基于 SMILES 的相似分子与子结构检索。
+
+    插件不内嵌任何数据集转储，所有结果均实时拉取并保留 EMBL-EBI（CC-BY-SA-3.0）署名。
+  uses:
+    - title: 对比靶点 IC50 与 Ki 效价
+      text: 按标准化单位和 pChEMBL 值筛选高活性分子，并清晰区分结合测定与功能测定。
+    - title: 开展相似度与子结构检索
+      text: 输入 SMILES 与 Tanimoto 阈值，实时发掘 ChEMBL 中已有活性记录的结构类似物。
+    - title: 查询药物机制与临床阶段
+      text: 核验候选化合物的作用靶点、临床最高分期与已获批适应症信息。
+  demo:
+    surface: panel
+    caption: 在 ChEMBL 中筛选高活性已上市 EGFR 抑制剂并汇总标准化 IC50 数据。
+    steps:
+      - user: 在 ChEMBL 查一下靶向 EGFR（CHEMBL203）、IC50 小于 5 nM 的已上市药物。
+      - tool:
+          name: bash
+          input: curl -s "https://www.ebi.ac.uk/chembl/api/data/activity.json?target_chembl_id=CHEMBL203..."
+          output:
+            - CHEMBL3353410（奥希替尼）· IC50 = 1.2 nM · pChEMBL 8.92 · Phase 4
+            - CHEMBL1173655（阿法替尼）· IC50 = 0.5 nM · pChEMBL 9.30 · Phase 4
+      - agent: 已从 EMBL-EBI ChEMBL（CC-BY-SA-3.0）检索到奥希替尼、阿法替尼等高活性已上市 EGFR 抑制剂，并按测定类型列出对应 IC50 与 pChEMBL 值。

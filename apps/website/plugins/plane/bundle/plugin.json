@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "plane",
+  "version": "1.0.0",
+  "description": "Connect Atd to Plane to manage work items, cycles, modules, and project views.",
+  "homepage": "https://docs.plane.so",
+  "repository": "https://github.com/makeplane/plane-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["plane", "work-items", "cycles", "modules", "project-management"]
+}

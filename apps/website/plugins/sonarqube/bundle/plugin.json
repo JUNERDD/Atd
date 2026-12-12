@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sonarqube",
+  "version": "1.0.0",
+  "description": "Connect Atd to SonarQube Server or SonarQube Cloud via the official SonarSource Docker image to check Quality Gates, security hotspots, and code smells.",
+  "homepage": "https://github.com/SonarSource/sonarqube-mcp-server",
+  "repository": "https://github.com/SonarSource/sonarqube-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "SonarSource",
+    "url": "https://www.sonarsource.com"
+  },
+  "keywords": ["sonarqube", "code-quality", "quality-gate", "security-hotspots", "docker"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "docker",
+          "label": "%prereq.label%",
+          "installUrl": "https://docs.docker.com/get-docker/",
+          "installCommand": "brew install --cask docker"
+        }
+      ]
+    }
+  }
+}

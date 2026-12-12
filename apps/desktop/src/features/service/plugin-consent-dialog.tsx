@@ -132,12 +132,12 @@ function ConsentBody({ ask }: { ask: ConsentAsk }) {
         <div className="panel-dialog-body overflow-x-clip">
           <PermissionGroups groups={groups} labels={labels} />
           {subject ? (
-            <p className="settings-field-note">
+            <p className="text-xs text-muted-foreground">
               {t('consent.dialog.subject', { label: subject.label })}
             </p>
           ) : null}
           {ask.kind === 'enable' ? (
-            <p className="settings-field-note">
+            <p className="text-xs text-muted-foreground">
               {gestures.length
                 ? t('consent.note.gestures', {
                     list: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(

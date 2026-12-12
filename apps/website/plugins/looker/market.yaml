@@ -1,0 +1,58 @@
+category: data
+order: 340
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Looker
+  tagline: Explore Looker models, run saved Looks, and validate LookML.
+  summary: Connects Atd directly to your Looker instance with OAuth sign-in so the agent can explore governed Models, run Looks, and check LookML health.
+  overview: |-
+    Work with your company’s Looker semantic layer without switching between Explores and chat. Enter your Looker instance hostname and admin-registered OAuth client GUID, then sign in with your Looker account to explore Models, run saved Looks, build dashboards, and validate LookML projects.
+
+    Every query runs under your Looker user permissions and governed LookML definitions.
+  uses:
+    - title: Explore governed Models and Explores
+      text: Discover available dimensions and measures across LookML models before querying.
+    - title: Run saved Looks and dashboards
+      text: Pull fresh results from saved Looks and summarize trends right in the task panel.
+    - title: Validate LookML project health
+      text: Check LookML validation issues and broken references before pushing model changes.
+  demo:
+    surface: panel
+    caption: Run a saved Looker report and inspect metric definitions from chat.
+    steps:
+      - user: Run our saved "Weekly Activation Funnel" Look in Looker and highlight any drop-offs.
+      - tool:
+          name: looker:run_look
+          input: look_id="412" limit=10
+          output:
+            - 'Signup -> Workspace Created: 68.4% (-1.2%)'
+            - 'Workspace -> First Integration: 41.0% (-6.8%)'
+      - agent: 'Weekly Activation Funnel (Look #412) shows the biggest drop at Workspace -> First Integration (41.0%, down 6.8% week over week).'
+zh:
+  title: Looker
+  tagline: 直连 Looker 语义层探索模型、运行保存视图并校验 LookML。
+  summary: 填写你的 Looker 实例域名与管理员注册的 OAuth 客户端 GUID 并登录账号，在 Atd 中探索 Models、运行 Looks 并检查 LookML 健康度。
+  overview: |-
+    将企业级 Looker 语义层直接融入对话工作流。填写一次 Looker 实例域名与 OAuth 客户端 GUID，并通过浏览器登录个人 Looker 账号，即可浏览 Models 与 Explores、运行已保存的 Looks、构建看板并校验 LookML 项目。
+
+    所有查询严格继承你的 Looker 权限与治理口径。
+  uses:
+    - title: 探索 Models 与 Explores 语义层
+      text: 查询前先浏览可用维度与度量定义，确保指标口径与公司报表一致。
+    - title: 运行已保存 Looks 与看板
+      text: 在任务面板直接拉取最新报表数据并提炼核心波动。
+    - title: 校验 LookML 项目健康度
+      text: 发布模型改动前提前检查 LookML 引用错误与校验告警。
+  demo:
+    surface: panel
+    caption: 运行 Looker 已保存的每周激活漏斗视图并识别主要流失环节。
+    steps:
+      - user: 帮我跑一下 Looker 里保存的“Weekly Activation Funnel”视图，看看哪里流失最大。
+      - tool:
+          name: looker:run_look
+          input: look_id="412" limit=10
+          output:
+            - 注册 -> 创建工作区：68.4%（环比 -1.2%）
+            - 创建工作区 -> 首次接入集成：41.0%（环比 -6.8%）
+      - agent: '视图 #412 显示最大流失出现在“创建工作区 -> 首次接入集成”环节，转化率降至 41.0%（环比下降 6.8 个百分点）。'

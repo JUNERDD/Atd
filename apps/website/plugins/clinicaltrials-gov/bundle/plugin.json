@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "clinicaltrials-gov",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying ClinicalTrials.gov REST API v2 for registered clinical studies, eligibility criteria, phases, and outcomes.",
+  "homepage": "https://clinicaltrials.gov/data-api/api",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["clinicaltrials", "clinical-trials", "nih", "nlm", "medicine", "nct"]
+}

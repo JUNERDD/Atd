@@ -1,0 +1,57 @@
+category: science
+order: 734
+updated: 2026-12-08
+en:
+  title: JASPAR
+  tagline: Retrieve transcription factor binding motifs (PFM/PWM) and families.
+  summary: Queries the public ELIXIR JASPAR REST API for curated CORE transcription factor binding profiles, structural families, and MEME/PFM motif exports.
+  overview: |-
+    Fetch gold-standard transcription factor binding motifs for regulatory genomics and enhancer analysis. This skill calls the public ELIXIR JASPAR REST API—bundling zero GPL platform code—to search latest CORE non-redundant matrices, inspect TF structural classes, and export ready-to-scan PFM or MEME formats.
+
+    No login is needed, and every lookup cites the exact versioned matrix ID and experimental assay source.
+  uses:
+    - title: Look up latest CORE TF motifs
+      text: Search vertebrate, plant, or fungal transcription factors and inspect curated consensus profiles and families.
+    - title: Export PFM and MEME matrices
+      text: Download versioned position frequency matrices in JSON, JASPAR, or MEME format for motif scanning pipelines.
+    - title: Verify motif assay provenance
+      text: Check whether a binding profile comes from ChIP-seq, HT-SELEX, or PBM along with its linked UniProt ID.
+  demo:
+    surface: panel
+    caption: Fetch the latest JASPAR CORE motif profile and MEME export for human CTCF.
+    steps:
+      - user: Get the latest vertebrate JASPAR CORE matrix ID, family, and PFM summary for CTCF.
+      - tool:
+          name: bash
+          input: curl -s "https://jaspar.elixir.no/api/v1/matrix/?search=CTCF&collection=CORE&tax_group=vertebrates&version=latest&format=json"
+          output:
+            - MA0139.2 · CTCF · C2H2 zinc finger factors · 19 bp PFM (ChIP-seq)
+            - Export ready in JSON, JASPAR, and MEME formats
+      - agent: The latest vertebrate JASPAR CORE profile for CTCF is MA0139.2 (C2H2 zinc finger family, 19 bp motif derived from ChIP-seq). Want me to download it in MEME format for sequence scanning?
+zh:
+  title: JASPAR
+  tagline: 查询转录因子结合位点位置频率矩阵（PFM/PWM）与调控基序。
+  summary: 仅调用 ELIXIR JASPAR 公开 REST 接口检索最新 CORE 转录因子结合基序、家族分类并导出标准 PFM/MEME 矩阵文件。
+  overview: |-
+    在调控基因组与增强子分析中随时获取权威转录因子结合基序。本技能仅通过远端公开接口调用 ELIXIR JASPAR（不内嵌任何 GPL 平台源码），默认定位最新 CORE 非冗余矩阵并支持导出 JSON、JASPAR 与 MEME 格式。
+
+    免登录即可使用，每次查询均标明精确的带版本号矩阵 ID 与实验来源。
+  uses:
+    - title: 检索最新 CORE 转录因子基序
+      text: 按物种门类与转录因子名称查找最新版本的结合位点共识序列与结构家族。
+    - title: 直接导出 PFM 与 MEME 文件
+      text: 拉取可直接供 FIMO 等基序扫描工具使用的标准化位置频率矩阵。
+    - title: 核验基序实验测定来源
+      text: 查看基序来源于 ChIP-seq、HT-SELEX 还是 PBM 实验以及关联的 UniProt 编号。
+  demo:
+    surface: panel
+    caption: 通过 JASPAR 公开接口查询脊椎动物最新 CTCF CORE 结合基序。
+    steps:
+      - user: 帮我查一下 JASPAR 最新脊椎动物 CORE 库里 CTCF 的矩阵编号、家族和基序长度。
+      - tool:
+          name: bash
+          input: curl -s "https://jaspar.elixir.no/api/v1/matrix/?search=CTCF&collection=CORE&tax_group=vertebrates&version=latest&format=json"
+          output:
+            - MA0139.2 · CTCF · C2H2 锌指转录因子 · 19 bp PFM（ChIP-seq 来源）
+            - 支持导出 JSON、JASPAR 与 MEME 格式
+      - agent: JASPAR 最新脊椎动物 CORE 库中 CTCF 对应矩阵为 MA0139.2（C2H2 锌指家族，19 bp，源于 ChIP-seq）。需要我为你下载 MEME 格式文件用于序列扫描吗？

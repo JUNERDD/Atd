@@ -1,0 +1,10 @@
+{
+  "cmd.brainstorm.title": "Product Brainstorm",
+  "cmd.brainstorm.desc": "Explore a product problem space, challenge assumptions, and surface strategic options.",
+  "cmd.reviewContract.title": "Review Contract / NDA",
+  "cmd.reviewContract.desc": "Analyze contract clauses with Green/Yellow/Red risk flags and concrete redline suggestions.",
+  "cmd.triageTicket.title": "Triage Support Ticket",
+  "cmd.triageTicket.desc": "Classify priority, diagnose escalation needs, and draft a customer-ready support reply.",
+  "cmd.campaignPlan.title": "Draft Campaign Plan",
+  "cmd.campaignPlan.desc": "Create a structured marketing campaign plan with positioning, channels, deliverables, and KPIs."
+}

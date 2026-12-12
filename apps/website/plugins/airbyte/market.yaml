@@ -1,0 +1,57 @@
+category: data
+order: 335
+updated: 2026-12-08
+en:
+  title: Airbyte
+  tagline: Monitor data sync pipelines, triage failures, and trigger runs.
+  summary: One-click OAuth connection to Airbyte Cloud so Atd can check sync jobs, inspect failed connector logs, and trigger incremental syncs.
+  overview: |-
+    Keep ELT data pipelines healthy without clicking through dozens of Airbyte connection pages. Sign in once with your Airbyte Cloud account to list connections, check recent sync jobs, diagnose failed logs, and trigger manual refreshes.
+
+    All write actions like starting a sync or editing schedules remain behind Atd’s per-call approval gate.
+  uses:
+    - title: Monitor sync health at a glance
+      text: Check which Airbyte connections succeeded, lagged, or failed across workspaces.
+    - title: Diagnose failed connector jobs
+      text: Inspect failure summaries and schema-drift errors right inside your debugging thread.
+    - title: Trigger targeted refreshes
+      text: Kick off an incremental sync after fixing credentials or upstream schema changes.
+  demo:
+    surface: panel
+    caption: Check failing Airbyte Cloud sync jobs and diagnose why a connector stopped.
+    steps:
+      - user: Which Airbyte sync connections failed in the last 24 hours?
+      - tool:
+          name: airbyte:list_jobs
+          input: status="failed" hours=24
+          output:
+            - Stripe -> Snowflake · failed 3h ago · HTTP 429 rate limit exceeded
+            - HubSpot -> BigQuery · succeeded (42,110 records)
+      - agent: 'One connection failed in the last 24 hours: Stripe -> Snowflake hit an HTTP 429 rate limit 3 hours ago. Want me to trigger an incremental retry?'
+zh:
+  title: Airbyte
+  tagline: 查看数据同步状态、排查失败连接并按需触发增量同步。
+  summary: 一键登录 Airbyte Cloud，在 Atd 中监控 ELT 数据同步任务、诊断连接器报错并安全触发增量重试。
+  overview: |-
+    无需逐个翻看连接页面即可掌握所有 ELT 管道健康状态。一键登录 Airbyte Cloud 后，智能体可以列出数据连接、排查失败日志并定位上游 Schema 漂移或限流原因。
+
+    触发同步或调整调度等写操作均需经你确认，保障数仓写入安全。
+  uses:
+    - title: 一眼掌握同步管道状态
+      text: 快速汇总工作区内各 Source 到 Destination 连接的成功、延迟与失败情况。
+    - title: 快速诊断连接器失败日志
+      text: 直接读取错误摘要与字段变更冲突，缩短管道排障时间。
+    - title: 按需触发增量重跑
+      text: 修复凭据或限流问题后，在对话中确认即可发起单次增量同步。
+  demo:
+    surface: panel
+    caption: 排查 Airbyte Cloud 最近 24 小时内失败的数据同步连接。
+    steps:
+      - user: 帮我查一下过去 24 小时 Airbyte 里有哪些同步连接失败了。
+      - tool:
+          name: airbyte:list_jobs
+          input: status="failed" hours=24
+          output:
+            - Stripe -> Snowflake · 3 小时前失败 · HTTP 429 触发限流
+            - HubSpot -> BigQuery · 成功（同步 42,110 条）
+      - agent: 过去 24 小时只有 Stripe -> Snowflake 失败了一次（3 小时前触发 HTTP 429 限流）。需要我帮你发起一次增量重试吗？

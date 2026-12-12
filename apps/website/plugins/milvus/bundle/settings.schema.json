@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["milvusUri", "milvusToken"],
+  "properties": {
+    "milvusUri": {
+      "type": "string",
+      "title": "Milvus / Zilliz URI",
+      "description": "Endpoint URI for your Zilliz Cloud or Milvus server.",
+      "examples": ["https://in03-xxxx.serverless.gcp-us-west1.cloud.zilliz.com"],
+      "helpUrl": "https://cloud.zilliz.com"
+    },
+    "milvusToken": {
+      "type": "string",
+      "title": "API Key / Token",
+      "description": "Zilliz Cloud API key or Milvus auth token (user:password), stored in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["db_admin:..."],
+      "helpUrl": "https://docs.zilliz.com/docs/manage-api-keys"
+    }
+  }
+}

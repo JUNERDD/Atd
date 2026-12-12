@@ -123,7 +123,14 @@ export function pluginsContent(): Plugin {
       for (const file of files) this.addWatchFile(file);
       const virtualId = id.slice(1);
       if (virtualId === indexId) return indexModule(loaded.entries);
-      if (virtualId === demosId) return `export const demos = ${JSON.stringify(loaded.demos)};`;
+      if (virtualId === demosId) {
+        const featured = loaded.entries.find((entry) => entry.featured);
+        const detail = featured && loaded.details.get(featured.slug);
+        const demos = detail
+          ? { [detail.slug]: { en: detail.copy.en.demo, zh: detail.copy.zh.demo } }
+          : {};
+        return `export const demos = ${JSON.stringify(demos)};`;
+      }
       if (virtualId.split('?')[0] === themesId) return loaded.themeCss;
       if (virtualId.startsWith(searchPrefix)) {
         const lang = virtualId.slice(searchPrefix.length);

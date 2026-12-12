@@ -36,46 +36,49 @@ export function CompletionList({
     view.requestMeasure();
   }, [gate, options, selected, view]);
   return (
-    <ScrollArea
-      className="completion-scroll max-h-[inherit] flex-1 rounded-2xl surface-glass"
-      viewportClassName="completion-viewport"
-    >
-      <div
-        id={id}
-        role="listbox"
-        aria-label={t('variables.suggestions')}
-        className="completion-options"
+    <div className="flex max-h-[inherit] min-h-0 flex-1 flex-col rounded-2xl surface-glass p-1">
+      <ScrollArea
+        barInset="flush"
+        className="completion-scroll min-h-0 flex-1"
+        viewportClassName="completion-viewport"
       >
-        {options.map((option, index) => (
-          <button
-            key={option.label}
-            ref={index === selected ? selectedOption : undefined}
-            id={`${id}-${index}`}
-            type="button"
-            role="option"
-            aria-selected={index === selected}
-            tabIndex={-1}
-            className="completion-option"
-            title={`${option.label}${option.detail ? `\n${option.detail}` : ''}`}
-            onMouseDown={(event) => event.preventDefault()}
-            onPointerMove={(event) => {
-              if (!gate.allowMove(event) || index === selected) return;
-              pointerPicked.current = true;
-              view.dispatch({ effects: setSelectedCompletion(index) });
-            }}
-            onClick={() => {
-              view.dispatch({ effects: setSelectedCompletion(index) });
-              acceptCompletion(view);
-              view.focus();
-            }}
-          >
-            <span className="cm-completionLabel">
-              <HighlightedText text={option.label} ranges={variableRanges(query, option)} />
-            </span>
-            <span className="cm-completionDetail">{option.detail}</span>
-          </button>
-        ))}
-      </div>
-    </ScrollArea>
+        <div
+          id={id}
+          role="listbox"
+          aria-label={t('variables.suggestions')}
+          className="completion-options"
+        >
+          {options.map((option, index) => (
+            <button
+              key={option.label}
+              ref={index === selected ? selectedOption : undefined}
+              id={`${id}-${index}`}
+              type="button"
+              role="option"
+              aria-selected={index === selected}
+              tabIndex={-1}
+              className="completion-option"
+              title={`${option.label}${option.detail ? `\n${option.detail}` : ''}`}
+              onMouseDown={(event) => event.preventDefault()}
+              onPointerMove={(event) => {
+                if (!gate.allowMove(event) || index === selected) return;
+                pointerPicked.current = true;
+                view.dispatch({ effects: setSelectedCompletion(index) });
+              }}
+              onClick={() => {
+                view.dispatch({ effects: setSelectedCompletion(index) });
+                acceptCompletion(view);
+                view.focus();
+              }}
+            >
+              <span className="cm-completionLabel">
+                <HighlightedText text={option.label} ranges={variableRanges(query, option)} />
+              </span>
+              <span className="cm-completionDetail">{option.detail}</span>
+            </button>
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
   );
 }

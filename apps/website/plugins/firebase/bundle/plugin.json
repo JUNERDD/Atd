@@ -1,0 +1,39 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "firebase",
+  "version": "1.1.0",
+  "description": "Connect Atd to Firebase’s official MCP server with all 15 official Firebase Agent Skills across 5 suites plus the specialist firestore-rules-author subagent.",
+  "homepage": "https://firebase.google.com/docs/cli/mcp-server",
+  "repository": "https://github.com/firebase/agent-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Firebase",
+    "url": "https://firebase.google.com"
+  },
+  "keywords": [
+    "firebase",
+    "firestore",
+    "security-rules",
+    "hosting",
+    "data-connect",
+    "ai-logic",
+    "crashlytics",
+    "agents"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "agents": [
+          {
+            "name": "firestore-rules-author",
+            "description": "Specialist security architect for authoring, refactoring, auditing, and verifying production Cloud Firestore Security Rules (firestore.rules).",
+            "file": "agents/firestore-rules-author.md"
+          }
+        ]
+      }
+    }
+  }
+}

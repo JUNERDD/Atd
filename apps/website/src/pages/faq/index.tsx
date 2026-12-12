@@ -28,7 +28,7 @@ export function FaqPage() {
   return (
     <article className="post faq plate" aria-labelledby="faq-title">
       <div className="post__inner container">
-        <header className="post__hero" data-reveal-group="">
+        <header className="post__hero" data-reveal-group="" data-reveal-lead="">
           <h1 id="faq-title" className="post__title" data-reveal="rise" data-reveal-delay="80">
             {copy.title}
           </h1>

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "harvey",
+  "version": "1.0.0",
+  "description": "Connect Atd to Harvey enterprise legal AI for read-only legal Q&A, Vault project document analysis with citations, and specialized legal knowledge research.",
+  "homepage": "https://www.harvey.ai/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["harvey", "legal-ai", "vault", "contracts", "compliance", "research"]
+}

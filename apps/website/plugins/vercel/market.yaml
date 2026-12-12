@@ -1,0 +1,62 @@
+category: developer
+order: 104
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Vercel
+  tagline: Ship, debug, and optimize Vercel apps with agents and commands.
+  summary: Connects Atd to Vercel MCP with 6 official skill suites (React, composition, UI, platform, AI SDK, Optimize), 4 slash commands, and 3 specialist subagents.
+  overview: |-
+    Bring deployment awareness, Vercel’s full platform knowledge, and React engineering standards directly into Atd. Sign in to inspect projects, check preview URLs, read build and runtime logs, and manage domains or environment variables without leaving your workflow.
+
+    Bundles 6 official skill suites from `vercel/vercel-plugin` and `vercel-labs/agent-skills` (70 React performance rules, composition patterns, Web Interface Guidelines, Vercel Functions/Storage/Firewall/AI SDK, and Vercel Optimize), 4 slash commands (`/bootstrap`, `/deploy`, `/env`, `/status`), and 3 specialist subagents (`ai-architect`, `deployment-expert`, `performance-optimizer`).
+  uses:
+    - title: Run /deploy, /env, /status, and /bootstrap
+      text: Execute safe CLI preflight checks, zero-leak env management, preview/prod deploys, and project diagnostics.
+    - title: Delegate to 3 specialist Vercel subagents
+      text: Call ai-architect for AI SDK systems, deployment-expert for CI/CD failures, and performance-optimizer for traces.
+    - title: Apply 70+ React & UI engineering rules
+      text: Eliminate waterfalls, slim client bundles, compose React 19 primitives, and audit interfaces for accessibility.
+    - title: Audit Vercel platform & cost efficiency
+      text: Configure Functions, Fluid Compute, CDN caching, Firewall, AI Gateway, and run observability-first cost audits.
+  demo:
+    surface: panel
+    caption: Atd inspects a failed Vercel preview deployment and pinpoints the build error.
+    steps:
+      - user: Why did the latest preview deployment for marketing-web fail?
+      - tool:
+          name: vercel:get_deployment_logs
+          input: project="marketing-web" target="preview" latest=true
+          output:
+            - 'Deployment dpl_8k2a · status: ERROR'
+            - 'Build failed: Module not found "@/components/pricing-grid"'
+      - agent: The preview build failed because "@/components/pricing-grid" could not be resolved. Want me to locate the renamed file and fix the import?
+zh:
+  title: Vercel
+  tagline: 集成 Vercel 官方技能、斜杠部署命令与 3 位专家子智能体。
+  summary: 一键登录 Vercel MCP，内置 6 套官方技能（React 性能、平台全栈、AI SDK、成本优化）、4 个斜杠命令与 3 位专家子智能体。
+  overview: |-
+    将 Vercel 部署上下文、全平台工程能力与前端性能规范直接带入 Atd 对话流。一键登录后，即可查看项目、预览链接、构建与运行期日志，并安全管理域名与环境变量。
+
+    完整整合 `vercel/vercel-plugin` 与 `vercel-labs/agent-skills`：包含 6 套官方技能（70 条 React 性能规则、组件组合、Web 界面审查、Vercel 平台全栈、AI SDK 与 Vercel Optimize）、`/bootstrap` `/deploy` `/env` `/status` 4 个斜杠命令，以及 `ai-architect`、`deployment-expert`、`performance-optimizer` 3 位专家子智能体。
+  uses:
+    - title: 一键执行部署与运维斜杠命令
+      text: 直接调用 /bootstrap、/deploy、/env 与 /status，完成预检、防泄露环境变量同步与健康诊断。
+    - title: 委派 3 位 Vercel 专家子智能体
+      text: 由 ai-architect 设计 AI 应用，deployment-expert 排障构建流水线，performance-optimizer 剖析性能瓶颈。
+    - title: 落地 70+ React 与界面工程规范
+      text: 自动规避请求瀑布流、压缩包体积、重构 React 19 组合组件，并审查无障碍与交互细节。
+    - title: 精通平台基础设施与成本优化
+      text: 规范配置 Functions、缓存、防火墙、AI Gateway，并按指标驱动排查账单与慢路由。
+  demo:
+    surface: panel
+    caption: 智能体拉取 Vercel 预览构建日志，迅速定位缺失模块报错。
+    steps:
+      - user: 帮我查一下 marketing-web 最新一次预览部署为什么失败了。
+      - tool:
+          name: vercel:get_deployment_logs
+          input: project="marketing-web" target="preview" latest=true
+          output:
+            - 部署 dpl_8k2a · 状态：ERROR
+            - 构建失败：找不到模块 "@/components/pricing-grid"
+      - agent: 最新预览构建因找不到模块 "@/components/pricing-grid" 而中断。需要我帮你在仓库里核对文件路径并修复导入吗？

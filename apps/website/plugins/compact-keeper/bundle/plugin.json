@@ -1,0 +1,58 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "compact-keeper",
+  "version": "1.0.0",
+  "description": "Injects configurable structured preservation directives into Atd's compact.before hook so long-session compactions keep task contracts, modified files, test results, and ruled-out approaches.",
+  "homepage": "https://atd.best/plugins/compact-keeper",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["compact", "context", "memory", "workflow", "hooks", "developer"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "runtime": {
+        "entry": "runtime/index.mjs"
+      },
+      "locales": "locales",
+      "permissions": {
+        "hooks": [
+          {
+            "event": "compact.before",
+            "mode": "policy",
+            "priority": 40
+          }
+        ],
+        "capabilities": [
+          {
+            "op": "notifications.show",
+            "purpose": "%cap.notifications%"
+          }
+        ]
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        },
+        "commands": [
+          {
+            "name": "compact-rules",
+            "title": "%cmd.rules.title%",
+            "description": "%cmd.rules.desc%",
+            "symbol": "list.bullet.rectangle",
+            "handler": {
+              "kind": "runtime",
+              "fn": "showCompactRules"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

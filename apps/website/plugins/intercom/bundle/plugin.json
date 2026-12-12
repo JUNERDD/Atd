@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "intercom",
+  "version": "1.0.0",
+  "description": "Connect Atd to Intercom to search conversations, contacts, companies, and Help Center articles, paired with official MIT-licensed customer analysis skills.",
+  "homepage": "https://developers.intercom.com/docs/guides/mcp",
+  "repository": "https://github.com/intercom/intercom-plugin",
+  "license": "MIT",
+  "author": {
+    "name": "Intercom",
+    "url": "https://www.intercom.com"
+  },
+  "keywords": ["intercom", "support", "customer-service", "conversations", "help-center"]
+}

@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "required": ["clientId", "serverName"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "External Client App Consumer Key",
+      "description": "Public Consumer Key created by your Salesforce Org admin.",
+      "examples": ["3MVG9xxxxxxxxxxxxxxxx"],
+      "helpUrl": "https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/mcp-overview.html"
+    },
+    "serverName": {
+      "type": "string",
+      "title": "Access Scope",
+      "description": "Choose read-only record queries or full read/write object access.",
+      "default": "sobject-reads",
+      "oneOf": [
+        {
+          "const": "sobject-reads",
+          "title": "Read-only Org records (sobject-reads)"
+        },
+        {
+          "const": "sobject-all",
+          "title": "Read and write Org records (sobject-all)"
+        }
+      ]
+    }
+  }
+}

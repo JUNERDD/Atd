@@ -1,0 +1,6 @@
+{
+  "surface.title": "Design Token Studio",
+  "cmd.open.title": "Open Design Token Studio",
+  "cmd.open.desc": "Open the floating glass palette studio to check WCAG contrast and export Atd theme JSON.",
+  "cap.clipboard.purpose": "Copy exported 19-token theme JSON from the Design Token Studio panel to your clipboard."
+}

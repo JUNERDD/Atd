@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "required": ["region"],
+  "properties": {
+    "region": {
+      "type": "string",
+      "title": "OVHcloud Region",
+      "description": "Select the OVHcloud region matching your account.",
+      "oneOf": [
+        {
+          "const": "eu",
+          "title": "Europe (eu)"
+        },
+        {
+          "const": "ca",
+          "title": "Canada (ca)"
+        },
+        {
+          "const": "us",
+          "title": "United States (us)"
+        }
+      ],
+      "default": "eu",
+      "helpUrl": "https://help.ovhcloud.com/"
+    }
+  }
+}

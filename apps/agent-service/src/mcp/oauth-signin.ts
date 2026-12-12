@@ -23,7 +23,8 @@ import {
   type SignInDeps,
 } from './oauth-exchange.js';
 import { flowTargets, oauthClientSettings, providerClientOptions } from './oauth-client.js';
-import { configuredScope, mergeScopes } from './oauth-provider.js';
+import { mcpOAuthPage, type McpOAuthPageOutcome } from './oauth-page.js';
+import { configuredScope, mergeScopes, openStagedSignIn } from './oauth-provider.js';
 import { LateWritebackProhibited, TxnAborted, TxnRevoked } from './transactions.js';
 import type { OAuthConnectionAuth } from './types.js';
 
@@ -59,29 +60,31 @@ export class SignIns {
     serverUrl: string,
     identity: string,
     context: { signal: AbortSignal; generation: number },
+    force = false,
   ): Promise<string | null> {
     const { providers } = this.deps;
     const existing = this.pending.get(record.serverId);
     if (
+      !force &&
       existing?.phase !== 'done' &&
       existing?.serverUrl === serverUrl &&
       existing.identity === identity
     ) {
       return existing.authorizationUrl;
     }
-    if (existing) await this.discard(existing);
+    if (existing) await this.discard(existing, { status: force ? 'cancelled' : 'error' });
     // What the server asked for when it turned a connection down: its metadata URL, more scope.
     const challenge = providers.challengeFor(record.serverId, serverUrl);
     // A stored refresh token that still works signs in without a URL, by the refresh the
     // connections share (a rotating token is spent once), and the stored sign-in stays as it is
     // until the browser is needed. A refresh keeps the granted scope: more scope needs the browser.
     const auth = providers.authFor(record, serverUrl);
-    const renewed = challenge?.error !== 'insufficient_scope' && (await renews(auth));
+    const renewed = !force && challenge?.error !== 'insufficient_scope' && (await renews(auth));
     // A revoke or logout that landed meanwhile must not leave a sign-in behind.
     context.signal.throwIfAborted();
     if (renewed) return null;
     await auth.settled(); // nothing may still be saving a refresh when the state is rewritten
-    return this.interactive(record, serverUrl, identity, context, challenge);
+    return this.interactive(record, serverUrl, identity, context, challenge, force);
   }
 
   /** The browser leg: a new sign-in whose redirect this service listens for. */
@@ -91,10 +94,27 @@ export class SignIns {
     identity: string,
     context: { signal: AbortSignal; generation: number },
     challenge: OAuthChallenge | undefined,
+    force: boolean,
   ): Promise<string> {
     const { providers } = this.deps;
     const store = providers.storeFor(record);
-    const { redirectUrl, server } = await openRedirect(record, serverUrl, store);
+    const page = this.deps.pageContext
+      ? await this.deps.pageContext(record)
+      : { target: { kind: 'server' as const, name: record.serverId }, language: 'en' as const };
+    const render = (outcome: McpOAuthPageOutcome) =>
+      mcpOAuthPage(page.target, outcome, page.language);
+    const {
+      redirectUrl,
+      server,
+      providerStore,
+      commit: commitStaged,
+    } = force
+      ? await openStagedSignIn(record, serverUrl, store, render)
+      : {
+          ...(await openRedirect(record, serverUrl, store, render)),
+          providerStore: store,
+          commit: undefined,
+        };
     let adopted = false;
     try {
       const scope = configuredScope(record);
@@ -106,7 +126,7 @@ export class SignIns {
         redirectUrl,
         clientMetadata: { client_name: client.clientName, ...(scope ? { scope } : {}) },
         ...providerClientOptions(client),
-        store,
+        store: providerStore,
         onRedirect: (url) => {
           redirect = url;
         },
@@ -136,7 +156,9 @@ export class SignIns {
         serverUrl,
         state,
         provider,
+        providerStore,
         store,
+        ...(commitStaged ? { commitStaged } : {}),
         callback: server,
         manual: server === null,
         authorizationUrl: redirect.toString(),
@@ -169,13 +191,22 @@ export class SignIns {
     );
   }
 
-  async discardServer(serverId: string): Promise<void> {
+  /** Closes a sign-in still waiting on the browser, leaving finishing or completed sign-ins alone. */
+  async discardWaiting(serverId: string): Promise<void> {
     const pending = this.pending.get(serverId);
-    if (pending) await this.discard(pending);
+    if (pending?.phase === 'waiting') await this.discard(pending, { status: 'cancelled' });
+  }
+
+  /** Discards any pending sign-in for `serverId` (waiting, finishing, or done). */
+  async discardPending(serverId: string): Promise<void> {
+    const pending = this.pending.get(serverId);
+    if (pending) await this.discard(pending, { status: 'cancelled' });
   }
 
   async closeAll(): Promise<void> {
-    await Promise.all([...this.pending.values()].map((pending) => this.discard(pending)));
+    await Promise.all(
+      [...this.pending.values()].map((pending) => this.discard(pending, { status: 'error' })),
+    );
   }
 
   /** A failure ends the sign-in, except one that only asks for the full redirect URL. */
@@ -192,8 +223,16 @@ export class SignIns {
       },
       async (error: unknown) => {
         delete pending.finishing;
-        if (error instanceof IssuerRequiredError) pending.phase = 'waiting';
-        else await this.discard(pending);
+        if (error instanceof IssuerRequiredError) {
+          pending.phase = 'waiting';
+          await pending.callback?.respond({ status: 'error' }).catch(() => undefined);
+        } else {
+          const cancelled =
+            error instanceof LateWritebackProhibited ||
+            error instanceof TxnRevoked ||
+            isAbortLike(error, signal);
+          await this.discard(pending, { status: cancelled ? 'cancelled' : 'error' });
+        }
         throw error;
       },
     );
@@ -202,6 +241,7 @@ export class SignIns {
   }
 
   private async finishFromCallback(pending: PendingSignIn, callback: OAuthCallback): Promise<void> {
+    if (this.pending.get(pending.serverId) !== pending || pending.phase !== 'waiting') return;
     try {
       const iss = callback.iss;
       await this.finish(pending, { code: callback.code, ...(iss ? { iss } : {}) });
@@ -247,10 +287,13 @@ export class SignIns {
     void this.discard(pending);
   }
 
-  private async discard(pending: PendingSignIn): Promise<void> {
+  private async discard(
+    pending: PendingSignIn,
+    outcome: McpOAuthPageOutcome = { status: 'error' },
+  ): Promise<void> {
     clearTimeout(pending.timer);
     if (this.pending.get(pending.serverId) === pending) this.pending.delete(pending.serverId);
-    await closeCallback(pending);
+    await closeCallback(pending, outcome);
   }
 }
 

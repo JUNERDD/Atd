@@ -4,6 +4,8 @@ import type { Ledger } from '../ledger.js';
 import type { Logger } from '../logging.js';
 import { mcpProxyPrefix } from '../mcp/index.js';
 import type { McpToolSelection } from '../mcp/staging.js';
+import type { FrozenPluginTool } from '../plugins/tools/frozen.js';
+import { EMPTY_SKILL_CATALOG, type RunSkillCatalog } from '../skills/skill-catalog.js';
 import { CONTEXT_BUDGET, runInputSize } from '../tasks/run-budget.js';
 import { resolveAgentReference } from './agents.js';
 import { applicationHint } from './application.js';
@@ -14,6 +16,7 @@ import {
   readConversation,
   type Conversation,
 } from './conversation.js';
+import { resolvePluginReference, type PluginReferenceSource } from './plugin.js';
 import { quoteMaterial } from './quotes.js';
 import { savedItems, type SavedItems } from './saved.js';
 
@@ -49,6 +52,12 @@ export interface ReferenceContext {
    * hint, and one the run does not register resolves to a note.
    */
   agents: RunCatalogAgents;
+  /** The frozen plugin view and snapshot for `@plugin` references; null when plugins degraded. */
+  plugins?: PluginReferenceSource | null;
+  /** Frozen runtime plugin tools registered for this run. */
+  pluginTools?: readonly FrozenPluginTool[];
+  /** Frozen skill catalog for resolving plugin-owned loadable skills. */
+  skillCatalog?: RunSkillCatalog;
 }
 
 /** A run's quotes and references resolved at freeze into material. */
@@ -126,6 +135,18 @@ async function resolveStaged(
         const resolved = await resolveTask(context, reference.taskId);
         if ('reason' in resolved) notes.push({ reference, ...resolved });
         else sources.push({ reference, ...resolved });
+        break;
+      }
+      case 'plugin': {
+        const resolved = resolvePluginReference(reference.pluginId, {
+          plugins: context.plugins ?? null,
+          pluginTools: context.pluginTools ?? [],
+          skillCatalog: context.skillCatalog ?? EMPTY_SKILL_CATALOG,
+          mcp: context.mcp,
+          agents: context.agents,
+        });
+        if ('reason' in resolved) notes.push({ reference, ...resolved });
+        else hints.push({ reference, ...resolved });
         break;
       }
       case 'mcpServer': {
@@ -308,6 +329,8 @@ function target(reference: RunReference): { reference: string; target: string } 
       return { reference: 'application', target: reference.bundleId };
     case 'task':
       return { reference: 'task', target: reference.taskId };
+    case 'plugin':
+      return { reference: 'plugin', target: reference.pluginId };
     case 'agent':
       return { reference: 'agent', target: reference.name };
     case 'mcpServer':

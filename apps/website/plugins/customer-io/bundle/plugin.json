@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "customer-io",
+  "version": "1.0.0",
+  "description": "Connect Atd to Customer.io to inspect customer profiles, segments, lifecycle campaigns, broadcasts, and delivery metrics.",
+  "homepage": "https://docs.customer.io/integrations/mcp/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["customer-io", "messaging", "lifecycle", "campaigns", "segments"]
+}

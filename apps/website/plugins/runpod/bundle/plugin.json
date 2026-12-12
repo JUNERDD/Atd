@@ -1,0 +1,48 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "runpod",
+  "version": "1.1.0",
+  "description": "Connect Atd to RunPod GPU Cloud with official skills for Pods, Serverless, vLLM, Flash, templates, cost audits, and two migration slash commands.",
+  "homepage": "https://github.com/runpod/runpod-mcp",
+  "repository": "https://github.com/runpod/runpod-plugins-official",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "RunPod",
+    "url": "https://www.runpod.io"
+  },
+  "keywords": ["runpod", "gpu", "serverless", "vllm", "pods", "ai", "inference", "skills"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        },
+        "commands": [
+          {
+            "name": "migrate",
+            "description": "Migrate this codebase from the Runpod GraphQL API or REST v1 to REST v2 — inventory, rewrite, verify.",
+            "argumentHint": "[scope: all | rest | graphql] [path]",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/migrate.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "migrate-cloud",
+            "description": "Migrate this project from another cloud or GPU platform (Modal, AWS, Vast.ai, Replicate and others) to Runpod.",
+            "argumentHint": "[platform] [path]",
+            "handler": {
+              "kind": "prompt",
+              "file": "commands/migrate-cloud.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

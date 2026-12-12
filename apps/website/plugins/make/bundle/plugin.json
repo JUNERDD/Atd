@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "make",
+  "version": "1.0.0",
+  "description": "Connect Atd to Make (formerly Integromat) to run on-demand automation scenarios, orchestrate business workflows, and manage team assets.",
+  "homepage": "https://developers.make.com/mcp-server",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["make", "automation", "scenarios", "workflows", "no-code"]
+}

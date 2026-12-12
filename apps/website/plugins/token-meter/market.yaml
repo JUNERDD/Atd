@@ -1,0 +1,83 @@
+category: developer
+order: 843
+updated: '2026-12-09'
+en:
+  title: Token Meter
+  tagline: Live menu bar token counter, per-model breakdown, and budget alerts.
+  summary: Tracks input, output, and cache tokens live across turns and runs in your macOS menu bar and an interactive host view, alerting you when daily usage crosses your threshold.
+  overview: |
+    Long agent sessions can burn through hundreds of thousands of tokens before you notice. Token Meter observes Atd's turn.end, run.end, and model.select hooks without slowing down a single step, updating a compact live counter in your macOS menu bar and recording per-model usage, cache-read efficiency, tool calls, and run duration locally.
+
+    Click the menu bar counter—or run /open-meter—to inspect today's full breakdown by token type and model, copy a compact summary, or reset the counter with /reset-meter. Set an optional daily token threshold in Settings to receive a macOS notification the moment usage crosses your budget.
+  uses:
+    - title: Watch usage live in the menu bar
+      text: See today’s live token count right in the macOS menu bar, updated turn by turn without interrupting your conversation.
+    - title: Break down tokens by type and model
+      text: Open the Token Meter host view to compare input, output, cache reads, cache writes, tool calls, and usage split per model.
+    - title: Catch runaway sessions early
+      text: Configure a daily token alert threshold in Settings to get a timely macOS notification when a heavy session crosses your budget.
+    - title: Local-only tracking, zero network access
+      text: Everything is aggregated on disk in plugin storage with read-only observe hooks—no external requests and zero latency added to runs.
+  demo:
+    surface: desktop
+    caption: Token Meter updates live in the menu bar and opens a per-model breakdown view when clicked.
+    steps:
+      - status:
+          text: 142k
+          label: Today’s token usage — click to open Token Meter
+      - list:
+          title: Token Meter · Today
+          rows:
+            - title: Total usage
+              meta: '142.4k tokens · 6 runs · 19 turns'
+            - title: Input / Output
+              meta: '28.1k in · 9.8k out · 104.5k cache read'
+            - title: anthropic/claude-sonnet-4
+              meta: '118.2k tokens · 76% cache'
+              action: Copy summary
+            - title: google/gemini-2.5-pro
+              meta: '24.2k tokens · 4 turns'
+      - notification:
+          device: mac
+          title: Token Meter threshold reached
+          body: Today’s usage passed 500k tokens (currently 512k across 14 runs).
+zh:
+  title: Token 计量表
+  tagline: 菜单栏实时 token 计数、分模型明细视图与每日用量阈值提醒。
+  summary: 通过只读观察钩子实时统计每轮与每次运行的输入、输出与缓存 token，在 macOS 菜单栏与原生列表视图中直观呈现，并在超出每日阈值时及时提醒。
+  overview: |
+    长时间的多轮智能体任务往往在不知不觉中消耗大量 token。Token 计量表通过只读的 turn.end、run.end 与 model.select 钩子在后台静默统计，不给任何一次对话增加延迟，实时更新 macOS 菜单栏计数，并在本地汇总各模型用量、缓存命中占比、工具调用次数与运行时长。
+
+    点击菜单栏计数（或运行 /open-meter）即可打开原生明细视图，按输入/输出/缓存类型及模型查看今日统计、一键复制汇总，或运行 /reset-meter 随时清零。在设置中填写每日预警阈值后，用量一跨线即刻收到桌面通知。
+  uses:
+    - title: 菜单栏实时查看消耗
+      text: 每一轮回复结束后即时刷新 macOS 菜单栏中的今日 token 总量，无需切换窗口打断思路。
+    - title: 按类型与模型拆解明细
+      text: 在 Token 计量表视图中一目了然地查看输入、输出、缓存读取、缓存写入、工具调用次数与各模型占比。
+    - title: 超出预算及时提醒
+      text: 自定义每日 token 预警阈值，当长任务或高频会话跨过设定线时自动弹出 macOS 提醒。
+    - title: 纯本地统计，零网络请求
+      text: 仅使用非阻塞观察钩子与本地插件存储，不发送任何外部请求，也不会拖慢智能体响应。
+  demo:
+    surface: desktop
+    caption: Token 计量表在菜单栏实时刷新用量，点击后即可展开分模型明细视图。
+    steps:
+      - status:
+          text: 14.2 万
+          label: 今日 token 用量——点击打开 Token 计量表
+      - list:
+          title: Token 计量表 · 今日
+          rows:
+            - title: 今日总用量
+              meta: '14.2 万 token · 6 次运行 · 19 轮对话'
+            - title: 输入 / 输出 / 缓存
+              meta: '输入 2.8 万 · 输出 9800 · 缓存读取 10.5 万'
+            - title: anthropic/claude-sonnet-4
+              meta: '11.8 万 token · 缓存占比 76%'
+              action: 复制汇总
+            - title: google/gemini-2.5-pro
+              meta: '2.4 万 token · 4 轮'
+      - notification:
+          device: mac
+          title: Token 计量表已达今日阈值
+          body: 今日用量已超过 50 万 token（当前 51.2 万，共 14 次运行）。

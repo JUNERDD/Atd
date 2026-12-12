@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "couchbase": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["couchbase-mcp-server", "operational"],
+      "env": {
+        "CB_CONNECTION_STRING": "${settings.connectionString}",
+        "CB_USERNAME": "${settings.username}",
+        "CB_PASSWORD": "${settings.password}"
+      }
+    }
+  }
+}

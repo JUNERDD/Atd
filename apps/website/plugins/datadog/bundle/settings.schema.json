@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "required": ["siteHost"],
+  "properties": {
+    "siteHost": {
+      "type": "string",
+      "title": "Datadog Site",
+      "description": "Select the Datadog regional site where your organization is hosted.",
+      "default": "mcp.datadoghq.com",
+      "oneOf": [
+        {
+          "const": "mcp.datadoghq.com",
+          "title": "US1 (datadoghq.com)"
+        },
+        {
+          "const": "mcp.us3.datadoghq.com",
+          "title": "US3 (us3.datadoghq.com)"
+        },
+        {
+          "const": "mcp.us5.datadoghq.com",
+          "title": "US5 (us5.datadoghq.com)"
+        },
+        {
+          "const": "mcp.datadoghq.eu",
+          "title": "EU1 (datadoghq.eu)"
+        },
+        {
+          "const": "mcp.ap1.datadoghq.com",
+          "title": "AP1 (ap1.datadoghq.com)"
+        },
+        {
+          "const": "mcp.ddog-gov.com",
+          "title": "US1-FED (ddog-gov.com)"
+        }
+      ],
+      "helpUrl": "https://docs.datadoghq.com/bits_ai/mcp_server/"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hex",
+  "version": "1.0.0",
+  "description": "Connect Atd to Hex over OAuth to search collaborative analytics notebooks, inspect projects, trigger runs, and ask data questions.",
+  "homepage": "https://learn.hex.tech/docs/api-integrations/mcp-server",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Hex",
+    "url": "https://hex.tech"
+  },
+  "keywords": ["hex", "notebooks", "bi", "analytics", "sql", "python", "data"]
+}

@@ -1,0 +1,57 @@
+category: business
+order: 526
+updated: 2026-12-08
+en:
+  title: Freshworks
+  tagline: Triage Freshdesk support tickets and Freshservice IT incidents.
+  summary: Connect your Freshworks tenant host and Keychain-stored API key to search tickets, review customer context, and draft replies.
+  overview: |-
+    Speed up customer support and IT service management across Freshdesk and Freshservice. Enter your tenant hostname and store your Freshworks API key securely in macOS Keychain to search open tickets, inspect requester histories, summarize incident queues, and draft clear responses.
+
+    Connections are limited to verified Freshworks domains, and every ticket update or reply waits for your confirmation.
+  uses:
+    - title: Summarize open ticket queues
+      text: Group urgent Freshdesk or Freshservice tickets by priority, agent group, and SLA status.
+    - title: Review requester history
+      text: Check previous tickets and company context before drafting an answer or escalation note.
+    - title: Draft consistent replies
+      text: Prepare internal notes or customer responses and review them before posting.
+  demo:
+    surface: panel
+    caption: Review urgent Freshdesk tickets approaching SLA breach.
+    steps:
+      - user: List urgent Freshdesk tickets assigned to Billing Support that are still open.
+      - tool:
+          name: freshworks:list_tickets
+          input: group="Billing Support" priority="urgent" status="open"
+          output:
+            - '#20418 · Invoice PDF tax ID missing · due in 1h 15m'
+            - '#20425 · Double charge report on annual renewal · due in 2h 40m'
+      - agent: 'There are 2 urgent open tickets in Billing Support: #20418 (missing invoice tax ID, due in 1h 15m) and #20425 (annual renewal double-charge inquiry).'
+zh:
+  title: Freshworks
+  tagline: 分拣 Freshdesk 客服工单与 Freshservice IT 服务事件。
+  summary: 填入 Freshworks 租户域名并在钥匙串保存 API 密钥，随时检索工单队列、查看客户历史并起草回复。
+  overview: |-
+    在 Atd 中高效协同 Freshdesk 客服支持与 Freshservice IT 服务管理。填写你的租户主机域名并将 API 密钥安全存入 macOS 钥匙串后，即可检索未结工单、梳理高优队列、查看提问人历史上下文并草拟回复。
+
+    连接域名严格限定于官方 Freshworks 域，所有工单状态变更与对外回复均需经你确认。
+  uses:
+    - title: 梳理高优工单队列
+      text: 按优先级、处理小组与 SLA 时限汇总待办客服或 IT 事件。
+    - title: 回顾客户历史记录
+      text: 在回复或升级前快速查看关联历史工单与企业背景。
+    - title: 规范起草工单回复
+      text: 生成内部协同备注或客户答复草稿，审核无误后再提交。
+  demo:
+    surface: panel
+    caption: 筛选 Freshdesk 账单支持组中临近超时的紧急未结工单。
+    steps:
+      - user: 帮我查一下 Freshdesk 账单支持组里还没关闭的紧急工单。
+      - tool:
+          name: freshworks:list_tickets
+          input: group="Billing Support" priority="urgent" status="open"
+          output:
+            - '#20418 · 发票 PDF 缺少税号 · 1 小时 15 分后超时'
+            - '#20425 · 年付续费疑似重复扣款 · 2 小时 40 分后超时'
+      - agent: '账单支持组当前有 2 条紧急未结工单：#20418（发票缺税号，剩 1 小时 15 分）与 #20425（年付重复扣款核查）。'

@@ -1,0 +1,57 @@
+category: business
+order: 550
+updated: 2026-12-08
+en:
+  title: Deel
+  tagline: Inspect global Deel payroll, contractor agreements, and onboarding.
+  summary: Connect your Deel account with one-click sign-in to check international EOR and contractor contracts, payroll cycles, and compliance milestones.
+  overview: |-
+    Manage distributed global teams with clarity right inside Atd. Sign in to Deel to review active EOR employees and independent contractor agreements, check upcoming cross-border payroll cutoffs, inspect submitted invoices, and spot incomplete onboarding compliance documents.
+
+    Access reflects your Deel role permissions, and every mutating request waits for your explicit approval.
+  uses:
+    - title: Review global contracts
+      text: Look up active EOR and contractor agreements, countries, currencies, and renewal dates.
+    - title: Track payroll and invoices
+      text: Check upcoming payroll cutoff deadlines and pending contractor invoice approvals.
+    - title: Monitor onboarding compliance
+      text: Spot missing tax forms, identity checks, or compliance documents before start dates.
+  demo:
+    surface: panel
+    caption: Check upcoming Deel contractor invoices awaiting approval ahead of payout.
+    steps:
+      - user: Show pending Deel contractor invoices waiting for approval this cycle.
+      - tool:
+          name: deel:list_invoices
+          input: status="pending_approval" cycle="current"
+          output:
+            - INV-DL-301 · Sofia Lindqvist (SE) · €6,200 · milestone submitted
+            - INV-DL-309 · Diego Alvarez (AR) · $5,400 · monthly retainer
+      - agent: 'There are 2 contractor invoices awaiting approval this cycle: Sofia Lindqvist (€6,200) and Diego Alvarez ($5,400).'
+zh:
+  title: Deel
+  tagline: 查询 Deel 全球名义雇主合同、跨境发薪与入职合规进度。
+  summary: 一键登录 Deel 账号，查看全球 EOR 员工与独立承包商合同、发薪截止节点及合规文件状态。
+  overview: |-
+    在 Atd 中清晰掌控跨国分布式团队的人事与发薪节奏。一键登录 Deel 后，智能体可查询各国名义雇主（EOR）与独立承包商合同、跟进跨境发薪截止日与待审发票，并及时发现尚未补齐的入职合规文件。
+
+    权限完全遵循你的 Deel 角色设置，所有变更操作均会先请求你的确认。
+  uses:
+    - title: 核查全球团队合同档案
+      text: 按国家与结算币种查询在约 EOR 员工、独立承包商及合同到期时间。
+    - title: 追踪发薪与待审账单
+      text: 提前掌握本周期发薪截止日及待批准的承包商费用账单。
+    - title: 排查入职合规缺漏
+      text: 在新成员入职前检查税务表格与身份核验完成状态。
+  demo:
+    surface: panel
+    caption: 汇总本周期在 Deel 中等待审批的海外承包商费用账单。
+    steps:
+      - user: 帮我查一下 Deel 本周期还有哪些待审批的承包商账单。
+      - tool:
+          name: deel:list_invoices
+          input: status="pending_approval" cycle="current"
+          output:
+            - INV-DL-301 · Sofia Lindqvist（瑞典）· €6,200 · 里程碑结算
+            - INV-DL-309 · Diego Alvarez（阿根廷）· $5,400 · 月度服务费
+      - agent: 本周期共有 2 笔待审批的承包商账单：Sofia Lindqvist（€6,200）和 Diego Alvarez（$5,400）。

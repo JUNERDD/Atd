@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "airtable",
+  "version": "1.1.0",
+  "description": "Connect Atd to Airtable MCP with official skills for filter construction, deep links, CLI automation, and marketing, product, and sales operations workflows.",
+  "homepage": "https://www.airtable.com/developers/web/api/introduction",
+  "repository": "https://github.com/Airtable/skills",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": [
+    "airtable",
+    "bases",
+    "spreadsheets",
+    "databases",
+    "operations",
+    "marketing-ops",
+    "product-ops",
+    "sales-ops",
+    "skills"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hashicorp-vault",
+  "version": "1.0.0",
+  "description": "Connect Atd to your self-hosted or HCP HashiCorp Vault instance via HashiCorp’s official container image to manage KV paths, mounts, and PKI.",
+  "homepage": "https://github.com/hashicorp/vault-mcp-server",
+  "repository": "https://github.com/hashicorp/vault-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "HashiCorp",
+    "url": "https://www.hashicorp.com"
+  },
+  "keywords": ["vault", "hashicorp", "secrets", "pki", "security"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "docker",
+          "label": "Docker",
+          "installUrl": "https://docs.docker.com/get-docker/",
+          "installCommand": "brew install --cask docker"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "required": ["clientId", "projectId"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "Google OAuth Client ID",
+      "description": "Public OAuth 2.0 client ID created in Google Cloud Console for desktop sign-in.",
+      "examples": ["1234567890-abcdef.apps.googleusercontent.com"],
+      "helpUrl": "https://console.cloud.google.com/apis/credentials"
+    },
+    "projectId": {
+      "type": "string",
+      "title": "Google Cloud Project ID",
+      "description": "Billing and quota project ID sent with each BigQuery request.",
+      "examples": ["my-analytics-prod"],
+      "helpUrl": "https://console.cloud.google.com/bigquery"
+    }
+  }
+}

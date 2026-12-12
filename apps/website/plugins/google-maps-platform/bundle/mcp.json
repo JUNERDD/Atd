@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "mapscodeassist": {
+      "type": "streamable-http",
+      "url": "https://mapscodeassist.googleapis.com/mcp"
+    },
+    "mapstools": {
+      "type": "streamable-http",
+      "url": "https://mapstools.googleapis.com/mcp",
+      "headers": {
+        "X-Goog-Api-Key": "${settings.apiKey}"
+      }
+    }
+  }
+}

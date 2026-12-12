@@ -1,0 +1,131 @@
+.app-version-dialog.panel-dialog {
+  max-width: 30rem;
+  gap: 16px;
+  padding: 20px;
+}
+
+.app-version-dialog[data-multiple] {
+  max-width: 40rem;
+}
+
+.app-version-dialog-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-version-dialog-title {
+  overflow: visible;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: normal;
+  outline: none;
+}
+
+/* The preview keeps its version and action visible while long change notes scroll. */
+.app-version-preview,
+.app-version-placeholder {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding-block: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--ata-surface-raised);
+}
+
+.app-version-preview-heading,
+.app-version-preview-body,
+.app-version-preview-action,
+.app-version-placeholder {
+  padding-inline: 14px;
+}
+
+.app-version-preview-heading {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-version-preview-scroll {
+  max-height: 20rem;
+}
+
+.app-version-preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.55;
+}
+
+.app-version-preview-action {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-block-start: 1px solid var(--border);
+}
+
+.app-version-browser {
+  display: grid;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+}
+
+.app-version-navigation {
+  max-height: 7rem;
+}
+
+.app-version-navigation [data-slot='tabs-list'] {
+  width: 100%;
+  gap: 2px;
+  background: transparent;
+}
+
+.app-version-navigation [data-slot='tabs-trigger'] {
+  min-height: 32px;
+  justify-content: space-between;
+  text-align: start;
+}
+
+.app-version-tab:not([hidden]) {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.app-version-tab > .app-version-preview {
+  flex: 1;
+}
+
+.app-version-confirmation {
+  padding: 12px 14px;
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 560px) {
+  .app-version-browser {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .app-version-navigation {
+    max-height: 21rem;
+    border-inline-end: 1px solid var(--border);
+    padding-inline-end: 6px;
+  }
+}
+
+@media (height < 420px) {
+  .app-version-navigation {
+    max-height: 4.5rem;
+  }
+}

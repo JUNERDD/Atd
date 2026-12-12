@@ -34,9 +34,11 @@ export function asMcpState(result: { servers: unknown[]; approvalNotice: boolean
 /** Keys of the service's lists; all sit under `bridgeKeys.serviceLists`. */
 export const serviceListKeys = {
   skills: [...bridgeKeys.serviceLists, 'skills'],
+  skill: (name: string, revision: string) => [...bridgeKeys.serviceLists, 'skill', name, revision],
   agents: [...bridgeKeys.serviceLists, 'agents'],
   roles: [...bridgeKeys.serviceLists, 'roles'],
   mcp: [...bridgeKeys.serviceLists, 'mcp'],
+  mcpServers: [...bridgeKeys.serviceLists, 'mcpServers'],
   plugins: bridgeKeys.plugins,
   plugin: (id: string) => [...bridgeKeys.plugins, id],
 } as const;
@@ -115,7 +117,7 @@ export const readAgents = (bridge: ServiceBridge) =>
 const readRoles = (bridge: ServiceBridge) =>
   bridge.roles().then((result) => result.roles.flatMap((row) => asRoleRow(row) ?? []));
 const readMcp = (bridge: ServiceBridge) => bridge.mcpStatus().then(asMcpState);
-const readPlugins = (bridge: ServiceBridge) =>
+export const readPlugins = (bridge: ServiceBridge) =>
   bridge.plugins().then((result) => result.plugins.flatMap((row) => asPluginSummary(row) ?? []));
 
 /** Shows a switch change in a cached list before the service answers it. */

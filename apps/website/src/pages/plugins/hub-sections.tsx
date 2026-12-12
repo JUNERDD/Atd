@@ -49,7 +49,7 @@ export function InstallSteps() {
   const t = useCopy(pluginsCopy);
   return (
     <section className="plugins-steps" aria-labelledby="plugins-steps-title">
-      <header className="plugins-steps__intro" data-reveal-group="">
+      <header className="plugins-steps__intro" data-reveal-group="" data-reveal-lead="">
         <h2 id="plugins-steps-title" className="plugins-steps__title" data-reveal="rise">
           {t.installHeading}
         </h2>
@@ -57,7 +57,7 @@ export function InstallSteps() {
           {t.installLede}
         </p>
       </header>
-      <ol className="plugins-steps__list" data-reveal-group="" data-reveal-stagger="120">
+      <ol className="plugins-steps__list" data-reveal-group="" data-reveal-lead="">
         {t.installSteps.map((step, index) => (
           <li key={step.title} className="card plugins-step" data-reveal="rise">
             <span className="plugins-step__number readout" aria-hidden="true">
@@ -77,7 +77,7 @@ export function BuildCta() {
   const t = useCopy(pluginsCopy);
   const lang = useLang();
   return (
-    <aside className="card plugins-cta" aria-labelledby="plugins-cta-title" data-reveal="fade">
+    <aside className="card plugins-cta" aria-labelledby="plugins-cta-title" data-reveal="rise">
       <div className="plugins-cta__copy">
         <h2 id="plugins-cta-title" className="plugins-cta__title">
           {t.buildHeading}

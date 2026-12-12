@@ -1,0 +1,62 @@
+category: business
+order: 538
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: n8n
+  tagline: Build, validate, and debug n8n workflows, Data Tables, and AI Agents.
+  summary: Connect your n8n Cloud or self-hosted instance with 5 Apache-2.0 official skills, routing instructions, and 60+ guides covering nodes, expressions, Data Tables, AI Agents, and debugging.
+  overview: |-
+    Connect Atd to your n8n Cloud or self-hosted instance using Keychain-stored credentials to inspect, build, test, and troubleshoot workflows from chat.
+
+    Includes n8n’s complete Apache-2.0 official skill suite and routing rule—covering workflow lifecycle and sub-workflows, node configuration, expressions, Code nodes, loops, Data Tables, binary files, AI nodes and first-class n8n Agents, credential hygiene, and error workflows.
+  uses:
+    - title: Ship modular n8n workflows
+      text: Design, validate, test, decompose sub-workflows, and expose workflows as MCP tools.
+    - title: Master nodes, expressions, and loops
+      text: Configure HTTP/trigger/Merge nodes, Luxon expressions, JS/Python Code nodes, and paginated batches.
+    - title: Build n8n AI & first-class Agents
+      text: Wire RAG, memory, structured outputs, sub-workflow tools, and multi-channel n8n Agents.
+    - title: Secure credentials & debug fast
+      text: Keep secrets in n8n credentials, wire Error Trigger workflows, and diagnose failing executions.
+  demo:
+    surface: panel
+    caption: Inspect a failing n8n workflow execution and pinpoint the broken node expression.
+    steps:
+      - user: Check why our Lead Enrichment workflow in n8n failed on its last run.
+      - tool:
+          name: n8n:get_execution
+          input: workflow="Lead Enrichment" status="error" limit=1
+          output:
+            - 'Execution #4192 · Failed at node "Update CRM"'
+            - 'Error: $json.companyDomain evaluated to undefined after Aggregate node'
+      - agent: 'Execution #4192 failed at "Update CRM" because the upstream Aggregate node replaced $json. Reference $("Webhook Trigger").item.json.companyDomain instead.'
+zh:
+  title: n8n
+  tagline: 借助官方全套技能与路由规范，构建、测试并排障 n8n 工作流与智能体。
+  summary: 安全连接 n8n Cloud 或自托管实例，内置 5 组 Apache-2.0 官方技能、全局路由指令与 60+ 指南，全面覆盖节点、表达式、数据表、AI 智能体与错误治理。
+  overview: |-
+    通过 macOS 钥匙串凭据直连你的 n8n Cloud 或自托管实例，在对话中即可检索、编写、验证并排查复杂自动化工作流。
+
+    完整内置 n8n 官方 Apache-2.0 技能库与路由指令，涵盖工作流生命周期与子工作流拆分、节点配置与表达式、Code 节点与分页循环、Data Tables 与二进制文件、AI 节点与原生 n8n Agents、凭据安全及错误处理。
+  uses:
+    - title: 规范交付模块化工作流
+      text: 按官方清单完成设计、校验、测试、子工作流拆分及 MCP 工具暴露。
+    - title: 精通节点、表达式与批处理
+      text: 高效编写表达式、JS/Python 代码节点、分页循环与 HTTP/触发器节点配置。
+    - title: 构建 n8n AI 与原生智能体
+      text: 落地结构化输出、RAG、记忆组件、子工作流工具及多渠道 n8n Agents。
+    - title: 守牢凭据安全并快速排障
+      text: 强制通过凭据系统管理密钥，规范配置错误工作流并精准定位节点异常。
+  demo:
+    surface: panel
+    caption: 排查 n8n 线索富化工作流最近一次运行失败的节点与表达式原因。
+    steps:
+      - user: 帮我查一下 n8n 里的“线索富化”工作流上次为什么执行失败了。
+      - tool:
+          name: n8n:get_execution
+          input: workflow="Lead Enrichment" status="error" limit=1
+          output:
+            - '执行 #4192 · 失败节点：“Update CRM”'
+            - 报错：经过 Aggregate 节点后 $json.companyDomain 为 undefined
+      - agent: '执行 #4192 在“Update CRM”节点失败，原因是前置 Aggregate 节点覆盖了当前 $json。改用 $("Webhook Trigger").item.json.companyDomain 引用上游字段即可修复。'

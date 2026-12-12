@@ -1,0 +1,59 @@
+category: data
+order: 304
+updated: 2026-12-08
+en:
+  title: Google Database Toolbox
+  tagline: Query BigQuery, Spanner, AlloyDB, and Cloud SQL locally.
+  summary: Runs Google’s official database toolbox locally using your existing gcloud sign-in for pooled, parameterized access to Google Cloud databases.
+  overview: |-
+    Connect Atd to your Google Cloud databases through Google’s official local toolbox without pasting service-account keys. It reuses your local Google Cloud default credentials and provides built-in connection pooling and safe parameterized queries.
+
+    Ideal for teams working across BigQuery, AlloyDB, Spanner, Cloud SQL, and Firestore who want unified local database access behind Atd’s tool approval gate.
+  uses:
+    - title: Reuse your local gcloud sign-in
+      text: Authenticate automatically with Google Cloud Application Default Credentials instead of managing static keys.
+    - title: Explore datasets and schemas
+      text: List tables, inspect column definitions, and verify data freshness in BigQuery and Cloud SQL.
+    - title: Run safe parameterized queries
+      text: Execute structured analytical queries with connection pooling and clear per-call approval.
+  demo:
+    surface: panel
+    caption: Inspect BigQuery table schemas through the local Google Database Toolbox.
+    steps:
+      - user: List the tables in our prod_billing dataset and check the schema of invoices.
+      - tool:
+          name: google-mcp-toolbox:list_table_ids
+          input: dataset="prod_billing"
+          output:
+            - invoices
+            - subscriptions
+            - credit_notes
+      - agent: 'prod_billing contains 3 tables: invoices, subscriptions, and credit_notes. Ready to inspect the invoices schema or run a summary query.'
+zh:
+  title: Google 数据库工具箱
+  tagline: 复用本机 gcloud 登录态安全查询 Google Cloud 数据库。
+  summary: 在本地运行 Google 官方数据库工具箱，自动复用本机 gcloud 凭据，安全查询 BigQuery、AlloyDB、Spanner 与 Cloud SQL。
+  overview: |-
+    无需导出或粘贴服务账号私钥，通过 Google 官方本地工具箱即可打通云端数据库。它直接复用本机 gcloud 默认凭据，并内置连接池与参数化查询防护。
+
+    适合同时使用 BigQuery、AlloyDB、Spanner、Cloud SQL 或 Firestore 的团队，在统一审批门禁下开展数据探索。
+  uses:
+    - title: 复用本机 gcloud 登录态
+      text: 直接沿用 Google Cloud 默认应用凭据，免去手动轮换静态密钥的负担。
+    - title: 探查数据集与表结构
+      text: 快速列出 BigQuery 与 Cloud SQL 中的表清单、字段定义与数据状态。
+    - title: 安全执行参数化查询
+      text: 借助内置连接池与审批确认机制，稳妥地运行分析与核对语句。
+  demo:
+    surface: panel
+    caption: 通过本地 Google 数据库工具箱查看 prod_billing 数据集表清单。
+    steps:
+      - user: 列出 prod_billing 数据集里的表，准备查看 invoices 的结构。
+      - tool:
+          name: google-mcp-toolbox:list_table_ids
+          input: dataset="prod_billing"
+          output:
+            - invoices
+            - subscriptions
+            - credit_notes
+      - agent: prod_billing 下共有 3 张表：invoices、subscriptions 和 credit_notes。需要我继续查看 invoices 字段结构吗？

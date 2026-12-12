@@ -21,3 +21,42 @@
   align-items: center;
   height: 100%;
 }
+
+/* Underline variant: spans the container width with a hairline rule, aligns the active 2px bar
+   at `bottom: -1px` so it cleanly overlaps the 1px bottom border while staying inside `TabsList`'s
+   `3px` padding (offset with `-3px` margin) — keeping both the active bar and each trigger's
+   `focus-visible:ring-[3px]` + `outline-1` unclipped on all four sides. */
+.tab-strip[data-variant='line'] {
+  width: 100%;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-strip[data-variant='line'] [data-slot='tabs-list'] {
+  height: auto;
+  padding: 3px;
+  margin: -3px;
+  border-radius: 0;
+}
+
+.tab-strip[data-variant='line'] .tab-strip-content {
+  gap: 18px;
+}
+
+.tab-strip[data-variant='line'] [data-slot='tabs-trigger'] {
+  flex: none;
+  gap: 5px;
+  height: auto;
+  padding: 0 0 9px;
+  border-width: 0;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.tab-strip[data-variant='line'] [data-slot='tabs-trigger']::after {
+  bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+}

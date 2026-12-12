@@ -1,0 +1,65 @@
+category: design
+order: 913
+updated: '2026-12-09'
+en:
+  title: Impeccable Design
+  tagline: Design craft skills and audit, critique, polish, and harden commands.
+  summary: Open-source Apache-2.0 design fluency suite from pbakaus/impeccable with curated typography, layout, critique, audit, polish, hardening, and distillation playbooks.
+  overview: |-
+    Give Atd a principled design vocabulary that goes far beyond generic UI defaults. Adapted from pbakaus/impeccable, this plugin packages deep craft references for typography, color, spatial layout, motion, and native iOS/Android idioms alongside five dedicated slash commands for systematic review and refinement.
+
+    Run /design-audit, /design-critique, /design-polish, /design-harden, or /design-distill directly on your components—zero accounts or external dependencies needed.
+  uses:
+    - title: Run technical accessibility and layout audits
+      text: Catch WCAG contrast failures, broken focus rings, missing loading/empty states, and layout regressions before release.
+    - title: Get structured, rubric-backed design critiques
+      text: Pinpoint visual hierarchy weaknesses, noisy chrome, and unclear affordances with concrete, ranked fixes.
+    - title: Polish and distill existing screens
+      text: Tighten optical alignment, spacing rhythm, and micro-interactions—or strip clutter—without triggering an unwanted redesign.
+    - title: Harden UI against real-world data
+      text: Stress-test long localized labels, extreme viewport widths, error recovery, and keyboard flows.
+  demo:
+    surface: panel
+    caption: Run /design-audit on a billing settings screen to catch contrast and state gaps.
+    steps:
+      - command:
+          title: /design-audit
+          hint: src/pages/BillingSettings.tsx
+      - tool:
+          name: skill:design-critique-and-audit
+          input: playbook="audit" target="src/pages/BillingSettings.tsx"
+          output:
+            - Checked contrast, focus visibility, responsive bounds, and empty/error states
+            - Found 1 critical keyboard trap in plan modal and 2 contrast issues on muted badges
+      - agent: 'Audit complete: 1 critical keyboard-trap issue in PlanModal.tsx:92, 2 muted badge contrast ratios below 4.5:1, and a missing error state when invoice history fails to load.'
+zh:
+  title: Impeccable 设计工艺套件
+  tagline: 涵盖界面设计规范与审计、评审、打磨、加固和降噪的斜杠命令。
+  summary: 源自 pbakaus/impeccable 的 Apache-2.0 设计工艺套件，内置排版、配色、布局、动效指南及五条界面审计与精修斜杠命令。
+  overview: |-
+    为 Atd 注入系统化的界面设计语言，彻底摆脱泛化的默认前端模板感。本插件改编自开源项目 pbakaus/impeccable，汇聚排版、色彩、空间布局、微动效以及 iOS/Android 原生规范参考，并配套五条面向不同打磨阶段的斜杠命令。
+
+    无需任何账号或外部服务，随时在任务面板中调用 /design-audit、/design-critique、/design-polish、/design-harden 或 /design-distill。
+  uses:
+    - title: 执行技术级无障碍与布局审计
+      text: 在发版前系统排查 WCAG 对比度不足、焦点环缺失、状态遗漏与响应式越界问题。
+    - title: 获取量表驱动的结构化设计评审
+      text: 精准指出视觉层级模糊、信息过载与交互提示不足，并按影响力给出具体改进项。
+    - title: 精修打磨与界面降噪提纯
+      text: 在保留既有视觉气质的前提下微调对齐、节奏与微交互，或剔除多余容器与噪音。
+    - title: 针对真实数据加固边界场景
+      text: 全面覆盖长文案截断、多语言换行、极窄视口、接口报错与纯键盘操作体验。
+  demo:
+    surface: panel
+    caption: 对账单设置页运行 /design-audit，定位对比度与键盘焦点缺陷。
+    steps:
+      - command:
+          title: /design-audit
+          hint: src/pages/BillingSettings.tsx
+      - tool:
+          name: skill:design-critique-and-audit
+          input: playbook="audit" target="src/pages/BillingSettings.tsx"
+          output:
+            - 已检查色彩对比度、键盘焦点、响应式布局与空态/错误态
+            - 发现 1 处套餐弹窗键盘焦点陷阱与 2 处徽章对比度低于 4.5:1
+      - agent: 技术审计已完成：定位到 PlanModal.tsx:92 的严重键盘焦点陷阱、2 处弱化徽章对比度不足，以及账单历史拉取失败时缺少错误提示态。

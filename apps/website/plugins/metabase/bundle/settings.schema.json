@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["instanceHost"],
+  "properties": {
+    "instanceHost": {
+      "type": "string",
+      "title": "Metabase Hostname",
+      "description": "Your Metabase domain without https:// (requires Admin > AI > MCP enabled on your instance).",
+      "examples": ["analytics.example.com"],
+      "helpUrl": "https://www.metabase.com/docs/latest/ai/mcp-server.html"
+    }
+  }
+}

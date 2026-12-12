@@ -1,0 +1,57 @@
+category: developer
+order: 235
+updated: 2026-12-08
+en:
+  title: Stytch
+  tagline: Configure Stytch projects, redirect URLs, and B2B auth settings.
+  summary: Connects Atd to Stytch with one-click sign-in so the agent can inspect projects, verify redirect URLs, review email templates, and manage B2B organization auth parameters.
+  overview: |-
+    Speed up passwordless and B2B authentication setup without flipping back to the Stytch dashboard. Sign in once with Stytch Connected Apps to inspect project environments, redirect URLs, and organization policies right inside Atd.
+
+    Every configuration update stays gated behind your approval.
+  uses:
+    - title: Verify redirect URLs fast
+      text: Check login, signup, and reset redirect URLs across test and live projects in seconds.
+    - title: Inspect B2B organization settings
+      text: Review JIT provisioning, allowed auth methods, and SSO policies for customer orgs.
+    - title: Review email templates and secrets
+      text: Audit magic-link and OTP template settings alongside your frontend integration.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect redirect URLs configured in a Stytch test project.
+    steps:
+      - user: List the redirect URLs registered on our Stytch B2B Test project.
+      - tool:
+          name: stytch:list_redirect_urls
+          input: project="b2b-test"
+          output:
+            - http://localhost:3000/authenticate · LOGIN, SIGNUP, DISCOVERY
+            - https://staging.acme.com/authenticate · LOGIN, SIGNUP
+      - agent: b2b-test registers localhost:3000 and staging.acme.com, though staging is missing the DISCOVERY type. Want me to add DISCOVERY to staging?
+zh:
+  title: Stytch
+  tagline: 配置 Stytch 项目、回调 URL、邮件模板与 B2B 组织认证。
+  summary: 一键登录 Stytch，让智能体核查项目环境、校验 Redirect URL、检查邮件模板并管理 B2B 组织认证参数。
+  overview: |-
+    加速无密码登录与 B2B 认证接入，无需频繁切回 Stytch 控制台。通过 Stytch 浏览器授权登录后，即可在 Atd 中查询测试与生产项目配置、回调地址与组织安全策略。
+
+    任何配置变更都会先征求你的确认。
+  uses:
+    - title: 秒查回调 URL 配置
+      text: 快速核对测试与生产环境中的登录、注册与重置密码回调白名单。
+    - title: 检查 B2B 组织认证策略
+      text: 查看各企业客户的 JIT 开通规则、允许登录方式与 SSO 设置。
+    - title: 核对邮件模板与集成参数
+      text: 结合前端代码核查魔法链接与验证码邮件模板配置。
+  demo:
+    surface: panel
+    caption: 让 Atd 检查 Stytch 测试项目中已注册的回调 URL。
+    steps:
+      - user: 帮我列出 Stytch 的 b2b-test 项目里注册了哪些回调地址。
+      - tool:
+          name: stytch:list_redirect_urls
+          input: project="b2b-test"
+          output:
+            - http://localhost:3000/authenticate · LOGIN, SIGNUP, DISCOVERY
+            - https://staging.acme.com/authenticate · LOGIN, SIGNUP
+      - agent: b2b-test 已注册 localhost:3000 和 staging.acme.com，不过 staging 缺少 DISCOVERY 类型。需要我帮你补上吗？

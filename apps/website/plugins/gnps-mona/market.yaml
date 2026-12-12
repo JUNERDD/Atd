@@ -1,0 +1,57 @@
+category: science
+order: 715
+updated: 2026-12-08
+en:
+  title: GNPS & MoNA
+  tagline: Search public MS/MS spectral libraries for metabolite annotation.
+  summary: Helps preprocess MS/MS spectra and search public GNPS and MoNA reference libraries for natural-product and metabolomics compound annotation.
+  overview: |-
+    Streamline tandem mass spectrometry annotation using open community spectral libraries. This skill helps Atd clean MGF/MSP spectra, check precursor mass tolerances and adducts, and query public GNPS (UCSD CCMS) and MoNA (UC Davis) endpoints to identify candidate metabolites.
+
+    Public library searches require no sign-in, and every candidate match includes ppm error, matched fragment counts, and Metabolomics Standards Initiative confidence levels.
+  uses:
+    - title: Annotate MS/MS peaks against MoNA
+      text: Search reference spectra by precursor m/z window, InChIKey, or ionization mode to shortlist candidate metabolites.
+    - title: Inspect GNPS CCMSLIB records
+      text: Pull reference fragment ions, collision energies, and curation metadata for natural products and lipids.
+    - title: Standardize MGF and MSP spectra
+      text: Denoise fragment lists, verify adduct math, and report MSI Level 2 confidence clearly for metabolomics reviews.
+  demo:
+    surface: panel
+    caption: Match an unknown positive-mode MS/MS spectrum against public MoNA and GNPS libraries.
+    steps:
+      - user: Search MoNA for positive-mode [M+H]+ reference spectra near precursor m/z 303.050 (±10 ppm).
+      - tool:
+          name: bash
+          input: curl -s "https://mona.fiehnlab.ucdavis.edu/rest/spectra/search?query=..."
+          output:
+            - Quercetin [M+H]+ · exact m/z 303.0499 (0.3 ppm) · fragments 153.02, 229.05, 257.04
+            - Matched 12 public MoNA/GNPS library spectra
+      - agent: Top public library hit is quercetin ([M+H]+, 0.3 ppm mass error) with characteristic fragments at m/z 153.02 and 229.05 (MSI Level 2). Want to compare against your MGF file?
+zh:
+  title: GNPS & MoNA
+  tagline: 比对 GNPS 与 MoNA 公共质谱谱库，加速代谢物与天然产物注释。
+  summary: 支持串联质谱（MS/MS）谱图预处理，并调用 GNPS 与 MoNA 公开谱库接口开展母离子检索与代谢物候选注释。
+  overview: |-
+    借助开放公共质谱库高效完成串联质谱（MS/MS）解析。本技能指导智能体清洗 MGF/MSP 谱图、校核母离子误差与加合离子，并直连 UCSD GNPS 与 UC Davis MoNA 公开谱库检索候选代谢物与天然产物。
+
+    公开谱库检索免登录即用，并规范输出质量误差（ppm）、匹配碎片数及 MSI 置信度分级。
+  uses:
+    - title: 按母离子窗口检索 MoNA 谱库
+      text: 结合精确质量、电离模式与 InChIKey 快速筛选高置信度参考质谱。
+    - title: 查阅 GNPS 标准参考谱图
+      text: 按 CCMSLIB 编号调取天然产物与脂质标准碎片峰及碰撞能量元数据。
+    - title: 规范化 MS/MS 谱图预处理
+      text: 自动去噪归一化并按 MSI 二级标准输出透明的候选注释报告。
+  demo:
+    surface: panel
+    caption: 在 MoNA 与 GNPS 公共质谱库中比对正离子模式未知 MS/MS 峰。
+    steps:
+      - user: 帮我在 MoNA 公共谱库查一下正离子模式 [M+H]+ 母离子 m/z 303.050（±10 ppm）的候选物。
+      - tool:
+          name: bash
+          input: curl -s "https://mona.fiehnlab.ucdavis.edu/rest/spectra/search?query=..."
+          output:
+            - 槲皮素 Quercetin [M+H]+ · 理论 m/z 303.0499（0.3 ppm）· 特征碎片 153.02, 229.05
+            - 共命中 12 条 MoNA/GNPS 公共参考谱图
+      - agent: 最匹配候选物为槲皮素（[M+H]+，质量误差 0.3 ppm），特征碎片 m/z 153.02 与 229.05 一致（MSI Level 2）。需要我与你本地的 MGF 谱图计算余弦相似度吗？

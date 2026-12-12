@@ -1,0 +1,45 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "redis",
+  "version": "1.1.0",
+  "description": "Connect Atd to Redis via Keychain URI with 6 MIT official skills and 40+ references for data modeling, Redis Search/Vector, connections/clustering, observability/security, LangCache, and Iris AI agents.",
+  "homepage": "https://github.com/redis/mcp-redis",
+  "repository": "https://github.com/redis/agent-skills",
+  "license": "MIT",
+  "author": {
+    "name": "Redis",
+    "url": "https://redis.io"
+  },
+  "keywords": [
+    "redis",
+    "cache",
+    "search",
+    "vector",
+    "clustering",
+    "langcache",
+    "ai-agents",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

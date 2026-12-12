@@ -1,0 +1,57 @@
+category: business
+order: 546
+updated: 2026-12-08
+en:
+  title: Docusign
+  tagline: Track Docusign envelopes, templates, and agreement signatures.
+  summary: Configure your Docusign Integration Key and Keychain secret, then sign in to check signature status, review templates, and send agreements.
+  overview: |-
+    Keep contract signatures moving without hunting through email notifications. Enter your Docusign Integration Key and Client Secret once (stored securely in macOS Keychain) and complete browser sign-in to check envelope status, inspect reusable templates, and prepare agreements for signature.
+
+    Every action that sends an envelope, voids a document, or reminds signers pauses for your explicit confirmation.
+  uses:
+    - title: Track pending signatures
+      text: See which NDAs, MSAs, or order forms are still waiting on counterparty signers.
+    - title: Inspect reusable templates
+      text: Look up approved legal templates and required signer roles before initiating a send.
+    - title: Send agreements with review
+      text: Prepare draft envelopes from templates and verify recipients before sending.
+  demo:
+    surface: panel
+    caption: Check Docusign envelopes sent this week that are still waiting for signatures.
+    steps:
+      - user: Which Docusign agreements sent in the past 7 days are still waiting for signatures?
+      - tool:
+          name: docusign:list_envelopes
+          input: status="sent" days=7
+          output:
+            - ENV-8841 · Mutual NDA · Apex Robotics · waiting on General Counsel (sent 4d ago)
+            - ENV-8853 · Enterprise Order Form · Beacon Labs · 1 of 2 signed
+      - agent: 'Two agreements from the past week are still pending: the Apex Robotics Mutual NDA (4 days old) and the Beacon Labs Order Form (1 of 2 signatures completed).'
+zh:
+  title: Docusign
+  tagline: 追踪 Docusign 电子签署信封、合同模板与签署进度。
+  summary: 在钥匙串中配置 Docusign Integration Key 与密钥并登录授权，随时查询签署状态、调用模板与管理协议。
+  overview: |-
+    无需在邮件通知里反复翻找合同进度。填入一次你的 Docusign Integration Key 与 Client Secret（安全存入 macOS 钥匙串）并完成登录后，即可查询待签署信封、核对标准法务模板并筹备发起电子签署。
+
+    所有发送签署信封、催签或作废协议的操作在执行前均需你明确确认。
+  uses:
+    - title: 实时追踪待签合同
+      text: 快速查看哪些 NDA、主服务协议或订单仍卡在对方签署环节。
+    - title: 核对标准签署模板
+      text: 在发起前检索法务核准模板与所需签署人角色字段。
+    - title: 审慎发起电子签署
+      text: 基于模板预填收件人与条款，确认无误后再正式发出。
+  demo:
+    surface: panel
+    caption: 查询过去 7 天发出但尚未完成签署的 Docusign 协议信封。
+    steps:
+      - user: 帮我查一下最近 7 天通过 Docusign 发出但还没签完的合同。
+      - tool:
+          name: docusign:list_envelopes
+          input: status="sent" days=7
+          output:
+            - ENV-8841 · 双向 NDA · Apex Robotics · 等待对方总法务签署（已发 4 天）
+            - ENV-8853 · 企业订单 · Beacon Labs · 已完成 1/2 签署
+      - agent: 近 7 天仍有 2 份协议待签署完成：Apex Robotics 双向 NDA（已发 4 天）和 Beacon Labs 企业订单（已完成 1/2 签署）。

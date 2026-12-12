@@ -19,10 +19,17 @@ import { ExtensionItemRoute } from './extension-item-route';
 import { ExtensionOverview } from './extension-overview';
 import { PluginInstallPage } from './extension-plugin-install-page';
 import { ExtensionPluginPage } from './extension-plugin-page';
-import type { PluginListFilter } from './plugin-list-filter';
+import {
+  DEFAULT_EXPLORE_FILTER,
+  DEFAULT_INSTALLED_FILTER,
+  type ExploreFilterState,
+  type ExtensionBrowseMode,
+  type InstalledFilterState,
+} from './extension-filter-model';
 import { useExtensionAiSession } from './use-extension-ai-session';
 import { useExtensionRoute } from './use-extension-route';
 import { useExtensions } from './use-extensions';
+import { useMarketplaceCatalog } from './use-marketplace-catalog';
 import { usePluginItemActions } from './use-plugin-item-actions';
 import { usePluginLabels } from './use-plugin-labels';
 
@@ -55,16 +62,23 @@ export function ServiceSettings({
   const labels = usePluginLabels();
   const navigateSection = useSettingsNavigation();
   const search = useCompositionQuery();
-  const [filter, setFilter] = useState<PluginListFilter>('all');
+  const [mode, setMode] = useState<ExtensionBrowseMode>('explore');
+  const [exploreFilter, setExploreFilter] = useState<ExploreFilterState>(DEFAULT_EXPLORE_FILTER);
+  const [installedFilter, setInstalledFilter] =
+    useState<InstalledFilterState>(DEFAULT_INSTALLED_FILTER);
   useSettingsSectionExit(() => {
     search.change('');
-    setFilter('all');
+    setMode('explore');
+    setExploreFilter(DEFAULT_EXPLORE_FILTER);
+    setInstalledFilter(DEFAULT_INSTALLED_FILTER);
   });
   const extensions = useExtensions();
   const apps = useApps();
+  const catalog = useMarketplaceCatalog();
   const { route, open, back, leave, replace, discard, reset, openItem } = useExtensionRoute(
     extensions,
     apps.apps,
+    catalog.catalog ? catalog.plugins : null,
   );
   const [linked, setLinked] = useState(0);
   if (activeItem && activeItem.nonce !== linked) {
@@ -83,13 +97,14 @@ export function ServiceSettings({
     reset(
       'previewId' in activeReview
         ? { level: 'install', previewId: activeReview.previewId, nonce: activeReview.nonce }
-        : { level: 'install', installSlug: activeReview.installSlug, nonce: activeReview.nonce },
+        : { level: 'plugin', pluginId: activeReview.installSlug, nonce: activeReview.nonce },
     );
   }
   const [linkedApps, setLinkedApps] = useState(0);
   if (activeApps && activeApps.nonce !== linkedApps) {
     setLinkedApps(activeApps.nonce);
-    setFilter('apps');
+    setMode('installed');
+    setInstalledFilter({ ...DEFAULT_INSTALLED_FILTER, kind: 'apps' });
     if (activeApps.appId) reset({ level: 'app', appId: activeApps.appId });
     else reset();
   }
@@ -113,6 +128,18 @@ export function ServiceSettings({
     else open({ level: 'create', kind });
   }
 
+  function updateExploreFilter(patch: Partial<ExploreFilterState>) {
+    setExploreFilter((current) => ({ ...current, ...patch }));
+  }
+
+  function updateInstalledFilter(patch: Partial<InstalledFilterState>) {
+    setInstalledFilter((current) => {
+      const nextKind = patch.kind ?? current.kind;
+      const nextStatus = nextKind === 'workspace' ? 'all' : (patch.status ?? current.status);
+      return { ...current, ...patch, kind: nextKind, status: nextStatus };
+    });
+  }
+
   switch (route.level) {
     case 'list':
       return (
@@ -120,8 +147,14 @@ export function ServiceSettings({
           extensions={extensions}
           search={search}
           actions={actions}
-          filter={filter}
-          onFilterChange={setFilter}
+          mode={mode}
+          onModeChange={setMode}
+          exploreFilter={exploreFilter}
+          onExploreFilterChange={updateExploreFilter}
+          onResetExploreFilters={() => setExploreFilter(DEFAULT_EXPLORE_FILTER)}
+          installedFilter={installedFilter}
+          onInstalledFilterChange={updateInstalledFilter}
+          onResetInstalledFilters={() => setInstalledFilter(DEFAULT_INSTALLED_FILTER)}
           onOpenApp={(appId) => open({ level: 'app', appId })}
           onOpenPlugin={(pluginId, focus) =>
             open({ level: 'plugin', pluginId, ...(focus ? { focus } : {}) })
@@ -149,6 +182,7 @@ export function ServiceSettings({
           }
           updateOf={route.updateOf}
           updateName={target ? labels.name(target) : undefined}
+          targetPlugin={target}
           previewOf={route.previewId}
           installOf={route.installSlug}
           connected={connected}
@@ -157,16 +191,17 @@ export function ServiceSettings({
           onPreview={pluginMutations.preview}
           onPreviewUpdate={pluginMutations.previewUpdate}
           onReadPreview={pluginMutations.readPreview}
-          onInstall={async (previewId) => {
+          onInstall={async (previewId, isUpdate) => {
             const result = await pluginMutations.install(previewId);
             if (!result.ok) return result;
             const { plugin } = result.value;
             const name = labels.name(plugin);
             showToast({
               kind: 'info',
-              text: route.updateOf
-                ? t('extensions.plugins.install.updated', { name })
-                : t('extensions.plugins.install.installed', { name }),
+              text:
+                route.updateOf || isUpdate
+                  ? t('extensions.plugins.install.updated', { name })
+                  : t('extensions.plugins.install.installed', { name }),
             });
             replace({ level: 'plugin', pluginId: plugin.id }, route);
             return result;

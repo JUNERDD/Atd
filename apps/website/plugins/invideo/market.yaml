@@ -1,0 +1,58 @@
+category: design
+order: 610
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: invideo
+  tagline: Script, cut, voice, and edit videos on a real invideo timeline.
+  summary: Sign in with invideo to build multi-scene videos, generate media clips, mix audio, and refine edits directly on the invideo timeline.
+  overview: |-
+    Go from product brief or script to an editable timeline without juggling separate video apps. Sign in with your invideo account—no API keys needed—to assemble scenes, generate custom footage, add narration and background music, and preview changes directly inside invideo.
+
+    Bundled with official Apache-2.0 invideo production skills that guide scene pacing, media selection, and clean timeline composition from rough draft to final cut.
+  uses:
+    - title: Turn scripts into multi-scene timelines
+      text: Break a product announcement or explainer script into timed shots, captions, and transitions.
+    - title: Mix voiceovers and soundtracks
+      text: Layer narration, pacing beats, and background music directly onto your invideo project timeline.
+    - title: Iterate on live cuts fast
+      text: Swap individual clips, trim scene lengths, or adjust visual style without restarting from scratch.
+  demo:
+    surface: panel
+    caption: Assemble a 45-second launch teaser on an invideo timeline from a script.
+    steps:
+      - user: Build a 45-second product teaser in invideo from our launch script with crisp captions.
+      - tool:
+          name: invideo:create_timeline_project
+          input: title="Launch Teaser 45s" aspectRatio="16:9" scenes=5
+          output:
+            - Created timeline project inv_8842a (5 scenes, 45.0s)
+            - Added voiceover track, upbeat score, and synced captions
+      - agent: Your 45-second launch teaser is ready on the invideo timeline with 5 paced scenes and synced captions. Open the preview link to review or tweak any cut.
+zh:
+  title: invideo
+  tagline: 在真实时间轴上完成 AI 视频分镜、剪辑、配音与成片编排。
+  summary: 一键登录 invideo 账号，在对话中完成分镜剪辑、素材生成、配音混音与时间轴实时预览，附官方制作技能。
+  overview: |-
+    从产品脚本直达可精细微调的视频时间轴，无需在多款剪辑工具间来回导出。登录你的 invideo 账号即可零密钥直连，完成分镜编排、画面生成、配音混音与字幕对齐，并随时打开 invideo 时间轴继续精修。
+
+    随包附带 invideo 官方 Apache-2.0 视频制作技能，帮助智能体把控节奏转场、镜头衔接与成片观感。
+  uses:
+    - title: 脚本一键转为分镜时间轴
+      text: 将产品发布文案拆分为多段节奏紧凑的镜头、字幕与转场结构。
+    - title: 同步编排配音与背景音乐
+      text: 在时间轴上自动匹配旁白音轨、节奏卡点与氛围配乐。
+    - title: 局部微调无需推倒重来
+      text: 按句替换单个镜头画面、微调时长或切换风格，保留其余成片进度。
+  demo:
+    surface: panel
+    caption: 根据发布脚本在 invideo 时间轴组装 45 秒产品预告片。
+    steps:
+      - user: 按我们的新品发布脚本，在 invideo 里制作一条 45 秒带同步字幕的预告片。
+      - tool:
+          name: invideo:create_timeline_project
+          input: title="新品发布预告 45s" aspectRatio="16:9" scenes=5
+          output:
+            - 已创建项目 inv_8842a（5 段分镜，总长 45.0 秒）
+            - 已自动配好旁白音轨、轻快配乐与同步字幕
+      - agent: 45 秒新品预告片已在 invideo 时间轴组装完成，包含 5 段分镜与同步字幕。你可以打开预览链接检查节奏或微调任意镜头。

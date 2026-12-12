@@ -1,0 +1,57 @@
+category: design
+order: 608
+updated: 2026-12-08
+en:
+  title: Storybook
+  tagline: Read live component stories, props, and run UI tests locally.
+  summary: Connect to your local Storybook dev server to inspect real component contracts, docs, and run story interaction tests.
+  overview: |-
+    Give Atd direct visibility into your living component library instead of guessing props from memory. Enable Storybook’s official AI companion addon in your frontend repository and start Storybook locally on port 6006—no cloud keys required.
+
+    Before building a new screen, Atd can inspect real stories, prop tables, and usage docs, then run interaction and accessibility checks against your rendered components.
+  uses:
+    - title: Inspect live component props
+      text: Read real prop types, variants, and documentation straight from your running Storybook.
+    - title: Find existing stories before coding
+      text: Locate the closest approved component patterns so new screens stay visually consistent.
+    - title: Run story interaction tests
+      text: Verify new stories and UI changes with automated interaction and accessibility checks.
+  demo:
+    surface: panel
+    caption: Inspect a Button component contract in Storybook and run its story checks.
+    steps:
+      - user: Check our Storybook docs for DateRangePicker and verify its interaction stories pass.
+      - tool:
+          name: storybook:get_component_docs
+          input: component="DateRangePicker"
+          output:
+            - 'Props: value, onChange, presets, disabled, timezone'
+            - 'Stories: Default, WithPresets, InvalidRange (3/3 passing)'
+      - agent: DateRangePicker accepts presets and timezone props, and all 3 interaction stories pass locally. I will use WithPresets for the analytics header.
+zh:
+  title: Storybook
+  tagline: 直连本地 Storybook，读取真实组件文档并运行交互测试。
+  summary: 连接本地运行的 Storybook 开发服务，在写界面前核对组件 Props 契约、示例文档并运行交互测试。
+  overview: |-
+    让智能体直接读取你项目里正在运行的活体组件库，而不再靠猜测拼凑参数。只需在前端仓库启用 Storybook 官方扩展并在本地 6006 端口启动 Storybook，即可零密钥直连。
+
+    编写新页面前，Atd 可实时查阅组件 Props 契约、变体示例与使用说明，并在改动后直接执行交互与无障碍校验。
+  uses:
+    - title: 读取真实组件 Props 契约
+      text: 直接查询本地 Storybook 中的属性定义、支持变体与默认行为说明。
+    - title: 编写前先查找现有范例
+      text: 快速定位组件库中已有的界面模式与 Story 用例，保持全站风格统一。
+    - title: 自动跑通组件交互校验
+      text: 触发 Storybook 交互测试与无障碍检查，第一时间发现状态回归。
+  demo:
+    surface: panel
+    caption: 查询本地 Storybook 组件文档并验证交互用例全部通过。
+    steps:
+      - user: 查一下我们 Storybook 里 DateRangePicker 的文档，并确认它的交互用例都通过。
+      - tool:
+          name: storybook:get_component_docs
+          input: component="DateRangePicker"
+          output:
+            - Props：value、onChange、presets、disabled、timezone
+            - Stories：Default、WithPresets、InvalidRange（3/3 通过）
+      - agent: DateRangePicker 支持 presets 与 timezone 属性，3 项交互用例均在本地通过。接下来直接采用 WithPresets 变体接入分析页顶栏。

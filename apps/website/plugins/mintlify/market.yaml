@@ -1,0 +1,57 @@
+category: productivity
+order: 418
+updated: 2026-12-08
+en:
+  title: Mintlify
+  tagline: Search and maintain Mintlify developer documentation projects.
+  summary: Connect your Mintlify account to search hosted developer docs, audit guide coverage, and streamline documentation updates.
+  overview: |-
+    Keep modern developer documentation accurate as your product evolves. Connecting Mintlify lets Atd search your documentation sites, inspect published references, and assist with content reviews.
+
+    Check how endpoints and SDKs are documented today before drafting updates or answering developer questions.
+  uses:
+    - title: Search published developer docs
+      text: Look up API references, quickstarts, and troubleshooting guides across your Mintlify sites.
+    - title: Audit guides before releases
+      text: Find outdated code snippets or missing parameters across your documentation quickly.
+    - title: Answer developer questions accurately
+      text: Cite exact sections from your live Mintlify docs when helping teammates or customers.
+  demo:
+    surface: panel
+    caption: Search Mintlify developer documentation for webhook signature verification details.
+    steps:
+      - user: Look up our Mintlify docs on webhook signature verification and summarize the required headers.
+      - tool:
+          name: mintlify:search_docs
+          input: query="webhook signature verification"
+          output:
+            - Webhooks / Security · X-Signature-256 & X-Timestamp headers
+            - 5-minute replay tolerance window
+      - agent: Your Mintlify Webhooks Security guide specifies HMAC-SHA256 verification using the X-Signature-256 and X-Timestamp headers with a 5-minute replay window.
+zh:
+  title: Mintlify
+  tagline: 在 Atd 中检索、审核并维护 Mintlify 开发者文档站。
+  summary: 登录你的 Mintlify 账号，随时搜索托管开发者文档、检查接口说明完整度并辅助内容迭代。
+  overview: |-
+    让现代开发者文档站始终与产品演进同步。连接 Mintlify 后，Atd 可以检索你的文档项目与公开参考资料，辅助核对文档质量与开发者答疑。
+
+    在发布新接口或改版 SDK 前，快速确认现有文档写法并定位需要更新的章节。
+  uses:
+    - title: 检索已发布的开发者文档
+      text: 快速定位 API 参考、快速上手指南与排障说明，省去手动翻站。
+    - title: 发布前巡检文档准确性
+      text: 排查过时的代码示例、变更的参数说明与遗漏的引导步骤。
+    - title: 有据可依地响应开发者提问
+      text: 直接引用线上 Mintlify 文档章节，给出清晰一致的技术解答。
+  demo:
+    surface: panel
+    caption: 查询 Mintlify 开发者文档中关于 Webhook 签名校验的请求头说明。
+    steps:
+      - user: 帮我查一下我们 Mintlify 文档里 Webhook 签名校验需要哪些请求头。
+      - tool:
+          name: mintlify:search_docs
+          input: query="webhook signature verification"
+          output:
+            - Webhooks / Security · X-Signature-256 与 X-Timestamp 请求头
+            - 防重放时间窗口：5 分钟
+      - agent: Mintlify 文档要求使用 X-Signature-256 与 X-Timestamp 两个请求头完成 HMAC-SHA256 验签，防重放窗口为 5 分钟。

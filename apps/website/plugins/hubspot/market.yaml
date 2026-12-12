@@ -1,0 +1,61 @@
+category: business
+order: 522
+updated: '2026-12-09'
+en:
+  title: HubSpot
+  tagline: Run HubSpot CRM sales and partner workflows with skills & agents.
+  summary: Connect HubSpot CRM MCP with official HubSpot Sales & Partner skills plus parallel `account-research` and `brief-fetcher` subagents for call prep, pipeline, and renewals.
+  overview: |-
+    Turn HubSpot CRM into an active revenue copilot. Configure your HubSpot app credentials once—stored in macOS Keychain—to search and update contacts, companies, deals, tickets, and engagements under your exact permissions.
+
+    Four curated official HubSpot skills and two specialized subagents (`account-research` and `brief-fetcher`) orchestrate contact lookups, call prep, call logging, follow-ups, daily briefs, pipeline pulse checks, renewal radar, and expansion analysis.
+  uses:
+    - title: Research accounts in parallel
+      text: Delegate full CRM contact, company, deal, note, and email lookups to the `account-research` subagent.
+    - title: Prepare, log, and follow up calls
+      text: Generate pre-call briefs, push structured call notes to HubSpot, and draft tailored follow-ups.
+    - title: Run daily briefs & pipeline pulse
+      text: Surface cold contacts, overdue tasks, and stalling deals via `brief-fetcher` and pipeline checks.
+    - title: Spot renewals and account expansion
+      text: Analyze partner books of business for upcoming renewal risks and cross-sell opportunities.
+  demo:
+    surface: panel
+    caption: Run parallel HubSpot account research before an upcoming customer call.
+    steps:
+      - user: Prep me for my 2 PM call with Northstar Logistics using HubSpot.
+      - tool:
+          name: hubspot:search_crm_objects
+          input: object="deals" query="Northstar Logistics"
+          output:
+            - 1 open deal ($84k, Security Review, 14d in stage)
+            - 2 open support tickets; last email 6 days ago
+      - agent: 'Built your Northstar Logistics call brief: $84k deal has sat in Security Review for 14 days with 2 open SSO tickets. Suggested talking points and questions are ready.'
+zh:
+  title: HubSpot
+  tagline: 借助官方技能与子代理驱动 HubSpot CRM 销售与客户增长流程。
+  summary: 连接 HubSpot CRM MCP，内置官方销售与合作伙伴技能以及 `account-research`、`brief-fetcher` 子代理，高效完成会前调研、通话记录、管线巡检与续约预警。
+  overview: |-
+    将 HubSpot CRM 变成高效的营收协作者。配置一次 HubSpot 应用凭据（安全存放在 macOS 钥匙串中），即可按真实账号权限查询并更新联系人、公司、商机、工单与互动记录。
+
+    内置 4 项 HubSpot 官方技能与 2 个专用子代理（`account-research` 与 `brief-fetcher`），串联客户全景调研、会前准备、通话归档、跟进起草、每日简报、管线健康检查以及续约与增购洞察。
+  uses:
+    - title: 并行开展客户全景调研
+      text: 由 `account-research` 子代理同步汇总联系人、公司、商机、备注与邮件往来。
+    - title: 贯通会前准备、记录与跟进
+      text: 生成拜访简报、将会议纪要结构化写入 CRM 并起草个性化跟进邮件。
+    - title: 自动生成每日简报与管线巡检
+      text: 通过 `brief-fetcher` 排查沉睡客户、逾期任务与停滞商机。
+    - title: 预警续约风险与挖掘增购机会
+      text: 分析客户组合健康度，提前识别续约隐患与交叉销售信号。
+  demo:
+    surface: panel
+    caption: 会前自动汇总 HubSpot 客户商机与工单上下文。
+    steps:
+      - user: 用 HubSpot 帮我准备下午 2 点和 Northstar Logistics 的客户会议简报。
+      - tool:
+          name: hubspot:search_crm_objects
+          input: object="deals" query="Northstar Logistics"
+          output:
+            - 1 笔推进中商机（$84k，安全评审阶段已停留 14 天）
+            - 2 个未关闭支持工单；最近邮件为 6 天前
+      - agent: 已生成 Northstar Logistics 会前简报：$84k 商机在安全评审阶段停留 14 天且关联 2 个 SSO 工单，已整理建议沟通重点。

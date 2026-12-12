@@ -1,4 +1,9 @@
-import type { McpServerConfig, McpToolRef } from '@atd/agent-contracts';
+import type {
+  AppLanguage,
+  McpServerConfig,
+  McpToolRef,
+  McpToolSummary,
+} from '@atd/agent-contracts';
 import type { ToolAnnotations } from '@earendil-works/pi-coding-agent';
 import type {
   AuthProvider,
@@ -8,6 +13,10 @@ import type {
   Tool,
   UnauthorizedContext,
 } from '@earendil-works/pi-mcp';
+import type { ConfirmStore } from '../confirms.js';
+import type { EventLog } from '../event-log.js';
+import type { Logger } from '../logging.js';
+import type { ResourceStore } from '../resources.js';
 
 /**
  * The shared contract of the MCP layer on `@earendil-works/pi-mcp` (D-mcp v2): the shapes the
@@ -201,6 +210,8 @@ export interface McpConnections {
    * its present configuration while none is open, zeros if it never connected.
    */
   counts(serverId: string): McpCatalogCounts;
+  /** Passive read-only tool summaries (live open connection or catalog memory); never dials. */
+  passiveTools(record: McpServerConfig): McpToolSummary[];
   /** Closes everything and waits for in-flight OAuth refreshes to save their tokens. */
   closeAll(): Promise<void>;
 }
@@ -280,6 +291,20 @@ export interface McpListedServer {
   tools: McpToolInfo[];
   /** Whether the server advertises the resources capability. */
   resources: boolean;
+}
+
+/** Inputs for constructing one per-profile `McpAuthority` (authority.ts). */
+export interface McpAuthorityDeps {
+  serviceId: string;
+  dataDir: string;
+  /** Where a stdio server without its own cwd starts. */
+  cwd: string;
+  events: EventLog;
+  confirms: ConfirmStore;
+  resources: ResourceStore;
+  log: Logger;
+  language?: () => Promise<AppLanguage>;
+  audit?: (entry: Record<string, unknown>) => void;
 }
 
 /** Test seams of `McpAuthority.createAuthority`; production passes none. */

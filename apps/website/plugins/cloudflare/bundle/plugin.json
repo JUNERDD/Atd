@@ -1,0 +1,40 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cloudflare",
+  "version": "1.1.0",
+  "description": "Connect Atd to Cloudflare’s official remote MCP server with Workers, Durable Objects, Agents SDK, Wrangler, and platform skills plus Workers engineering rules.",
+  "homepage": "https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/",
+  "repository": "https://github.com/cloudflare/skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Cloudflare",
+    "url": "https://cloudflare.com"
+  },
+  "keywords": [
+    "cloudflare",
+    "workers",
+    "durable-objects",
+    "agents-sdk",
+    "wrangler",
+    "r2",
+    "kv",
+    "d1",
+    "pages"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "instructions": [
+          {
+            "name": "workers-rules",
+            "file": "instructions/workers-rules.md",
+            "description": "Cloudflare Workers defaults: current compatibility dates, logs/traces observability, and wrangler types sync."
+          }
+        ]
+      }
+    }
+  }
+}

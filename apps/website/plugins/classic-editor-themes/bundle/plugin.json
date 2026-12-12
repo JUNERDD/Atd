@@ -1,0 +1,160 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "classic-editor-themes",
+  "version": "1.0.1",
+  "description": "Six classic developer color themes for Atd, each with light and dark appearances: Nord, Catppuccin, Rosé Pine, Tokyo Night, Gruvbox, and Solarized.",
+  "homepage": "https://atd.best/plugins/classic-editor-themes",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["theme", "nord", "catppuccin", "rose-pine", "tokyo-night", "gruvbox", "solarized"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "themes": [
+          {
+            "name": "nord",
+            "title": "%theme.nord.title%",
+            "file": "best.atd/themes/nord.json"
+          },
+          {
+            "name": "catppuccin",
+            "title": "%theme.catppuccin.title%",
+            "file": "best.atd/themes/catppuccin.json"
+          },
+          {
+            "name": "rose-pine",
+            "title": "%theme.rosePine.title%",
+            "file": "best.atd/themes/rose-pine.json"
+          },
+          {
+            "name": "tokyo-night",
+            "title": "%theme.tokyoNight.title%",
+            "file": "best.atd/themes/tokyo-night.json"
+          },
+          {
+            "name": "gruvbox",
+            "title": "%theme.gruvbox.title%",
+            "file": "best.atd/themes/gruvbox.json"
+          },
+          {
+            "name": "solarized",
+            "title": "%theme.solarized.title%",
+            "file": "best.atd/themes/solarized.json"
+          }
+        ],
+        "detail": [
+          {
+            "kind": "gallery",
+            "title": "%theme.nord.title%",
+            "description": "%theme.nord.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/nord-light.png",
+                "alt": "%theme.nord.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/nord-dark.png",
+                "alt": "%theme.nord.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
+          },
+          {
+            "kind": "gallery",
+            "title": "%theme.catppuccin.title%",
+            "description": "%theme.catppuccin.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/catppuccin-light.png",
+                "alt": "%theme.catppuccin.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/catppuccin-dark.png",
+                "alt": "%theme.catppuccin.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
+          },
+          {
+            "kind": "gallery",
+            "title": "%theme.rosePine.title%",
+            "description": "%theme.rosePine.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/rose-pine-light.png",
+                "alt": "%theme.rosePine.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/rose-pine-dark.png",
+                "alt": "%theme.rosePine.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
+          },
+          {
+            "kind": "gallery",
+            "title": "%theme.tokyoNight.title%",
+            "description": "%theme.tokyoNight.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/tokyo-night-light.png",
+                "alt": "%theme.tokyoNight.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/tokyo-night-dark.png",
+                "alt": "%theme.tokyoNight.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
+          },
+          {
+            "kind": "gallery",
+            "title": "%theme.gruvbox.title%",
+            "description": "%theme.gruvbox.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/gruvbox-light.png",
+                "alt": "%theme.gruvbox.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/gruvbox-dark.png",
+                "alt": "%theme.gruvbox.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
+          },
+          {
+            "kind": "gallery",
+            "title": "%theme.solarized.title%",
+            "description": "%theme.solarized.description%",
+            "images": [
+              {
+                "file": "best.atd/detail/solarized-light.png",
+                "alt": "%theme.solarized.light.alt%",
+                "caption": "%appearance.light%"
+              },
+              {
+                "file": "best.atd/detail/solarized-dark.png",
+                "alt": "%theme.solarized.dark.alt%",
+                "caption": "%appearance.dark%"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

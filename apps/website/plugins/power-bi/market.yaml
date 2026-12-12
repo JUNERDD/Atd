@@ -1,0 +1,57 @@
+category: data
+order: 338
+updated: 2026-12-08
+en:
+  title: Power BI & Fabric
+  tagline: Query enterprise Power BI semantic models and DAX measures.
+  summary: Connects Atd to Microsoft Power BI & Fabric using your Microsoft Entra app client ID to inspect semantic models and run governed DAX queries.
+  overview: |-
+    Ask questions against certified Power BI semantic models without exporting CSVs. Enter your Microsoft Entra ID application client ID once and sign in with your Microsoft work account to explore tables, inspect DAX measure definitions, and run governed analytical queries.
+
+    All queries honor your organization’s Power BI row-level security and workspace permissions.
+  uses:
+    - title: Explore Power BI semantic models
+      text: Inspect tables, relationships, and DAX measure formulas across your Fabric workspaces.
+    - title: Run natural-language & DAX queries
+      text: Answer executive and operational questions using certified Power BI business logic.
+    - title: Verify metric definitions
+      text: Check how revenue, margin, or forecast measures are computed before building reports.
+  demo:
+    surface: panel
+    caption: Query a certified Power BI semantic model for YTD revenue by region.
+    steps:
+      - user: Query our Finance semantic model in Power BI for YTD revenue and YoY growth by region.
+      - tool:
+          name: power-bi:execute_dax
+          input: model="Finance Core" query="EVALUATE SUMMARIZECOLUMNS(Region[Name], \"YTD\", [YTD Revenue], \"YoY\", [YoY Growth %])"
+          output:
+            - North America · $18.4M · +14.2%
+            - Europe · $11.9M · +9.8%
+      - agent: According to the Finance Core Power BI model, North America reached $18.4M YTD (+14.2% YoY) and Europe reached $11.9M (+9.8% YoY).
+zh:
+  title: Power BI 与 Fabric
+  tagline: 直连企业级 Power BI 语义模型并执行受控 DAX 查询。
+  summary: 填写你的 Microsoft Entra 应用客户端 ID 并登录微软账号，在 Atd 中查看 Power BI 语义模型、度量值定义并执行 DAX 查询。
+  overview: |-
+    无需导出表格即可直接向已认证的 Power BI 语义模型提问。填写一次在 Microsoft Entra ID 中注册的客户端 ID 并通过工作账号登录，即可探查表关系、核对 DAX 度量公式并拉取经营数据。
+
+    所有查询均严格遵循企业行级安全策略与工作区权限。
+  uses:
+    - title: 探查 Power BI 语义模型
+      text: 快速查看工作区内的模型表结构、关联关系及 DAX 度量值公式。
+    - title: 自然语言与 DAX 协同查询
+      text: 基于企业统一指标逻辑即时汇总营收、毛利或预测数据。
+    - title: 核验报表度量口径
+      text: 在制作新报表前确认核心指标的计算逻辑与筛选上下文。
+  demo:
+    surface: panel
+    caption: 通过 Power BI 财务语义模型查询各大区年初至今营收与同比增长。
+    steps:
+      - user: 帮我查一下 Power BI 财务模型里各大区今年的累计营收和同比增速。
+      - tool:
+          name: power-bi:execute_dax
+          input: model="Finance Core" query="EVALUATE SUMMARIZECOLUMNS(Region[Name], \"YTD\", [YTD Revenue], \"YoY\", [YoY Growth %])"
+          output:
+            - 北美 · $18.4M · +14.2%
+            - 欧洲 · $11.9M · +9.8%
+      - agent: 根据 Finance Core 语义模型，北美年初至今营收 $1,840 万（同比 +14.2%），欧洲 $1,190 万（同比 +9.8%）。

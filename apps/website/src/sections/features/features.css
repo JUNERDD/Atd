@@ -1,160 +1,197 @@
-/* The capabilities on one LED display set into the plate, a channel each. A channel is 21 × 15 dots
-   (glyphs.ts) and lights its capability's pictogram on the shared LED board. Compact, each channel
-   is a small display beside its name and line. Regular, the six channels join into two strips
-   of three; wide, into one strip of six. In a strip the names and lines are printed on the
-   plate beneath their channels. */
+#features {
+  --section-pad: round(clamp(72px, 9vw, 120px), 24px);
+}
+
+#features .section__header {
+  margin-block-end: clamp(40px, 5vw, 64px);
+}
+
 .feat {
-  /* A channel is mostly unlit dots; dimmed a step, they stay a texture behind the pictogram. */
-  --dot-0: var(--dot-0-display);
-  --led-lead: 300ms;
-  --led-step: 24ms;
   display: grid;
+  max-inline-size: 80rem;
+  margin-inline: auto;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: clamp(10px, 1.25vw, 16px);
+  list-style-type: '';
 }
 
 .feat__item {
+  --feat-inset: clamp(16px, 2vw, 28px);
+  /* The artwork sits on a dark surface in either site theme. */
+  color-scheme: dark;
+  position: relative;
   display: grid;
-  grid-template-columns: clamp(4rem, 22%, 5.5rem) minmax(0, 1fr);
-  align-items: center;
-  column-gap: 16px;
-}
-
-/* A channel's display. The board draws its own unlit dots, so the display's stay off. Compact, the
-   display is a small square window on the pictogram and a ring of dots around it, 13 × 13 of the
-   channel's 21 × 15: the board keeps its size in cells, shifted four columns and a row back, and
-   the display clips the rest, so the dots stay as large as the window allows. */
-.feat__channel {
-  /* Its own formatting context, so the board's negative margin shifts the board, not the display. */
-  display: flow-root;
-  container-type: inline-size;
-  aspect-ratio: 1;
-  /* The square holds, rather than growing to the shifted board's height. */
-  min-block-size: 0;
+  grid-template-rows: auto 1fr;
+  min-inline-size: 0;
   overflow: clip;
-  border-radius: var(--r-part);
-  background-image: none;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-display);
+  background: var(--ink-0);
+  color: var(--fg-1);
 }
 
-.feat__channel .led-board {
-  inline-size: calc(100cqi * 21 / 13);
-  margin-block-start: calc(100cqi * -1 / 13);
-  margin-inline-start: calc(100cqi * -4 / 13);
+@supports (mask-composite: exclude) {
+  @media (any-hover: hover) and (any-pointer: fine) and (forced-colors: none) {
+    .feat__item::after {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      padding: 1px;
+      border-radius: calc(var(--r-display) - 1px);
+      background: var(--line-2);
+      mask:
+        linear-gradient(#000000 0 0) content-box,
+        linear-gradient(#000000 0 0);
+      mask-composite: exclude;
+      opacity: 0;
+      pointer-events: none;
+      content: '';
+    }
+
+    .feat[data-border-glint] .feat__item:hover::after {
+      opacity: 1;
+    }
+  }
+
+  @media (any-hover: hover) and (any-pointer: fine) and (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+    .feat__item::after {
+      background: radial-gradient(
+        circle clamp(15rem, 26vw, 22rem) at var(--feat-pointer-x, 50%) var(--feat-pointer-y, 50%),
+        color-mix(in srgb, var(--dot-1) 46%, transparent),
+        color-mix(in srgb, var(--dot-1) 18%, transparent) 35%,
+        transparent 95%
+      );
+      transition: opacity var(--dur-base) var(--curve-out);
+    }
+
+    .feat[data-border-glint] .feat__item::after {
+      opacity: 1;
+    }
+  }
 }
 
 .feat__copy {
   display: grid;
-  gap: 4px;
+  align-content: start;
+  justify-items: start;
+  min-inline-size: 0;
+  gap: 6px;
+  padding: var(--feat-inset) var(--feat-inset) 0;
 }
 
 .feat__name {
   font-family: var(--font-display);
-  font-size: var(--fs-h3);
+  font-size: clamp(1.5rem, 1.18rem + 1vw, 2.125rem);
   font-weight: 600;
-  line-height: var(--lh-title);
+  line-height: 1.14;
   letter-spacing: var(--tr-title);
+  text-wrap: balance;
 }
 
 .feat__line {
+  max-inline-size: 28ch;
   color: var(--fg-2);
-  /* The localized copy owns the two-line rhythm; longer text can still reflow when enlarged. */
-  white-space: pre-line;
+  font-size: clamp(0.9375rem, 0.89rem + 0.2vw, 1rem);
+  line-height: 1.5;
   text-wrap: pretty;
 }
 
-/* Chinese lines break at their punctuation and spaces, as the headings do, so no word is split
-   across two lines unless a line would overflow. */
 :lang(zh) .feat__line {
-  word-break: keep-all;
-  overflow-wrap: anywhere;
+  max-inline-size: 18em;
 }
 
-/* Strips: equal-width channels sit edge to edge, each showing its whole channel, with its name and
-   line centered beneath it. The wide strip fills the shared content column. Only a strip's outer
-   corners are rounded. Each channel draws its bezel's
-   top, bottom and start edge, so the start edge of every channel after the first is the hairline
-   seam between two channels; the channel that ends a strip also draws the end edge. */
+.feat__art {
+  display: block;
+  align-self: end;
+  justify-self: center;
+  inline-size: 100%;
+  block-size: clamp(9rem, 20vw, 12rem);
+  object-fit: contain;
+  filter: grayscale(1);
+  mask-image: radial-gradient(ellipse 72% 74% at center, #000000 54%, transparent 100%);
+}
+
 @media (width >= 700px) {
   .feat {
-    margin-inline: auto;
-    column-gap: 0;
-    row-gap: 40px;
-  }
-
-  .feat__item {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    row-gap: 16px;
-    text-align: center;
-  }
-
-  .feat__channel {
-    --bezel-end: 0 0 transparent;
-    aspect-ratio: auto;
-    padding: 8px;
-    border-radius: 0;
-    box-shadow:
-      inset 1px 0 var(--line-1),
-      inset 0 1px var(--line-1),
-      inset 0 -1px var(--line-1),
-      inset var(--bezel-end),
-      0 1px var(--display-edge);
-  }
-
-  .feat__channel .led-board {
-    inline-size: auto;
-    margin: 0;
-  }
-
-  .feat__copy {
-    justify-items: center;
-    gap: 4px;
-    padding-inline: 10px;
-  }
-
-  .feat__name {
-    font-size: 1.25rem;
-  }
-
-  .feat__line {
-    font-size: var(--fs-small);
-    line-height: 1.45;
-    text-wrap: balance;
-  }
-}
-
-/* Two strips of three keep each channel the same readable size as the wide display. */
-@media (width >= 700px) and (width < 1100px) {
-  .feat {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-inline-size: 37.5rem;
-  }
-
-  .feat__item:is(:nth-child(1), :nth-child(4)) .feat__channel {
-    border-start-start-radius: var(--r-display);
-    border-end-start-radius: var(--r-display);
-  }
-
-  .feat__item:is(:nth-child(3), :nth-child(6)) .feat__channel {
-    --bezel-end: -1px 0 var(--line-1);
-    border-start-end-radius: var(--r-display);
-    border-end-end-radius: var(--r-display);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (width >= 1100px) {
   .feat {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas:
+      'computer providers providers'
+      'computer extensions extensions'
+      'memory memory local'
+      'permissions permissions local';
+    grid-auto-rows: minmax(clamp(11rem, 16vw, 13rem), auto);
   }
 
-  .feat__item:first-child .feat__channel {
-    border-start-start-radius: var(--r-display);
-    border-end-start-radius: var(--r-display);
+  .feat__item[data-capability='computer'] {
+    grid-area: computer;
   }
 
-  .feat__item:last-child .feat__channel {
-    --bezel-end: -1px 0 var(--line-1);
-    border-start-end-radius: var(--r-display);
-    border-end-end-radius: var(--r-display);
+  .feat__item[data-capability='providers'] {
+    grid-area: providers;
+  }
+
+  .feat__item[data-capability='extensions'] {
+    grid-area: extensions;
+  }
+
+  .feat__item[data-capability='memory'] {
+    grid-area: memory;
+  }
+
+  .feat__item[data-capability='permissions'] {
+    grid-area: permissions;
+  }
+
+  .feat__item[data-capability='local'] {
+    grid-area: local;
+  }
+
+  .feat__item:is([data-capability='computer'], [data-capability='local']) .feat__art {
+    block-size: clamp(11rem, 21vw, 17rem);
+  }
+
+  .feat__item:not([data-capability='computer'], [data-capability='local']) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr;
+  }
+
+  .feat__item:not([data-capability='computer'], [data-capability='local']) .feat__art {
+    align-self: center;
+    /* These square assets have enough dark margin to crop into a slightly wider frame. */
+    inline-size: auto;
+    max-inline-size: 100%;
+    block-size: clamp(9rem, 14vw, 12rem);
+    aspect-ratio: 1.15;
+    object-fit: cover;
+  }
+
+  .feat__copy {
+    padding-block-end: var(--feat-inset);
+  }
+}
+
+@media (forced-colors: active) {
+  .feat {
+    grid-auto-rows: auto;
+  }
+
+  .feat__item,
+  .feat__item:not([data-capability='computer'], [data-capability='local']) {
+    grid-template: auto / minmax(0, 1fr);
+    border-color: CanvasText;
+  }
+
+  .feat__art {
+    display: none;
+  }
+
+  .feat__copy {
+    padding-block-end: var(--feat-inset);
   }
 }

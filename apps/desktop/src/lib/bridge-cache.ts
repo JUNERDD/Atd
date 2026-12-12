@@ -151,8 +151,13 @@ export function wireServiceBridge(bridge: ServiceBridge) {
       if (event.type === 'status') {
         const before = queryClient.getQueryData<ServiceStatusView>(bridgeKeys.serviceStatus);
         pushSnapshot<ServiceStatusView>(bridgeKeys.serviceStatus, () => event.status);
-        if (event.status.state === 'connected' && before?.state !== 'connected')
-          invalidate(bridgeKeys.serviceLists);
+        const reconnected =
+          event.status.state === 'connected' &&
+          (before?.state !== 'connected' ||
+            (before.epoch !== null &&
+              event.status.epoch !== null &&
+              before.epoch !== event.status.epoch));
+        if (reconnected) invalidate(bridgeKeys.serviceLists);
       } else if (event.type === 'extensions') invalidate(bridgeKeys.serviceLists);
       else if (event.type === 'pluginConsents') invalidate(bridgeKeys.pluginConsents);
       else if (event.type === 'contributions') invalidate(bridgeKeys.contributions);

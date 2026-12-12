@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "n8n",
+  "version": "1.1.0",
+  "description": "Connect Atd to n8n Cloud or self-hosted instances with Apache-2.0 official workflow, node/expression, Data Tables, AI Agents, credential, and debugging skills plus routing instructions.",
+  "homepage": "https://docs.n8n.io/advanced-ai/accessing-n8n-mcp-server/",
+  "repository": "https://github.com/n8n-io/skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "n8n",
+    "url": "https://n8n.io"
+  },
+  "keywords": ["n8n", "automation", "workflows", "ai-agents", "self-hosted", "mcp", "skills"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "n8n": {
+          "allowCustomHttpsHost": true
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        },
+        "instructions": [
+          {
+            "name": "n8n-routing",
+            "file": "instructions/n8n-routing.md",
+            "description": "Route n8n workflow tasks to bundled official skills and enforce credential hygiene."
+          }
+        ]
+      }
+    }
+  }
+}

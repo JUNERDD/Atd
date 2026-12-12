@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["clientId", "clientSecret"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "Integration Key (Client ID)",
+      "description": "Integration Key from Docusign Apps and Keys.",
+      "examples": ["xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"],
+      "helpUrl": "https://developers.docusign.com/platform/configure-app/"
+    },
+    "clientSecret": {
+      "type": "string",
+      "title": "Client Secret",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"],
+      "helpUrl": "https://developers.docusign.com/platform/configure-app/"
+    }
+  }
+}

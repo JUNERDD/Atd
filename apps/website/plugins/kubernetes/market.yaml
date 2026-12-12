@@ -1,0 +1,57 @@
+category: developer
+order: 139
+updated: 2026-12-08
+en:
+  title: Kubernetes
+  tagline: Inspect pods, logs, resources, and Helm releases via kubeconfig.
+  summary: Native Go Kubernetes integration maintained by the Containers org, reusing your existing ~/.kube/config to inspect clusters, pods, events, and Helm charts.
+  overview: |-
+    Troubleshoot Kubernetes clusters faster without hand-crafting endless `kubectl` pipelines. Maintained by the Containers organization, this native Go binary talks directly to the Kubernetes API Server using your existing `~/.kube/config` contexts.
+
+    Inspect deployments, stream pod logs, trace events, and check Helm releases while every write operation stays behind Atd’s confirmation prompt.
+  uses:
+    - title: Inspect pods, events, and logs
+      text: Pull container logs, CrashLoopBackOff traces, and namespace events directly into Atd.
+    - title: Manage Helm releases cleanly
+      text: List installed Helm charts, inspect revision history, and verify deployed values.
+    - title: Reuse your local kubeconfig
+      text: Respects your existing cluster contexts and RBAC permissions with zero extra tokens.
+  demo:
+    surface: panel
+    caption: Atd inspects a CrashLoopBackOff pod and reads its previous container logs.
+    steps:
+      - user: Check why pod checkout-7d9f is crashing in the staging namespace.
+      - tool:
+          name: kubernetes:pods_log
+          input: namespace="staging" pod="checkout-7d9f" previous=true tail=20
+          output:
+            - 'Exit code: 1 · Restarts: 6'
+            - 'Fatal: failed to connect to postgres://db.staging.svc:5432 (auth failed)'
+      - agent: checkout-7d9f exited with code 1 because PostgreSQL authentication failed against db.staging.svc. Want me to check the secret mounted by its Deployment?
+zh:
+  title: Kubernetes
+  tagline: 复用本机 kubeconfig 直连集群，巡检 Pod 日志与 Helm 发布。
+  summary: Containers 组织官方原生 Go 工具，直接复用 ~/.kube/config 完成集群巡检、日志分析与 Helm 管理。
+  overview: |-
+    告别繁琐的手敲命令拼接，直接在 Atd 中高效排查 Kubernetes 集群问题。插件运行 Containers 组织维护的原生 Go 二进制程序，复用你本机的 `~/.kube/config` 上下文与 RBAC 权限。
+
+    支持查看工作负载状态、拉取容器日志、追踪事件及核对 Helm Chart 发布版本，所有写操作均会先征求确认。
+  uses:
+    - title: 快速定位 Pod 与事件异常
+      text: 直接拉取崩溃容器的上一次日志与命名空间事件，缩短排障时间。
+    - title: 清晰掌握 Helm 发布状态
+      text: 查看已安装的 Helm Chart、版本历史与生效配置。
+    - title: 零密钥复用 kubeconfig
+      text: 严格沿用本机集群上下文与 RBAC 权限，无需额外导出凭据。
+  demo:
+    surface: panel
+    caption: 智能体拉取崩溃 Pod 的历史日志定位数据库连接失败。
+    steps:
+      - user: 帮我查一下 staging 命名空间里 checkout-7d9f 为什么一直重启。
+      - tool:
+          name: kubernetes:pods_log
+          input: namespace="staging" pod="checkout-7d9f" previous=true tail=20
+          output:
+            - 退出码：1 · 重启次数：6
+            - Fatal：连接 db.staging.svc:5432 认证失败
+      - agent: checkout-7d9f 因连接 db.staging.svc 的数据库认证失败而退出（退出码 1）。需要我核对 Deployment 挂载的 Secret 配置吗？

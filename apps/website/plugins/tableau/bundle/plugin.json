@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tableau",
+  "version": "1.0.0",
+  "description": "Connect Atd to Tableau Cloud hosted service using your registered Tableau OAuth client ID to query published data sources, views, and Pulse metrics.",
+  "homepage": "https://tableau.github.io/tableau-mcp/",
+  "repository": "https://github.com/tableau/tableau-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Tableau",
+    "url": "https://www.tableau.com"
+  },
+  "keywords": ["tableau", "bi", "dashboards", "analytics", "pulse", "semantic-layer", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "mcpAuth": {
+        "tableau": {
+          "clientId": "${settings.clientId}"
+        }
+      }
+    }
+  }
+}

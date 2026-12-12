@@ -142,7 +142,7 @@ export function MemoryOverview({
             ) : (
               // The cards `MemoryList` lays out, in its grid.
               <LoadingPlaceholder label={t('memory.list.loading')}>
-                <ListCardGridPlaceholder media="ring" />
+                <ListCardGridPlaceholder media="ring" detail actions="switch-more" />
               </LoadingPlaceholder>
             )}
             {feedback}

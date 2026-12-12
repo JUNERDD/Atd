@@ -1,0 +1,57 @@
+category: design
+order: 612
+updated: 2026-12-08
+en:
+  title: fal.ai
+  tagline: Run hundreds of image, video, audio, and 3D models via fal.ai.
+  summary: Sign in with fal.ai to search models, validate inputs, and run fast image, video, and audio pipelines with official prompting skills.
+  overview: |-
+    Orchestrate multi-model creative pipelines from one place. Sign in with your fal.ai account—no manual keys—to search the fal model catalog, inspect exact model schemas, and run high-speed image, video, audio, and 3D generation jobs.
+
+    Paired with official MIT-licensed fal.ai skills for model selection, prompt craft, and chained image-to-video workflows.
+  uses:
+    - title: Pick the right generative model
+      text: Search the live fal.ai catalog and compare speed, quality, and input parameters before running.
+    - title: Chain storyboard-to-video workflows
+      text: Generate keyframe images, upscale hero shots, and animate transitions across chained models.
+    - title: Craft stronger visual prompts
+      text: Use bundled prompting and media-recipe guides to keep framing, lighting, and style consistent.
+  demo:
+    surface: panel
+    caption: Generate a product keyframe and animate it into a short hero loop on fal.ai.
+    steps:
+      - user: Generate a minimalist studio hero image for our headphones on fal.ai and animate a 5-second turntable shot.
+      - tool:
+          name: fal-ai:run_model
+          input: model="fal-ai/flux-pro/v1.1" aspect_ratio="16:9"
+          output:
+            - 'Keyframe ready: https://fal.media/files/hero-frame-01.png'
+            - Queued 5s turntable clip via image-to-video pipeline
+      - agent: The studio keyframe and 5-second turntable animation are complete. Want to iterate on lighting or export a vertical crop too?
+zh:
+  title: fal.ai
+  tagline: 一站式调用数百款图像、视频、音频与 3D 生成模型。
+  summary: 一键登录 fal.ai 账号，检索最新模型、校验参数并串联图生视频工作流，附带官方提示词与配方技能。
+  overview: |-
+    在同一对话里串联多模型创意流水线。登录你的 fal.ai 账号后（免手填密钥），即可实时浏览模型目录、校验输入参数，并高速调用图像、视频、音频与 3D 生成模型。
+
+    随包附带官方 MIT 许可的 fal.ai 提示词与多模型编排技能，帮助智能体按任务挑对模型并稳定控制画面质感。
+  uses:
+    - title: 精准挑选合适生成模型
+      text: 实时检索 fal.ai 模型目录，对比画质、速度与参数支持后再发起生成。
+    - title: 串联分镜图生视频流水线
+      text: 从静帧关键画生成、超分放大到动态镜头衔接，一次性完成多步素材产出。
+    - title: 复用官方提示词与配方
+      text: 借助内置提示词与路由指南，让光影、构图与镜头语言更加稳定可控。
+  demo:
+    surface: panel
+    caption: 在 fal.ai 先生成产品棚拍关键帧，再衔接 5 秒旋转展示视频。
+    steps:
+      - user: 用 fal.ai 为我们的耳机生成一张极简棚拍主图，再转成 5 秒缓慢旋转展示视频。
+      - tool:
+          name: fal-ai:run_model
+          input: model="fal-ai/flux-pro/v1.1" aspect_ratio="16:9"
+          output:
+            - 关键帧已生成：https://fal.media/files/hero-frame-01.png
+            - 已联动图生视频模型产出 5 秒旋转镜头
+      - agent: 极简棚拍主图与 5 秒旋转展示视频均已生成完成。需要微调布光，或再出一版竖屏裁切吗？

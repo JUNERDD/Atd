@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "circleci",
+  "version": "1.0.0",
+  "description": "Connect Atd to CircleCI with OAuth sign-in to diagnose failed pipelines, detect flaky tests, and validate CircleCI configuration.",
+  "homepage": "https://circleci.com/docs/mcp/",
+  "repository": "https://github.com/CircleCI-Public/mcp-server-circleci",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "CircleCI",
+    "url": "https://circleci.com"
+  },
+  "keywords": ["circleci", "ci-cd", "pipelines", "flaky-tests", "builds"]
+}

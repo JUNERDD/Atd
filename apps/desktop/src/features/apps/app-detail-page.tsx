@@ -7,22 +7,17 @@ import { AppDataSection } from './app-data';
 import { AppDetailHero } from './app-detail-hero';
 import { RenameAppDialog } from './app-dialogs';
 import { AppPermissionsSection } from './app-grants';
-import { AppVersionsSection } from './app-versions';
 import { AppWidgetsSection } from './app-widgets';
 import type { AppActions } from './use-app-actions';
 import type { useAppConfirmations } from './use-app-confirmations';
 import { useAppIntent } from './use-app-intent';
-import { appsBridge, useAppDetail, useAppVersions } from './use-apps';
+import { appsBridge, useAppDetail } from './use-apps';
 import './apps.css';
 
 /**
  * One app's page in Settings, a sub-page of Extensions ("Extensions › name" in the header's
- * breadcrumb, `ExtensionAppPage`): the app's identity with Open, Continue editing and More
- * (Rename, Delete), then its versions with Revert, the widgets it declares, its permissions (with a
- * link to its plugin page once it is a plugin), and last, apart, its data (Clear data, Delete
- * app). The whole page scrolls as one, so nothing important sits at the window's bottom edge. The
- * control that started a write shows it in place (`useAppIntent`). Every group reloads on the
- * `apps` invalidation, so a build or a consent answered elsewhere shows here at once.
+ * breadcrumb, `ExtensionAppPage`): the app's identity and actions, followed by widgets,
+ * permissions and data. App invalidation refreshes the page and any open version history.
  */
 export function AppDetailPage({
   app,
@@ -39,12 +34,10 @@ export function AppDetailPage({
 }) {
   const { t } = useTranslation('apps');
   const { detail, error, retry } = useAppDetail(app.id);
-  const versions = useAppVersions(app.id);
   const busy = actions.busy.has(app.id);
   const { pending, start } = useAppIntent(busy);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const name = detail?.name ?? app.name;
-  const current = detail?.currentVersion ?? app.currentVersion;
   const named = { id: app.id, name };
   useSettingsSubpage({ title: name, backLabel: t('detail.back') });
 
@@ -65,19 +58,11 @@ export function AppDetailPage({
                 });
               })
             }
+            onRevert={(version) =>
+              start(`revert:${version}`, () => void actions.revert(app.id, version))
+            }
             onRename={() => setRenaming(named)}
             onDelete={() => start('delete', () => confirmations.confirmDelete(named))}
-          />
-          <AppVersionsSection
-            versions={versions.versions}
-            error={versions.error}
-            onRetry={versions.retry}
-            current={current}
-            busy={busy}
-            pending={pending}
-            onRevert={(version) =>
-              start(`revert:${version}`, () => confirmations.confirmRevert(named, version))
-            }
           />
           {detail && detail.widgets.length > 0 && (
             <AppWidgetsSection

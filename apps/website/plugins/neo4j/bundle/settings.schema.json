@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "required": ["neo4jUri", "neo4jUsername", "neo4jPassword"],
+  "properties": {
+    "neo4jUri": {
+      "type": "string",
+      "title": "Neo4j Connection URI",
+      "description": "Bolt or neo4j+s:// URI for your Neo4j Aura or local instance.",
+      "examples": ["neo4j+s://xxxx.databases.neo4j.io"],
+      "helpUrl": "https://console.neo4j.io"
+    },
+    "neo4jUsername": {
+      "type": "string",
+      "title": "Username",
+      "description": "Neo4j database username (usually neo4j).",
+      "default": "neo4j",
+      "examples": ["neo4j"]
+    },
+    "neo4jPassword": {
+      "type": "string",
+      "title": "Password",
+      "description": "Neo4j database password, stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["••••••••"],
+      "helpUrl": "https://neo4j.com/docs/aura/getting-started/create-instance/"
+    }
+  }
+}

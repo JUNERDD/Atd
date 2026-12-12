@@ -1,0 +1,57 @@
+category: developer
+order: 117
+updated: 2026-12-08
+en:
+  title: Amazon EKS
+  tagline: Inspect Amazon EKS clusters, node groups, and pod health from Atd.
+  summary: AWS Labs’ official Amazon EKS toolkit for checking cluster status, node group capacity, pod failures, and managed Kubernetes configuration.
+  overview: |-
+    Diagnose Amazon EKS clusters without juggling `aws eks` and `kubectl` tabs. Built by AWS Labs, this integration connects through your existing local AWS profile to inspect EKS control planes, managed node groups, Fargate profiles, and workload health.
+
+    Trace CrashLoopBackOff pods, check IAM pod identity bindings, and review cluster add-on versions with every mutating action protected by Atd’s confirmation gate.
+  uses:
+    - title: Inspect EKS clusters and nodes
+      text: Check Kubernetes versions, managed node group scaling, and add-on health across regions.
+    - title: Diagnose failing pods faster
+      text: Correlate pod events, container restarts, and EKS networking or IAM role misconfigurations.
+    - title: Review EKS best practices
+      text: Audit cluster upgrades, CoreDNS or VPC CNI add-ons, and workload scheduling constraints.
+  demo:
+    surface: panel
+    caption: Atd inspects an Amazon EKS cluster’s node groups and failing pods.
+    steps:
+      - user: Check why payments pods are stuck Pending on prod-eks in us-east-1.
+      - tool:
+          name: aws-eks:get_cluster_insights
+          input: cluster="prod-eks" namespace="payments" region="us-east-1"
+          output:
+            - 'NodeGroup app-ng: 6/6 maxSize nodes active (92% CPU requested)'
+            - '2 pods Pending: Insufficient cpu on available nodes'
+      - agent: Node group app-ng has reached its maxSize of 6 nodes with 92% CPU requested, leaving 2 payments pods Pending. Want me to review its scaling limits?
+zh:
+  title: Amazon EKS
+  tagline: 在 Atd 中巡检 Amazon EKS 托管集群、节点组与 Pod 故障。
+  summary: AWS Labs 官方 Amazon EKS 运维工具，复用本机 AWS Profile 检查集群健康度、节点组与容器状态。
+  overview: |-
+    无需在命令行与控制台之间反复切换，即可直接在 Atd 中巡检和排查 Amazon EKS 托管集群。插件复用你本机的 AWS 凭据，检查控制面版本、托管节点组、插件组件与工作负载状态。
+
+    快速定位 Pod 启动失败、调度阻塞及节点组扩容上限问题，所有变更操作均先征求确认。
+  uses:
+    - title: 巡检 EKS 集群与节点组
+      text: 查看集群版本、托管节点组容量与核心 Add-on 健康状态。
+    - title: 加速定位 Pod 异常
+      text: 串联分析 Pod 事件、重启日志与 VPC CNI 或 IAM 角色配置。
+    - title: 核查升级与调度基线
+      text: 评估集群版本升级前置项与工作负载资源请求合理性。
+  demo:
+    surface: panel
+    caption: 智能体排查 Amazon EKS 集群节点组上限导致的 Pod 调度阻塞。
+    steps:
+      - user: 帮我查一下 us-east-1 的 prod-eks 里 payments 的 Pod 为什么卡在 Pending。
+      - tool:
+          name: aws-eks:get_cluster_insights
+          input: cluster="prod-eks" namespace="payments" region="us-east-1"
+          output:
+            - 节点组 app-ng：已达上限 6/6 节点（CPU 请求率 92%）
+            - 2 个 Pod 处于 Pending：可用节点 CPU 资源不足
+      - agent: 节点组 app-ng 已达到最大容量 6 台且 CPU 请求率达 92%，导致 2 个 payments Pod 无法调度。需要我核对它的扩缩容配置吗？

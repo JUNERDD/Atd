@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "storybook",
+  "version": "1.0.0",
+  "description": "Connect Atd to your local Storybook dev server via @storybook/addon-mcp to inspect component docs, props, and tests.",
+  "homepage": "https://storybook.js.org/",
+  "repository": "https://github.com/storybookjs/storybook",
+  "license": "MIT",
+  "author": {
+    "name": "Storybook",
+    "url": "https://storybook.js.org"
+  },
+  "keywords": ["storybook", "ui", "components", "testing", "design-system"]
+}

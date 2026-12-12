@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "parallel-ai",
+  "version": "1.0.0",
+  "description": "Connect Atd to Parallel AI for low-latency concurrent web search and focused passage extraction built for AI agents.",
+  "homepage": "https://parallel.ai/",
+  "repository": "https://github.com/parallel-web/search-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Parallel Web Systems",
+    "url": "https://parallel.ai"
+  },
+  "keywords": ["parallel-ai", "web-search", "extraction", "research", "agent-search"]
+}

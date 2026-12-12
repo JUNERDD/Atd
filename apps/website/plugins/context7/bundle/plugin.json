@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "context7",
+  "version": "1.0.0",
+  "description": "Fetch up-to-date, version-specific documentation and code examples for thousands of libraries and frameworks with Context7 by Upstash.",
+  "homepage": "https://github.com/upstash/context7",
+  "repository": "https://github.com/upstash/context7",
+  "license": "MIT",
+  "author": {
+    "name": "Upstash",
+    "url": "https://upstash.com"
+  },
+  "keywords": ["context7", "upstash", "documentation", "libraries", "sdk", "skills"]
+}

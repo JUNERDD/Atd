@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import './dev-guard.mjs';
 import { spawn } from 'node:child_process';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { prepareDevNativeCache } from './dev-native-cache.mjs';
+import { summarizeTurboRescans } from './dev-turbo-logs.mjs';
 
 const args = process.argv.slice(2);
 if (args.some((arg) => arg !== '--headless')) throw new Error('Usage: dev.mjs [--headless]');
@@ -23,7 +25,7 @@ const child = spawn(
     '--output-logs=new-only',
     '--continue=dependencies-successful',
   ],
-  { stdio: 'inherit', detached: process.platform !== 'win32' },
+  { stdio: ['inherit', 'inherit', 'pipe'], detached: process.platform !== 'win32' },
 );
 let stopping = false;
 function stop() {
@@ -45,3 +47,10 @@ child.once('close', (code) => {
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.off(signal, stop);
   process.exitCode = code ?? (stopping ? 0 : 1);
 });
+
+try {
+  await pipeline(child.stderr, summarizeTurboRescans, process.stderr, { end: false });
+} catch (error) {
+  if (child.pid && child.exitCode === null && child.signalCode === null) stop();
+  throw error;
+}

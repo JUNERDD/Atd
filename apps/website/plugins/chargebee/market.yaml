@@ -1,0 +1,57 @@
+category: business
+order: 517
+updated: 2026-12-08
+en:
+  title: Chargebee
+  tagline: Query Chargebee subscriptions, MRR, invoices, and customer plans.
+  summary: Connect your Chargebee site host and Keychain-stored API key to inspect subscriptions, analyze churn, look up invoices, and review billing catalogs.
+  overview: |-
+    Answer subscription and revenue questions directly from your Chargebee site. Enter your Chargebee tenant host (supporting US, EU, and AU regions) and store your API key securely in macOS Keychain to search customers, check plan changes, audit invoices, and analyze recurring revenue trends.
+
+    Atd restricts connections to verified Chargebee hosts and asks before any mutating operation runs.
+  uses:
+    - title: Inspect subscriptions and renewals
+      text: Look up active, trialing, or non-renewing subscriptions along with add-ons and coupons.
+    - title: Analyze MRR and churn drivers
+      text: Break down cancellations, downgrades, and failed payment retries across billing plans.
+    - title: Reconcile invoices and credit notes
+      text: Check unpaid invoices, credit memos, and customer payment methods in one view.
+  demo:
+    surface: panel
+    caption: Find Chargebee enterprise subscriptions set to cancel at the end of the term.
+    steps:
+      - user: Which Enterprise subscriptions in Chargebee are set to non-renewing this month?
+      - tool:
+          name: chargebee:list_subscriptions
+          input: plan_family="enterprise" status="non_renewing"
+          output:
+            - sub_cb_901 · Vertex Cloud · $2,400/mo · ends Dec 31
+            - sub_cb_944 · Kestrel Bio · $1,800/mo · ends Dec 28
+      - agent: 'Two Enterprise subscriptions are scheduled not to renew this month ($4,200/mo combined MRR): Vertex Cloud and Kestrel Bio.'
+zh:
+  title: Chargebee
+  tagline: 查询 Chargebee 订阅计费、MRR 流失与客户发票数据。
+  summary: 填入 Chargebee 租户站点域名并在钥匙串保存 API 密钥，随时查询订阅状态、分析流失原因并核对账单。
+  overview: |-
+    在对话中即时解答 SaaS 订阅与账单问题。填写你的 Chargebee 租户站点地址（支持美、欧、澳区）并将 API 密钥安全存入 macOS 钥匙串后，智能体可查询客户套餐、核对未付发票与贷项通知单，并分析 MRR 变动与取消原因。
+
+    连接范围严格限定于官方 Chargebee 域名，保障租户凭据安全。
+  uses:
+    - title: 查询订阅与续费状态
+      text: 即时检索活跃、试用中或即将停续的客户订阅、附加项与优惠券。
+    - title: 分析 MRR 与流失原因
+      text: 汇总套餐降级、取消订阅及扣款失败重试情况。
+    - title: 核对发票与贷项通知
+      text: 快速查看未付账单、退款凭单及客户默认支付方式。
+  demo:
+    surface: panel
+    caption: 筛选本月在 Chargebee 中标记为到期不续费的企业版订阅。
+    steps:
+      - user: 帮我查一下 Chargebee 里本月设置到期不续费的 Enterprise 订阅。
+      - tool:
+          name: chargebee:list_subscriptions
+          input: plan_family="enterprise" status="non_renewing"
+          output:
+            - sub_cb_901 · Vertex Cloud · $2,400/月 · 12 月 31 日到期
+            - sub_cb_944 · Kestrel Bio · $1,800/月 · 12 月 28 日到期
+      - agent: 本月有 2 笔企业版订阅标记为不再续费（合计 $4,200/月 MRR）：Vertex Cloud 与 Kestrel Bio。

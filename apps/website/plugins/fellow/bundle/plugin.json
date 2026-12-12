@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fellow",
+  "version": "1.0.0",
+  "description": "Connect Atd to Fellow to read and update structured meeting agendas, notes, and action items using your Fellow OAuth client ID.",
+  "homepage": "https://fellow.app",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["fellow", "meetings", "agendas", "one-on-ones", "action-items"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "mcpAuth": {
+        "fellow": {
+          "clientId": "${settings.clientId}"
+        }
+      }
+    }
+  }
+}

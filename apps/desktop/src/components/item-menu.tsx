@@ -1,4 +1,11 @@
-import { createContext, use, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useState,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -56,21 +63,44 @@ export function ItemMenuLabel({ children }: { children: ReactNode }) {
   );
 }
 
+export type ItemMenuContent = ReactNode | (() => ReactNode);
+
 /**
  * Opens `menu`, the item's More actions, where the user right-clicks `children`, the item's root
  * element (it takes the trigger's props and ref, and while the menu is open `data-state="open"`,
  * which keeps the row lit like an open More menu does). Without a menu the item keeps the
- * system's own context menu.
+ * system's own context menu. Defers mounting `ContextMenuContent` (and calling a lazy `menu`
+ * factory) until the user opens the menu, using controlled `open` state so the first open commits
+ * in the same frame as Radix's pointer anchor update.
  */
-export function ItemContextMenu({ menu, children }: { menu: ReactNode; children: ReactElement }) {
+export function ItemContextMenu({
+  menu,
+  children,
+}: {
+  menu: ItemMenuContent;
+  children: ReactElement;
+}) {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const hasMenu = Boolean(menu);
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (next) setMounted(true);
+  }
+
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild disabled={!menu}>
+    <ContextMenu open={hasMenu && open} onOpenChange={handleOpenChange}>
+      <ContextMenuTrigger asChild disabled={!hasMenu}>
         {children}
       </ContextMenuTrigger>
-      <ContextMenuContent>
-        <MenuKindContext value="context">{menu}</MenuKindContext>
-      </ContextMenuContent>
+      {mounted && hasMenu ? (
+        <ContextMenuContent>
+          <MenuKindContext value="context">
+            {typeof menu === 'function' ? menu() : menu}
+          </MenuKindContext>
+        </ContextMenuContent>
+      ) : null}
     </ContextMenu>
   );
 }

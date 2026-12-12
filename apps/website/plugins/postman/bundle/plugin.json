@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "postman",
+  "version": "1.1.0",
+  "description": "Connect Atd to Postman with OAuth sign-in, official Apache-2.0 skills for API engineering, testing, mocking, CI/monitoring, and Collection Schema v3.",
+  "homepage": "https://github.com/postmanlabs/postman-mcp-server",
+  "repository": "https://github.com/postmanlabs/postman-plugin",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Postman",
+    "url": "https://www.postman.com"
+  },
+  "keywords": ["postman", "api", "collections", "openapi", "testing", "mocking", "mcp", "skills"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "contributes": {
+        "instructions": [
+          {
+            "name": "postman-guide",
+            "file": "instructions/postman-guide.md",
+            "description": "Guides when to apply Postman API engineering, testing, mocking, and collection workflows."
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "linkup": {
+      "type": "streamable-http",
+      "url": "https://mcp.linkup.so/mcp",
+      "headers": {
+        "Authorization": "Bearer ${settings.apiKey}"
+      }
+    }
+  }
+}

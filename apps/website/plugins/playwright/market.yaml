@@ -1,0 +1,57 @@
+category: developer
+order: 228
+updated: 2026-12-08
+en:
+  title: Playwright
+  tagline: Drive real browsers for deterministic E2E testing and verification.
+  summary: Connects Atd to Microsoft Playwright locally with no account required, using structured accessibility snapshots and the official playwright-cli skill to verify web flows.
+  overview: |-
+    Automate real browser clicks, form fills, and regression checks straight from Atd. Powered by Microsoft Playwright accessibility snapshots rather than brittle pixel guessing, the agent navigates your app cleanly and verifies UI behavior end to end.
+
+    No account or API key needed—bundled with the official Apache-2.0 playwright-cli skill for compact, token-efficient browser workflows.
+  uses:
+    - title: Verify user flows end to end
+      text: Walk through signup, checkout, or settings flows in a real browser after code changes.
+    - title: Capture structured page snapshots
+      text: Inspect accessible roles, labels, and state transitions reliably without screenshot guesswork.
+    - title: Author and debug E2E specs
+      text: Turn interactive browser verification into clean, repeatable Playwright test files.
+  demo:
+    surface: panel
+    caption: Ask Atd to test a login and settings flow in a local browser with Playwright.
+    steps:
+      - user: Verify the password reset form on http://localhost:5173/reset works and shows validation errors.
+      - tool:
+          name: playwright:browser_snapshot
+          input: url="http://localhost:5173/reset"
+          output:
+            - Form "Reset password" loaded · email input + submit button visible
+            - 'Submitting invalid email rendered alert: "Enter a valid email address"'
+      - agent: The reset form renders cleanly and displays the inline alert on invalid emails. Want me to test the valid-email submission state next?
+zh:
+  title: Playwright
+  tagline: 驱动真实浏览器完成确定性端到端测试与交互验证。
+  summary: 免账号在本机运行微软官方 Playwright，基于结构化无障碍树精准操作页面，并附带官方 playwright-cli 技能提升验证效率。
+  overview: |-
+    在 Atd 中直接驱动真实浏览器完成点击、表单填写与端到端回归验证。依托微软 Playwright 的结构化无障碍树快照，智能体无需盲猜像素坐标即可稳定操作页面。
+
+    免注册免密钥，并内置官方开源 playwright-cli 技能，进一步降低长流程验证的上下文开销。
+  uses:
+    - title: 端到端验证核心流程
+      text: 改动代码后自动在真实浏览器中走通登录、下单或设置保存流程。
+    - title: 结构化读取页面状态
+      text: 直接读取元素语义角色、标签与反馈提示，稳定校验界面行为。
+    - title: 辅助编写与调试 E2E 测试
+      text: 将交互验证步骤沉淀为可重复执行的 Playwright 测试用例。
+  demo:
+    surface: panel
+    caption: 让 Atd 用 Playwright 验证本地重置密码表单的校验提示。
+    steps:
+      - user: 帮我验证 http://localhost:5173/reset 的密码重置表单是否正常显示校验错误。
+      - tool:
+          name: playwright:browser_snapshot
+          input: url="http://localhost:5173/reset"
+          output:
+            - 已加载“重置密码”表单 · 邮箱输入框与提交按钮可见
+            - 提交非法邮箱后正确显示提示：“请输入有效的邮箱地址”
+      - agent: 重置密码表单渲染正常，输入非法邮箱时会准确展示行内提示。需要我继续验证提交有效邮箱后的成功态吗？

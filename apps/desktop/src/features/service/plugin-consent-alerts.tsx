@@ -1,109 +1,133 @@
 import { useState } from 'react';
-import { KeyRound, ShieldAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { PluginSummary } from '@atd/agent-contracts';
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@atd/ui/components/alert';
-import { Button } from '@atd/ui/components/button';
+import type { PluginPermissionsOverview, PluginSummary } from '@atd/agent-contracts';
 import { askConsent } from './plugin-consent-store';
-import { PluginReviewChangeList } from './plugin-review-changes';
-import { usePluginConsentMutations, usePluginPermissions } from './use-plugin-consents';
+import { PluginNoticeBar } from './plugin-metadata-disclosure';
+import { PluginReviewDialog } from './plugin-review-dialog';
+import {
+  summarizeReviewScope,
+  type PluginReviewStatus,
+  type ReviewComponentKind,
+} from './plugin-review-model';
+import type { PluginPageFocus } from './use-extension-route';
+import { usePluginPermissions } from './use-plugin-consents';
+
+function useReviewNoticeMessage() {
+  const { t, i18n } = useTranslation('plugins');
+  const { t: tSettings } = useTranslation('settings');
+  const kindLabel = (kind: ReviewComponentKind) =>
+    kind === 'preset' ? t('presets.tab') : tSettings(`extensions.plugins.kinds.${kind}`);
+
+  return (
+    plugin: PluginSummary,
+    review: PluginReviewStatus,
+    name: string,
+    overview: PluginPermissionsOverview | null,
+  ): string => {
+    const summary = summarizeReviewScope(review, overview?.changes);
+    if (summary.hasSensitive) {
+      return t('consent.review.noticeSensitive', { count: summary.expansionCount });
+    }
+    if (summary.hasCapabilityExpansion) {
+      return t('consent.review.noticeCapabilities', { count: summary.expansionCount });
+    }
+    if (summary.addedKinds.length === 1) {
+      const kind = summary.addedKinds[0]!;
+      const label = kindLabel(kind);
+      const count = plugin.counts[kind];
+      if (count > 0) return t('consent.review.noticeKindCount', { kind: label, count });
+      return t('consent.review.noticeKinds', { kinds: label });
+    }
+    if (summary.addedKinds.length > 1) {
+      const kinds = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
+        summary.addedKinds.map(kindLabel),
+      );
+      return t('consent.review.noticeKinds', { kinds });
+    }
+    return t('consent.review.noticeFallback', { name });
+  };
+}
 
 /**
- * Re-reviews the user chose to leave for later in this window ("Keep previous permissions"), by
- * plugin and permissions hash: the plugin keeps running with what was approved, its badge still
- * says it asks for more, and a newer revision asks again.
- */
-const keptReviews = new Set<string>();
-
-/**
- * What an installed plugin's page asks of the user about permissions (plan T0.10, T1.4): an update
- * that asks for more than was approved, with what changed and Keep previous permissions / Accept
- * changes; and the plugin calls waiting for an answer, which Review opens in the consent dialog.
+ * Calm single-line permission notices for an installed plugin's page:
+ * - Scope expansion (`needs-review`): quiet amber strip summarizing what changed, with "Review
+ *   changes" opening the focused `PluginReviewDialog` sheet (auto-opened once when navigating
+ *   directly from the list's Review quick action via `focus="review"`).
+ * - Waiting runtime consent calls: quiet amber strip whose "Review" opens `PluginConsentDialog`.
  */
 export function PluginConsentAlerts({
   plugin,
   name,
   connected,
+  focus,
 }: {
   plugin: PluginSummary;
   name: string;
   connected: boolean;
+  focus?: PluginPageFocus | undefined;
 }) {
   const { t } = useTranslation('plugins');
-  const { t: tSettings } = useTranslation('settings');
-  const { overview } = usePluginPermissions(plugin.id, connected);
-  const mutations = usePluginConsentMutations();
-  const [keptNow, setKeptNow] = useState<string | null>(null);
-  const [accepting, setAccepting] = useState(false);
+  const permissions = usePluginPermissions(plugin.id, connected);
+  const { overview } = permissions;
+  const noticeMessage = useReviewNoticeMessage();
   const review = plugin.review?.state === 'needs-review' ? plugin.review : null;
   const reviewKey = review ? `${plugin.id}\n${review.permissionsHash}` : null;
-  const showReview = reviewKey !== null && reviewKey !== keptNow && !keptReviews.has(reviewKey);
+  const [reviewOpen, setReviewOpen] = useState(() => focus === 'review' && reviewKey !== null);
+  const [autoOpenedKey, setAutoOpenedKey] = useState<string | null>(() =>
+    focus === 'review' && reviewKey !== null ? reviewKey : null,
+  );
+  if (focus === 'review' && reviewKey !== null && autoOpenedKey !== reviewKey) {
+    setAutoOpenedKey(reviewKey);
+    setReviewOpen(true);
+  }
+
   const pending = overview?.pending ?? [];
   const first = pending[0];
 
-  function keep() {
-    if (!reviewKey) return;
-    keptReviews.add(reviewKey);
-    setKeptNow(reviewKey);
-  }
-  async function accept() {
-    if (!review || !plugin.revision) return;
-    setAccepting(true);
-    try {
-      const reviewed = { revision: plugin.revision, permissionsHash: review.permissionsHash };
-      await mutations.acceptReview({ id: plugin.id, ...reviewed });
-    } catch {
-      // The write's toast reports it; the review stays open.
-    } finally {
-      setAccepting(false);
-    }
-  }
-
   return (
     <>
-      {showReview ? (
+      {review ? (
         <>
-          <Alert>
-            <ShieldAlert />
-            <AlertTitle>
-              {tSettings('extensions.plugins.page.needsReviewTitle', { name })}
-            </AlertTitle>
-            <AlertDescription>{tSettings('extensions.plugins.page.needsReview')}</AlertDescription>
-          </Alert>
-          <PluginReviewChangeList changes={overview?.changes ?? []} />
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" disabled={accepting} onClick={keep}>
-              {t('consent.review.keep')}
-            </Button>
-            <Button
-              type="button"
-              disabled={!connected || accepting || !plugin.revision}
-              aria-busy={accepting || undefined}
-              onClick={() => void accept()}
-            >
-              {t('consent.review.accept')}
-            </Button>
-          </div>
+          <PluginNoticeBar
+            tone="amber"
+            message={
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="extension-status-dot" data-tone="amber" aria-hidden />
+                <span className="min-w-0">{noticeMessage(plugin, review, name, overview)}</span>
+              </span>
+            }
+            actionLabel={t('consent.review.action')}
+            disabled={false}
+            onAction={() => setReviewOpen(true)}
+          />
+          <PluginReviewDialog
+            open={reviewOpen}
+            plugin={plugin}
+            review={review}
+            name={name}
+            connected={connected}
+            overview={overview}
+            failed={permissions.failed}
+            onRetry={permissions.retry}
+            onClose={() => setReviewOpen(false)}
+          />
         </>
       ) : null}
       {first ? (
-        <Alert>
-          <KeyRound />
-          <AlertTitle>{t('consent.pending.title', { name })}</AlertTitle>
-          <AlertDescription>
-            {t('consent.pending.description', { count: pending.length })}
-          </AlertDescription>
-          <AlertAction>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!connected}
-              onClick={() => askConsent({ kind: 'pending', request: first })}
-            >
-              {t('consent.pending.review')}
-            </Button>
-          </AlertAction>
-        </Alert>
+        <PluginNoticeBar
+          tone="amber"
+          message={
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="extension-status-dot" data-tone="amber" aria-hidden />
+              <span className="min-w-0">
+                {t('consent.pending.notice', { name, count: pending.length })}
+              </span>
+            </span>
+          }
+          actionLabel={t('consent.pending.reviewAction')}
+          disabled={!connected}
+          onAction={() => askConsent({ kind: 'pending', request: first })}
+        />
       ) : null}
     </>
   );

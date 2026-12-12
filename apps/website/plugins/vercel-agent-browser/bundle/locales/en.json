@@ -1,0 +1,8 @@
+{
+  "prereq.agentBrowser.label": "Vercel agent-browser CLI (agent-browser)",
+  "prereq.agentBrowser.authHint": "No account required. Run `agent-browser install` once after installing to download Chrome for Testing.",
+  "cmd.dogfood.title": "Dogfood Web App (agent-browser)",
+  "cmd.dogfood.desc": "Exploratory browser QA pass with accessibility snapshots, console checks, and screenshot evidence.",
+  "cmd.capture.title": "Inspect & Capture Page",
+  "cmd.capture.desc": "Open a URL in agent-browser, inspect interactive snapshot refs, check errors, and take a screenshot."
+}

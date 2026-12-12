@@ -106,6 +106,7 @@
       "file": "文件：{{name}}",
       "folder": "文件夹：{{name}}",
       "task": "对话：{{name}}",
+      "plugin": "扩展：{{name}}",
       "mcpServer": "MCP 服务：{{name}}",
       "agent": "子代理：{{name}}",
       "skill": "技能：{{name}}",
@@ -326,6 +327,7 @@
       "recentModified": "最近修改",
       "files": "文件",
       "conversations": "对话",
+      "plugins": "扩展",
       "mcp": "MCP",
       "agents": "子代理",
       "savedCommands": "命令",
@@ -423,6 +425,14 @@
       "attachFailed": "无法附加该文件，请重试。",
       "attachTimedOut": "附加文件超时，请重试。",
       "attachedFrom": "{{size}} · {{conversation}}"
+    },
+    "pluginStates": {
+      "off": "已关闭",
+      "needsConfig": "待配置",
+      "authRequired": "待登录",
+      "approvalRequired": "待批准",
+      "connected": "已连接",
+      "error": "错误"
     }
   },
   "contextHint": {

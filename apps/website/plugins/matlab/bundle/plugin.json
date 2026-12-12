@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "matlab",
+  "version": "1.0.0",
+  "description": "Official MathWorks MATLAB local integration for evaluating MATLAB scripts, checking code quality, running unit tests, and inspecting installed Toolboxes.",
+  "homepage": "https://github.com/matlab/matlab-mcp-server",
+  "repository": "https://github.com/matlab/matlab-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "MathWorks",
+    "url": "https://www.mathworks.com"
+  },
+  "keywords": ["matlab", "mathworks", "engineering", "signal-processing", "control", "simulation"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "matlab-mcp-server",
+          "label": "%prereq.matlab.label%",
+          "installUrl": "https://github.com/matlab/matlab-mcp-server",
+          "authHint": "%prereq.matlab.authHint%"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

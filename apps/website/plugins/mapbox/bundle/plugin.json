@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mapbox",
+  "version": "1.0.0",
+  "description": "Connect Atd to Mapbox’s official remote service for geocoding, POI search, directions, isochrones, and travel-time matrices.",
+  "homepage": "https://github.com/mapbox/mcp-server",
+  "repository": "https://github.com/mapbox/mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Mapbox",
+    "url": "https://www.mapbox.com"
+  },
+  "keywords": ["mapbox", "geospatial", "maps", "geocoding", "routing", "isochrones"]
+}

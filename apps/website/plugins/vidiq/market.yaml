@@ -1,0 +1,57 @@
+category: design
+order: 621
+updated: 2026-12-08
+en:
+  title: vidIQ
+  tagline: Analyze YouTube performance, trends, and high-CTR titles.
+  summary: Sign in with vidIQ to inspect channel metrics, benchmark competitors, research keywords, and optimize YouTube titles and tags.
+  overview: |-
+    Turn YouTube channel analytics into concrete publishing decisions. Connect your vidIQ account to diagnose click-through rate and retention shifts across recent uploads, research rising search topics, and benchmark creator niches.
+
+    Draft tighter titles, descriptions, and tag sets backed by live vidIQ trend data while any channel-side updates stay behind your approval.
+  uses:
+    - title: Diagnose recent video performance
+      text: Compare impressions, CTR, and view velocity across your latest uploads to see what resonated.
+    - title: Research breakout YouTube topics
+      text: Spot rising keywords, search volume, and competition scores before scripting your next video.
+    - title: Sharpen titles and metadata
+      text: Generate data-backed title variants, descriptions, and tags tailored to your target audience.
+  demo:
+    surface: panel
+    caption: Audit recent YouTube uploads in vidIQ and draft higher-CTR title options.
+    steps:
+      - user: Compare our last 10 YouTube videos on vidIQ and suggest stronger titles for the two lowest-CTR uploads.
+      - tool:
+          name: vidiq:get_channel_videos
+          input: limit=10 sort="published_at"
+          output:
+            - 'Avg CTR: 6.4% · Lowest: "API Update Recap" (2.9%) & "Setup Walkthrough" (3.4%)'
+            - 'Top keyword opportunity: "fast workflow setup" (high demand, low competition)'
+      - agent: 'Your two lowest-CTR uploads use generic labels. Reframing them around concrete outcomes—such as "Cut Setup Time in Half: 5-Minute Workflow Guide"—targets a high-demand keyword gap.'
+zh:
+  title: vidIQ
+  tagline: 洞察 YouTube 频道表现、热门关键词与高点击率标题。
+  summary: 一键登录 vidIQ 账号，诊断近期视频点击率变化、对标竞品频道并生成高转化标题与标签方案。
+  overview: |-
+    用真实频道数据驱动每一期 YouTube 选题与包装决策。登录你的 vidIQ 账号后，Atd 可分析近期视频的曝光点击率与增长曲线、挖掘上升期关键词，并对标同类创作者的表现规律。
+
+    基于实时趋势数据快速打磨更具吸引力的标题、简介与标签方案，所有涉及频道信息的改动均需经你确认。
+  uses:
+    - title: 诊断近期视频点击与留存
+      text: 横向对比近 10 期视频的曝光、CTR 与播放增速，快速定位表现波动原因。
+    - title: 挖掘高潜力选题关键词
+      text: 在写脚本前核查搜索热度与竞争度，优先切入高需求低竞争主题。
+    - title: 优化标题、简介与标签
+      text: 结合真实检索趋势生成多组高点击率标题备选，提升自然推荐流量。
+  demo:
+    surface: panel
+    caption: 在 vidIQ 复盘近 10 期视频数据并为低点击率视频提供标题改写方案。
+    steps:
+      - user: 用 vidIQ 分析我近 10 期 YouTube 视频，给点击率最低的两期出几版更有吸引力的标题。
+      - tool:
+          name: vidiq:get_channel_videos
+          input: limit=10 sort="published_at"
+          output:
+            - 频道均值 CTR 6.4% · 最低：《API 更新回顾》(2.9%) 与《安装教程》(3.4%)
+            - 高潜关键词："5 分钟高效配置工作流"（高需求、低竞争）
+      - agent: 点击率偏低的两期标题偏泛。建议改为结果导向表述，例如《5 分钟省下一半配置时间：高效工作流实操》，同时贴合上升期长尾词。

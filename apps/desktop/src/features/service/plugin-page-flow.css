@@ -1,0 +1,477 @@
+/*
+ * Unified plugin secondary page (Scheme A) styles: borderless identity header, calm grouped
+ * flow rows with hairline dividers, terminal command bar, quiet notice banners, pre-install
+ * summary, security note, and metadata footer. Fills the shared `.settings-page` column
+ * (`max-width: 1000px`) like every other Settings page and keeps focus rings unclipped by
+ * avoiding `overflow: hidden` on `.plugin-flow-group`.
+ */
+
+.plugin-subpage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.plugin-page-flow {
+  /* Translucent Settings glass already pins `--muted-foreground` to the 4.6:1 AA floor. */
+  --plugin-text-subtle: var(--muted-foreground);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+/* Matches `.settings-page-scroll`'s -3px focus-ring offset while reserving bottom scroll room,
+ * without indenting non-scrolling route placeholders (`ExtensionsSectionPlaceholder`). */
+.settings-page-scroll .plugin-page-flow {
+  padding: 3px 3px 24px;
+}
+
+.plugin-text-subtle {
+  color: var(--plugin-text-subtle, var(--muted-foreground));
+}
+
+.plugin-inline-link {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.plugin-inline-link:hover {
+  color: var(--foreground);
+}
+
+.plugin-inline-link:focus-visible {
+  outline: 1px solid var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 30%, transparent);
+}
+
+.plugin-inline-link:disabled,
+.plugin-inline-link[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.plugin-identity-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plugin-identity-main {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Optical top offset aligns the 40x40 tile with the 18px/24px heading's cap height and spans a
+ * single-line tagline cleanly, while keeping multi-line or expanded descriptions top-anchored. */
+.plugin-identity-main > :first-child {
+  margin-top: 2px;
+}
+
+/* Title-only headers (no tagline or skeleton) center the single title line beside the 40x40 tile. */
+.plugin-identity-header:has(> .plugin-identity-main > .plugin-identity-copy > :only-child),
+.plugin-identity-main:has(> .plugin-identity-copy > :only-child) {
+  align-items: center;
+}
+
+.plugin-identity-main:has(> .plugin-identity-copy > :only-child) > :first-child,
+.plugin-identity-header:has(> .plugin-identity-main > .plugin-identity-copy > :only-child)
+  > .plugin-identity-trailing {
+  margin-top: 0;
+}
+
+.plugin-identity-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.plugin-identity-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.plugin-identity-title-row[data-loading='true'] {
+  align-items: center;
+}
+
+.plugin-identity-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.plugin-identity-version {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--plugin-text-subtle, color-mix(in oklab, var(--muted-foreground) 88%, transparent));
+}
+
+.plugin-identity-tagline {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.plugin-identity-tagline[data-clamped='true'] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* Align trailing actions to the 40x40 leading tile's vertical center band (y = 2..42px) so
+ * single-line headers share one center axis while multi-line or expanded descriptions stay
+ * anchored to the top lockup without drifting or jumping. */
+.plugin-identity-trailing {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  margin-top: 2px;
+}
+
+@container settings (max-width: 360px) {
+  .plugin-identity-trailing {
+    min-height: 0;
+    margin-top: 0;
+  }
+}
+
+.plugin-flow-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--ata-surface-card);
+}
+
+.plugin-flow-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px 14px;
+}
+
+.plugin-flow-row-compact {
+  padding: 9px 14px;
+}
+
+.plugin-flow-row-top {
+  align-items: flex-start;
+}
+
+.plugin-flow-row-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+.plugin-flow-fields {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.plugin-flow-fields > .settings-field {
+  position: relative;
+  padding: 13px 14px;
+  gap: 7px;
+}
+
+.plugin-flow-fields > .settings-field + .settings-field::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 14px;
+  height: 1px;
+  background: var(--border);
+}
+
+.plugin-flow-fields-error {
+  padding: 0 14px 12px;
+}
+
+.plugin-flow-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+  padding: 9px 14px;
+  background: var(--ata-surface-settings-sidebar);
+}
+
+:is(
+    .plugin-flow-row,
+    .plugin-flow-row-stack,
+    .plugin-flow-fields,
+    .plugin-flow-footer-row,
+    .plugin-tools-panel
+  )
+  + :is(
+    .plugin-flow-row,
+    .plugin-flow-row-stack,
+    .plugin-flow-fields,
+    .plugin-flow-footer-row,
+    .plugin-tools-panel
+  ) {
+  border-top: 1px solid var(--border);
+}
+
+.plugin-flow-group > :first-child,
+.plugin-flow-group > :first-child > .open-row-button,
+.plugin-flow-group > :first-child > .plugin-flow-row-toggle {
+  border-top-left-radius: calc(var(--radius-2xl) - 1px);
+  border-top-right-radius: calc(var(--radius-2xl) - 1px);
+}
+
+.plugin-flow-group > :last-child,
+.plugin-flow-group > :last-child > .open-row-button,
+.plugin-flow-group > :last-child > .plugin-flow-row-toggle {
+  border-bottom-left-radius: calc(var(--radius-2xl) - 1px);
+  border-bottom-right-radius: calc(var(--radius-2xl) - 1px);
+}
+
+.plugin-flow-row-disclosure > :not(.plugin-flow-row-toggle) {
+  position: relative;
+  pointer-events: none;
+}
+
+.plugin-flow-row-disclosure [data-slot='item-actions'] {
+  pointer-events: auto;
+}
+
+.plugin-flow-row-toggle {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: var(--pointer, pointer);
+  outline: none;
+  transition: background-color 120ms ease;
+}
+
+.plugin-flow-row-disclosure:hover > .plugin-flow-row-toggle,
+.plugin-flow-row-toggle:focus-visible {
+  background: var(--ata-surface-ghost-hover);
+}
+
+.plugin-flow-row-toggle:focus-visible {
+  outline: 1px solid var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
+}
+
+.plugin-flow-row-interactive {
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.plugin-flow-row-interactive:hover {
+  background: var(--ata-surface-ghost-hover);
+}
+
+.plugin-cmd-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--ata-code-surface);
+}
+
+.plugin-cmd-code {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--foreground);
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.plugin-cmd-code::-webkit-scrollbar {
+  display: none;
+}
+
+.plugin-notice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  border-radius: var(--radius-xl);
+  font-size: 12px;
+  line-height: 18px;
+  background: var(--ata-surface-raised-wash);
+  color: var(--muted-foreground);
+}
+
+.plugin-notice-bar[data-tone='blue'] {
+  background: color-mix(in oklab, var(--status-blue) 12%, transparent);
+  color: var(--foreground);
+}
+
+/* 10% tint keeps `--ata-text-link` above 4.5:1 AA contrast in both light and dark themes. */
+.plugin-notice-bar[data-tone='amber'] {
+  background: color-mix(in oklab, var(--status-amber) 10%, transparent);
+  color: var(--foreground);
+}
+
+.plugin-preinstall-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.plugin-preinstall-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+
+.plugin-preinstall-copy {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.plugin-preinstall-list {
+  display: grid;
+  grid-template-columns: fit-content(8rem) minmax(0, 1fr);
+  gap: 6px 14px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.plugin-preinstall-list[data-layout='review'] {
+  grid-template-columns: fit-content(11rem) minmax(0, 1fr);
+}
+
+.plugin-preinstall-row {
+  display: contents;
+}
+
+.plugin-preinstall-kind {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--plugin-text-subtle, color-mix(in oklab, var(--muted-foreground) 88%, transparent));
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+@container settings (max-width: 455px) {
+  .plugin-preinstall-list,
+  .plugin-preinstall-list[data-layout='review'] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .plugin-preinstall-row + .plugin-preinstall-row > .plugin-preinstall-kind {
+    padding-top: 6px;
+  }
+}
+
+.plugin-security-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--plugin-text-subtle, color-mix(in oklab, var(--muted-foreground) 88%, transparent));
+}
+
+.plugin-meta-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--plugin-text-subtle, color-mix(in oklab, var(--muted-foreground) 88%, transparent));
+}
+
+/* Subtle inset tint shared by expanded tools panels and inline OAuth code rows; layout and
+ * padding stay owned by the paired `.plugin-flow-row-stack` or `.plugin-flow-row` class. */
+.plugin-tools-panel {
+  background: var(--ata-surface-settings-sidebar);
+}
+
+.plugin-tools-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--muted-foreground);
+}
+
+.plugin-tools-item {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

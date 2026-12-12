@@ -1,0 +1,59 @@
+category: productivity
+order: 434
+updated: '2026-12-09'
+en:
+  title: Miro
+  tagline: Visualize codebases, run visual PR reviews, and extract Miro specs.
+  summary: Connect Miro MCP with official Miro AI skills to diagram codebases on boards, generate visual PR code reviews, and extract board specs into local files.
+  overview: |-
+    Bridge visual collaboration and engineering execution. Connecting Miro lets Atd read live boards, synthesize sticky notes, generate notation-correct diagrams, and turn visual architecture canvases into structured specs.
+
+    Bundled official Miro AI skills cover explaining codebases on Miro boards, creating visual PR reviews with risk assessments, extracting boards into `.miro/specs/`, and driving Miro MCP tools cleanly.
+  uses:
+    - title: Diagram codebases on Miro boards
+      text: Generate clean, notation-correct architecture and data-flow diagrams from your repository.
+    - title: Build visual PR code reviews
+      text: Turn pull requests or local diffs into structured Miro review boards with risk callouts and source links.
+    - title: Extract board specs to local files
+      text: Export Miro documents, diagrams, prototypes, tables, and frames into `.miro/specs/` for implementation.
+    - title: Synthesize workshops and canvases
+      text: Read sticky notes and board frames via Miro MCP to summarize workshops or plan sprints.
+  demo:
+    surface: panel
+    caption: Explain a repository's architecture on a Miro board using official diagramming conventions.
+    steps:
+      - user: Create an architecture overview of our auth service on our Engineering Miro board.
+      - tool:
+          name: miro:create_diagram
+          input: board="Engineering Architecture" layout="layered-flow"
+          output:
+            - Created 12 nodes, 15 connectors inside frame "Auth Service Flow"
+      - agent: Added the Auth Service architecture frame to your Engineering board with token flow, session store, and OAuth callback paths.
+zh:
+  title: Miro
+  tagline: 在 Miro 白板可视化代码架构、开展可视化 PR 评审并提取需求文档。
+  summary: 连接 Miro MCP 并集成官方 Miro AI 技能，支持将代码库绘制为规范架构图、生成可视化 PR 评审白板，以及将白板方案提取为本地规范文件。
+  overview: |-
+    打通白板视觉协作与工程实现。连接 Miro 后，Atd 可以读取实时白板内容、归类整理便利贴、生成符号规范的架构图，并将设计画布转化为可落地的研发方案。
+
+    内置官方 Miro AI 技能集，涵盖代码库白板可视化讲解、带风险评估与源码链接的可视化 PR 评审、白板提取至 `.miro/specs/` 以及 Miro MCP 最佳实践。
+  uses:
+    - title: 在白板绘制代码架构图
+      text: 按标准图表符号将代码库模块、数据流与调用关系清晰呈现到 Miro 白板。
+    - title: 生成可视化 PR 代码评审
+      text: 把 PR 或本地 diff 转化为带风险分级与源码跳转的评审画布。
+    - title: 提取白板方案到本地目录
+      text: 将白板中的文档、流程图、原型与表格结构化导出至 `.miro/specs/`。
+    - title: 汇总工作坊便利贴与共识
+      text: 读取研讨会白板并提炼行动项、架构决策与迭代计划。
+  demo:
+    surface: panel
+    caption: 按官方绘图规范在 Miro 白板上生成认证服务架构图。
+    steps:
+      - user: 在我们的 Engineering Miro 白板上画一张 auth 服务的架构总览图。
+      - tool:
+          name: miro:create_diagram
+          input: board="Engineering Architecture" layout="layered-flow"
+          output:
+            - 已在画框「Auth Service Flow」中创建 12 个节点与 15 条连线
+      - agent: 已在 Engineering 白板生成 Auth Service 架构画框，标注了令牌流转、会话存储与 OAuth 回调链路。

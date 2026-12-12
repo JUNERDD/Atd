@@ -1,0 +1,62 @@
+category: science
+order: 736
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Esri ArcGIS
+  tagline: Build GIS apps with ArcGIS docs, location services, and 15 SDK guides.
+  summary: Combines Esri’s official ArcGIS documentation and location services with 5 Apache-2.0 skills covering all 15 ArcGIS web, Python, native, and game-engine SDKs.
+  overview: |-
+    Pair live Esri ArcGIS Location Services and developer documentation with Esri’s full official Apache-2.0 skill suite. Sign in with your ArcGIS account to run geocoding and routing, verify current Maps SDK APIs, and follow Esri’s requirements-routing and authentication patterns.
+
+    Bundles five curated skills with complete reference guides covering JavaScript, REST JS, Calcite Design System, MapLibre, OpenLayers, CesiumJS, ArcGIS API for Python, and native Swift, Kotlin, Flutter, .NET, Unity, and Unreal SDKs.
+  uses:
+    - title: Route requirements and ArcGIS auth
+      text: Select the right ArcGIS SDK and implement API key, user OAuth, or app authentication patterns cleanly.
+    - title: Build web & open-source map apps
+      text: Use official references for Maps SDK for JavaScript, REST JS, Calcite, MapLibre, OpenLayers, and CesiumJS.
+    - title: Automate GIS with ArcGIS Python
+      text: Run spatial analysis, portal cloning, item dependency graphs, and notebook automation with ArcGIS API for Python.
+    - title: Target native mobile & 3D engines
+      text: Access complete Esri guides for Swift, Kotlin, Flutter, .NET, Unity, and Unreal Engine GIS development.
+  demo:
+    surface: panel
+    caption: Verify current ArcGIS Maps SDK patterns and test an ArcGIS Location Services query.
+    steps:
+      - user: Help me set up an ArcGIS Maps SDK web map component with OAuth login and a hosted feature layer.
+      - tool:
+          name: arcgis-developers:search_docs
+          input: query="arcgis-map web component OAuthInfo FeatureLayer"
+          output:
+            - '@arcgis/map-components · <arcgis-map basemap="streets-vector">'
+            - IdentityManager + OAuthInfo PKCE registration guide retrieved
+      - agent: Pulled the latest @arcgis/map-components and OAuthInfo PKCE guidance from Esri docs. Ready to scaffold the map view and feature layer wiring cleanly.
+zh:
+  title: Esri ArcGIS
+  tagline: 融合 ArcGIS 定位服务、官方文档与 15 项官方开源 GIS SDK 指南。
+  summary: 整合 Esri 官方开发者文档、定位服务与 5 组 Apache-2.0 精选技能，完整覆盖 Web、Python、原生移动端与 3D 游戏引擎共 15 套 ArcGIS SDK。
+  overview: |-
+    将 Esri 官方实时定位服务、最新文档检索与官方全套 Apache-2.0 开发者技能融为一体。登录 ArcGIS 账号即可开展地理编码与路径分析，并严格遵循 Esri 需求选型与认证架构规范。
+
+    内置 5 组精选技能及完整参考文档，覆盖 Maps SDK for JavaScript、REST JS、Calcite 设计系统、MapLibre、OpenLayers、CesiumJS、ArcGIS API for Python，以及 Swift、Kotlin、Flutter、.NET、Unity 和 Unreal Engine。
+  uses:
+    - title: 精准选型与规范鉴权
+      text: 按业务需求匹配最合适的 ArcGIS SDK，规范落地 API Key、用户 OAuth 或应用凭据认证。
+    - title: 构建 Web 与开源地图应用
+      text: 完整覆盖 JavaScript SDK、REST JS、Calcite 组件及 MapLibre、OpenLayers、CesiumJS 集成。
+    - title: Python 空间分析与门户自动化
+      text: 借助 ArcGIS API for Python 参考指南完成地图制图、内容克隆与依赖分析。
+    - title: 开发原生移动端与 3D 引擎应用
+      text: 内置 Swift、Kotlin、Flutter、.NET、Unity 与 Unreal Engine 官方 SDK 实战手册。
+  demo:
+    surface: panel
+    caption: 查询最新 ArcGIS Maps SDK 组件文档并生成带 OAuth 登录的地图接入方案。
+    steps:
+      - user: 帮我基于最新 ArcGIS Maps SDK 搭一个带 OAuth 登录和托管要素图层的网页地图组件。
+      - tool:
+          name: arcgis-developers:search_docs
+          input: query="arcgis-map web component OAuthInfo FeatureLayer"
+          output:
+            - '@arcgis/map-components · <arcgis-map basemap="streets-vector">'
+            - 已获取 IdentityManager 与 OAuthInfo PKCE 认证规范
+      - agent: 已从 Esri 官方文档确认最新版 @arcgis/map-components 与 OAuthInfo PKCE 接入方式，可以直接为你生成地图与图层加载代码。

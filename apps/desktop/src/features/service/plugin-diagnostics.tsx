@@ -8,6 +8,17 @@ type PluginDiagnostic = PluginSummary['diagnostics'][number];
 const LEVEL_ICON = { error: CircleAlert, warning: TriangleAlert, info: Info } as const;
 
 /**
+ * Plugin-level status codes already rendered by dedicated localized banners on
+ * `ExtensionPluginPage` (`PluginConsentAlerts` and `PluginStatusAlerts`). Filtering them here
+ * keeps "Not imported" focused on real bundle/component issues while preserving raw diagnostics
+ * for CLI and support-bundle consumers.
+ */
+const SURFACED_STATUS_CODES = new Set<PluginDiagnostic['code']>([
+  'needs-review',
+  'engine-mismatch',
+]);
+
+/**
  * What the service could not import from a bundle, or noticed about it: unsupported components
  * (hooks, `bin/`, LSP, extensions…), skipped or renamed items, and prompt blocks kept as text; on
  * Personal's page, the ~/.atd/agents files that did not load. The messages come from the service
@@ -21,11 +32,12 @@ export function PluginDiagnostics({
   diagnostics: readonly PluginDiagnostic[];
 }) {
   const { t } = useTranslation('settings');
-  if (!diagnostics.length) return null;
+  const visible = diagnostics.filter((diagnostic) => !SURFACED_STATUS_CODES.has(diagnostic.code));
+  if (!visible.length) return null;
   return (
     <ExtensionDetailSection label={label}>
       <ul className="plugin-diagnostics">
-        {diagnostics.map((diagnostic, index) => {
+        {visible.map((diagnostic, index) => {
           const Icon = LEVEL_ICON[diagnostic.level];
           const where = diagnostic.component
             ? `${diagnostic.component.kind} ${diagnostic.component.name}`

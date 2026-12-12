@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "questdb",
+  "version": "1.0.0",
+  "description": "Connect Atd to QuestDB Web Console for millisecond time-series SQL window aggregations, table inspection, and chart authoring.",
+  "homepage": "https://github.com/questdb/mcp-server-questdb",
+  "repository": "https://github.com/questdb/mcp-server-questdb",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "QuestDB",
+    "url": "https://questdb.com"
+  },
+  "keywords": ["questdb", "time-series", "sql", "analytics", "market-data", "iot", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

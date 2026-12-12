@@ -1,0 +1,50 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cockroachdb",
+  "version": "1.1.0",
+  "description": "Connect Atd to CockroachDB Cloud with OAuth sign-in, 5 official Apache-2.0 skill packs covering 34 workflows, and 3 specialist subagents (DBA, Developer, Operator).",
+  "homepage": "https://www.cockroachlabs.com/docs/cockroachcloud/mcp-server",
+  "repository": "https://github.com/cockroachdb/claude-plugin",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Cockroach Labs",
+    "url": "https://www.cockroachlabs.com"
+  },
+  "keywords": [
+    "cockroachdb",
+    "distributed-sql",
+    "postgres",
+    "sql",
+    "molt",
+    "multi-region",
+    "agents",
+    "data",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "agents": [
+          {
+            "name": "cockroachdb-dba",
+            "description": "CockroachDB database administration expert for EXPLAIN query plan tuning, hotspot-free schema design, SQLSTATE 40001 transaction retries, multi-region localities, range diagnostics, and online schema migrations.",
+            "file": "agents/cockroachdb-dba.md"
+          },
+          {
+            "name": "cockroachdb-developer",
+            "description": "CockroachDB application development expert for distributed SQL schemas, ORM/driver configuration (JPA/Hibernate, JDBC, Go, Node, Python), transaction retry loops, and Postgres/Oracle app migrations.",
+            "file": "agents/cockroachdb-developer.md"
+          },
+          {
+            "name": "cockroachdb-operator",
+            "description": "CockroachDB operations and SRE expert for Day-1 readiness, cluster health monitoring, incident triage, backup/restore, scaling, upgrades, node maintenance, and changefeeds.",
+            "file": "agents/cockroachdb-operator.md"
+          }
+        ]
+      }
+    }
+  }
+}

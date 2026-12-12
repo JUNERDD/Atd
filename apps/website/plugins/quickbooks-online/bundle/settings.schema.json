@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "required": ["clientId", "clientSecret", "refreshToken", "realmId"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "QuickBooks Client ID",
+      "description": "Client ID from your Intuit Developer app.",
+      "examples": ["ABxxxxxxxxxxxxxxxxxx"],
+      "helpUrl": "https://developer.intuit.com/app/developer/dashboard"
+    },
+    "clientSecret": {
+      "type": "string",
+      "title": "QuickBooks Client Secret",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["your-quickbooks-client-secret"],
+      "helpUrl": "https://developer.intuit.com/app/developer/dashboard"
+    },
+    "refreshToken": {
+      "type": "string",
+      "title": "Refresh Token",
+      "description": "OAuth refresh token stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["AB117..."],
+      "helpUrl": "https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization"
+    },
+    "realmId": {
+      "type": "string",
+      "title": "Company ID (Realm ID)",
+      "description": "The QuickBooks Online company identifier.",
+      "examples": ["9130350123456789"],
+      "helpUrl": "https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization"
+    },
+    "environment": {
+      "type": "string",
+      "title": "Environment",
+      "description": "Choose Sandbox for testing or Production for live books.",
+      "default": "sandbox",
+      "oneOf": [
+        {
+          "const": "sandbox",
+          "title": "Sandbox"
+        },
+        {
+          "const": "production",
+          "title": "Production"
+        }
+      ]
+    }
+  }
+}

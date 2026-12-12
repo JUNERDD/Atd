@@ -1,0 +1,40 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "power-bi",
+  "version": "1.0.0",
+  "description": "Connect Atd to Microsoft Power BI and Fabric hosted service using your Microsoft Entra ID app client ID to query semantic models and DAX measures.",
+  "homepage": "https://learn.microsoft.com/en-us/power-bi/developer/mcp/remote-mcp-server-get-started",
+  "repository": "https://github.com/microsoft/mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Microsoft",
+    "url": "https://www.microsoft.com"
+  },
+  "keywords": [
+    "power-bi",
+    "fabric",
+    "microsoft",
+    "dax",
+    "bi",
+    "semantic-model",
+    "analytics",
+    "data"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "mcpAuth": {
+        "power-bi": {
+          "clientId": "${settings.clientId}"
+        }
+      }
+    }
+  }
+}

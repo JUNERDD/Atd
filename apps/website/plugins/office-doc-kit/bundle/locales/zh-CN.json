@@ -1,0 +1,6 @@
+{
+  "prereq.python3.label": "Python 3（python3）",
+  "prereq.python3.hint": "按需在虚拟环境中安装开源文档库：pip install pypdf pdfplumber python-docx openpyxl python-pptx（可选 brew install pandoc poppler）。",
+  "cmd.convert.title": "转换办公文档",
+  "cmd.convert.desc": "使用本地开源工具转换或组装 PDF、DOCX、XLSX、PPTX 或 Markdown 文档。"
+}

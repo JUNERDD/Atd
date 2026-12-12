@@ -1,3 +1,4 @@
+import { PluginNameSchema } from '@atd/plugin-kit/model';
 import { Type, type Static } from 'typebox';
 import { ApplicationReferenceSchema } from './application-reference.js';
 import { Identifier } from './identifiers.js';
@@ -35,6 +36,15 @@ export const InputChipSchema = Type.Union([
   ),
   Type.Object(
     { kind: Type.Literal('task'), taskId: Identifier, title: Type.String({ maxLength: 1024 }) },
+    { additionalProperties: false },
+  ),
+  Type.Object(
+    {
+      kind: Type.Literal('plugin'),
+      pluginId: PluginNameSchema,
+      /** The plugin's display title when it was picked. */
+      name: Type.String({ minLength: 1, maxLength: 256 }),
+    },
     { additionalProperties: false },
   ),
   Type.Object(
@@ -97,6 +107,7 @@ function inputChipName(chip: InputChip): string {
   switch (chip.kind) {
     case 'file':
     case 'folder':
+    case 'plugin':
     case 'agent':
     case 'skill':
     case 'command':

@@ -1,0 +1,55 @@
+category: developer
+order: 214
+updated: 2026-12-08
+en:
+  title: PagerDuty
+  tagline: Check on-call schedules, triage incidents, and review responders.
+  summary: Connects Atd to PagerDuty with one-click sign-in so the agent can check who is on call, inspect active incidents, review service ownership, and update incident status with approval.
+  overview: |-
+    Stay calm during pages without hunting across PagerDuty tabs. Sign in once to see active incidents, check escalation policies and on-call schedules, and pull recent incident history alongside your debugging context.
+
+    Every action that acknowledges, escalates, or resolves an incident stays behind Atd confirmation.
+  uses:
+    - title: Find who is on call now
+      text: Look up current primary and secondary responders for any service or escalation policy.
+    - title: Triage active incidents
+      text: Summarize triggered alerts, responder notes, and linked services in one view.
+    - title: Update status with approval
+      text: Acknowledge, add resolution notes, or resolve incidents directly after verifying a fix.
+  demo:
+    surface: panel
+    caption: Ask Atd to check active PagerDuty incidents and who is on call for Payments.
+    steps:
+      - user: Who is on call for Payments right now, and are there any open incidents?
+      - tool:
+          name: pagerduty:list_incidents
+          input: service="Payments" statuses=["triggered","acknowledged"]
+          output:
+            - INC-7731 · High webhook failure rate · acknowledged by @maya
+      - agent: 'Payments has one acknowledged incident (INC-7731: High webhook failure rate), owned by @maya who is the current primary on-call.'
+zh:
+  title: PagerDuty
+  tagline: 查看值班排班表、分拣活跃事故并安全更新处理状态。
+  summary: 一键登录 PagerDuty，让智能体查询当前值班人、检索活跃事故与服务归属，并在你确认后认领、升级或解决事故。
+  overview: |-
+    值班响应期间不必在多个告警页面间来回切换。登录 PagerDuty 账号后，即可在 Atd 中快速查看当前值班表、升级策略、活跃事故详情与历史同类告警记录。
+
+    所有认领、升级或关闭事故的变更操作都需经你批准才会执行。
+  uses:
+    - title: 秒查当前值班负责人
+      text: 按服务或升级策略查询主备值班人员与交接时间。
+    - title: 快速梳理活跃事故
+      text: 汇总触发告警、处理备注与关联服务依赖，迅速进入状态。
+    - title: 审批后同步更新状态
+      text: 验证修复后在对话中直接认领、补充复盘备注或关闭事故。
+  demo:
+    surface: panel
+    caption: 让 Atd 查询 PagerDuty 中 Payments 服务当前的值班人与活跃事故。
+    steps:
+      - user: 现在 Payments 服务是谁在值班？有没有未关闭的事故？
+      - tool:
+          name: pagerduty:list_incidents
+          input: service="Payments" statuses=["triggered","acknowledged"]
+          output:
+            - INC-7731 · Webhook 失败率偏高 · 已由 @maya 认领
+      - agent: Payments 当前有 1 条处理中的事故 INC-7731（Webhook 失败率偏高），已由主值班人 @maya 认领。

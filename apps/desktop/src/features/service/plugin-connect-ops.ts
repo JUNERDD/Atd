@@ -1,0 +1,332 @@
+import {
+  settingFields,
+  type MarketplaceCatalogEntry,
+  type McpApprovalRequestResult,
+  type PluginDetail,
+  type PluginInstallPreview,
+  type PluginSettings,
+  type SettingField,
+} from '@atd/agent-contracts';
+import { bridgeKeys } from '../../lib/bridge-cache';
+import { queryClient } from '../../lib/query-client';
+import type { ExtensionMcpRow } from './extension-rows';
+import { serviceApi } from './extension-writes';
+import {
+  getCachedCatalogPreview,
+  getCachedPluginDetail,
+  hasZeroReviewPermissions,
+  localizePreviewSchema,
+  resolveLocaleText,
+} from './plugin-preview-cache';
+import { settingDraft, type SettingDraft, type SettingIssue } from './plugin-settings-draft';
+import { MARKETPLACE_CATALOG_KEY, pickMarketplaceText } from './use-marketplace-catalog';
+import { asMcpState } from './use-service';
+
+export { hasZeroReviewPermissions, localizePreviewSchema, resolveLocaleText };
+
+export interface PluginConnectTarget {
+  pluginId: string;
+  mode?: 'add' | 'auth' | 'config';
+  serverId?: string;
+  /** Forces fresh interactive browser OAuth (skipping silent token renewal) when `mode === 'auth'`. */
+  forceReauth?: boolean;
+}
+
+export type ConnectStep =
+  | 'loading'
+  | 'loadError'
+  | 'review'
+  | 'instant'
+  | 'account'
+  | 'browser'
+  | 'retry'
+  | 'form'
+  | 'tenantLogin'
+  | 'tenantBrowser'
+  | 'localCheck'
+  | 'localMissing'
+  | 'localReady'
+  | 'localDenied'
+  | 'success'
+  | 'tenantSuccess';
+
+export interface PrerequisiteCheckItem {
+  command: string;
+  ready: boolean;
+  via?: 'path' | 'bundled';
+  label?: string;
+  installUrl?: string;
+  installCommand?: string;
+  authHint?: string;
+}
+
+export type ApprovalDenialReason = Extract<McpApprovalRequestResult, { approved: false }>['reason'];
+
+export interface ConnectState {
+  step: ConnectStep;
+  busy: boolean;
+  inlineError: string;
+  detail: PluginDetail | null;
+  preview: PluginInstallPreview | null;
+  installed: boolean;
+  addedInSession: boolean;
+  serverId: string | null;
+  authUrl: string | null;
+  authMode: string;
+  authOrigin: 'oauth' | 'tenant';
+  fields: SettingField[];
+  draft: SettingDraft;
+  issues: Record<string, SettingIssue>;
+  cleared: ReadonlySet<string>;
+  storedSettings: PluginSettings | null;
+  prereqs: PrerequisiteCheckItem[];
+  deniedReason: ApprovalDenialReason | null;
+}
+
+/**
+ * Resolves the initial step synchronously when the catalog entry already has everything the first
+ * screen needs (uninstalled L1 `instant` or `oauth` plugins in `add` mode), avoiding a 1-frame
+ * `loading` state that resizes and shifts the centered dialog on open.
+ */
+export function resolveInitialConnectStep(
+  request: PluginConnectTarget,
+  entry: MarketplaceCatalogEntry | null,
+): ConnectStep {
+  if (
+    (request.mode ?? 'add') === 'add' &&
+    entry !== null &&
+    !entry.installed &&
+    entry.layer <= 1 &&
+    (entry.setupKind === 'instant' || entry.setupKind === 'oauth')
+  ) {
+    return entry.setupKind === 'instant' ? 'instant' : 'account';
+  }
+  return 'loading';
+}
+
+export function initialConnectState(
+  request: PluginConnectTarget,
+  entry: MarketplaceCatalogEntry | null,
+  language = 'en',
+): ConnectState {
+  const mode = request.mode ?? 'add';
+  const base: ConnectState = {
+    step: resolveInitialConnectStep(request, entry),
+    busy: false,
+    inlineError: '',
+    detail: null,
+    preview: null,
+    installed: Boolean(entry?.installed) || mode === 'auth' || mode === 'config',
+    addedInSession: false,
+    serverId: request.serverId ?? entry?.mcpServerIds[0] ?? null,
+    authUrl: null,
+    authMode: 'oauth',
+    authOrigin: 'oauth',
+    fields: [],
+    draft: {},
+    issues: {},
+    cleared: new Set(),
+    storedSettings: null,
+    prereqs: [],
+    deniedReason: null,
+  };
+
+  if (mode === 'config') {
+    const cachedDetail = getCachedPluginDetail(request.pluginId);
+    if (cachedDetail?.settings) {
+      const fields = settingFields(cachedDetail.settings.schema).fields;
+      return {
+        ...base,
+        step: 'form',
+        detail: cachedDetail,
+        installed: true,
+        serverId:
+          request.serverId ??
+          cachedDetail.items.find((item) => item.kind === 'mcp')?.name ??
+          entry?.mcpServerIds[0] ??
+          null,
+        storedSettings: cachedDetail.settings,
+        fields,
+        draft: settingDraft(fields, (key) => cachedDetail.settings?.values[key]?.value),
+      };
+    }
+    return base;
+  }
+
+  if (mode !== 'add' || entry?.installed) return base;
+  const cachedPreview = getCachedCatalogPreview(request.pluginId, entry);
+  if (!cachedPreview) return base;
+  if (!hasZeroReviewPermissions(cachedPreview)) {
+    return { ...base, step: 'review', preview: cachedPreview };
+  }
+  if (entry?.setupKind === 'form') {
+    const { atd } = cachedPreview.plugin;
+    const schema = localizePreviewSchema(atd?.settings?.schema ?? {}, atd?.locales, language);
+    const fields = settingFields(schema).fields;
+    return {
+      ...base,
+      step: 'form',
+      preview: cachedPreview,
+      fields,
+      draft: settingDraft(fields, () => undefined),
+    };
+  }
+  return { ...base, preview: cachedPreview };
+}
+
+export function resolveConnectCopy(
+  entry: MarketplaceCatalogEntry | null,
+  detail: PluginDetail | null,
+  pluginId: string,
+  language: string,
+) {
+  const title = entry
+    ? pickMarketplaceText(entry.title, language)
+    : detail?.plugin.displayName || detail?.plugin.name || pluginId;
+  const tagline = entry
+    ? pickMarketplaceText(entry.tagline, language)
+    : detail?.plugin.description || '';
+  const summary = entry ? pickMarketplaceText(entry.summary, language) : tagline;
+  return { title, tagline, summary };
+}
+
+export function applyConnectField(
+  prev: ConnectState,
+  key: string,
+  value: string | boolean,
+): ConnectState {
+  const { [key]: _dropped, ...issues } = prev.issues;
+  return { ...prev, inlineError: '', draft: { ...prev.draft, [key]: value }, issues };
+}
+
+export function toggleConnectSecretClear(prev: ConnectState, key: string): ConnectState {
+  const cleared = new Set(prev.cleared);
+  if (!cleared.delete(key)) cleared.add(key);
+  return { ...prev, inlineError: '', cleared, draft: { ...prev.draft, [key]: '' } };
+}
+
+export function installedConnectPatch(res: {
+  detail: PluginDetail | null;
+  preview: PluginInstallPreview | null;
+  added: boolean;
+}): Partial<ConnectState> {
+  return {
+    detail: res.detail,
+    preview: res.added ? null : res.preview,
+    installed: true,
+    ...(res.added ? { addedInSession: true } : {}),
+  };
+}
+
+export function loadedConnectPatch(loaded: {
+  step: ConnectStep;
+  detail: PluginDetail | null;
+  preview: PluginInstallPreview | null;
+  installed: boolean;
+  serverId: string | null;
+  fields: SettingField[];
+  storedSettings: PluginSettings | null;
+  prereqs: PrerequisiteCheckItem[];
+}): Partial<ConnectState> {
+  return {
+    ...loaded,
+    draft: settingDraft(loaded.fields, (key) => loaded.storedSettings?.values[key]?.value),
+    issues: {},
+    cleared: new Set(),
+  };
+}
+
+export function cancelBrowserWaitState(prev: ConnectState): ConnectState {
+  return {
+    ...prev,
+    busy: false,
+    inlineError: '',
+    step: prev.authOrigin === 'tenant' ? 'tenantLogin' : 'account',
+  };
+}
+
+export function invalidatePluginQueries() {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: MARKETPLACE_CATALOG_KEY }),
+    queryClient.invalidateQueries({ queryKey: bridgeKeys.serviceLists }),
+  ]);
+}
+
+export async function readMcpRow(serverId: string): Promise<ExtensionMcpRow | undefined> {
+  return asMcpState(await serviceApi().mcpStatus()).servers.find((r) => r.serverId === serverId);
+}
+
+/** Resolves the primary server id for a plugin across explicit hint, detail, catalog, preview, and status. */
+export async function resolveServerId(
+  preferred: string | null,
+  pluginId: string,
+  detail: PluginDetail | null,
+  preview: PluginInstallPreview | null,
+  entry: MarketplaceCatalogEntry | null,
+): Promise<string | null> {
+  if (preferred) return preferred;
+  const fromDetail = detail?.items.find((item) => item.kind === 'mcp')?.name;
+  if (fromDetail) return fromDetail;
+  if (entry?.mcpServerIds[0]) return entry.mcpServerIds[0];
+  const httpComp = preview?.plugin.components.find(
+    (c) => c.kind === 'mcp' && c.transport.type === 'http',
+  );
+  const anyComp = httpComp ?? preview?.plugin.components.find((c) => c.kind === 'mcp');
+  if (anyComp) return `${pluginId}:${anyComp.name}`;
+  const status = asMcpState(await serviceApi().mcpStatus());
+  return status.servers.find((row) => row.pluginId === pluginId)?.serverId ?? null;
+}
+
+const BARE_COMMAND = /^[A-Za-z0-9._-]+$/;
+
+function safeHttpsUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Extracts localized local prerequisite metadata from catalog, preview, or stdio commands. */
+export function prerequisitesOf(
+  entry: MarketplaceCatalogEntry | null,
+  preview: PluginInstallPreview | null,
+  language: string,
+): Array<Omit<PrerequisiteCheckItem, 'ready' | 'via'>> {
+  const build = <T>(
+    list: readonly {
+      command: string;
+      label?: T;
+      installUrl?: string;
+      installCommand?: string;
+      authHint?: T;
+    }[],
+    textOf: (value: T) => string,
+  ) =>
+    list.map((item) => ({
+      command: item.command,
+      ...(item.label ? { label: textOf(item.label) } : {}),
+      ...(safeHttpsUrl(item.installUrl) ? { installUrl: item.installUrl } : {}),
+      ...(item.installCommand ? { installCommand: item.installCommand } : {}),
+      ...(item.authHint ? { authHint: textOf(item.authHint) } : {}),
+    }));
+  if (entry?.prerequisites?.length) {
+    return build(entry.prerequisites, (text) => pickMarketplaceText(text, language));
+  }
+  const locales = preview?.plugin.atd?.locales;
+  if (preview?.plugin.atd?.prerequisites?.length) {
+    return build(preview.plugin.atd.prerequisites, (text) =>
+      resolveLocaleText(locales, text, language),
+    );
+  }
+  const seen = new Set<string>();
+  return (preview?.plugin.components ?? []).flatMap((item) => {
+    if (item.kind !== 'mcp' || item.transport.type !== 'stdio') return [];
+    const command = item.transport.command.trim();
+    if (!BARE_COMMAND.test(command) || seen.has(command)) return [];
+    seen.add(command);
+    return [{ command }];
+  });
+}

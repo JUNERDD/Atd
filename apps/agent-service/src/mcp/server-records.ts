@@ -7,6 +7,7 @@ import type {
 } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
 import { McpError, type ServerResolver } from './errors.js';
+import type { McpOAuthIdentityStatus } from './oauth-identity.js';
 import {
   assertUserServers,
   loadPluginServerLayer,
@@ -143,8 +144,10 @@ export class McpServerRecords implements ServerResolver {
   statusRows(
     servers: readonly McpServerStatus[],
     approvals: ReadonlyMap<string, McpLaunchApprovalState>,
+    oauthIdentities?: ReadonlyMap<string, McpOAuthIdentityStatus | undefined>,
   ): McpServerStatusRow[] {
-    return withPluginOwners(servers, this.plugins, approvals);
+    const records = new Map(this.all().map((record) => [record.serverId, record]));
+    return withPluginOwners(servers, this.plugins, approvals, records, oauthIdentities);
   }
 
   /** A user-layer change; committing saves it (file and keyring) first, then serves the new set. */

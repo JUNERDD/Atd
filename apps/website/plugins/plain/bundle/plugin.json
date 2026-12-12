@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "plain",
+  "version": "1.0.0",
+  "description": "Connect Atd to Plain to search B2B support threads, inspect customer context, summarize escalations, and triage queues.",
+  "homepage": "https://www.plain.com/docs/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["plain", "support", "tickets", "b2b", "triage", "customer-service"]
+}

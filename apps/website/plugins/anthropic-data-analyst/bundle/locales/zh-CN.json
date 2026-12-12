@@ -1,0 +1,8 @@
+{
+  "cmd.analyzeData.title": "分析数据集",
+  "cmd.analyzeData.desc": "按探查、量化分析与口径校验三步走，严谨回答业务数据问题。",
+  "cmd.writeSql.title": "编写分析 SQL",
+  "cmd.writeSql.desc": "编写适配目标方言的 CTE 分析查询，自带关联膨胀检查与空值防护。",
+  "cmd.buildDashboard.title": "构建交互看板",
+  "cmd.buildDashboard.desc": "生成独立的交互式 HTML 数据看板，包含核心指标卡、图表与筛选器。"
+}

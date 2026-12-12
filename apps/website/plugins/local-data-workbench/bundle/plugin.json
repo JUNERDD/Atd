@@ -1,0 +1,60 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "local-data-workbench",
+  "version": "1.0.0",
+  "description": "Local tabular data profiling and SQL analysis kit with /profile-data, /csv-to-sql, and zero-upload Python, SQLite, and DuckDB workflows.",
+  "homepage": "https://atd.best/plugins/local-data-workbench",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["data", "csv", "parquet", "sql", "sqlite", "duckdb", "analytics", "profiling"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "python3",
+          "label": "%prereq.python3.label%",
+          "installUrl": "https://www.python.org/downloads/",
+          "installCommand": "brew install python",
+          "authHint": "%prereq.python3.hint%"
+        }
+      ],
+      "contributes": {
+        "commands": [
+          {
+            "name": "profile-data",
+            "title": "%cmd.profile.title%",
+            "description": "%cmd.profile.desc%",
+            "argumentHint": "<path to CSV, TSV, JSONL, or Parquet file>",
+            "symbol": "tablecells",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/profile-data.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "csv-to-sql",
+            "title": "%cmd.sql.title%",
+            "description": "%cmd.sql.desc%",
+            "argumentHint": "<file path(s)> [question or SQL goal]",
+            "symbol": "cylinder.split.1x2",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/csv-to-sql.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sentry",
+  "version": "1.1.0",
+  "description": "Connect Atd to Sentry MCP with OAuth sign-in, bundled with 6 official Sentry skills and hydrated SDK/signal references for onboarding, issue debugging, instrumentation, source maps, releases, and alerts.",
+  "homepage": "https://docs.sentry.io/product/sentry-mcp/",
+  "repository": "https://github.com/getsentry/sentry-for-ai",
+  "license": "MIT",
+  "author": {
+    "name": "Sentry",
+    "url": "https://sentry.io"
+  },
+  "keywords": [
+    "sentry",
+    "errors",
+    "observability",
+    "tracing",
+    "source-maps",
+    "releases",
+    "alerts",
+    "ai-monitoring"
+  ]
+}

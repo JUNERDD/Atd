@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "singlestore",
+  "version": "1.0.0",
+  "description": "Connect Atd to SingleStore to run real-time hybrid SQL queries, manage workspace groups, inspect notebooks, and check scheduled jobs.",
+  "homepage": "https://github.com/singlestore-labs/mcp-server-singlestore",
+  "repository": "https://github.com/singlestore-labs/mcp-server-singlestore",
+  "license": "MIT",
+  "author": {
+    "name": "SingleStore",
+    "url": "https://www.singlestore.com"
+  },
+  "keywords": ["singlestore", "sql", "real-time", "analytics", "database", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

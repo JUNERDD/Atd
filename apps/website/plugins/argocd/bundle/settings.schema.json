@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["baseUrl", "apiToken"],
+  "properties": {
+    "baseUrl": {
+      "type": "string",
+      "title": "Argo CD Base URL",
+      "description": "Full HTTPS URL of your Argo CD server.",
+      "examples": ["https://argocd.example.com"],
+      "helpUrl": "https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/"
+    },
+    "apiToken": {
+      "type": "string",
+      "title": "Argo CD API Token",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["eyJhbGci..."],
+      "helpUrl": "https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/"
+    }
+  }
+}

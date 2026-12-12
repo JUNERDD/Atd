@@ -1,0 +1,57 @@
+category: productivity
+order: 422
+updated: 2026-12-08
+en:
+  title: Calendly
+  tagline: Check Calendly bookings, invitees, and scheduling links in Atd.
+  summary: Connect your Calendly account to look up upcoming customer meetings, inspect invitee details, and grab the right booking link fast.
+  overview: |-
+    Stay prepared for every external meeting without opening your scheduling dashboard. Connecting Calendly lets Atd list upcoming bookings, check invitee notes and statuses, and retrieve your active scheduling links.
+
+    Prep for discovery calls, spot cancellations, or include the right booking link in a drafted reply in seconds.
+  uses:
+    - title: Prepare for customer calls
+      text: Review upcoming Calendly events along with invitee emails, answers, and meeting links.
+    - title: Grab the right booking link
+      text: Look up your active event types so Atd can drop the exact link into emails or messages.
+    - title: Track cancellations and no-shows
+      text: Check recent booking changes across your week to keep follow-ups timely.
+  demo:
+    surface: panel
+    caption: Review upcoming Calendly customer demos and fetch invitee notes.
+    steps:
+      - user: Who is booked on my Calendly for demos tomorrow, and what notes did they leave?
+      - tool:
+          name: calendly:list_events
+          input: range="tomorrow" status="active"
+          output:
+            - 10:00 · 30m Product Demo · Priya Patel (Northwind) — "Interested in SSO"
+            - 14:00 · 30m Product Demo · Alex Chen (Kestrel) — "Team of 45 seats"
+      - agent: 'You have 2 demos tomorrow: Priya Patel at 10:00 AM (asking about SSO) and Alex Chen at 2:00 PM (45-seat rollout). Want prep notes for either?'
+zh:
+  title: Calendly
+  tagline: 在 Atd 中速查 Calendly 预约日程、参会人与链接。
+  summary: 连接你的 Calendly 账号，随时查看即将到来的客户预约、参会人备注，并快速提取对应的对外预约链接。
+  overview: |-
+    无需专门打开预约后台，即可从容准备每一场外部会议。连接 Calendly 后，Atd 可以查询你的预约日程、参会人填写的表单备注以及各类对外预约链接。
+
+    无论是客户演示前做背景功课，还是在起草邮件时附带正确的预约入口，都能一步到位。
+  uses:
+    - title: 会前速览客户预约信息
+      text: 查看即将到来的 Calendly 会议、参会人邮箱以及预约时留下的问题备注。
+    - title: 快速提取对外预约链接
+      text: 按会议类型找到准确的预约网址，直接插入回复邮件或消息草稿。
+    - title: 及时掌握改期与取消动态
+      text: 汇总本周预约变动记录，方便及时跟进重新约时间。
+  demo:
+    surface: panel
+    caption: 查看明天 Calendly 上的客户演示预约及参会人留言。
+    steps:
+      - user: 看看我明天 Calendly 上约了哪几场产品演示，客户都留了什么备注？
+      - tool:
+          name: calendly:list_events
+          input: range="tomorrow" status="active"
+          output:
+            - 10:00 · 30 分钟产品演示 · Priya Patel（Northwind）—「关注 SSO 集成」
+            - 14:00 · 30 分钟产品演示 · Alex Chen（Kestrel）—「45 人团队采购」
+      - agent: 明天共有 2 场产品演示：10:00 Priya（关注 SSO）与 14:00 Alex（45 席位采购）。需要我为这两场会议准备提纲吗？

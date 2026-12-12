@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "chrome-devtools",
+  "version": "1.0.0",
+  "description": "Official Chrome DevTools connector and Apache-2.0 debugging skills for DOM inspection, console logs, network traces, accessibility audits, LCP optimization, and memory leak debugging.",
+  "homepage": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+  "repository": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Chrome DevTools Team",
+    "url": "https://developer.chrome.com"
+  },
+  "keywords": ["chrome", "devtools", "debugging", "performance", "lcp", "accessibility", "skills"]
+}

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { CircleAlert, Download, Package } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CircleAlert, Package } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { PluginDetail, PluginInstallPreview } from '@atd/agent-contracts';
+import type { PluginDetail, PluginInstallPreview, PluginSummary } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
 import {
   Empty,
@@ -10,28 +10,36 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@atd/ui/components/empty';
-import { Input } from '@atd/ui/components/input';
-import { Label } from '@atd/ui/components/label';
-import { ExtensionDetailStatus } from './extension-detail-fields';
+import { useSettingsSubpage } from '../settings/settings-navigation';
+import { ExtensionLoadError } from './extension-detail-fields';
+import { buildCatalogMap, resolveCatalogEntryForPlugin } from './extension-filter-model';
 import { ExtensionPage } from './extension-page';
-import { PluginInstallPreviewView } from './plugin-install-preview';
+import {
+  PluginFixedReviewShell,
+  PreviewIdentityHeader,
+  UpdateLoadingPlaceholder,
+  UpdateUpToDateCard,
+} from './plugin-install-header';
+import { resolveVersionBadge } from './plugin-install-model';
+import { PluginInstallPreviewView, PluginPreviewMetadataFooter } from './plugin-install-preview';
+import { PluginInstallSourceForm } from './plugin-install-source-form';
+import './plugin-page-flow.css';
 import { fetchableSource, pluginSourceText, type PluginSourceSpec } from './plugin-rows';
 import { parsePluginSource } from './plugin-source';
+import { pickMarketplaceText, useMarketplaceCatalog } from './use-marketplace-catalog';
+import { usePluginLabels } from './use-plugin-labels';
 import type { PluginResult } from './use-plugin-mutations';
 
 /**
- * Installs a plugin in two steps. Fetch copies the bundle from the plugin marketplace, a local
- * folder, a Git repository or an npm package into staging and shows what it holds; nothing runs.
- * Install publishes that preview, and the root then opens the plugin's page, where it waits turned
- * off. Editing the source drops the preview, so what is installed is always what was reviewed. With
- * `updateOf` the page fetches that plugin's recorded source at once and Install updates it. With
- * `previewOf` it loads a preview made outside the app (`atd plugin push`) at once and Install
- * installs that one. With `installOf` (`atd://plugins/<slug>`) it pre-fills and fetches that
- * catalog plugin's preview at once. Errors stay on the page.
+ * Reviews and installs or updates a plugin bundle. Dedicated updates (`updateOf`), pushed previews
+ * (`previewOf`), and deep-linked catalog installs (`installOf`) render directly in Scheme A's calm
+ * borderless identity-header flow without a disabled source form; manual installation keeps the
+ * source entry bar above the same redesigned preview.
  */
 export function PluginInstallPage({
   updateOf,
   updateName,
+  targetPlugin,
   previewOf,
   installOf,
   connected,
@@ -45,6 +53,8 @@ export function PluginInstallPage({
   /** The installed plugin to update, or undefined to install a new one. */
   updateOf?: string | undefined;
   updateName?: string | undefined;
+  /** Current installed summary when updating, for icon, localized copy, and version delta. */
+  targetPlugin?: PluginSummary | undefined;
   /** A preview the service already made, to review and install as it is. */
   previewOf?: string | undefined;
   /** A catalog plugin slug from an `atd://plugins/<slug>` link to fetch and review at once. */
@@ -55,26 +65,28 @@ export function PluginInstallPage({
   onPreview: (source: PluginSourceSpec) => Promise<PluginResult<PluginInstallPreview>>;
   onPreviewUpdate: (id: string) => Promise<PluginResult<PluginInstallPreview>>;
   onReadPreview: (previewId: string) => Promise<PluginResult<PluginInstallPreview>>;
-  onInstall: (previewId: string) => Promise<PluginResult<PluginDetail>>;
+  onInstall: (previewId: string, isUpdate: boolean) => Promise<PluginResult<PluginDetail>>;
 }) {
-  const { t } = useTranslation('settings');
+  const { t, i18n } = useTranslation('settings');
+  const labels = usePluginLabels();
+  const catalog = useMarketplaceCatalog();
+  const catalogById = useMemo(() => buildCatalogMap(catalog.plugins), [catalog.plugins]);
+  const language = i18n.resolvedLanguage ?? i18n.language;
+
   const [text, setText] = useState(() =>
     installOf !== undefined ? pluginSourceText({ kind: 'catalog', id: installOf }) : '',
   );
   const [preview, setPreview] = useState<PluginInstallPreview | null>(null);
   const [error, setError] = useState('');
-  // An update, made preview, or deep-linked catalog plugin loads as the page opens; the root keys
-  // the page by whichever opened it.
-  const [fetching, setFetching] = useState(
-    updateOf !== undefined || previewOf !== undefined || installOf !== undefined,
-  );
-  const autoLoadDone = useRef(false);
-  const locked = busy || !connected;
-  const source = parsePluginSource(text);
   const updating = updateOf !== undefined;
+  const fixedSource = updating || previewOf !== undefined || installOf !== undefined;
+  const [fetching, setFetching] = useState(fixedSource);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const loadedAttempt = useRef(-1);
+  const source = parsePluginSource(text);
 
   useEffect(() => {
-    if (!connected || autoLoadDone.current) return;
+    if (!connected || !fixedSource || loadedAttempt.current === loadAttempt) return;
     const load =
       updateOf !== undefined
         ? onPreviewUpdate(updateOf)
@@ -87,11 +99,10 @@ export function PluginInstallPage({
     let active = true;
     void load.then((result) => {
       if (!active) return;
-      autoLoadDone.current = true;
+      loadedAttempt.current = loadAttempt;
       setFetching(false);
       if (result.ok) {
         setPreview(result.value);
-        // The service refuses to re-fetch an agent-built plugin, so an update always has one.
         const fetchable = fetchableSource(result.value.source);
         if (fetchable) setText(pluginSourceText(fetchable));
       } else setError(result.error);
@@ -99,7 +110,73 @@ export function PluginInstallPage({
     return () => {
       active = false;
     };
-  }, [connected, installOf, onPreview, onPreviewUpdate, onReadPreview, previewOf, updateOf]);
+  }, [
+    connected,
+    fixedSource,
+    installOf,
+    loadAttempt,
+    onPreview,
+    onPreviewUpdate,
+    onReadPreview,
+    previewOf,
+    updateOf,
+  ]);
+
+  const catalogEntry = useMemo(() => {
+    if (targetPlugin) return resolveCatalogEntryForPlugin(targetPlugin, catalogById) ?? null;
+    const catalogId =
+      installOf ??
+      (preview?.source.kind === 'catalog' ? preview.source.id : undefined) ??
+      preview?.plugin.manifest.name;
+    return catalogId ? (catalogById.get(catalogId) ?? null) : null;
+  }, [catalogById, installOf, preview, targetPlugin]);
+
+  const displayName =
+    (catalogEntry ? pickMarketplaceText(catalogEntry.title, language) : '') ||
+    (targetPlugin ? labels.name(targetPlugin) : '') ||
+    updateName ||
+    preview?.plugin.manifest.displayName ||
+    preview?.plugin.manifest.name ||
+    updateOf ||
+    installOf ||
+    '';
+
+  const tagline =
+    (catalogEntry ? pickMarketplaceText(catalogEntry.tagline, language) : '') ||
+    preview?.plugin.manifest.description ||
+    (targetPlugin ? labels.description(targetPlugin) : '') ||
+    '';
+
+  const currentRevision = preview?.existing?.revision ?? targetPlugin?.revision;
+  const isSameRevision = Boolean(
+    updating && preview && currentRevision && preview.revision === currentRevision,
+  );
+  const isUpdateCommit = updating || Boolean(preview?.existing);
+  const versionLabel = resolveVersionBadge({
+    updating,
+    isSameRevision,
+    currentVersion: targetPlugin?.version,
+    nextVersion: preview?.plugin.manifest.version ?? preview?.resolved.version,
+    versionLabel: (version) => t('extensions.plugins.page.versionLabel', { version }),
+    versionChange: (from, to) => t('extensions.plugins.install.versionChange', { from, to }),
+    newRevisionLabel: t('extensions.plugins.install.newRevision'),
+  });
+
+  const breadcrumbTitle = updating
+    ? t('extensions.plugins.install.updateTitle', { name: displayName || updateOf })
+    : t('extensions.plugins.install.title');
+
+  useSettingsSubpage(
+    fixedSource ? { title: breadcrumbTitle, backLabel: t('extensions.plugins.page.back') } : null,
+  );
+
+  function retryFixedLoad() {
+    if (!connected || fetching) return;
+    setError('');
+    setPreview(null);
+    setFetching(true);
+    setLoadAttempt((attempt) => attempt + 1);
+  }
 
   function fetchPreview() {
     if (!text.trim() || !source) {
@@ -121,107 +198,139 @@ export function PluginInstallPage({
   }
 
   function install() {
-    if (!preview || busy) return;
+    if (!preview || busy || isSameRevision) return;
     setError('');
-    void onInstall(preview.previewId).then((result) => {
+    void onInstall(preview.previewId, isUpdateCommit).then((result) => {
       if (!result.ok) setError(result.error);
     });
   }
 
-  const title = updating
-    ? t('extensions.plugins.install.updateTitle', { name: updateName ?? updateOf })
-    : t('extensions.plugins.install.title');
-  const detected = source ? t(`extensions.plugins.install.detected.${source.kind}`) : '';
+  const footerNote = isSameRevision
+    ? undefined
+    : isUpdateCommit
+      ? preview?.permissions.needsReview
+        ? t('extensions.plugins.install.keepsStateNeedsReview')
+        : t('extensions.plugins.install.keepsState')
+      : t('extensions.plugins.install.startsOff');
+
+  const commitLabel = busy
+    ? isUpdateCommit
+      ? t('extensions.plugins.install.updatingAction')
+      : t('extensions.plugins.install.installingAction')
+    : isUpdateCommit
+      ? t('extensions.plugins.install.updateAction')
+      : t('extensions.plugins.install.installAction');
+
+  const footerActions = isSameRevision ? (
+    <Button type="button" onClick={onBack}>
+      {t('extensions.plugins.install.doneAction')}
+    </Button>
+  ) : (
+    <>
+      <Button type="button" variant="glass" onClick={onBack}>
+        {t('extensions.cancel')}
+      </Button>
+      <Button
+        type="button"
+        disabled={!connected || !preview}
+        aria-disabled={busy || undefined}
+        aria-busy={busy || undefined}
+        className="aria-disabled:opacity-50"
+        onClick={install}
+      >
+        {commitLabel}
+      </Button>
+    </>
+  );
+
+  if (fixedSource) {
+    const headingTitle = isUpdateCommit
+      ? t('extensions.plugins.install.updateTitle', { name: displayName || updateOf })
+      : displayName
+        ? t('extensions.plugins.install.installTitle', { name: displayName })
+        : t('extensions.plugins.install.title');
+
+    return (
+      <PluginFixedReviewShell label={breadcrumbTitle} note={footerNote} actions={footerActions}>
+        <PreviewIdentityHeader
+          title={headingTitle}
+          plugin={targetPlugin ?? null}
+          catalogEntry={catalogEntry}
+          source={preview?.source ?? targetPlugin?.source}
+          name={displayName}
+          versionLabel={versionLabel}
+          versionLoading={fetching && !preview}
+          tagline={tagline}
+          taglineLoading={fetching && !preview}
+        />
+        {error && !preview ? (
+          <ExtensionLoadError message={error} onRetry={connected ? retryFixedLoad : undefined} />
+        ) : null}
+        {error && preview ? (
+          <p role="alert" className="settings-inline-error">
+            <CircleAlert aria-hidden />
+            <span>{error}</span>
+          </p>
+        ) : null}
+        {fetching && !preview ? (
+          <UpdateLoadingPlaceholder label={t('extensions.plugins.install.fetching')} />
+        ) : preview ? (
+          isSameRevision ? (
+            <>
+              <UpdateUpToDateCard name={displayName} />
+              <PluginPreviewMetadataFooter preview={preview} />
+            </>
+          ) : (
+            <PluginInstallPreviewView
+              preview={preview}
+              displayName={displayName}
+              updating={updating}
+            />
+          )
+        ) : null}
+      </PluginFixedReviewShell>
+    );
+  }
+
   return (
     <ExtensionPage
-      label={title}
-      title={title}
+      label={breadcrumbTitle}
+      title={breadcrumbTitle}
       description={t('extensions.plugins.install.description')}
       backLabel={t('extensions.plugins.page.back')}
-      note={t('extensions.plugins.install.startsOff')}
-      actions={
-        <>
-          <Button type="button" variant="glass" onClick={onBack}>
-            {t('extensions.cancel')}
-          </Button>
-          <Button
-            type="button"
-            disabled={!connected || !preview}
-            aria-disabled={busy || undefined}
-            aria-busy={busy || undefined}
-            className="aria-disabled:opacity-50"
-            onClick={install}
-          >
-            {updating || preview?.existing
-              ? t('extensions.plugins.install.updateAction')
-              : t('extensions.plugins.install.installAction')}
-          </Button>
-        </>
-      }
+      {...(footerNote !== undefined ? { note: footerNote } : {})}
+      actions={footerActions}
     >
-      <form
-        className="editor-fields"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!locked && !fetching && !updating) fetchPreview();
+      <PluginInstallSourceForm
+        text={text}
+        source={source}
+        connected={connected}
+        busy={busy}
+        fetching={fetching}
+        hasPreview={Boolean(preview)}
+        error={error}
+        onChange={(value) => {
+          setText(value);
+          setPreview(null);
+          setError('');
         }}
-      >
-        <div className="settings-field">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <Label htmlFor="plugin-install-source">{t('extensions.plugins.install.source')}</Label>
-            {detected ? <span className="settings-field-note">{detected}</span> : null}
-          </div>
-          <div className="flex min-w-0 items-center gap-2">
-            <Input
-              id="plugin-install-source"
-              className="min-w-0 flex-1"
-              value={text}
-              disabled={!connected || updating}
-              readOnly={busy || fetching}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={t('extensions.plugins.install.sourcePlaceholder')}
-              aria-invalid={Boolean(error) && !preview}
-              aria-describedby={
-                error ? 'plugin-install-error plugin-install-hint' : 'plugin-install-hint'
-              }
-              onChange={(event) => {
-                setText(event.target.value);
-                setPreview(null);
-                setError('');
-              }}
-            />
-            {/* The form's submit button, so Enter in the field fetches as well. */}
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={!connected || updating}
-              aria-disabled={busy || fetching || undefined}
-              aria-busy={busy || fetching || undefined}
-              className="aria-disabled:opacity-50"
-            >
-              <Download data-icon="inline-start" />
-              {fetching
-                ? t('extensions.plugins.install.fetching')
-                : t('extensions.plugins.install.fetch')}
-            </Button>
-          </div>
-          {error ? (
-            <p id="plugin-install-error" role="alert" className="settings-inline-error">
-              <CircleAlert aria-hidden />
-              <span>{error}</span>
-            </p>
-          ) : null}
-          <p id="plugin-install-hint" className="settings-field-note">
-            {t('extensions.plugins.install.sourceHint')}
-          </p>
-        </div>
-      </form>
+        onSubmit={fetchPreview}
+      />
       {preview ? (
-        <PluginInstallPreviewView preview={preview} />
+        <div className="plugin-page-flow">
+          <PreviewIdentityHeader
+            title={displayName}
+            plugin={null}
+            catalogEntry={catalogEntry}
+            source={preview.source}
+            name={displayName}
+            versionLabel={versionLabel}
+            tagline={tagline}
+          />
+          <PluginInstallPreviewView preview={preview} displayName={displayName} />
+        </div>
       ) : fetching ? (
-        <ExtensionDetailStatus text={t('extensions.plugins.install.fetching')} />
+        <UpdateLoadingPlaceholder label={t('extensions.plugins.install.fetching')} />
       ) : (
         <Empty>
           <EmptyHeader>

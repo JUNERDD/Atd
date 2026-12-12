@@ -1,0 +1,89 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "paypal",
+  "version": "1.1.0",
+  "description": "Connect Atd to PayPal MCP with official PayPal AI Toolkit skills, 18 payment/webhook references, and slash commands for setup, sandbox, diagnostics, and error explanations.",
+  "homepage": "https://developer.paypal.com/tools/mcp-server/",
+  "repository": "https://github.com/paypal/AI-Toolkit",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": [
+    "paypal",
+    "payments",
+    "invoices",
+    "orders",
+    "commerce",
+    "webhooks",
+    "checkout",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "commands": [
+          {
+            "name": "setup",
+            "title": "PayPal Setup",
+            "description": "Verify PayPal configuration, credentials, MCP server connection, and active environment.",
+            "argumentHint": "[mode — e.g. refresh, status]",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/setup.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "sandbox",
+            "title": "PayPal Sandbox Guide",
+            "description": "Show PayPal sandbox setup, credentials, webhook tunneling, and developer dashboard resources.",
+            "argumentHint": "[topic — e.g. setup, credentials, ngrok, postman]",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/sandbox.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "doctor",
+            "title": "PayPal Integration Doctor",
+            "description": "Diagnose PayPal integration issues across codebase, environment, webhooks, and live MCP probes, then offer targeted fixes.",
+            "argumentHint": "[symptom or mode: full|security|pre-launch|sandbox]",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/doctor.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "explain-error",
+            "title": "Explain PayPal Error",
+            "description": "Explain a PayPal API error code or message and provide actionable resolution steps.",
+            "argumentHint": "<error_code or error_message>",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/explain-error.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "test-accounts",
+            "title": "PayPal Sandbox Test Accounts",
+            "description": "Show PayPal sandbox buyer/seller test accounts and scenario-specific testing tips (declines, BNPL, Venmo, disputes).",
+            "argumentHint": "[scenario — e.g. decline, BNPL, Venmo, subscriptions, dispute]",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/test-accounts.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

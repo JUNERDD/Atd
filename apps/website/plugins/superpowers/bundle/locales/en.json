@@ -1,0 +1,12 @@
+{
+  "cmd.brainstorm.title": "Brainstorm Design",
+  "cmd.brainstorm.desc": "Refine a rough feature idea into an agreed design through focused questions and trade-off analysis.",
+  "cmd.writePlan.title": "Write Implementation Plan",
+  "cmd.writePlan.desc": "Decompose an approved design into bite-sized, test-backed tasks with exact file paths.",
+  "cmd.tdd.title": "Red-Green-Refactor TDD",
+  "cmd.tdd.desc": "Drive a feature or bugfix strictly test-first: failing test, minimal pass, then clean refactor.",
+  "cmd.debug.title": "Systematic Root-Cause Debug",
+  "cmd.debug.desc": "Reproduce, trace to root cause, test hypotheses, and verify with a regression test.",
+  "cmd.verify.title": "Verify Before Completion",
+  "cmd.verify.desc": "Run fresh empirical tests, builds, and checks before claiming work is finished."
+}

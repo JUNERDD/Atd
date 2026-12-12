@@ -1,0 +1,57 @@
+category: data
+order: 319
+updated: 2026-12-08
+en:
+  title: SingleStore
+  tagline: Run SQL and manage SingleStore workspaces and notebooks.
+  summary: Connects Atd to SingleStore Cloud using a Keychain-stored API key to inspect workspaces, execute real-time SQL, and check scheduled jobs.
+  overview: |-
+    Manage your SingleStore Cloud workspaces and run real-time analytical or transactional SQL straight from Atd. Enter your SingleStore API key once—kept safely in macOS Keychain—to explore workspace groups, databases, and notebooks.
+
+    Ideal for checking cluster capacity, inspecting table schemas, and troubleshooting scheduled notebook jobs in one conversation.
+  uses:
+    - title: Explore workspaces and clusters
+      text: List workspace groups, check active regions, and inspect database inventory quickly.
+    - title: Execute hybrid SQL queries
+      text: Run low-latency transactional and analytical SQL against SingleStore databases.
+    - title: Manage notebooks and jobs
+      text: Inspect scheduled notebook runs and review execution status without leaving chat.
+  demo:
+    surface: panel
+    caption: List SingleStore workspace groups and check database status from chat.
+    steps:
+      - user: Show active SingleStore workspaces in my organization and their current state.
+      - tool:
+          name: singlestore:workspaces_info
+          input: organization="prod-org"
+          output:
+            - analytics-ws · S-2 · ACTIVE · us-east-1
+            - staging-ws · S-00 · SUSPENDED · us-east-1
+      - agent: 'You have 2 workspaces in prod-org: analytics-ws (S-2, ACTIVE) and staging-ws (S-00, SUSPENDED), both in us-east-1.'
+zh:
+  title: SingleStore
+  tagline: 在 SingleStore 融合库上执行 SQL 并管理工作区与作业。
+  summary: 通过钥匙串保存的 API 密钥连接 SingleStore Cloud，在对话中查看工作区状态、执行实时 SQL 与排查定时任务。
+  overview: |-
+    将 SingleStore Cloud 工作区管理与实时融合 SQL 查询直接带入 Atd。配置一次 API 密钥（加密存于 macOS 钥匙串），即可浏览工作区组、数据库与 Notebook 作业。
+
+    方便研发与数据团队随时核查集群规格、运行分析语句并跟踪定时任务状态。
+  uses:
+    - title: 查看工作区与集群状态
+      text: 快速列出组织下的工作区组、规格大小、所在地域及启停状态。
+    - title: 执行低延迟融合 SQL
+      text: 在同一数据库中直接运行事务核对或实时聚合分析查询。
+    - title: 跟进 Notebook 定时作业
+      text: 查看调度任务运行结果，及时发现失败或超时作业。
+  demo:
+    surface: panel
+    caption: 查询 SingleStore 组织下各工作区规格与当前状态。
+    steps:
+      - user: 帮我列出 SingleStore 里当前所有工作区的状态和规格。
+      - tool:
+          name: singlestore:workspaces_info
+          input: organization="prod-org"
+          output:
+            - analytics-ws · S-2 · ACTIVE · us-east-1
+            - staging-ws · S-00 · SUSPENDED · us-east-1
+      - agent: prod-org 下有 2 个工作区：analytics-ws（S-2，运行中）和 staging-ws（S-00，已暂停），均位于 us-east-1。

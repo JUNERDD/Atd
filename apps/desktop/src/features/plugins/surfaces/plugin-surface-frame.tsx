@@ -120,7 +120,7 @@ export function PluginSurfaceFrame({
     body = description.isError ? (
       <SurfaceError reason={messageOf(description.error)} onRetry={retry} />
     ) : (
-      <SurfaceLoading className="flex-1" />
+      <SurfaceLoading className="plugin-surface-loading" />
     );
   else if (reason)
     body = (

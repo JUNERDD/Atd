@@ -24,11 +24,11 @@ import {
 import { ItemGroup } from '@atd/ui/components/item';
 import { matchFields } from '@atd/ui/lib/fuzzy-match';
 import type { SettingsSnapshot } from '../../client/settings-contract';
-import { ItemsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
 import { messageOf } from '../../lib/errors';
 import { ModelAliasDialog } from './model-alias-dialog';
 import { ModelAliasRow } from './model-alias-row';
 import { AddProviderButton, type AddProviderAction } from './provider-connections-tab';
+import { ModelAliasesPlaceholder } from './provider-placeholder';
 
 interface ModelAliasesSectionProps {
   snapshot: SettingsSnapshot | null;
@@ -141,9 +141,7 @@ export function ModelAliasesSection({
         </p>
       )}
       {loading ? (
-        <LoadingPlaceholder label={t('aliases.loading')}>
-          <ItemsPlaceholder count={2} variant="outline" trailing="none" />
-        </LoadingPlaceholder>
+        <ModelAliasesPlaceholder label={t('aliases.loading')} />
       ) : visible.length ? (
         <ItemGroup className="provider-connections">
           {visible.map(({ alias, connection, catalogModel, nameRanges }) => (

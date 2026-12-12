@@ -1,0 +1,986 @@
+{
+  "activepieces": {
+    "file": "lndev/activepieces.svg",
+    "rendering": "original-colors"
+  },
+  "adspirer-analytics": {
+    "file": "external/adspirer.svg",
+    "rendering": "original-colors"
+  },
+  "adyen": {
+    "file": "lndev/adyen.svg",
+    "rendering": "original-colors"
+  },
+  "ahrefs": {
+    "file": "lndev/ahrefs.svg",
+    "rendering": "original-colors"
+  },
+  "airbyte": {
+    "file": "lndev/airbyte.svg",
+    "rendering": "original-colors"
+  },
+  "airtable": {
+    "file": "lndev/airtable.svg",
+    "rendering": "original-colors"
+  },
+  "akamai-cloud": {
+    "file": "lndev/akamai.svg",
+    "rendering": "original-colors"
+  },
+  "algolia": {
+    "file": "lndev/algolia.svg",
+    "rendering": "original-colors"
+  },
+  "alphafold-db": {
+    "file": "lndev/deepmind.svg",
+    "rendering": "original-colors"
+  },
+  "anthropic-business-suite": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
+  "anthropic-data-analyst": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
+  "anthropic-dev-skills": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
+  "anthropic-doc-coauthoring": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
+  "anthropic-docs": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
+  "anthropic-frontend-design": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
+  "anthropic-internal-comms": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
+  "anthropic-pr-review": {
+    "file": "lndev/anthropic.svg",
+    "rendering": "foreground"
+  },
+  "any-do": {
+    "file": "external/anydo.ico",
+    "rendering": "original-colors"
+  },
+  "argocd": {
+    "file": "lndev/argo-cd.svg",
+    "rendering": "original-colors"
+  },
+  "arxiv": {
+    "file": "lndev/arxiv.svg",
+    "rendering": "original-colors"
+  },
+  "asana": {
+    "file": "lndev/asana.svg",
+    "rendering": "original-colors"
+  },
+  "astra-db": {
+    "file": "lndev/datastax.svg",
+    "rendering": "original-colors"
+  },
+  "atlassian-rovo": {
+    "file": "lndev/atlassian.svg",
+    "rendering": "original-colors"
+  },
+  "atlassian-twg-cli": {
+    "file": "lndev/atlassian.svg",
+    "rendering": "original-colors"
+  },
+  "auth0": {
+    "file": "lndev/auth0.svg",
+    "rendering": "foreground"
+  },
+  "aws-api": {
+    "file": "lndev/amazon-aws.svg",
+    "rendering": "foreground"
+  },
+  "aws-billing-cost": {
+    "file": "lndev/amazon-aws.svg",
+    "rendering": "foreground"
+  },
+  "aws-eks": {
+    "file": "lndev/aws-eks.svg",
+    "rendering": "original-colors"
+  },
+  "aws-iac": {
+    "file": "lndev/amazon-aws.svg",
+    "rendering": "foreground"
+  },
+  "aws-knowledge": {
+    "file": "lndev/amazon-aws.svg",
+    "rendering": "foreground"
+  },
+  "aws-serverless": {
+    "file": "lndev/amazon-aws.svg",
+    "rendering": "foreground"
+  },
+  "axiom": {
+    "file": "lndev/axiom.svg",
+    "rendering": "foreground"
+  },
+  "azure": {
+    "file": "lndev/microsoft-azure.svg",
+    "rendering": "original-colors"
+  },
+  "backblaze-b2": {
+    "file": "lndev/backblaze.svg",
+    "rendering": "original-colors"
+  },
+  "better-stack": {
+    "file": "lndev/better-stack.svg",
+    "rendering": "foreground"
+  },
+  "bigcommerce-docs": {
+    "file": "lndev/bigcommerce.svg",
+    "rendering": "original-colors"
+  },
+  "bigquery": {
+    "file": "lndev/google-bigquery.svg",
+    "rendering": "original-colors"
+  },
+  "box": {
+    "file": "lndev/box.svg",
+    "rendering": "original-colors"
+  },
+  "braintrust": {
+    "file": "lndev/braintrust.svg",
+    "rendering": "foreground"
+  },
+  "brave-search": {
+    "file": "lndev/brave.svg",
+    "rendering": "original-colors"
+  },
+  "brex": {
+    "file": "lndev/brex.svg",
+    "rendering": "original-colors"
+  },
+  "browserstack": {
+    "file": "lndev/browserstack.svg",
+    "rendering": "original-colors"
+  },
+  "bugsnag": {
+    "file": "lndev/bugsnag.svg",
+    "rendering": "original-colors"
+  },
+  "buildkite": {
+    "file": "lndev/buildkite.svg",
+    "rendering": "original-colors"
+  },
+  "cal-com": {
+    "file": "lndev/cal-com.svg",
+    "rendering": "foreground"
+  },
+  "calendly": {
+    "file": "lndev/calendly.svg",
+    "rendering": "original-colors"
+  },
+  "canva": {
+    "file": "lndev/canva.svg",
+    "rendering": "original-colors"
+  },
+  "carto": {
+    "file": "lndev/carto.svg",
+    "rendering": "original-colors"
+  },
+  "chargebee": {
+    "file": "lndev/chargebee.svg",
+    "rendering": "original-colors"
+  },
+  "checkly": {
+    "file": "lndev/checkly.svg",
+    "rendering": "original-colors"
+  },
+  "chroma": {
+    "file": "lndev/chroma.svg",
+    "rendering": "original-colors"
+  },
+  "chrome-devtools": {
+    "file": "lndev/chrome-devtools.svg",
+    "rendering": "original-colors"
+  },
+  "circleci": {
+    "file": "lndev/circleci.svg",
+    "rendering": "foreground"
+  },
+  "clerk": {
+    "file": "lndev/clerk.svg",
+    "rendering": "original-colors"
+  },
+  "clickhouse": {
+    "file": "lndev/clickhouse.svg",
+    "rendering": "original-colors"
+  },
+  "clickup": {
+    "file": "lndev/clickup.svg",
+    "rendering": "original-colors"
+  },
+  "cloudflare": {
+    "file": "lndev/cloudflare.svg",
+    "rendering": "original-colors"
+  },
+  "cloudflare-docs": {
+    "file": "lndev/cloudflare.svg",
+    "rendering": "original-colors"
+  },
+  "cloudflare-workers-suite": {
+    "file": "lndev/cloudflare-workers.svg",
+    "rendering": "original-colors"
+  },
+  "cloudinary": {
+    "file": "lndev/cloudinary.svg",
+    "rendering": "original-colors"
+  },
+  "cobrief": {
+    "file": "external/cobrief.svg",
+    "rendering": "original-colors"
+  },
+  "cockroachdb": {
+    "file": "lndev/cockroachdb.svg",
+    "rendering": "original-colors"
+  },
+  "coda": {
+    "file": "lndev/coda.svg",
+    "rendering": "original-colors"
+  },
+  "coinbase": {
+    "file": "lndev/coinbase.svg",
+    "rendering": "original-colors"
+  },
+  "confluent": {
+    "file": "lndev/confluent.svg",
+    "rendering": "original-colors"
+  },
+  "context7": {
+    "file": "lndev/upstash.svg",
+    "rendering": "original-colors"
+  },
+  "convex": {
+    "file": "lndev/convex.svg",
+    "rendering": "original-colors"
+  },
+  "coolify": {
+    "file": "lndev/coolify.svg",
+    "rendering": "original-colors"
+  },
+  "couchbase": {
+    "file": "lndev/couchbase.svg",
+    "rendering": "original-colors"
+  },
+  "cube": {
+    "file": "lndev/cube.svg",
+    "rendering": "original-colors"
+  },
+  "customer-io": {
+    "file": "lndev/customerio.svg",
+    "rendering": "original-colors"
+  },
+  "databricks": {
+    "file": "lndev/databricks.svg",
+    "rendering": "original-colors"
+  },
+  "datadog": {
+    "file": "lndev/datadog.svg",
+    "rendering": "original-colors"
+  },
+  "daytona": {
+    "file": "lndev/daytona.svg",
+    "rendering": "foreground"
+  },
+  "dbt": {
+    "file": "lndev/dbt.svg",
+    "rendering": "original-colors"
+  },
+  "deepgram": {
+    "file": "lndev/deepgram.svg",
+    "rendering": "original-colors"
+  },
+  "descript": {
+    "file": "lndev/descript.svg",
+    "rendering": "original-colors"
+  },
+  "digitalocean": {
+    "file": "lndev/digital-ocean.svg",
+    "rendering": "original-colors"
+  },
+  "docker-mcp-gateway": {
+    "file": "lndev/docker.svg",
+    "rendering": "original-colors"
+  },
+  "docusign": {
+    "file": "lndev/docusign.svg",
+    "rendering": "original-colors"
+  },
+  "dokploy": {
+    "file": "lndev/dokploy.svg",
+    "rendering": "foreground"
+  },
+  "dremio": {
+    "file": "lndev/dremio.svg",
+    "rendering": "original-colors"
+  },
+  "dropbox-dash": {
+    "file": "lndev/dropbox.svg",
+    "rendering": "original-colors"
+  },
+  "duckdb-skills": {
+    "file": "lndev/duckdb.svg",
+    "rendering": "original-colors"
+  },
+  "dynatrace": {
+    "file": "lndev/dynatrace.svg",
+    "rendering": "original-colors"
+  },
+  "elasticsearch": {
+    "file": "lndev/elasticsearch.svg",
+    "rendering": "original-colors"
+  },
+  "elevenlabs": {
+    "file": "lndev/eleven-labs.svg",
+    "rendering": "foreground"
+  },
+  "esri-arcgis": {
+    "file": "lndev/arcgis.svg",
+    "rendering": "original-colors"
+  },
+  "europe-pmc": {
+    "file": "external/europe-pmc.png",
+    "rendering": "original-colors"
+  },
+  "excalidraw": {
+    "file": "lndev/excalidraw.svg",
+    "rendering": "original-colors"
+  },
+  "fastly": {
+    "file": "lndev/fastly.svg",
+    "rendering": "original-colors"
+  },
+  "fastmail": {
+    "file": "lndev/fastmail.svg",
+    "rendering": "original-colors"
+  },
+  "figma": {
+    "file": "lndev/figma.svg",
+    "rendering": "original-colors"
+  },
+  "firebase": {
+    "file": "lndev/firebase.svg",
+    "rendering": "original-colors"
+  },
+  "firecrawl": {
+    "file": "lndev/firecrawl.svg",
+    "rendering": "original-colors"
+  },
+  "flux-operator": {
+    "file": "lndev/flux-operator.svg",
+    "rendering": "original-colors"
+  },
+  "fly-io": {
+    "file": "lndev/fly.svg",
+    "rendering": "original-colors"
+  },
+  "fly-sprites": {
+    "file": "lndev/fly.svg",
+    "rendering": "original-colors"
+  },
+  "framer": {
+    "file": "lndev/framer.svg",
+    "rendering": "foreground"
+  },
+  "freshworks": {
+    "file": "lndev/freshdesk.svg",
+    "rendering": "original-colors"
+  },
+  "gemini-api": {
+    "file": "lndev/google-gemini-symbol.svg",
+    "rendering": "original-colors"
+  },
+  "gitbook": {
+    "file": "lndev/gitbook.svg",
+    "rendering": "original-colors"
+  },
+  "github": {
+    "file": "lndev/github.svg",
+    "rendering": "foreground"
+  },
+  "github-radar": {
+    "file": "lndev/github.svg",
+    "rendering": "foreground"
+  },
+  "gitlab": {
+    "file": "lndev/gitlab.svg",
+    "rendering": "original-colors"
+  },
+  "gong": {
+    "file": "lndev/gongio.svg",
+    "rendering": "original-colors"
+  },
+  "google-analytics": {
+    "file": "lndev/google-analytics.svg",
+    "rendering": "original-colors"
+  },
+  "google-cloud-gcloud": {
+    "file": "lndev/google-cloud.svg",
+    "rendering": "original-colors"
+  },
+  "google-cloud-gke": {
+    "file": "lndev/google-kubernetes-engine.svg",
+    "rendering": "original-colors"
+  },
+  "google-cloud-run": {
+    "file": "lndev/google-cloud-run.svg",
+    "rendering": "original-colors"
+  },
+  "google-data-agent-kit": {
+    "file": "lndev/google-cloud.svg",
+    "rendering": "original-colors"
+  },
+  "google-developer-knowledge": {
+    "file": "lndev/google.svg",
+    "rendering": "original-colors"
+  },
+  "google-maps-platform": {
+    "file": "lndev/google-maps.svg",
+    "rendering": "original-colors"
+  },
+  "google-mcp-toolbox": {
+    "file": "lndev/google-cloud.svg",
+    "rendering": "original-colors"
+  },
+  "google-workspace": {
+    "file": "lndev/google.svg",
+    "rendering": "original-colors"
+  },
+  "google-workspace-remote": {
+    "file": "lndev/google.svg",
+    "rendering": "original-colors"
+  },
+  "grafana": {
+    "file": "lndev/grafana.svg",
+    "rendering": "original-colors"
+  },
+  "granola": {
+    "file": "lndev/granola.svg",
+    "rendering": "foreground"
+  },
+  "greenhouse": {
+    "file": "lndev/greenhouse.svg",
+    "rendering": "original-colors"
+  },
+  "gusto": {
+    "file": "lndev/gusto.svg",
+    "rendering": "original-colors"
+  },
+  "harvey": {
+    "file": "external/harvey.png",
+    "rendering": "original-colors"
+  },
+  "hashicorp-terraform": {
+    "file": "lndev/hashicorp-terraform.svg",
+    "rendering": "original-colors"
+  },
+  "hashicorp-vault": {
+    "file": "lndev/hashicorp-vault.svg",
+    "rendering": "original-colors"
+  },
+  "heroku": {
+    "file": "lndev/heroku.svg",
+    "rendering": "original-colors"
+  },
+  "honeycomb": {
+    "file": "lndev/honeycomb.svg",
+    "rendering": "original-colors"
+  },
+  "hubspot": {
+    "file": "lndev/hubspot.svg",
+    "rendering": "original-colors"
+  },
+  "huggingface": {
+    "file": "lndev/hugging-face.svg",
+    "rendering": "original-colors"
+  },
+  "incident-io": {
+    "file": "lndev/incident.svg",
+    "rendering": "original-colors"
+  },
+  "intercom": {
+    "file": "lndev/intercom.svg",
+    "rendering": "foreground"
+  },
+  "klaviyo": {
+    "file": "lndev/klaviyo.svg",
+    "rendering": "original-colors"
+  },
+  "koyeb": {
+    "file": "lndev/koyeb.svg",
+    "rendering": "foreground"
+  },
+  "kubernetes": {
+    "file": "lndev/kubernetes.svg",
+    "rendering": "original-colors"
+  },
+  "langchain-docs": {
+    "file": "lndev/langchain.svg",
+    "rendering": "original-colors"
+  },
+  "langsmith": {
+    "file": "lndev/langchain.svg",
+    "rendering": "original-colors"
+  },
+  "launchdarkly": {
+    "file": "lndev/launchdarkly.svg",
+    "rendering": "foreground"
+  },
+  "lerobot": {
+    "file": "lndev/hugging-face.svg",
+    "rendering": "original-colors"
+  },
+  "levels-fyi": {
+    "file": "lndev/levels-fyi.svg",
+    "rendering": "original-colors"
+  },
+  "linear": {
+    "file": "lndev/linear.svg",
+    "rendering": "original-colors"
+  },
+  "livekit": {
+    "file": "lndev/livekit.svg",
+    "rendering": "foreground"
+  },
+  "looker": {
+    "file": "lndev/looker.svg",
+    "rendering": "original-colors"
+  },
+  "lucid": {
+    "file": "lndev/lucid.svg",
+    "rendering": "foreground"
+  },
+  "make": {
+    "file": "lndev/make.svg",
+    "rendering": "original-colors"
+  },
+  "mapbox": {
+    "file": "lndev/mapbox.svg",
+    "rendering": "original-colors"
+  },
+  "matlab": {
+    "file": "lndev/matlab.svg",
+    "rendering": "original-colors"
+  },
+  "meilisearch": {
+    "file": "lndev/meilisearch.svg",
+    "rendering": "original-colors"
+  },
+  "mercado-pago": {
+    "file": "lndev/mercado-pago.svg",
+    "rendering": "original-colors"
+  },
+  "metabase": {
+    "file": "lndev/metabase.svg",
+    "rendering": "original-colors"
+  },
+  "microsoft-learn": {
+    "file": "lndev/microsoft.svg",
+    "rendering": "original-colors"
+  },
+  "microsoft-work-iq": {
+    "file": "lndev/microsoft.svg",
+    "rendering": "original-colors"
+  },
+  "milvus": {
+    "file": "lndev/milvus.svg",
+    "rendering": "original-colors"
+  },
+  "mintlify": {
+    "file": "lndev/mintlify.svg",
+    "rendering": "original-colors"
+  },
+  "miro": {
+    "file": "lndev/miro.svg",
+    "rendering": "original-colors"
+  },
+  "monday": {
+    "file": "lndev/monday.svg",
+    "rendering": "original-colors"
+  },
+  "mongodb": {
+    "file": "lndev/mongodb.svg",
+    "rendering": "original-colors"
+  },
+  "motherduck": {
+    "file": "lndev/duckdb.svg",
+    "rendering": "original-colors"
+  },
+  "mujoco": {
+    "file": "lndev/deepmind.svg",
+    "rendering": "original-colors"
+  },
+  "mural": {
+    "file": "lndev/mural.svg",
+    "rendering": "original-colors"
+  },
+  "n8n": {
+    "file": "lndev/n8n.svg",
+    "rendering": "original-colors"
+  },
+  "neo4j": {
+    "file": "lndev/neo4j.svg",
+    "rendering": "original-colors"
+  },
+  "neon": {
+    "file": "lndev/neon.svg",
+    "rendering": "original-colors"
+  },
+  "netlify": {
+    "file": "lndev/netlify.svg",
+    "rendering": "original-colors"
+  },
+  "new-relic": {
+    "file": "lndev/new-relic.svg",
+    "rendering": "original-colors"
+  },
+  "ngrok": {
+    "file": "lndev/ngrok.svg",
+    "rendering": "foreground"
+  },
+  "northflank": {
+    "file": "lndev/northflank.svg",
+    "rendering": "original-colors"
+  },
+  "notion": {
+    "file": "lndev/notion.svg",
+    "rendering": "original-colors"
+  },
+  "open-targets": {
+    "file": "external/opentargets.png",
+    "rendering": "original-colors"
+  },
+  "openai-docs": {
+    "file": "openai.svg",
+    "rendering": "foreground"
+  },
+  "oracle-cloud-oci": {
+    "file": "lndev/oracle-cloud.svg",
+    "rendering": "original-colors"
+  },
+  "orcid": {
+    "file": "lndev/orcid.svg",
+    "rendering": "original-colors"
+  },
+  "ovhcloud": {
+    "file": "lndev/ovhcloud.svg",
+    "rendering": "original-colors"
+  },
+  "paddle": {
+    "file": "lndev/paddle.svg",
+    "rendering": "original-colors"
+  },
+  "pagerduty": {
+    "file": "lndev/pagerduty.svg",
+    "rendering": "original-colors"
+  },
+  "paypal": {
+    "file": "lndev/paypal.svg",
+    "rendering": "original-colors"
+  },
+  "penpot": {
+    "file": "lndev/penpot.svg",
+    "rendering": "foreground"
+  },
+  "perplexity": {
+    "file": "lndev/perplexity-ai.svg",
+    "rendering": "original-colors"
+  },
+  "pinecone": {
+    "file": "lndev/pinecone.svg",
+    "rendering": "foreground"
+  },
+  "pipedream": {
+    "file": "lndev/pipedream.svg",
+    "rendering": "foreground"
+  },
+  "pipedrive": {
+    "file": "lndev/pipedrive.svg",
+    "rendering": "original-colors"
+  },
+  "plane": {
+    "file": "lndev/plane.svg",
+    "rendering": "original-colors"
+  },
+  "planetscale": {
+    "file": "lndev/planetscale.svg",
+    "rendering": "foreground"
+  },
+  "playwright": {
+    "file": "lndev/playwright.svg",
+    "rendering": "original-colors"
+  },
+  "posthog": {
+    "file": "lndev/posthog.svg",
+    "rendering": "original-colors"
+  },
+  "postman": {
+    "file": "lndev/postman.svg",
+    "rendering": "original-colors"
+  },
+  "power-bi": {
+    "file": "lndev/microsoft-power-bi.svg",
+    "rendering": "original-colors"
+  },
+  "prisma": {
+    "file": "lndev/prisma.svg",
+    "rendering": "foreground"
+  },
+  "pubmed-ncbi": {
+    "file": "lndev/pubmed.svg",
+    "rendering": "original-colors"
+  },
+  "pulumi": {
+    "file": "lndev/pulumi.svg",
+    "rendering": "original-colors"
+  },
+  "qdrant": {
+    "file": "lndev/qdrant.svg",
+    "rendering": "original-colors"
+  },
+  "questdb": {
+    "file": "lndev/questdb.svg",
+    "rendering": "original-colors"
+  },
+  "quickbooks-online": {
+    "file": "lndev/quickbooks.svg",
+    "rendering": "original-colors"
+  },
+  "railway": {
+    "file": "lndev/railway.svg",
+    "rendering": "foreground"
+  },
+  "ramp": {
+    "file": "lndev/ramp.svg",
+    "rendering": "foreground"
+  },
+  "razorpay": {
+    "file": "lndev/razorpay.svg",
+    "rendering": "original-colors"
+  },
+  "readme": {
+    "file": "lndev/readme.svg",
+    "rendering": "original-colors"
+  },
+  "redis": {
+    "file": "lndev/redis.svg",
+    "rendering": "original-colors"
+  },
+  "render": {
+    "file": "lndev/render.svg",
+    "rendering": "foreground"
+  },
+  "replicate": {
+    "file": "lndev/replicate.svg",
+    "rendering": "foreground"
+  },
+  "resend": {
+    "file": "lndev/resend.svg",
+    "rendering": "foreground"
+  },
+  "rollbar": {
+    "file": "lndev/rollbar.svg",
+    "rendering": "original-colors"
+  },
+  "rootly": {
+    "file": "lndev/rootly.svg",
+    "rendering": "original-colors"
+  },
+  "ros2": {
+    "file": "lndev/ros.svg",
+    "rendering": "original-colors"
+  },
+  "runway": {
+    "file": "lndev/runway.svg",
+    "rendering": "original-colors"
+  },
+  "salesforce": {
+    "file": "lndev/salesforce.svg",
+    "rendering": "original-colors"
+  },
+  "scaleway-skills": {
+    "file": "lndev/scaleway-member.svg",
+    "rendering": "original-colors"
+  },
+  "semantic-scholar": {
+    "file": "lndev/semantic-scholar.svg",
+    "rendering": "original-colors"
+  },
+  "semrush": {
+    "file": "lndev/semrush.svg",
+    "rendering": "original-colors"
+  },
+  "sentry": {
+    "file": "lndev/sentry.svg",
+    "rendering": "original-colors"
+  },
+  "shadcn-ui": {
+    "file": "lndev/shadcn-ui.svg",
+    "rendering": "foreground"
+  },
+  "shopify-dev": {
+    "file": "lndev/shopify.svg",
+    "rendering": "original-colors"
+  },
+  "shortcut": {
+    "file": "lndev/shortcut.svg",
+    "rendering": "original-colors"
+  },
+  "singlestore": {
+    "file": "lndev/singlestore.svg",
+    "rendering": "original-colors"
+  },
+  "slack": {
+    "file": "lndev/slack.svg",
+    "rendering": "original-colors"
+  },
+  "snowflake": {
+    "file": "lndev/snowflake.svg",
+    "rendering": "original-colors"
+  },
+  "snyk": {
+    "file": "lndev/snyk.svg",
+    "rendering": "original-colors"
+  },
+  "socket": {
+    "file": "lndev/socket.svg",
+    "rendering": "original-colors"
+  },
+  "sonarqube": {
+    "file": "lndev/sonarqube.svg",
+    "rendering": "original-colors"
+  },
+  "sourcegraph": {
+    "file": "lndev/sourcegraph.svg",
+    "rendering": "original-colors"
+  },
+  "spaceship": {
+    "file": "lndev/spaceship.svg",
+    "rendering": "original-colors"
+  },
+  "speakeasy": {
+    "file": "lndev/speakeasy-development.svg",
+    "rendering": "foreground"
+  },
+  "square": {
+    "file": "lndev/square.svg",
+    "rendering": "original-colors"
+  },
+  "storybook": {
+    "file": "lndev/storybook.svg",
+    "rendering": "original-colors"
+  },
+  "stripe": {
+    "file": "lndev/stripe-s.svg",
+    "rendering": "foreground"
+  },
+  "stytch": {
+    "file": "lndev/stytch.svg",
+    "rendering": "original-colors"
+  },
+  "supabase": {
+    "file": "lndev/supabase.svg",
+    "rendering": "original-colors"
+  },
+  "tableau": {
+    "file": "lndev/tableau.svg",
+    "rendering": "original-colors"
+  },
+  "teradata": {
+    "file": "lndev/teradata.svg",
+    "rendering": "original-colors"
+  },
+  "tigerdata-pg-aiguide": {
+    "file": "external/tigerdata.svg",
+    "rendering": "original-colors"
+  },
+  "todoist": {
+    "file": "lndev/todoist.svg",
+    "rendering": "original-colors"
+  },
+  "together-ai": {
+    "file": "lndev/together-ai.svg",
+    "rendering": "original-colors"
+  },
+  "turso": {
+    "file": "lndev/turso.svg",
+    "rendering": "original-colors"
+  },
+  "twilio": {
+    "file": "lndev/twilio.svg",
+    "rendering": "original-colors"
+  },
+  "upstash": {
+    "file": "lndev/upstash.svg",
+    "rendering": "original-colors"
+  },
+  "vercel": {
+    "file": "lndev/vercel.svg",
+    "rendering": "foreground"
+  },
+  "vercel-agent-browser": {
+    "file": "lndev/vercel.svg",
+    "rendering": "foreground"
+  },
+  "vultr": {
+    "file": "lndev/vultr.svg",
+    "rendering": "original-colors"
+  },
+  "wandb": {
+    "file": "lndev/weights-and-biases.svg",
+    "rendering": "original-colors"
+  },
+  "webflow": {
+    "file": "lndev/webflow.svg",
+    "rendering": "original-colors"
+  },
+  "wiley-scholar-gateway": {
+    "file": "lndev/wiley.svg",
+    "rendering": "original-colors"
+  },
+  "wise": {
+    "file": "lndev/wise.svg",
+    "rendering": "original-colors"
+  },
+  "wix": {
+    "file": "lndev/wix.svg",
+    "rendering": "foreground"
+  },
+  "wolfram-alpha": {
+    "file": "lndev/wolframalpha.svg",
+    "rendering": "original-colors"
+  },
+  "workos": {
+    "file": "lndev/workos.svg",
+    "rendering": "original-colors"
+  },
+  "xero": {
+    "file": "lndev/xero.svg",
+    "rendering": "original-colors"
+  },
+  "zapier": {
+    "file": "lndev/zapier.svg",
+    "rendering": "original-colors"
+  },
+  "zoho-bigin": {
+    "file": "external/bigin.svg",
+    "rendering": "original-colors"
+  },
+  "zoom": {
+    "file": "lndev/zoom.svg",
+    "rendering": "original-colors"
+  }
+}

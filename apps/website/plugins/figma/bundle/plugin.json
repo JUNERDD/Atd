@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "figma",
+  "version": "1.0.0",
+  "description": "Connect Atd to Figma to inspect design frames, tokens, variables, and Code Connect mappings directly from design links.",
+  "homepage": "https://developers.figma.com/docs/figma-mcp-server/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["figma", "design", "ui", "design-tokens", "code-connect"]
+}

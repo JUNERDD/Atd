@@ -20,6 +20,10 @@ function RadioGroup({
   );
 }
 
+/**
+ * Touch hit-target expansion (`::after` inset) is scoped to `pointer-coarse:` so desktop layouts do
+ * not let a protruding pseudo-element inflate an ancestor `ScrollAreaViewport`'s scroll dimensions.
+ */
 function RadioGroupItem({
   className,
   ...props
@@ -28,7 +32,7 @@ function RadioGroupItem({
     <RadioGroupPrimitive.Item
       data-slot="radio-group-item"
       className={cn(
-        'group/radio-group-item peer relative flex aspect-square size-4 shrink-0 rounded-2xl border border-transparent outline-none group-has-[:focus-visible]/field-label:border-transparent group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:bg-primary data-checked:text-primary-foreground dark:data-checked:bg-primary data-unchecked:bg-(--ata-switch-unchecked)',
+        'group/radio-group-item peer relative flex aspect-square size-4 shrink-0 rounded-2xl border border-transparent outline-none group-has-[:focus-visible]/field-label:border-transparent group-has-[:focus-visible]/field-label:ring-0 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-3 pointer-coarse:after:-inset-y-2 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:bg-primary data-checked:text-primary-foreground dark:data-checked:bg-primary data-unchecked:bg-(--ata-switch-unchecked)',
         className,
       )}
       {...props}

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "oxylabs",
+  "version": "1.0.0",
+  "description": "Official Oxylabs web scraping and geo-targeted extraction server powered by uvx and a Keychain-stored API token.",
+  "homepage": "https://developers.oxylabs.io/",
+  "repository": "https://github.com/oxylabs/oxylabs-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Oxylabs",
+    "url": "https://oxylabs.io"
+  },
+  "keywords": ["oxylabs", "scraping", "geo-targeting", "web-data", "extraction"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "uv (uvx)",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ]
+    }
+  }
+}

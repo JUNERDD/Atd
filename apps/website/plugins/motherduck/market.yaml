@@ -1,0 +1,57 @@
+category: data
+order: 302
+updated: 2026-12-08
+en:
+  title: MotherDuck
+  tagline: Run cloud DuckDB analytics and explore tables from chat.
+  summary: Sign in to MotherDuck to explore cloud DuckDB databases, run fast analytical SQL, and inspect shared datasets directly from Atd.
+  overview: |-
+    Turn natural questions into fast DuckDB SQL without copying tokens or configuring local drivers. Connect your MotherDuck account with one click to browse catalogs, inspect table schemas, and run analytical queries in seconds.
+
+    Use Atd to slice revenue cohorts, join cloud tables with Parquet datasets, and verify metrics before sharing results with your team.
+  uses:
+    - title: Explore cloud DuckDB catalogs
+      text: List databases, schemas, and column types across your MotherDuck workspace in seconds.
+    - title: Run fast ad-hoc SQL analysis
+      text: Ask business questions in plain language and let Atd run DuckDB SQL with clear summaries.
+    - title: Inspect shared datasets
+      text: Check row counts, null rates, and freshness across shared analytics tables and views.
+  demo:
+    surface: panel
+    caption: Query monthly active revenue cohorts in MotherDuck directly from the task panel.
+    steps:
+      - user: Summarize net revenue by plan tier over the last 3 months in MotherDuck.
+      - tool:
+          name: motherduck:query
+          input: SELECT date_trunc('month', paid_at) AS month, plan, sum(amount_usd) FROM billing.invoices GROUP BY 1, 2
+          output:
+            - 2026-10 · Pro $48,200 · Enterprise $112,500
+            - 2026-11 · Pro $53,900 · Enterprise $124,000
+      - agent: Enterprise revenue grew 10.2% month over month to $124,000 in November, while Pro rose 11.8% to $53,900.
+zh:
+  title: MotherDuck
+  tagline: 一键连接云端 DuckDB 执行高速分析 SQL。
+  summary: 一键登录 MotherDuck 账号，在 Atd 中浏览云端 DuckDB 库表、执行分析查询并快速汇总数据洞察。
+  overview: |-
+    无需配置本地驱动或手动粘贴令牌，即可把自然语言问题转化为高速 DuckDB 分析查询。登录 MotherDuck 后，智能体可以直接查看目录与表结构并运行分析 SQL。
+
+    无论是拆解留存队列、核对业务指标还是联合分析 Parquet 数据集，都能在对话中一站完成。
+  uses:
+    - title: 浏览云端 DuckDB 目录
+      text: 快速查看 MotherDuck 工作区中的数据库、表结构与字段类型。
+    - title: 高效执行即席分析
+      text: 用自然语言提出分析问题，让智能体生成并运行 DuckDB SQL 汇总结论。
+    - title: 核验共享数据集质量
+      text: 快速检查共享表与视图的行数、空值率和数据更新时效。
+  demo:
+    surface: panel
+    caption: 在任务面板中直接查询 MotherDuck 近三个月各套餐净收入。
+    steps:
+      - user: 帮我在 MotherDuck 里按月汇总最近各套餐的净收入。
+      - tool:
+          name: motherduck:query
+          input: SELECT date_trunc('month', paid_at) AS month, plan, sum(amount_usd) FROM billing.invoices GROUP BY 1, 2
+          output:
+            - 2026-10 · Pro $48,200 · Enterprise $112,500
+            - 2026-11 · Pro $53,900 · Enterprise $124,000
+      - agent: 11 月 Enterprise 收入环比增长 10.2% 至 $124,000，Pro 套餐增长 11.8% 至 $53,900。

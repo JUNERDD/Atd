@@ -19,6 +19,8 @@ export const CORE_PLUGIN = 'builtin:core';
 export const USER_PLUGIN = 'user';
 export const SHARED_PLUGIN = 'shared:agents-skills';
 export const HOST_PLUGIN_IDS: readonly string[] = [CORE_PLUGIN, USER_PLUGIN, SHARED_PLUGIN];
+/** Reserved plugin ids: built-in host plugins plus static `/v1/plugins/*` route segments. */
+export const RESERVED_PLUGIN_IDS: readonly string[] = [...HOST_PLUGIN_IDS, 'catalog'];
 
 /**
  * Personal's memory item: the agent dir's one memory authority (D5). Memory is part of the user's

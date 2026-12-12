@@ -1,0 +1,57 @@
+category: developer
+order: 145
+updated: 2026-12-08
+en:
+  title: Dokploy
+  tagline: Operate apps, Compose stacks, and backups on self-hosted Dokploy.
+  summary: Dokploy’s official full-API toolkit connecting to your self-hosted Dokploy panel with your server URL and Keychain-stored API key.
+  overview: |-
+    Manage your self-hosted VPS workloads in Dokploy straight from Atd. Enter your Dokploy server URL and API key once—stored safely in macOS Keychain—to inspect projects, applications, Docker Compose stacks, domains, and database backups.
+
+    Covers the complete official Dokploy API while every deployment or modification asks for your explicit confirmation.
+  uses:
+    - title: Manage apps and Compose stacks
+      text: Inspect projects, Docker Compose services, domains, and container statuses across VPS hosts.
+    - title: Verify database backups
+      text: Check scheduled backup status and destinations for self-hosted Postgres, MySQL, or Redis.
+    - title: Keychain-protected self-hosting
+      text: Connects directly to your own Dokploy panel with your API key kept safe in macOS Keychain.
+  demo:
+    surface: panel
+    caption: Atd inspects a Dokploy project’s Compose stacks and backup status.
+    steps:
+      - user: Check the status of all services in the prod-vps project on Dokploy.
+      - tool:
+          name: dokploy:project_one
+          input: project="prod-vps"
+          output:
+            - 'App: api-server (running) · Compose: monitoring-stack (running)'
+            - 'Postgres backup: last run succeeded 3h ago'
+      - agent: In prod-vps, both api-server and monitoring-stack are running, and the latest scheduled Postgres backup succeeded 3 hours ago.
+zh:
+  title: Dokploy
+  tagline: 在 Atd 中运维自托管 Dokploy 上的应用、Compose 栈与备份。
+  summary: 通过实例地址与钥匙串 API 密钥连接 Dokploy 官方全量工具集，高效管理 VPS 项目与容器栈。
+  overview: |-
+    在对话中一站式管理你的自托管 Dokploy VPS 平台。填入一次面板地址与 API 密钥（由 macOS 钥匙串安全保管），即可巡检项目、应用部署、Docker Compose 栈、域名配置与数据库定时备份。
+
+    完整覆盖官方 Dokploy 接口能力，所有发布与变更操作均会提前征求你的同意。
+  uses:
+    - title: 管理应用与 Compose 栈
+      text: 集中查看 VPS 上各项目的应用实例、Compose 编排与域名绑定。
+    - title: 核查数据库备份状态
+      text: 随时检查自建 Postgres、MySQL 或 Redis 的定时备份是否成功。
+    - title: 安全连接自托管面板
+      text: 直连私有 Dokploy 地址，API 密钥全程保存在 macOS 钥匙串。
+  demo:
+    surface: panel
+    caption: 智能体巡检自托管 Dokploy 项目的容器栈与数据库备份状态。
+    steps:
+      - user: 帮我查一下 Dokploy 上 prod-vps 项目里所有服务和备份的状态。
+      - tool:
+          name: dokploy:project_one
+          input: project="prod-vps"
+          output:
+            - 应用：api-server（运行中）· Compose：monitoring-stack（运行中）
+            - Postgres 备份：3 小时前执行成功
+      - agent: prod-vps 下的 api-server 与 monitoring-stack 均正常运行，最近一次 Postgres 定时备份已于 3 小时前成功完成。

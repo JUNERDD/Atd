@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "zoom",
+  "version": "1.0.0",
+  "description": "Connect Atd to Zoom to manage meetings, team chat, and Zoom Docs using your Zoom App Marketplace credentials.",
+  "homepage": "https://developers.zoom.us",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["zoom", "meetings", "video", "team-chat", "zoom-docs"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "mcpAuth": {
+        "zoom": {
+          "clientId": "${settings.clientId}",
+          "clientSecretSetting": "clientSecret"
+        }
+      }
+    }
+  }
+}

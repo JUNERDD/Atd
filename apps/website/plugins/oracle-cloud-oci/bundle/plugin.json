@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "oracle-cloud-oci",
+  "version": "1.0.0",
+  "description": "Manage Oracle Cloud Infrastructure (OCI) compute instances, VCN networking, and cloud resources using Oracle’s official Python SDK server.",
+  "homepage": "https://github.com/oracle/mcp",
+  "repository": "https://github.com/oracle/mcp",
+  "license": "UPL-1.0",
+  "author": {
+    "name": "Oracle",
+    "url": "https://www.oracle.com/cloud/"
+  },
+  "keywords": ["oracle", "oci", "cloud", "compute", "networking"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "uv (uvx)",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv",
+          "authHint": "Uses your local ~/.oci/config profile"
+        }
+      ]
+    }
+  }
+}

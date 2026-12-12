@@ -1,19 +1,22 @@
 import { useCallback } from 'react';
-import type { AppSummary } from '@atd/agent-contracts';
+import type { AppSummary, MarketplaceCatalogEntry } from '@atd/agent-contracts';
 import { useSettingsPageHistory } from '../settings/use-settings-page-history';
 import type { Extensions } from './use-extensions';
 
 /** Item kinds with their own details page here; commands and memory open their own sections. */
 export type ExtensionItemKind = 'skill' | 'agent' | 'mcp';
 
+/** Optional entry intent for a plugin's page: jump to config or open the re-review sheet. */
+export type PluginPageFocus = 'config' | 'review';
+
 /**
  * One page of the Extensions section. `list` is the plugin overview; `install` fetches and
  * installs a bundle (`updateOf` previews an installed plugin's update instead, `previewId` shows a
  * preview made outside the app such as `atd plugin push`, and `installSlug` fetches a catalog
  * plugin from an `atd://plugins/<slug>` link); `create` adds a Personal subagent or MCP server
- * with its form; `plugin` is one plugin's page (`focus` scrolls to its configuration); `item` is
- * one skill, subagent or MCP server of a plugin; `app` is one user app's page (the Apps filter's
- * details, which an unmigrated app has in place of a plugin page).
+ * with its form; `plugin` is one plugin's page (`focus` opens its configuration or review sheet);
+ * `item` is one skill, subagent or MCP server of a plugin; `app` is one user app's page (the Apps
+ * filter's details, which an unmigrated app has in place of a plugin page).
  */
 export type ExtensionRoute =
   | { level: 'list' }
@@ -25,7 +28,7 @@ export type ExtensionRoute =
       nonce?: number;
     }
   | { level: 'create'; kind: 'agent' | 'mcp' }
-  | { level: 'plugin'; pluginId: string; focus?: 'config'; nonce?: number }
+  | { level: 'plugin'; pluginId: string; focus?: PluginPageFocus; nonce?: number }
   | { level: 'item'; pluginId: string; kind: ExtensionItemKind; name: string }
   | { level: 'app'; appId: string };
 
@@ -39,15 +42,20 @@ function routeAvailable(
   route: ExtensionRoute,
   extensions: Extensions,
   apps: readonly Pick<AppSummary, 'id'>[] | null,
+  catalogPlugins: readonly Pick<MarketplaceCatalogEntry, 'id'>[] | null,
 ): boolean {
   if (route.level === 'app') return !apps || apps.some((app) => app.id === route.appId);
+  const plugins = extensions.plugins.plugins;
+  if (route.level === 'plugin') {
+    if (!plugins || plugins.some((plugin) => plugin.id === route.pluginId)) return true;
+    return !catalogPlugins || catalogPlugins.some((entry) => entry.id === route.pluginId);
+  }
   const pluginId =
     route.level === 'install'
       ? route.updateOf
-      : route.level === 'plugin' || route.level === 'item'
+      : route.level === 'item'
         ? route.pluginId
         : undefined;
-  const plugins = extensions.plugins.plugins;
   if (pluginId !== undefined && plugins && !plugins.some((plugin) => plugin.id === pluginId))
     return false;
   if (route.level !== 'item') return true;
@@ -67,11 +75,12 @@ function routeAvailable(
 export function useExtensionRoute(
   extensions: Extensions,
   apps: readonly Pick<AppSummary, 'id'>[] | null,
+  catalogPlugins: readonly Pick<MarketplaceCatalogEntry, 'id'>[] | null,
 ) {
   // The list, plugin, item, app and install pages replace one another rather than nest.
   const { route, open, back, leave, replace, discard, reset } = useSettingsPageHistory(
     LIST,
-    (next) => routeAvailable(next, extensions, apps),
+    (next) => routeAvailable(next, extensions, apps, catalogPlugins),
     { exclusivePages: true },
   );
   /** Opens an item from the list (a search hit) with its plugin page behind it. */

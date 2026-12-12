@@ -115,13 +115,14 @@
 
 @media (hover: hover) and (pointer: fine) {
   .plugin-shelf:not([aria-pressed='true'], :disabled):hover {
-    border-color: var(--fg-3);
+    border-color: var(--line-hover);
     color: var(--fg-1);
   }
 }
 
 .plugins-hub__featured[hidden],
 .plugins-hub__item[hidden],
+.plugins-hub__more[hidden],
 .plugin-install__fallback[hidden] {
   display: none;
 }
@@ -217,6 +218,11 @@
   inline-size: 100%;
 }
 
+.plugins-hub__more {
+  display: flex;
+  justify-content: center;
+}
+
 .plugin-card {
   --card-pad: 12px;
   block-size: 100%;
@@ -224,10 +230,47 @@
 }
 
 .plugin-card__preview {
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
   aspect-ratio: 16 / 10;
-  padding: 14px;
   border-radius: max(var(--corner-xs), calc(var(--card-radius) - var(--card-pad)));
-  overflow: hidden;
+  background-color: var(--ink-0);
+}
+
+.plugin-card__mark {
+  display: grid;
+  place-items: center;
+  inline-size: clamp(44px, 18cqw, 64px);
+  aspect-ratio: 1;
+  border-radius: var(--r-part);
+  color-scheme: dark;
+  background-color: var(--fg-1);
+  color: var(--ink-0);
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.plugin-card__mark > img {
+  inline-size: 62%;
+  block-size: 62%;
+  object-fit: contain;
+}
+
+.plugin-card__mark > img[data-foreground] {
+  filter: brightness(0);
+}
+
+.docs-search__leading > .plugin-card__mark {
+  inline-size: 100%;
+  border-radius: inherit;
+  font-size: 0.75rem;
+}
+
+.docs-search__leading > .plugin-card__mark:not(:has(img)) {
+  color-scheme: inherit;
+  background-color: transparent;
+  color: var(--fg-1);
 }
 
 .plugin-card__body {
@@ -250,11 +293,6 @@
 .plugin-card__tagline {
   color: var(--fg-2);
   text-wrap: pretty;
-}
-
-.plugin-card__places {
-  display: grid;
-  gap: 6px;
 }
 
 .plugin-card .plugin-trust {
@@ -421,6 +459,17 @@
 
 /* ---------- How installing works, and building your own ---------- */
 
+.plugins-hub__guides,
+.plugins-steps__list {
+  display: grid;
+  gap: 20px;
+}
+
+.plugins-hub__guides {
+  inline-size: 100%;
+  padding-block: var(--grid);
+}
+
 .plugins-steps {
   display: grid;
   gap: 32px;
@@ -449,9 +498,7 @@
 }
 
 .plugins-steps__list {
-  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 20px;
 }
 
 .plugins-step {
@@ -482,15 +529,15 @@
   display: flex;
   flex-flow: row wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 20px;
   inline-size: 100%;
 }
 
 .plugins-cta__copy {
   display: grid;
+  flex: 1 1 24rem;
   gap: 6px;
-  max-inline-size: 44rem;
+  min-inline-size: 0;
 }
 
 .plugins-cta__title {

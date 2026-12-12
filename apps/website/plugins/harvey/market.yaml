@@ -1,0 +1,58 @@
+category: business
+order: 545
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Harvey
+  tagline: Query Harvey legal AI, Vault project documents, and legal sources.
+  summary: Connect your enterprise Harvey account for read-only legal Q&A, Vault document analysis with citations, and authoritative legal and tax research.
+  overview: |-
+    Bring enterprise legal research and Vault matter analysis into your workflow. Sign in to Harvey for read-only legal Q&A, cited analysis across your Vault project documents, and queries against specialized legal and tax knowledge sources—all governed by your firm's existing access controls.
+
+    Enterprise prerequisite: requires an enterprise Harvey account with AI client integration enabled by your firm or legal administrator, honoring your organization's US/EU/UK data residency and Ethical Walls policies.
+  uses:
+    - title: Analyze Vault project documents
+      text: Ask grounded questions across diligence rooms and contract sets with direct source citations.
+    - title: Research legal and tax sources
+      text: Query specialized legal, regulatory, and tax knowledge bases without switching tools.
+    - title: Respect firm governance controls
+      text: Operate strictly within your enterprise Ethical Walls, matter permissions, and data residency rules.
+  demo:
+    surface: panel
+    caption: Cross-check change-of-control clauses across a Harvey Vault diligence project.
+    steps:
+      - user: Check our Project Cedar Vault in Harvey for customer agreements with change-of-control termination rights.
+      - tool:
+          name: harvey:query_vault
+          input: vault="Project Cedar" query="change of control termination clauses"
+          output:
+            - 3 of 18 agreements contain explicit change-of-control termination rights
+            - 'Cited: Apex MSA §14.2, Meridian Supply Agreement §9.4, Helix License §11.1'
+      - agent: 'Harvey identified 3 agreements in Project Cedar with explicit change-of-control termination rights: Apex MSA (§14.2), Meridian Supply Agreement (§9.4), and Helix License (§11.1).'
+zh:
+  title: Harvey
+  tagline: 在 Atd 中调用 Harvey 法律问答、Vault 文档引证与专业知识库。
+  summary: 登录企业级 Harvey 账号，只读开展通用法律问答、Vault 项目文档引证分析与专业法律税务知识检索。
+  overview: |-
+    将企业级法律 AI 与案件文档分析融入日常工作流。登录你的企业级 Harvey 账号后，可只读进行专业法律问答、带出处引证的 Vault 项目文件审查，以及权威法律与税务知识库检索。
+
+    企业前置条件：需具备企业级 Harvey 账号并由律所或企业管理员显式启用集成，全程遵循贵机构的数据驻留区域（US/EU/UK）与信息隔离墙（Ethical Walls）策略。
+  uses:
+    - title: 带引证审查 Vault 项目文档
+      text: 面向尽调资料库与合同集精准提问，返回附条款出处的核查结论。
+    - title: 检索专业法律与税务库
+      text: 直接查询权威法规、判例与税务知识源，提升法律研究效率。
+    - title: 严守律所合规隔离边界
+      text: 完全继承企业权限、数据驻留策略与信息隔离墙约束。
+  demo:
+    surface: panel
+    caption: 在 Harvey Vault 尽调项目中排查含控制权变更终止条款的客户协议。
+    steps:
+      - user: 帮我在 Harvey 的 Project Cedar Vault 里排查哪些客户协议包含控制权变更终止条款。
+      - tool:
+          name: harvey:query_vault
+          input: vault="Project Cedar" query="change of control termination clauses"
+          output:
+            - 18 份协议中有 3 份包含明确的控制权变更终止权
+            - 引用出处：Apex MSA §14.2、Meridian 供应协议 §9.4、Helix 许可协议 §11.1
+      - agent: Harvey 在 Project Cedar 中定位到 3 份含控制权变更终止条款的协议：Apex MSA（§14.2）、Meridian 供应协议（§9.4）与 Helix 许可协议（§11.1）。

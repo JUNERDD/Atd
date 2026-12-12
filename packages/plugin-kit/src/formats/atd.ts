@@ -10,8 +10,17 @@ import {
 } from '../model/atd.js';
 import { isRecord, report, type AdapterContext } from './context.js';
 import { readClosed, readClosedList } from './closed.js';
-import { loadHooks, loadInstructions, loadPresets, loadRules, loadThemes } from './atd-content.js';
+import {
+  loadAgents,
+  loadHooks,
+  loadInstructions,
+  loadPresets,
+  loadRules,
+  loadThemes,
+} from './atd-content.js';
 import { checkLocaleReferences, loadLocales } from './atd-locales.js';
+import { detailTexts, detailWithLocales, loadDetailSections } from './atd-detail.js';
+import { loadMcpAuth, loadMcpPolicies, loadPrerequisites } from './atd-mcp.js';
 import {
   RawAtdSchema,
   RawCapabilitySchema,
@@ -160,6 +169,7 @@ export async function loadAtdExtension(
   const contributes = raw.contributes ?? {};
   const section = (name: string) => `best.atd.contributes.${name}`;
   await loadInstructions(state, contributes.instructions, section('instructions'));
+  await loadAgents(state, contributes.agents, section('agents'));
   loadRules(state, contributes.rules, section('rules'));
   await loadThemes(state, contributes.themes, section('themes'));
   loadPresets(state, contributes.presets, section('presets'));
@@ -172,14 +182,31 @@ export async function loadAtdExtension(
   loadTriggers(state, contributes.triggers, section('triggers'));
   const settings = await loadSettings(state, contributes.settings);
   const layout = loadLayout(state, contributes.layout);
+  const mcpAuth = loadMcpAuth(state, raw.mcpAuth, settings);
+  const mcpPolicies = loadMcpPolicies(state, raw.mcpPolicies);
+  const prerequisites = loadPrerequisites(state, raw.prerequisites);
   const locales = await loadLocales(state, raw.locales);
-  checkLocaleReferences(state, locales, ctx.components.slice(first), permissions);
+  const detailSections = await loadDetailSections(state, contributes.detail);
+  const texts = detailTexts(detailSections);
+  const detail = detailWithLocales(detailSections, locales, texts);
+  checkLocaleReferences(
+    state,
+    locales,
+    ctx.components.slice(first),
+    permissions,
+    prerequisites,
+    texts,
+  );
   return {
     ...(engines === undefined ? {} : { engines }),
     ...(runtime === undefined ? {} : { runtime }),
     permissions,
     ...(settings === undefined ? {} : { settings }),
+    ...(detail === undefined ? {} : { detail }),
     ...(layout === undefined ? {} : { layout }),
+    ...(mcpAuth === undefined ? {} : { mcpAuth }),
+    ...(mcpPolicies === undefined ? {} : { mcpPolicies }),
+    ...(prerequisites === undefined ? {} : { prerequisites }),
     locales,
   };
 }

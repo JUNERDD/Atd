@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cloudflare-workers-suite",
+  "version": "1.1.0",
+  "description": "Connect Atd to Cloudflare Workers Bindings, Observability, Browser Rendering, AI Gateway, and Radar with official Workers, Durable Objects, Agents SDK, Sandbox, and Wrangler skills.",
+  "homepage": "https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/",
+  "repository": "https://github.com/cloudflare/skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Cloudflare",
+    "url": "https://cloudflare.com"
+  },
+  "keywords": [
+    "cloudflare",
+    "workers",
+    "durable-objects",
+    "agents-sdk",
+    "wrangler",
+    "sandbox",
+    "observability",
+    "skills"
+  ]
+}

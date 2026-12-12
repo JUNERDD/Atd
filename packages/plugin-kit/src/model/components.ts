@@ -137,10 +137,15 @@ export const CommandComponentSchema = Type.Object(
   { additionalProperties: false },
 );
 
-/** A remote server's pre-registered OAuth client, as Claude's `.mcp.json` `oauth` names it. */
+/**
+ * A remote server's pre-registered OAuth client (`best.atd.mcpAuth` or Claude's `.mcp.json`
+ * `oauth`). Never carries a literal client secret; `clientSecretSetting` names a `writeOnly`
+ * plugin setting stored in the host SecretStore when a user-supplied OAuth app needs one.
+ */
 export const McpOAuthClientSchema = Type.Object(
   {
     clientId: Type.Optional(Type.String({ minLength: 1, maxLength: 512 })),
+    clientSecretSetting: Type.Optional(ItemNameSchema),
     callbackPort: Type.Optional(Type.Integer({ minimum: 1, maximum: 65535 })),
     authServerMetadataUrl: Type.Optional(Type.String({ minLength: 1, maxLength: 2048 })),
   },

@@ -1,0 +1,57 @@
+category: developer
+order: 625
+updated: 2026-12-08
+en:
+  title: Deepgram
+  tagline: Query Deepgram Nova STT, Aura TTS, and Voice Agent docs.
+  summary: Connect your Deepgram API key in Keychain to look up current Nova streaming parameters, Aura voice options, and Voice Agent APIs.
+  overview: |-
+    Build reliable speech pipelines with authoritative Deepgram guidance instead of outdated snippets. Save your Deepgram API key once in macOS Keychain to query official Deepgram knowledge for Nova speech recognition, Aura text-to-speech, and real-time Voice Agent APIs.
+
+    Verify streaming WebSocket options, language codes, diarization flags, and SDK migration details directly inside your coding session.
+  uses:
+    - title: Verify streaming STT parameters
+      text: Check current Nova model names, endpointing options, and diarization flags before shipping.
+    - title: Select Aura voices and audio formats
+      text: Look up supported encodings, sample rates, and low-latency streaming settings for Aura TTS.
+    - title: Architect Deepgram Voice Agents
+      text: Inspect official event schemas, function-calling flows, and barge-in handling patterns.
+  demo:
+    surface: panel
+    caption: Verify current Deepgram Nova streaming flags for a live transcription pipeline.
+    steps:
+      - user: What are the right Deepgram Nova-3 WebSocket flags for multilingual streaming with speaker labels?
+      - tool:
+          name: deepgram:search_docs
+          input: query="Nova-3 streaming WebSocket multilingual diarize"
+          output:
+            - 'Endpoint: wss://api.deepgram.com/v1/listen'
+            - 'Params: model=nova-3&language=multi&diarize=true&interim_results=true'
+      - agent: For multilingual live transcription with speaker labels, pass model=nova-3, language=multi, diarize=true, and interim_results=true on the /v1/listen stream.
+zh:
+  title: Deepgram
+  tagline: 精准查阅 Deepgram Nova 识别、Aura 合成与语音智能体接口。
+  summary: 通过钥匙串安全保存 Deepgram API 密钥，实时核对 Nova 流式转写、Aura 语音合成与 Voice Agent 参数。
+  overview: |-
+    用一手官方文档支撑实时语音管道开发，彻底避开过时的模型名与参数写法。在弹窗中保存一次 Deepgram API 密钥（自动存入 macOS 钥匙串），即可在编写代码时随时查询 Nova 识别、Aura 语音合成与 Voice Agent 权威参考。
+
+    无论是 WebSocket 流式参数、说话人分离选项还是音频编码格式，都能在对话中实时核准。
+  uses:
+    - title: 核对 Nova 流式转写参数
+      text: 编写实时语音识别代码前，快速确认最新模型代号、断句阈值与多语种选项。
+    - title: 查询 Aura 音色与流式格式
+      text: 检索支持的采样率、编码格式与低延迟音频流式返回配置。
+    - title: 设计 Deepgram 语音智能体
+      text: 查阅官方事件协议、工具调用结构与实时打断处理最佳实践。
+  demo:
+    surface: panel
+    caption: 核对 Deepgram Nova-3 多语种流式转写与说话人分离参数。
+    steps:
+      - user: 用 Deepgram Nova-3 做多语种实时流式转写并区分说话人，WebSocket 参数怎么配？
+      - tool:
+          name: deepgram:search_docs
+          input: query="Nova-3 streaming WebSocket multilingual diarize"
+          output:
+            - 连接地址：wss://api.deepgram.com/v1/listen
+            - 关键参数：model=nova-3&language=multi&diarize=true&interim_results=true
+      - agent: 接入 /v1/listen 流式接口时，传入 model=nova-3、language=multi、diarize=true 与 interim_results=true 即可开启多语种实时转写和说话人标注。

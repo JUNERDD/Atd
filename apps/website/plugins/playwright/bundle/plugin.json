@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "playwright",
+  "version": "1.0.0",
+  "description": "Official Microsoft Playwright browser automation connector and Apache-2.0 playwright-cli skill for deterministic end-to-end testing, form flows, and UI verification.",
+  "homepage": "https://github.com/microsoft/playwright-mcp",
+  "repository": "https://github.com/microsoft/playwright-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Microsoft",
+    "url": "https://playwright.dev"
+  },
+  "keywords": ["playwright", "browser-automation", "e2e", "testing", "microsoft", "skills"]
+}

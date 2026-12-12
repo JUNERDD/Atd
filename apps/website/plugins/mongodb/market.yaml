@@ -1,0 +1,59 @@
+category: data
+order: 324
+updated: '2026-12-09'
+en:
+  title: MongoDB
+  tagline: Query MongoDB, tune pipelines, design schemas, and build AI search.
+  summary: Connect Atd to MongoDB or Atlas via Keychain URI, bundled with 5 Apache-2.0 official skills and 40+ references for schema design, indexing, Vector Search, and Stream Processing.
+  overview: |-
+    Explore MongoDB collections, debug aggregation pipelines, and verify index coverage directly from Atd while keeping your connection string encrypted in macOS Keychain.
+
+    Bundles MongoDB’s complete Apache-2.0 skill suite and 40+ deep references covering deployment & connection pooling, document schema patterns and anti-patterns, ESR query tuning, natural-language querying, Atlas Vector & Hybrid Search, and Atlas Stream Processing.
+  uses:
+    - title: Design resilient document schemas
+      text: Apply 20+ official MongoDB schema patterns, embed-vs-reference rules, and anti-pattern checks.
+    - title: Optimize queries and pipelines
+      text: Apply ESR compound indexing, read explain plans, and generate safe read-only aggregation pipelines.
+    - title: Build Atlas Vector & Hybrid Search
+      text: Configure lexical search, vector indexes, automated embeddings, and reciprocal rank fusion.
+    - title: Operate Atlas Stream Processing
+      text: Provision workspaces, size parallelism, configure sources/sinks, and debug streaming pipelines.
+  demo:
+    surface: panel
+    caption: Inspect MongoDB collection indexes and diagnose a slow order query.
+    steps:
+      - user: Explain why querying orders by status and createdAt is slow in MongoDB.
+      - tool:
+          name: mongodb:explain
+          input: collection="orders" filter={"status":"pending"} sort={"createdAt":-1}
+          output:
+            - 'winningPlan: COLLSCAN · docsExamined: 384,210 · nReturned: 42'
+      - agent: 'The query performs a full COLLSCAN over 384,210 documents to return 42 results. Creating a compound index on { status: 1, createdAt: -1 } follows the ESR rule and avoids sorting in memory.'
+zh:
+  title: MongoDB
+  tagline: 查询集合、调优聚合管线，并内置 MongoDB 全套官方开源技能。
+  summary: 通过钥匙串安全连接 MongoDB 或 Atlas，内置 5 组 Apache-2.0 官方技能与 40+ 参考手册，涵盖数据建模、查询调优、向量检索与流处理。
+  overview: |-
+    在 Atd 中安全探索 MongoDB 集合、调试聚合管线并核查索引覆盖，连接串全程加密存放于 macOS 钥匙串。
+
+    随包提供 MongoDB 官方全套 Apache-2.0 技能与 40 余篇参考指南，涵盖集群连接池调优、文档建模模式与反模式、ESR 索引与执行计划诊断、Atlas 向量与混合检索及 Atlas Stream Processing 流处理。
+  uses:
+    - title: 设计高扩展文档模型
+      text: 借助 20 余份官方建模指南掌握内嵌与引用权衡、分桶与版本演进模式，规避常见反模式。
+    - title: 调优查询与聚合管线
+      text: 依据 ESR 复合索引原则分析执行计划，并结合集合 Schema 安全生成只读查询。
+    - title: 构建 Atlas 向量与混合检索
+      text: 落地全文检索、向量索引、自动向量化与混合 RRF 排序方案。
+    - title: 搭建 Atlas 流处理管线
+      text: 按官方指南规划流处理工作区、并行度、数据源连接与故障排查。
+  demo:
+    surface: panel
+    caption: 在 MongoDB 中分析 orders 集合慢查询并给出复合索引建议。
+    steps:
+      - user: 帮我查一下 MongoDB 里按 status 和 createdAt 查 orders 为什么慢。
+      - tool:
+          name: mongodb:explain
+          input: collection="orders" filter={"status":"pending"} sort={"createdAt":-1}
+          output:
+            - 执行计划：COLLSCAN · 扫描 384,210 篇文档 · 返回 42 条
+      - agent: '当前查询对 38.4 万篇文档做了全集合扫描（COLLSCAN）。按 ESR 法则建立 { status: 1, createdAt: -1 } 复合索引即可直接命中索引并免去内存排序。'

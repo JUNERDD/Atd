@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 import path from 'node:path';
 import type { McpLaunchKind, McpServerConfig } from '@atd/agent-contracts';
 import { httpEnvReads } from './env-references.js';
+import { isLiteralMcpRecord } from './literal-values.js';
 import { oauthAuthOf } from './oauth-client.js';
 import type { McpLaunchSpec } from './types.js';
 
@@ -28,7 +29,7 @@ export interface LaunchPlugin {
  */
 export function launchKind(record: McpServerConfig): McpLaunchKind | null {
   if (record.stdio) return 'mcp-stdio';
-  if (!record.http) return null;
+  if (!record.http || isLiteralMcpRecord(record)) return null;
   const { url, headers } = record.http;
   if (tokenEnvOf(record)) return 'mcp-http-env';
   return httpEnvReads(url, headers).names.length ? 'mcp-http-env' : null;

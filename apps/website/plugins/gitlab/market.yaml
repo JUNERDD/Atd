@@ -1,0 +1,57 @@
+category: developer
+order: 202
+updated: 2026-12-08
+en:
+  title: GitLab
+  tagline: Review merge requests, track issues, and inspect pipelines on GitLab.
+  summary: Connects Atd to GitLab.com with one-click sign-in so the agent can inspect projects, review merge request diffs, manage issues, and diagnose failing CI/CD pipelines.
+  overview: |-
+    Bring GitLab code review and pipeline troubleshooting into your Atd workspace. Sign in once with your GitLab account to search projects, read merge request discussions, and trace failing jobs without leaving the conversation.
+
+    Atd uses your GitLab permissions directly and asks for confirmation before creating issues, posting notes, or changing merge requests.
+  uses:
+    - title: Review merge requests in context
+      text: Summarize diffs, check open threads, and verify acceptance criteria alongside local files.
+    - title: Diagnose failing pipelines
+      text: Inspect CI/CD stages and job output to isolate broken builds or flaky tests.
+    - title: Keep issues organized
+      text: Search project issues, check milestone status, and draft follow-up tickets from findings.
+  demo:
+    surface: panel
+    caption: Ask Atd to check open merge requests and failed pipelines in a GitLab project.
+    steps:
+      - user: Check open merge requests in platform/billing with failing pipelines.
+      - tool:
+          name: gitlab:list_merge_requests
+          input: project="platform/billing" state="opened"
+          output:
+            - '!284 · Add retry backoff to invoice webhook · pipeline: failed'
+            - '!281 · Upgrade Stripe SDK · pipeline: passed'
+      - agent: MR !284 has a failing pipeline on platform/billing. Want me to inspect the failed job trace and suggest a fix?
+zh:
+  title: GitLab
+  tagline: 在 Atd 中审阅合并请求、追踪议题并排查 GitLab 流水线。
+  summary: 一键登录 GitLab.com，让智能体检索项目、审阅 Merge Request 差异、管理议题并诊断失败的 CI/CD 流水线。
+  overview: |-
+    将 GitLab 的代码评审与流水线排障直接融入 Atd 任务流。登录你的 GitLab 账号后，即可在对话中检索项目、查看合并请求讨论并定位构建失败原因。
+
+    所有操作严格遵循你的 GitLab 权限，创建议题、发表评论或变更状态前均会先向你确认。
+  uses:
+    - title: 结合上下文审阅合并请求
+      text: 汇总代码差异、梳理未解决讨论，并对照本地代码核验改动质量。
+    - title: 快速定位失败流水线
+      text: 查看 CI/CD 阶段与失败任务日志，缩短构建故障排查时间。
+    - title: 同步追踪项目议题
+      text: 检索议题与里程碑进度，将排障结论整理为清晰的跟踪工单。
+  demo:
+    surface: panel
+    caption: 让 Atd 检查 GitLab 项目中流水线失败的合并请求。
+    steps:
+      - user: 查一下 platform/billing 里流水线失败的打开状态合并请求。
+      - tool:
+          name: gitlab:list_merge_requests
+          input: project="platform/billing" state="opened"
+          output:
+            - '!284 · 为账单 Webhook 增加退避重试 · 流水线：failed'
+            - '!281 · 升级 Stripe SDK · 流水线：passed'
+      - agent: platform/billing 中只有 !284 的流水线失败了。需要我查看它的失败任务日志并定位原因吗？

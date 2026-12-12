@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installBridge } from '../../../tests/app-test-bridge';
 import type { Connection } from '../../client/providers/schema';
+import { bridgeKeys } from '../../lib/bridge-cache';
+import { queryClient } from '../../lib/query-client';
 import { ModelConfigPopover } from './model-config-popover';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -133,5 +135,79 @@ describe('model search focus and teardown', () => {
         expect(document.querySelector('[data-radix-focus-guard]')).not.toBeInTheDocument();
       });
     }
+  });
+
+  it('uses overlay scrollbars with scroll shadow across model picker lists', async () => {
+    const connection = await connectionFixture();
+    queryClient.setQueryData(bridgeKeys.serviceStatus, {
+      state: 'connected',
+      detail: '',
+      serviceId: 'test',
+      epoch: 1,
+      draining: false,
+      activeRuns: 0,
+      pendingConfirms: 0,
+      pendingCapabilities: 0,
+      dataDir: null,
+      baseUrl: null,
+      stream: { epoch: 1, seq: 0 },
+    });
+    vi.mocked(window.desktop!.settings.providers.contexts).mockResolvedValue({
+      options: [
+        { tier: 'standard', contextWindow: 128000, pricedAbove: null },
+        { tier: 'long', contextWindow: 1000000, pricedAbove: 128000 },
+      ],
+      defaultTier: 'standard',
+      selected: 'standard',
+      catalogWindow: 128000,
+      choices: [],
+      custom: null,
+    });
+    const user = userEvent.setup();
+    render(
+      <ModelConfigPopover
+        connections={[connection]}
+        model={{ connectionId: connection.connectionId, modelId: 'model-0' }}
+        aliases={[
+          {
+            id: 'alias-1',
+            name: 'Default alias',
+            connectionId: connection.connectionId,
+            modelId: 'model-0',
+          },
+        ]}
+        onSelectAlias={() => {}}
+        hideEffort
+        onModelChange={() => {}}
+      />,
+    );
+
+    const assertOverlayShadowViewport = (viewport: HTMLElement | null) => {
+      expect(viewport).toHaveClass('scroll-shadowed');
+      Object.defineProperty(viewport, 'clientHeight', { configurable: true, value: 200 });
+      Object.defineProperty(viewport, 'scrollHeight', { configurable: true, value: 600 });
+      Object.defineProperty(viewport, 'scrollTop', { configurable: true, value: 0 });
+      fireEvent.scroll(viewport!);
+      expect(viewport).toHaveAttribute('data-overflow-y', 'true');
+      expect(viewport).toHaveAttribute('data-bottom-scroll', 'true');
+      expect(viewport).not.toHaveAttribute('data-lane-y');
+    };
+
+    await user.click(screen.getByRole('button', { name: /Model 0.*128k/ }));
+    assertOverlayShadowViewport(
+      document.querySelector<HTMLElement>('.model-picker [data-slot="scroll-area-viewport"]'),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'ModelModel 0' }));
+    await screen.findByRole('combobox');
+    assertOverlayShadowViewport(
+      document.querySelector<HTMLElement>('.model-picker [data-slot="scroll-area-viewport"]'),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await user.click(await screen.findByRole('button', { name: /Context/ }));
+    assertOverlayShadowViewport(
+      document.querySelector<HTMLElement>('.model-picker [data-slot="scroll-area-viewport"]'),
+    );
   });
 });

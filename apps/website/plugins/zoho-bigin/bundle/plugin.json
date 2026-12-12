@@ -1,0 +1,37 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "zoho-bigin",
+  "version": "1.0.0",
+  "description": "Connect Atd to your Zoho Bigin CRM workspace via your Zoho portal host to review pipelines, contacts, deals, calls, and follow-ups.",
+  "homepage": "https://www.zoho.com/mcp/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["zoho", "bigin", "crm", "pipelines", "contacts", "smb"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "zoho-bigin": {
+          "allowedHostSuffixes": [
+            ".zohomcp.com",
+            ".zohomcp.eu",
+            ".zohomcp.in",
+            ".zohomcp.com.au",
+            ".zohomcp.jp"
+          ]
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

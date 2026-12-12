@@ -1,67 +1,87 @@
-import { Card } from '@atd/ui/components/card';
+import { FieldsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
+import { SettingsHeadingPlaceholder } from './settings-heading-placeholder';
+import type { SettingsPlaceholderHint } from './settings-placeholder-hint';
 import {
-  FieldsPlaceholder,
-  ItemsPlaceholder,
-  LoadingPlaceholder,
-  TextPlaceholder,
-} from '../../components/loading-placeholder';
+  AboutSectionPlaceholder,
+  AgentSectionPlaceholder,
+  ComputerSectionPlaceholder,
+  DiagnosticsSectionPlaceholder,
+  GeneralSectionPlaceholder,
+  PermissionsSectionPlaceholder,
+  ProvidersSectionPlaceholder,
+} from './settings-section-placeholders';
+import type { SettingsSectionId } from './settings-sections';
+import {
+  AutomationsSectionPlaceholder,
+  CommandsSectionPlaceholder,
+  ExtensionsSectionPlaceholder,
+  MemorySectionPlaceholder,
+} from './settings-workspace-placeholders';
+
+export { SettingsHeadingPlaceholder } from './settings-heading-placeholder';
+
+function renderSectionPlaceholder(
+  section: SettingsSectionId,
+  label: string,
+  hint?: SettingsPlaceholderHint,
+) {
+  switch (section) {
+    case 'general':
+      return <GeneralSectionPlaceholder label={label} />;
+    case 'agent':
+      return <AgentSectionPlaceholder label={label} />;
+    case 'providers':
+      return <ProvidersSectionPlaceholder label={label} hint={hint} />;
+    case 'permissions':
+      return <PermissionsSectionPlaceholder label={label} />;
+    case 'computer':
+      return <ComputerSectionPlaceholder label={label} />;
+    case 'commands':
+      return <CommandsSectionPlaceholder label={label} hint={hint} />;
+    case 'automations':
+      return <AutomationsSectionPlaceholder label={label} hint={hint} />;
+    case 'memory':
+      return <MemorySectionPlaceholder label={label} hint={hint} />;
+    case 'extensions':
+      return <ExtensionsSectionPlaceholder label={label} hint={hint} />;
+    case 'diagnostics':
+      return <DiagnosticsSectionPlaceholder label={label} />;
+    case 'about':
+      return <AboutSectionPlaceholder label={label} />;
+  }
+}
 
 /**
- * A `SettingsHeading` while its page loads, in the heading's own classes. An overview shows only
- * its description (its title is visually hidden: the breadcrumb names the section); a sub-page
- * shows its title at the 24/32 heading line, and a description under it when it has one.
+ * A settings page before the settings snapshot or lazy section chunk arrives: dispatches a 1:1
+ * section-matched skeleton for every `SettingsSectionId` (and optional deep-link `hint`). Pass
+ * `framed={false}` when the caller already wraps the placeholder in `.settings-page`.
  */
-export function SettingsHeadingPlaceholder({
-  subpage = false,
-  description = true,
+export function SettingsPagePlaceholder({
+  section = 'general',
+  hint,
+  label,
+  framed = true,
 }: {
-  subpage?: boolean;
-  description?: boolean;
+  section?: SettingsSectionId;
+  hint?: SettingsPlaceholderHint | undefined;
+  label: string;
+  framed?: boolean;
 }) {
-  return (
-    <div className="settings-page-heading">
-      <div className="settings-section-heading">
-        {subpage && <TextPlaceholder size="heading" width="third" />}
-        {description && <TextPlaceholder width="threeFifths" />}
-      </div>
-    </div>
-  );
+  const content = renderSectionPlaceholder(section, label, hint);
+  return framed ? <div className="settings-page">{content}</div> : content;
 }
 
 /**
- * A settings page before the settings snapshot arrives: an overview's heading over one titled
- * group of rows in a settings card, in the classes the General page uses for its groups.
- */
-export function SettingsPagePlaceholder({ label }: { label: string }) {
-  return (
-    <div className="settings-page">
-      <LoadingPlaceholder label={label}>
-        <SettingsHeadingPlaceholder />
-        <div className="settings-shortcut-groups">
-          <div className="settings-shortcut-group">
-            <TextPlaceholder width="quarter" />
-            <Card size="sm" className="settings-card">
-              <ItemsPlaceholder count={4} inCard />
-            </Card>
-          </div>
-        </div>
-      </LoadingPlaceholder>
-    </div>
-  );
-}
-
-/**
- * An editor sub-page (a command's or an automation's) opened before the item it edits is read:
- * the sub-page title over its fields, with the editor's 16px heading gap and the 3px inset its
- * fields keep for focus rings.
+ * An editor sub-page opened before the item it edits is read: `.settings-editor` activates the
+ * viewport-height scroll contract (`settings.css`) while the sub-page title sits over its fields
+ * at the editor's 16px heading gap, flush with `SettingsHeading` (matching `.settings-page-scroll`
+ * canceling `.settings-editor-inner`'s 3px focus-ring inset in loaded editors).
  */
 export function SettingsEditorPlaceholder({ label }: { label: string }) {
   return (
-    <LoadingPlaceholder label={label} className="gap-4">
+    <LoadingPlaceholder label={label} className="settings-editor">
       <SettingsHeadingPlaceholder subpage description={false} />
-      <div className="p-0.75">
-        <FieldsPlaceholder />
-      </div>
+      <FieldsPlaceholder />
     </LoadingPlaceholder>
   );
 }

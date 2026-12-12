@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pagerduty",
+  "version": "1.0.0",
+  "description": "Connect Atd to PagerDuty with OAuth sign-in to check on-call schedules, inspect and update incidents, and review service dependencies.",
+  "homepage": "https://github.com/PagerDuty/pagerduty-mcp-server",
+  "repository": "https://github.com/PagerDuty/pagerduty-mcp-server",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "PagerDuty",
+    "url": "https://www.pagerduty.com"
+  },
+  "keywords": ["pagerduty", "on-call", "incidents", "alerting", "sre"]
+}

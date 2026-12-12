@@ -1,0 +1,59 @@
+category: data
+order: 329
+updated: 2026-12-09
+en:
+  title: Qdrant
+  tagline: Vector memory & hybrid search with official Qdrant scaling skills.
+  summary: Connects Atd to Qdrant Cloud or self-hosted clusters with built-in embeddings and five official Apache-2.0 skill packs for hybrid search, tuning, scaling, and ops.
+  overview: |-
+    Turn a Qdrant collection into a fast semantic memory layer for project docs, decisions, and code notes with built-in FastEmbed embeddings and Keychain-protected credentials.
+
+    Ships five curated official Qdrant skill packs covering hybrid search & score fusion, latency/indexing/memory optimization, cluster sizing & multitenancy, Cloud/Hybrid/Edge operations, and zero-downtime model migrations.
+  uses:
+    - title: Build hybrid dense + sparse search
+      text: Combine dense embeddings and BM25/sparse prefetches with RRF/DBSF fusion and relevance diagnosis.
+    - title: Optimize latency, indexing & RAM
+      text: Tune HNSW parameters, quantization, ingestion throughput, and memory footprint for production load.
+    - title: Size & scale multi-tenant clusters
+      text: Estimate RAM/disk before provisioning and scale QPS, data volume, or tenants horizontally or vertically.
+    - title: Operate Qdrant Cloud & migrations
+      text: Monitor deployments, choose Cloud/Hybrid/Edge topologies, and migrate embedding models with zero downtime.
+  demo:
+    surface: panel
+    caption: Recall stored deployment runbooks from a Qdrant collection in chat.
+    steps:
+      - user: Search Qdrant for our rollback checklist when a payments release spikes 500s.
+      - tool:
+          name: qdrant:qdrant-find
+          input: query="payments release 500 rollback checklist"
+          output:
+            - Payments Rollback Runbook · pin previous image tag, pause webhook consumer, verify ledger
+      - agent: 'Retrieved the Payments Rollback Runbook from Qdrant: revert to the previous container digest, pause the webhook consumer during drain, and verify ledger parity before resuming.'
+zh:
+  title: Qdrant
+  tagline: Qdrant 语义向量检索与记忆，内置混合搜索、调优与扩缩容技能。
+  summary: 连接 Qdrant Cloud 或自建集群，内置混合检索、性能内存调优、容量规划与多租户、云运维及模型迁移 5 大官方 Apache-2.0 技能包。
+  overview: |-
+    将 Qdrant 集合变为团队文档、架构决策与代码笔记的高速语义记忆层，配合内置 FastEmbed 向量化与钥匙串加密凭据即连即用。
+
+    内置 5 组 Qdrant 官方 Apache-2.0 技能包，覆盖稠密+稀疏混合检索与排序融合、延迟与内存优化、集群容量规划与多租户隔离、Cloud/Hybrid/Edge 运维以及无停机向量模型迁移。
+  uses:
+    - title: 构建混合检索与相关性诊断
+      text: 组合稠密向量与 BM25 稀疏预取，使用 RRF/DBSF 融合排序并排查召回质量问题。
+    - title: 调优查询延迟、写入与内存占用
+      text: 优化 HNSW 索引参数、向量量化、批量入库吞吐与生产环境内存开销。
+    - title: 规划集群容量与多租户扩缩容
+      text: 上线前精准估算内存磁盘，按 QPS、数据量与租户隔离需求灵活水平或垂直扩展。
+    - title: 运维 Qdrant 集群与无停机迁移
+      text: 配置监控排障、选择 Cloud/Hybrid/Edge 形态并安全完成嵌入模型与版本升级。
+  demo:
+    surface: panel
+    caption: 从 Qdrant 集合中按语义召回支付发布异常回滚手册。
+    steps:
+      - user: 在 Qdrant 里查一下支付服务上线出现 500 飙升时的回滚检查清单。
+      - tool:
+          name: qdrant:qdrant-find
+          input: query="payments release 500 rollback checklist"
+          output:
+            - 支付回滚手册 · 切回上一个镜像标签、暂停 Webhook 消费者、核对账本一致性
+      - agent: 已从 Qdrant 召回支付回滚手册：先回切上一版镜像摘要，排水期间暂停 Webhook 消费，确认账本一致后再恢复流量。

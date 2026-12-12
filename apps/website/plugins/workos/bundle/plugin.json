@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "workos",
+  "version": "1.1.0",
+  "description": "Connect Atd to WorkOS via OAuth with 3 MIT official skills and 70+ framework references covering AuthKit setup, Enterprise SSO, SCIM Directory Sync, RBAC/FGA, Audit Logs, and WorkOS Widgets.",
+  "homepage": "https://github.com/workos/skills",
+  "repository": "https://github.com/workos/skills",
+  "license": "MIT",
+  "author": {
+    "name": "WorkOS",
+    "url": "https://workos.com"
+  },
+  "keywords": ["workos", "authkit", "sso", "scim", "enterprise-auth", "rbac", "widgets", "skills"]
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "docker-mcp-gateway",
+  "version": "1.1.0",
+  "description": "Connect Atd to Docker Desktop's containerized tool gateway with official Docker skills for builds, Compose, sandboxes, guardrails, and agents.",
+  "homepage": "https://docs.docker.com/ai/mcp-catalog-and-toolkit/",
+  "repository": "https://github.com/docker/skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Docker",
+    "url": "https://www.docker.com"
+  },
+  "keywords": ["docker", "containers", "gateway", "compose", "dockerfile", "sandbox", "skills"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "docker",
+          "label": "Docker Desktop",
+          "installUrl": "https://docs.docker.com/get-docker/",
+          "installCommand": "brew install --cask docker"
+        }
+      ]
+    }
+  }
+}

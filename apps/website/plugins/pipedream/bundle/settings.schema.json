@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["accessToken", "externalUserId"],
+  "properties": {
+    "accessToken": {
+      "type": "string",
+      "title": "Pipedream Access Token",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["pd_xxxxxxxxxxxxxxxx"],
+      "helpUrl": "https://pipedream.com/docs/connect/mcp/developers"
+    },
+    "externalUserId": {
+      "type": "string",
+      "title": "External User ID",
+      "description": "Your Pipedream Connect user identifier for scoping connected apps.",
+      "examples": ["user-123"],
+      "helpUrl": "https://pipedream.com/docs/connect/mcp/developers"
+    }
+  }
+}

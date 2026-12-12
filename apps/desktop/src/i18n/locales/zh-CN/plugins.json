@@ -140,12 +140,35 @@
       "title": "{{name}} 正在等待授权",
       "description_one": "有一个请求正在等待你的答复。",
       "description_other": "有 {{count}} 个请求正在等待你的答复。",
-      "review": "查看"
+      "review": "查看",
+      "notice_one": "{{name}} 有 1 项权限请求正在等待确认。",
+      "notice_other": "{{name}} 有 {{count}} 项权限请求正在等待确认。",
+      "reviewAction": "查看"
     },
     "review": {
       "title": "自你批准以来的更改",
       "keep": "保留之前的权限",
+      "notNow": "暂不更改",
       "accept": "接受更改",
+      "accepting": "正在应用…",
+      "action": "审阅更改",
+      "loading": "正在加载变更…",
+      "empty": "此更新扩展了该插件的能力范围。",
+      "dialogPermissionsTitle": "审阅 {{name}} 的权限变更",
+      "dialogContentTitle": "审阅 {{name}} 的新增内容",
+      "dialogDescription": "确认前，{{name}} 仍只使用你此前批准的范围。",
+      "noticeKindCount_one": "更新新增了「{{kind}}」（1 项），确认后才会启用。",
+      "noticeKindCount_other": "更新新增了「{{kind}}」（{{count}} 项），确认后才会启用。",
+      "noticeKinds": "更新新增了{{kinds}}，确认后才会启用。",
+      "noticeSensitive_one": "更新请求了敏感权限（共 1 项变更），确认前仅运行已批准范围。",
+      "noticeSensitive_other": "更新请求了敏感权限（共 {{count}} 项变更），确认前仅运行已批准范围。",
+      "noticeCapabilities_one": "更新请求了 1 项新能力，确认前仅运行已批准范围。",
+      "noticeCapabilities_other": "更新请求了 {{count}} 项新能力，确认前仅运行已批准范围。",
+      "noticeFallback": "更新扩展了 {{name}} 的能力范围，确认前仅运行已批准部分。",
+      "kindAddedCount_one": "新增 1 项，确认后即可在对话中使用，无需额外系统权限。",
+      "kindAddedCount_other": "新增 {{count}} 项，确认后即可在对话中使用，无需额外系统权限。",
+      "kindAdded": "确认后即可启用此内容，无需额外系统权限。",
+      "kindRemoved": "此版本不再包含该类型内容。",
       "sections": {
         "permissions": "权限",
         "hooks": "钩子",
@@ -203,7 +226,15 @@
     "unset": "未设置",
     "clear": "清除",
     "keep": "保留",
+    "savedClear": "已存钥匙串 · 清除",
+    "clearedKeep": "已清除 · 保留原密钥",
+    "showSecret": "显示{{field}}",
+    "hideSecret": "隐藏{{field}}",
     "secretStored": "已存储在钥匙串中。输入新值以替换",
+    "getKey": "获取密钥",
+    "getKeyFor": "获取{{field}}",
+    "openHelp": "查看文档",
+    "openHelpFor": "查看{{field}}文档",
     "issues": {
       "required": "请输入值。",
       "number": "请输入数字。",
@@ -262,6 +293,138 @@
     "settingsSection": {
       "title": "{{plugin}} 页面",
       "description": "此页面由 {{plugin}} 自己绘制，在沙箱框架中运行，并通过插件保存。"
+    }
+  },
+  "detail": {
+    "overview": "概览"
+  },
+  "connect": {
+    "loading": "正在准备 {{name}}…",
+    "loadingGeneric": "正在准备连接…",
+    "cancel": "取消",
+    "done": "完成",
+    "later": "稍后再说",
+    "back": "返回",
+    "retry": "重新尝试",
+    "addedToast": "已添加 {{name}}，现在可在对话中直接使用。",
+    "connectedToast": "已连接 {{name}}。",
+    "security": {
+      "trigger": "安全说明",
+      "summary": "操作前确认 · 凭据存 Mac 钥匙串 · 随时可停用",
+      "more": "说明",
+      "less": "收起",
+      "actions": "每次执行操作前都会先向你确认。",
+      "credentials": "你的登录凭据和密钥会加密保存在 Mac 钥匙串中。",
+      "control": "你可以随时在设置中断开连接或关闭 {{name}}。"
+    },
+    "instant": {
+      "body": "添加 {{name}} 后，即可在对话中直接使用。",
+      "action": "添加 {{name}}",
+      "adding": "正在添加…"
+    },
+    "review": {
+      "title": "安装前确认权限",
+      "subtitle": "在沙盒中运行，开启插件时将确认以下权限。",
+      "install": "安装 {{name}}",
+      "installing": "正在安装…",
+      "installedToast": "已安装 {{name}}，准备好后可在页面上方开启。"
+    },
+    "preinstall": {
+      "includedTitle": "包含内容",
+      "methodInstant": "即装即用",
+      "methodOauth": "OAuth 2.0",
+      "methodForm": "API 密钥",
+      "methodLocal": "本机工具"
+    },
+    "oauth": {
+      "addBody": "在浏览器中登录你的 {{name}} 账号，即可完成添加并连接。",
+      "authBody": "在浏览器中登录你的 {{name}} 账号以完成连接。",
+      "optionalNote": "你也可以先跳过登录以使用公开能力，或登录账号获取完整功能。",
+      "addAndConnect": "添加并连接 {{name}}",
+      "addAndConnectShort": "添加并连接",
+      "connect": "连接 {{name}}",
+      "signedOutTitle": "尚未登录 {{name}}",
+      "signInAction": "登录 {{name}}",
+      "connecting": "正在打开浏览器…",
+      "skipSignIn": "先跳过登录"
+    },
+    "browser": {
+      "title": "请在浏览器中完成 {{name}} 登录…",
+      "description": "在 {{name}} 中批准访问后返回这里，此页面会自动更新。",
+      "reopen": "重新打开",
+      "manualToggle": "未自动跳回？粘贴回跳链接或验证码",
+      "manualHide": "收起手动回跳",
+      "manualLabel": "粘贴回跳链接或验证码",
+      "manualPlaceholder": "粘贴浏览器中的链接或验证码",
+      "manualSubmit": "完成"
+    },
+    "retryStep": {
+      "title": "登录未完成",
+      "action": "重新登录",
+      "addedNote": "已为你添加 {{name}}。你可以现在重试，或稍后在设置中连接。",
+      "existingNote": "请检查浏览器窗口后重新尝试登录。"
+    },
+    "form": {
+      "note": "你的连接信息将安全保存在本机。",
+      "keychainNote": "加密存本机钥匙串",
+      "saveAndConnect": "保存并连接",
+      "saveAndAdd": "保存并添加",
+      "saveChanges": "保存并验证",
+      "saveSettings": "保存",
+      "saving": "正在连接…",
+      "savingOnly": "正在保存…",
+      "noFields": "无需填写额外连接信息。",
+      "tenantSavedTitle": "信息已保存",
+      "tenantSavedBody": "请在浏览器中登录你的 {{name}} 账号以完成连接。",
+      "tenantLogin": "使用 {{name}} 账号登录",
+      "errors": {
+        "rejected": "密钥或凭据未通过验证，请检查后重试。",
+        "denied": "访问被拒绝，请检查填写的信息后重试。",
+        "unreachable": "无法访问该地址，请检查链接和网络连接后重试。",
+        "timeout": "连接超时，请检查信息后重试。",
+        "generic": "无法使用这些信息建立连接，请核对后重试。"
+      }
+    },
+    "local": {
+      "checking": "正在检测本机运行 {{name}} 所需的环境…",
+      "statusReady": "已就绪",
+      "readyTitle": "本机环境已就绪",
+      "statusBundled": "内置",
+      "statusMissing": "未安装",
+      "missingTitle": "本机缺少运行依赖",
+      "missingDescription": "在终端安装缺失工具后点击重新检测。",
+      "copyCommand": "复制",
+      "copiedCommand": "已复制",
+      "installGuide": "安装指南",
+      "checkAgain": "重新检测",
+      "checkingAgain": "检测中…",
+      "readyDescription": "点击后弹出 macOS 确认窗口，允许运行本地工具。",
+      "readyCliDescription": "此 Mac 已安装所需工具。添加 {{name}} 后，即可在对话中使用。",
+      "bundledTitle": "内置运行环境已就绪",
+      "bundledDescription": "Atd 已自带运行此工具所需的组件，无需额外安装。",
+      "noHostNote": "允许本地工具需要在桌面应用中操作。",
+      "add": "添加",
+      "addAndAllow": "添加并允许",
+      "reviewAndAllow": "查看并允许",
+      "allowing": "等待系统确认…",
+      "deniedTitle": "尚未授予运行权限",
+      "deniedAddedNote": "已添加 {{name}}，但在你允许之前不会运行。",
+      "deniedExistingNote": "在你允许之前，{{name}} 不会运行。",
+      "reviewAgain": "重新允许",
+      "deniedReasons": {
+        "busy": "当前已有另一个确认窗口打开，请先处理后再试。",
+        "changed": "等待期间工具配置发生了变化，请重新查看并允许。",
+        "unavailable": "暂时无法打开确认窗口，请稍后再试。"
+      }
+    },
+    "success": {
+      "title": "已连接 {{name}}",
+      "addedTitle": "{{name}} 已就绪",
+      "description": "现在你可以在对话中使用 {{name}} 了。"
+    },
+    "loadError": {
+      "title": "无法准备 {{name}}",
+      "description": "请检查网络连接后重试。"
     }
   }
 }

@@ -118,7 +118,8 @@ docs-highlight.ts      Tokenizes fenced doc code blocks at build time with @pier
 
 Section headings and introductions share the page's center line, with no category label beside them.
 The shared content column grows to 1680 px on wide screens, on the 24 px grid; the interface
-showcase, feature display, download section and footer follow the same edges. The download wide
+showcase, download section and footer follow the same edges. The centered capability grid caps at
+1280 px. The download wide
 review is `4259:15568`, and the footer wide review is `4259:16030`. Blog posts retain their
 1200 px reading layout within the wider site.
 Every page with a footer (all but the diagnostic downloads) ends on the app panel's flowing light
@@ -137,20 +138,20 @@ over it, so a frame costs a draw of one or two thousand texels and no repaint. I
 `Website / Site footer` carries the floor and an `Afterglow` band whose masks are a still frame of
 the shader, lit in `dot/lit` at `glow/level`, with `glow/veil` of that light between the holes; the
 wide review `4259:16030` and `Footer · Afterglow · Review` (`4388:22220`) show it.
-The features plate is one LED display set into the plate, a channel per capability (models,
-computer use, extensions, memory, permissions and running locally). Each channel is 21 × 15 dots and lights its
-capability's 11 × 11 pictogram (`src/sections/features/glyphs.ts`) on the shared LED board
-(`src/ui/led-board.tsx`), which also draws the download board: the dots power on column by column
-as the plate arrives, and a fine pointer swells them like a loupe. Strips use equal-width channels.
-Wide (from 1100px), the six channels fill the content column in one strip
-with hairline seams and their names and lines are centered beneath them; regular (700–1099px),
-they form two strips of three; compact, each channel is a small square display (64–88px), cropped to the pictogram and one ring of dots, beside its name and line.
-Each capability's description has two short lines authored in `copy.ts`; preserve their newline
-so the descriptions align in both languages, while allowing enlarged text to reflow.
-The features reviews (`2564:159329` desktop, `4259:13637` wide, `2564:159355` compact) compose the shared section
-heading with `Website / Feature channel` (Layout=Strip with Position Start, Middle, End;
-Layout=Compact), whose Pictogram property swaps among `Website / Feature pictogram` (one variant
-per capability).
+From 1100 px, the homepage capabilities form two groups. Each pairs a tall card with two horizontal
+cards. Computer use and Runs locally get the tall cards. The cards use two equal columns from
+700 px and stack on smaller screens. Headings and descriptions sit at the top left, with the art
+below or to the right of the copy.
+
+The six illustrations in [`src/sections/features/art/`](src/sections/features/art/) show dark
+interface details with fine grain and restrained highlights. Both site themes render the art in
+grayscale on a dark surface. Vite fingerprints the WebP assets, and browsers load them near the
+section. The shared Figma sources are `Website / Capability bento` (`5512:41129`) and
+`Website / Capability artwork` (`5513:35449`).
+
+On hover with a fine pointer, one subdued highlight follows the pointer across the grid and lights
+the nearby card borders, including when the pointer is in a gap. Reduced motion uses a steady
+outline on the hovered card. The Figma border states are in `5518:34196`.
 
 ## Blog
 
@@ -289,6 +290,14 @@ CC0 1.0 Public Domain), uploaded once as a 2880 px JPEG and cropped per scene so
 notes sit over sky or water rather than the lit skyline (Chinese and English share each crop).
 They are exported at 1440 × 900 (1x) as WebP at quality 85.
 
+The 0.13.1 images are in `project/5494:236166`, in the
+`W · Website · Blog · 0.13.1 images` section on the Website page (English `5494:236167`,
+Chinese `5494:239179`). The scene uses the linked Settings window and marketplace card
+variants to show Extensions › Explore with the release catalog's Business and Developer
+shelves. The sidebar footer includes the linked Diagnostics button next to About. The window's
+translucent dark material blurs the _Purple night_ backdrop
+behind it. Both frames export at 1440 × 900 (1x) as WebP at quality 85.
+
 ### Design
 
 The pages are designed in the project design file's `Website / Blog · Review · code-backed`
@@ -363,8 +372,8 @@ tiers and module names the privacy section uses live in `src/content/plugins-cap
   same endpoints live on `pnpm dev:website`. Vercel caches `/plugins/packages/*` immutably.
 - `@atd/plugin-kit` and `typebox` run strictly in Node build modules; the browser receives only
   plain data via `virtual:atd-plugins` (the hub's entries), `virtual:atd-plugin/<slug>` (a detail
-  page), lazy `virtual:atd-plugins-search/<lang>`, `virtual:atd-plugin-demos` (every demo, for the
-  cards' previews) and `virtual:atd-plugin-themes.css`, the generated stylesheet that gives each
+  page), lazy `virtual:atd-plugins-search/<lang>`, `virtual:atd-plugin-demos` (the featured demo) and
+  `virtual:atd-plugin-themes.css`, the generated stylesheet that gives each
   theme preview its colors. Theme palettes ship only in that stylesheet.
 - **Install in Atd** opens `atd://plugins/<slug>` and reveals a fallback: the copyable canonical URL
   (`https://atd.best/plugins/<slug>`) to paste in Settings › Extensions › Add › Install plugin, a
@@ -373,27 +382,26 @@ tiers and module names the privacy section uses live in `src/content/plugins-cap
 
 ### Pages
 
-- The hub: the title lit in dots, a lede and the ⌘K search; shelves with their counts (All, Safety,
-  Productivity, Integrations, Appearance); the featured plugin beside its live demo with its install
-  bar; a card per plugin with a compact preview (its demo, or its themes' swatches), tagline, the
-  places it shows up in and a one-line trust summary; how installing works in three steps; and a
-  call to build your own in the plugin docs. Every plugin's card, the featured one included, opens
-  the plugin's page from anywhere on the card, its demo too; only the featured card's install bar
-  and details button take their own clicks.
+- The hub shows the dot-lit title, a lede, ⌘K search, category filters with counts, a featured
+  plugin with a live demo and direct installation, the filtered list, installation steps and a link
+  to the plugin docs. Each catalog card pairs the plugin's mark with its name, tagline, category,
+  locations in Atd and trust summary. Clicking the card opens the detail page.
+- Each shelf initially shows up to 24 cards. Load more reveals the next 24 in order.
+  Switching shelves resets the list to its first batch.
 - A detail page: the hero (shelf, title, tagline, summary, install bar, license, required Atd,
   updated date and trust badges) beside the demo, or a light and dark gallery of each theme; What
   you can do; Where it shows up in Atd; Make it yours (the settings, when there are any); Privacy &
   permissions in plain words, with a collapsed Technical details list (id, version, layer, parts,
   capability operations, hooks, runtime entry, archive size, SHA-512 and source); then more plugins
   from the same shelf first.
+- Catalog and related-plugin cards show the plugin's brand mark alone in their preview. Plugins
+  without a mark use initials from their localized name.
 - Demos (`src/pages/plugins/scene/`) are HTML and CSS drawn from the demo steps, never images. Each
   step reveals after the one before it, the whole scene reads as text to screen readers, and it
   shows complete and still under reduced motion. On the `desktop` surface a list opens in Atd's own
   panel over the desktop, as a status item's command does in Atd. A full scene keeps Atd's default
   500 × 680 pt panel: a longer conversation scrolls inside it and follows its latest step, as Atd's
-  transcript does (`scene/use-follow-latest.ts`), and rests at its end under reduced motion. The
-  hub's featured card draws its scene a step smaller (zoom at most 0.7), so the card fits on a
-  laptop screen.
+  transcript does (`scene/use-follow-latest.ts`), and rests at its end under reduced motion.
 - The copy lives in `src/pages/plugins/copy.ts`, `detail-copy.ts`, `privacy-copy.ts` and
   `scene/scene-copy.ts`, in English and Chinese, with Atd's own wording for its controls.
 
@@ -424,12 +432,12 @@ The marketplace pages are designed in `Website / Plugins · Review · code-backe
   `Notification` (`4947:29896`), `Status` (`4947:29897`) and `List` (`4947:29981`, Card and
   Framed: Atd's plugin view with its breadcrumb and 48 pt two-line rows), with
   `Website / Scene · Traffic lights` (`4985:32769`) and `Website / Scene phone` (`4949:29926`). The
-  desktop docks Atd's panel 16 pt from the work area's edges, 20 pt under a banner. In the hub
-  frames the featured scene's steps sit in a clipped, bottom-aligned `Scroll viewport` frame inside
-  the steps slot, so its panel keeps Atd's height and shows the latest steps.
+  desktop docks Atd's panel 16 pt from the work area's edges, 20 pt under a banner.
 - Themes: `Website / Plugin theme preview` (`4950:29887`) and `Website / Plugin theme swatches`
   (`4998:36602`, Regular and Small), painted by explicit modes of the local plugin-themes variable
   collection (`4943:5`): Moss, Indigo and Slate, each light and dark.
+- Catalog covers use `Website / Plugin brand preview` (`5499:42498`), with editable
+  desktop English and compact Chinese examples at `5499:42505`.
 - Shared: `Website / Site nav` (`3686:8984`, its Plugins link exposed) and `Website / Site footer`
   (`3686:9020`).
 
@@ -638,14 +646,14 @@ dev and preview servers at `/api/github`) revalidates the live count through the
 
 ## Interface showcase
 
-The showcase presents ten static product illustrations in three groups: in place (selection,
-review and screenshot), panel and conversation (main panel, conversation and Mini Panel), and
-apps and connections (computer use, Apps, automations and settings). Each scene is designed with
-editable, connected product components in the canonical Figma Website page, then exported as a
-1440 × 900 transparent WebP in English and Chinese. Product compositions have safe margins over
+The showcase presents twelve static product illustrations in three groups: in place (selection,
+review, screenshot and Atd for Chrome), panel and conversation (main panel, conversation and Mini
+Panel), and apps and connections (plugin marketplace, computer use, Apps, automations and settings).
+Each scene uses editable, connected product components on the canonical Figma Website page and is
+exported as a 1440 × 900 transparent WebP in English and Chinese. Product compositions have safe margins over
 one shared backdrop; Mini Panel anchors to the right, while the other scenes stay centered.
 The source nodes, backdrop credit and export settings are
-in [`public/cases/README.md`](public/cases/README.md). The homepage loads images only; earlier film
+in [`public/cases/README.md`](public/cases/README.md). The homepage loads images only; earlier case
 clips remain archived source material.
 
 On wide screens, the grid-aligned showcase container grows to 1680 px, with a numbered index
@@ -798,6 +806,11 @@ The independent [R2 budget guard](../../ops/r2-budget-guard/README.md) can pause
 download buckets' public endpoints when the shared account approaches its allowance.
 
 ### Installer downloads
+
+The homepage download section centers two installer links under a soft monochrome gradient. The
+animated dot field belongs to the shared footer. The links stack on small screens. Compatibility,
+version and license appear below them. The desktop, wide and compact reviews are `2835:173726`,
+`4259:15568` and `2835:174185` on the Website page.
 
 The download section offers an explicit Apple silicon / Intel choice, and the nav's download key
 jumps to it rather than guessing the visitor's architecture. Installers are published per

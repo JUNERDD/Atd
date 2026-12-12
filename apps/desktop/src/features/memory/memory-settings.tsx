@@ -12,12 +12,12 @@ import { useCompositionQuery } from '@atd/ui/lib/ime';
 import { showToast } from '../../components/toast-store';
 import { USER_PLUGIN_ID } from '../service/plugin-rows';
 import { useOpenSettingsExtension, useSettingsSectionExit } from '../settings/settings-navigation';
-import { SettingsEditorPlaceholder } from '../settings/settings-page-placeholder';
 import { useSettingsPageHistory } from '../settings/use-settings-page-history';
 import { MemoryDeleteDialog } from './memory-delete-dialog';
 import type { MemoryGroup } from './memory-groups';
 import { MemoryOverview } from './memory-overview';
 import { MemoryPage } from './memory-page';
+import { MemoryPagePlaceholder } from './memory-page-placeholder';
 import { useMemoryWrites } from './memory-writes';
 import { reloadMemory, useMemorySnapshot } from './use-memory-snapshot';
 import './memory.css';
@@ -149,7 +149,7 @@ export function MemorySettings({
   if (route.page === 'unit' && !unit)
     return (
       <section className="memory-settings">
-        {feedback ?? <SettingsEditorPlaceholder label={t('memory.list.loading')} />}
+        {feedback ?? <MemoryPagePlaceholder label={t('memory.list.loading')} />}
       </section>
     );
   if (route.page !== 'list')

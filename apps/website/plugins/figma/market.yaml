@@ -1,0 +1,58 @@
+category: design
+order: 601
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Figma
+  tagline: Turn Figma frames and design tokens into production UI.
+  summary: Sign in with your Figma account to inspect layouts, variables, Code Connect mappings, and canvas previews right inside Atd.
+  overview: |-
+    Bridge design and engineering without manually inspecting layers or copying hex values. After signing in with your Figma account, Atd reads frames, spacing, typography, variables, and Code Connect component mappings directly from any Figma link you share.
+
+    Ask Atd to scaffold matching UI components, audit token consistency against your design system, or capture reference frames while every external call stays under your approval.
+  uses:
+    - title: Build components from a Figma link
+      text: Paste a frame URL to extract layout structure, spacing, and typography tokens into clean frontend code.
+    - title: Reuse mapped design-system components
+      text: Read Code Connect links so Atd composes your real codebase primitives instead of reinventing controls.
+    - title: Audit design-token parity
+      text: Compare variable collections and color tokens in Figma against your CSS or Tailwind theme definitions.
+  demo:
+    surface: panel
+    caption: Paste a Figma link to inspect variables and build a matching component.
+    steps:
+      - user: Build the billing banner from this Figma frame and match our design tokens.
+      - tool:
+          name: figma:get_design_context
+          input: fileKey="k9xQ2m" nodeId="412:89"
+          output:
+            - 'Frame: BillingBanner (720×96, gap 12px, radius 10px)'
+            - 'Tokens: surface/subtle, border/default, text/primary'
+      - agent: I extracted the frame layout and mapped all three semantic tokens. Ready to write BillingBanner.tsx using your existing Card and Button components.
+zh:
+  title: Figma
+  tagline: 贴入 Figma 链接，将设计稿与变量还原为前端界面。
+  summary: 登录你的 Figma 账号，在 Atd 中直接读取设计稿画板、设计变量、组件映射与画布截图。
+  overview: |-
+    打通设计与研发流程，无需反复切换图层面板或手动抄录色值与间距。登录 Figma 账号后，Atd 可根据你贴入的任意设计稿链接，直接读取画板结构、排版变量与 Code Connect 组件映射。
+
+    你可以让 Atd 按现有组件体系生成高还原界面、核对设计变量与主题代码的一致性，或拉取参考截图辅助排版，每次外部调用都会经过你的确认。
+  uses:
+    - title: 贴入链接直出前端组件
+      text: 提供 Figma 画板链接即可提取布局结构、间距与字号变量，快速生成对应界面代码。
+    - title: 优先复用既有组件库
+      text: 读取 Code Connect 组件映射关系，直接组合项目里的真实组件，避免重复造轮子。
+    - title: 核对设计变量一致性
+      text: 将 Figma 中的颜色、圆角与字号变量与本地主题文件逐项比对，及时发现偏差。
+  demo:
+    surface: panel
+    caption: 贴入 Figma 画板链接，读取设计变量并按现有组件库还原界面。
+    steps:
+      - user: 按这个 Figma 画板实现账单提示横幅，并严格对齐设计变量。
+      - tool:
+          name: figma:get_design_context
+          input: fileKey="k9xQ2m" nodeId="412:89"
+          output:
+            - 画板：BillingBanner（720×96，间距 12px，圆角 10px）
+            - 变量：surface/subtle、border/default、text/primary
+      - agent: 已提取画板布局并匹配全部 3 项语义变量，接下来直接基于现有 Card 与 Button 组件编写 BillingBanner.tsx。

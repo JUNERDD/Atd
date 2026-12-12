@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@atd/ui/components/badge';
 import { Button } from '@atd/ui/components/button';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
+import { Skeleton } from '@atd/ui/components/skeleton';
 import { BarAction } from '../../components/bar-action';
+import { TextPlaceholder } from '../../components/loading-placeholder';
 import { useActionFooter } from '../../components/use-overlay-footer';
 import { SettingsHeading } from '../settings/settings-heading';
 
@@ -46,22 +48,29 @@ function useDescriptionClamped(page: RefObject<HTMLElement | null>, text: string
 export function ExtensionPage({
   label,
   title,
+  icon,
   badge,
   titleExtra,
   description,
+  loadingDescription = false,
   backLabel,
   ai,
   note,
   actions,
+  loadingFooter = false,
   children,
 }: {
   /** Accessible name of the page region. */
   label: string;
   title: string;
+  /** Optional leading icon tile before the page title. */
+  icon?: ReactNode | undefined;
   badge?: ExtensionPageBadge | null | undefined;
   /** Controls after the title, such as a plugin's version and its switch. */
   titleExtra?: ReactNode;
   description?: string | undefined;
+  /** Reserves the description line with a placeholder bar while the item's metadata loads. */
+  loadingDescription?: boolean | undefined;
   /** Accessible name of the header's Back while the page is shown. */
   backLabel: string;
   /** Create or Edit with AI: hands the item to a new panel session seeded with its skill. */
@@ -70,6 +79,8 @@ export function ExtensionPage({
   note?: string;
   /** Trailing footer buttons, such as Cancel and Save. */
   actions?: ReactNode;
+  /** Reserves the floating overlay footer while an editable sub-page's record loads. */
+  loadingFooter?: boolean | undefined;
   children: ReactNode;
 }) {
   const { t } = useTranslation('settings');
@@ -77,7 +88,7 @@ export function ExtensionPage({
   const pageRef = useRef<HTMLElement>(null);
   const [expanded, setExpanded] = useState(false);
   const clamped = useDescriptionClamped(pageRef, description);
-  const hasFooter = Boolean(ai || note || actions);
+  const hasFooter = Boolean(ai || note || actions || loadingFooter);
   return (
     <section
       ref={pageRef}
@@ -87,6 +98,7 @@ export function ExtensionPage({
     >
       <SettingsHeading
         title={title}
+        leading={icon}
         titleHint={
           badge || titleExtra ? (
             <>
@@ -100,6 +112,11 @@ export function ExtensionPage({
         subpage
         backLabel={backLabel}
       />
+      {!description && loadingDescription ? (
+        <div className="loading-placeholder-delayed -mt-2" aria-hidden>
+          <TextPlaceholder width="twoThirds" />
+        </div>
+      ) : null}
       {clamped || expanded ? (
         <Button
           type="button"
@@ -122,19 +139,33 @@ export function ExtensionPage({
       </ScrollArea>
       {hasFooter ? (
         <footer ref={footerRef} className="editor-footer overlay-footer">
-          {ai ? (
-            <BarAction
-              type="button"
-              variant="glass"
-              disabled={ai.disabled}
-              icon={<Sparkles data-icon="inline-start" />}
-              label={ai.label}
-              onClick={ai.onClick}
-            />
-          ) : note ? (
-            <p className="settings-field-note">{note}</p>
-          ) : null}
-          {actions ? <div>{actions}</div> : null}
+          {loadingFooter && !ai && !note && !actions ? (
+            <>
+              <span className="loading-placeholder-delayed inline-flex" aria-hidden>
+                <Skeleton className="h-8 w-28 rounded-2xl" />
+              </span>
+              <div className="loading-placeholder-delayed" aria-hidden>
+                <Skeleton className="h-8 w-20 rounded-2xl" />
+                <Skeleton className="h-8 w-24 rounded-2xl" />
+              </div>
+            </>
+          ) : (
+            <>
+              {ai ? (
+                <BarAction
+                  type="button"
+                  variant="glass"
+                  disabled={ai.disabled}
+                  icon={<Sparkles data-icon="inline-start" />}
+                  label={ai.label}
+                  onClick={ai.onClick}
+                />
+              ) : note ? (
+                <p className="settings-field-note">{note}</p>
+              ) : null}
+              {actions ? <div>{actions}</div> : null}
+            </>
+          )}
         </footer>
       ) : null}
     </section>

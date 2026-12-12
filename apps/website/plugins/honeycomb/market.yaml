@@ -1,0 +1,61 @@
+category: developer
+order: 211
+updated: 2026-12-09
+en:
+  title: Honeycomb
+  tagline: Debug high-cardinality traces with Honeycomb skills and agents.
+  summary: Connects Atd to Honeycomb with OAuth, official investigation/OTel skills, /honeycomb-setup, and two autonomous observability subagents.
+  overview: |-
+    Debug distributed systems directly over Honeycomb telemetry. Sign in once with your Honeycomb account to slice high-cardinality fields, run BubbleUp analysis, inspect traces, and track SLO burn rates.
+
+    Includes four official skill packs for production investigation, queries/metrics, boards/SLOs, and OpenTelemetry/GenAI instrumentation, plus two specialist subagents (honeycomb-investigator and instrumentation-advisor) and /honeycomb-setup.
+  uses:
+    - title: Run autonomous incident triage
+      text: Delegate multi-step latency, error, and SLO burn investigations to the honeycomb-investigator subagent.
+    - title: Close OTel instrumentation gaps
+      text: Use instrumentation-advisor to compare your codebase against live Honeycomb spans and add missing context.
+    - title: Craft high-cardinality queries
+      text: Apply official query, metrics, BubbleUp, and heatmap patterns without guessing column schemas.
+    - title: Build boards, SLOs & GenAI tracing
+      text: Design Honeycomb boards, burn-rate alerts, and OpenTelemetry instrumentation for backend and LLM services.
+  demo:
+    surface: panel
+    caption: Ask Atd to break down a p99 latency spike in Honeycomb by route and tenant.
+    steps:
+      - user: Why did p99 latency spike on the api-gateway dataset over the last hour?
+      - tool:
+          name: honeycomb:run_query
+          input: dataset="api-gateway" calc="P99(duration_ms)" breakdown=["http.route","tenant.tier"]
+          output:
+            - 'POST /v2/reports · enterprise · p99: 4,820ms (+390%)'
+            - All other routes within baseline (<180ms)
+      - agent: The spike is isolated to POST /v2/reports for enterprise tenants (4,820ms p99). Want me to inspect a sample slow trace for that route?
+zh:
+  title: Honeycomb
+  tagline: 高基数链路排障，内置 Honeycomb 官方技能与双专家子智能体。
+  summary: 一键登录 Honeycomb，内置故障排查与 OTel 埋点技能、/honeycomb-setup 命令，以及两位可观测性专家子智能体。
+  overview: |-
+    在 Atd 中直接向 Honeycomb 分布式追踪数据提问。一键完成 OAuth 登录即可切片高基数字段、执行 BubbleUp 差异分析并追踪 SLO 消耗速率。
+
+    内置 4 组官方技能包（故障排查、查询指标、看板与 SLO、OTel/GenAI 埋点）、/honeycomb-setup 配置向导，以及 honeycomb-investigator 与 instrumentation-advisor 两位专家子智能体。
+  uses:
+    - title: 委派专家子智能体自主排障
+      text: 调用 honeycomb-investigator 多步联动查询、BubbleUp 与链路剖析，直击异常根因。
+    - title: 对照线上数据补齐 OTel 埋点
+      text: 用 instrumentation-advisor 扫描仓库代码并比对线上字段，生成高价值埋点改进。
+    - title: 精准编写高基数查询与指标
+      text: 遵循官方查询、热力图与指标规范，快速定位尾部延迟与异常属性。
+    - title: 搭建看板、SLO 与 GenAI 追踪
+      text: 创建 Honeycomb 看板与 SLO 告警，并为后端及大模型应用接入 OpenTelemetry。
+  demo:
+    surface: panel
+    caption: 让 Atd 通过 Honeycomb 按路由与租户拆解 p99 延迟飙升原因。
+    steps:
+      - user: 过去一小时 api-gateway 数据集的 p99 延迟为什么突然升高了？
+      - tool:
+          name: honeycomb:run_query
+          input: dataset="api-gateway" calc="P99(duration_ms)" breakdown=["http.route","tenant.tier"]
+          output:
+            - POST /v2/reports · enterprise · p99：4,820ms（+390%）
+            - 其余路由均在基线内（<180ms）
+      - agent: 延迟飙升集中在企业版租户的 POST /v2/reports 接口（p99 达 4,820ms）。需要我拉取一条典型慢 Trace 继续定位吗？

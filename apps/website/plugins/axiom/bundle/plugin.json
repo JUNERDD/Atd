@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "axiom",
+  "version": "1.0.0",
+  "description": "Connect Atd to Axiom with OAuth sign-in to run interactive APL queries over structured logs, events, and telemetry datasets.",
+  "homepage": "https://axiom.co/docs/ai-engineering/mcp",
+  "repository": "https://github.com/axiomhq/mcp-server-axiom",
+  "license": "MIT",
+  "author": {
+    "name": "Axiom",
+    "url": "https://axiom.co"
+  },
+  "keywords": ["axiom", "apl", "logs", "events", "observability", "analytics"]
+}

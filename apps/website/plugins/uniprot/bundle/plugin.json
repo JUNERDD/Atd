@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "uniprot",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the UniProt Consortium REST API for Swiss-Prot/TrEMBL protein sequences, annotations, PTMs, and ID mapping.",
+  "homepage": "https://www.uniprot.org/help/api",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["uniprot", "swiss-prot", "proteins", "proteomics", "id-mapping", "sequences"]
+}

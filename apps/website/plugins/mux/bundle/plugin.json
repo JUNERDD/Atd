@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mux",
+  "version": "1.0.0",
+  "description": "Connect Atd to Mux to manage video assets, live streams, playback IDs, and Mux Data streaming quality analytics.",
+  "homepage": "https://www.mux.com/docs",
+  "repository": "https://github.com/muxinc/mux-ts",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Mux",
+    "url": "https://www.mux.com"
+  },
+  "keywords": ["mux", "video", "live-streaming", "playback", "analytics"]
+}

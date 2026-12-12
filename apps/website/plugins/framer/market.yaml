@@ -1,0 +1,57 @@
+category: design
+order: 605
+updated: 2026-12-08
+en:
+  title: Framer
+  tagline: Inspect and update Framer sites, CMS items, and components.
+  summary: Connect your Framer account to read project layouts, refresh CMS collections, and update marketing page copy from Atd.
+  overview: |-
+    Keep your Framer marketing site aligned with every product launch. After authorizing your Framer project, Atd can inspect page hierarchy, update CMS entries, and adjust component properties straight from your release notes or docs.
+
+    Every change targets only the Framer projects you authorize and pauses for confirmation before writing updates.
+  uses:
+    - title: Sync changelogs and pricing cards
+      text: Refresh feature lists, release entries, and pricing copy directly from your product notes.
+    - title: Manage Framer CMS collections
+      text: Add, edit, or clean up structured CMS items for blogs, docs, and showcase galleries.
+    - title: Audit live page hierarchy
+      text: Inspect pages, breakpoints, and component properties to spot inconsistent copy or links.
+  demo:
+    surface: panel
+    caption: Update a Framer pricing tier and CMS entry from release notes.
+    steps:
+      - user: Update the Pro plan card on our Framer site to reflect the new team seat limit.
+      - tool:
+          name: framer:update_cms_item
+          input: collection="PricingPlans" item="pro" seatLimit="Up to 25 seats"
+          output:
+            - Updated PricingPlans/pro · seatLimit="Up to 25 seats"
+            - Ready to publish changes in Framer
+      - agent: The Pro plan card in your Framer project now reflects up to 25 seats. Would you like me to check the FAQ section for matching references?
+zh:
+  title: Framer
+  tagline: 直接查看并更新 Framer 站点页面、CMS 与组件内容。
+  summary: 授权连接你的 Framer 项目，在 Atd 中高效更新官网变更日志、价格卡片与 CMS 内容集合。
+  overview: |-
+    让 Framer 官网内容与每次产品发布保持同步。授权访问指定 Framer 项目后，Atd 可直接查看页面结构、更新 CMS 集合条目并调整组件文案属性。
+
+    所有访问仅限于你授权的站点项目，任何写入操作都会先经你确认，避免误改线上页面。
+  uses:
+    - title: 同步更新官网日志与定价卡片
+      text: 根据最新产品发布说明自动刷新功能列表、价格方案与常见问题文案。
+    - title: 高效维护 Framer CMS 集合
+      text: 批量新增、修订或整理博客、案例展示与文档类结构化内容条目。
+    - title: 核查页面结构与组件属性
+      text: 检视各页面组件文字与跳转链接，及时清理过时描述或失效外链。
+  demo:
+    surface: panel
+    caption: 根据最新方案调整更新 Framer 站点中的 Pro 价格卡片。
+    steps:
+      - user: 把我们 Framer 官网里 Pro 套餐卡片的成员上限更新为最多 25 人。
+      - tool:
+          name: framer:update_cms_item
+          input: collection="PricingPlans" item="pro" seatLimit="最多 25 位成员"
+          output:
+            - 已更新 PricingPlans/pro · seatLimit="最多 25 位成员"
+            - 改动已同步至 Framer 项目草稿
+      - agent: Framer 项目中的 Pro 套餐卡片已更新为“最多 25 位成员”。需要我顺便检查 FAQ 页面里的相关描述吗？

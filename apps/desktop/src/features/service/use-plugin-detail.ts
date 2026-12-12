@@ -33,7 +33,7 @@ type Loaded = { id: string; detail: PluginDetail } | { id: string; error: string
  * `setItemEnabled` shows a switch change before its save answers; `retry` reads again after a
  * failure.
  */
-export function usePluginDetail(id: string) {
+export function usePluginDetail(id: string, enabled = true) {
   const bridge = window.desktop?.service;
   const { data, error, refetch } = useQuery(
     {
@@ -43,7 +43,7 @@ export function usePluginDetail(id: string) {
         wireServiceBridge(bridge);
         return asPluginDetail(await bridge.plugin(id));
       },
-      enabled: Boolean(bridge),
+      enabled: Boolean(bridge) && enabled,
       // The page shows a failed read in place, with its retry.
       meta: { errorToast: false },
     },

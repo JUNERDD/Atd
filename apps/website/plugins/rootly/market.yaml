@@ -1,0 +1,57 @@
+category: developer
+order: 219
+updated: 2026-12-08
+en:
+  title: Rootly
+  tagline: Manage incidents, on-call handoffs, and retrospectives in Rootly.
+  summary: Connects Atd to Rootly with one-click sign-in so the agent can inspect active incidents, summarize shift handoffs, pull retrospective timelines, and look up service owners.
+  overview: |-
+    Keep incident context organized from first page to post-mortem. Sign in with Rootly to inspect ongoing incidents, check your service catalog, and draft crisp handoff summaries or retrospective timelines right inside Atd.
+
+    All updates to incident records wait for your explicit confirmation.
+  uses:
+    - title: Prepare on-call handoffs
+      text: Summarize active incidents, open action items, and recent alerts before shift changes.
+    - title: Build retrospective timelines
+      text: Pull key timestamps, responders, and mitigating actions to draft post-mortems faster.
+    - title: Look up service ownership
+      text: Query the Rootly service catalog to find owning teams and runbooks during triage.
+  demo:
+    surface: panel
+    caption: Ask Atd to summarize open Rootly incidents for an on-call shift handoff.
+    steps:
+      - user: Draft a shift handoff summary from our open Rootly incidents.
+      - tool:
+          name: rootly:list_incidents
+          input: status="started,mitigated"
+          output:
+            - INC-309 · Sev2 · Search indexing lag (mitigated, monitoring backlog)
+            - INC-311 · Sev3 · EU PDF export timeouts (investigating)
+      - agent: 'There are 2 active incidents: Sev2 INC-309 is mitigated while the indexing backlog drains, and Sev3 INC-311 is under investigation. Here is a ready-to-share handoff note.'
+zh:
+  title: Rootly
+  tagline: 全生命周期管理 Rootly 事故、值班交接与复盘时间线。
+  summary: 一键登录 Rootly，让智能体查看活跃事故、生成值班交接摘要、整理复盘时间线并检索服务归属目录。
+  overview: |-
+    从首次响应到事后复盘，保持事故上下文井井有条。登录 Rootly 账号后，智能体可查询进行中的事故、检索服务目录，并协助起草清晰的值班交接纪要或复盘时间线。
+
+    所有修改事故记录的操作均需经过你的确认。
+  uses:
+    - title: 一键整理值班交接
+      text: 换班前自动汇总进行中事故、待办跟进项与近期关键告警。
+    - title: 快速生成复盘时间线
+      text: 提取关键时间节点、响应角色与止损动作，缩短复盘文档编写耗时。
+    - title: 检索服务目录与手册
+      text: 在应急排查时迅速查明服务负责团队与对应处置手册。
+  demo:
+    surface: panel
+    caption: 让 Atd 汇总 Rootly 中的未关闭事故，生成值班交接摘要。
+    steps:
+      - user: 根据 Rootly 里当前未关闭的事故，帮我起草一份值班交接摘要。
+      - tool:
+          name: rootly:list_incidents
+          input: status="started,mitigated"
+          output:
+            - INC-309 · Sev2 · 搜索索引延迟（已缓解，持续观察积压）
+            - INC-311 · Sev3 · 欧洲区 PDF 导出超时（排查中）
+      - agent: 目前共有 2 条未关闭事故：Sev2 事故 INC-309 已缓解并在消化积压，Sev3 事故 INC-311 仍在排查。以下为你整理好的交接摘要。

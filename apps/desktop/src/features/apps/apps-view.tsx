@@ -157,7 +157,7 @@ export function AppsView({
             </ListCardGrid>
           ) : !apps && !error ? (
             <LoadingPlaceholder label={t('panel.loading')}>
-              <ListCardGridPlaceholder className="apps-view-grid" />
+              <ListCardGridPlaceholder className="apps-view-grid" actions="icons-3" />
             </LoadingPlaceholder>
           ) : (
             <Empty className="px-4 py-10">

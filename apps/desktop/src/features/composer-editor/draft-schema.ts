@@ -34,6 +34,10 @@ const ChipSchema = Type.Union([
     { additionalProperties: false },
   ),
   Type.Object({ kind: Type.Literal('mcpServer'), serverId: name }, { additionalProperties: false }),
+  Type.Object(
+    { kind: Type.Literal('plugin'), pluginId: name, name },
+    { additionalProperties: false },
+  ),
   Type.Object({ kind: Type.Literal('agent'), name }, { additionalProperties: false }),
   Type.Object({ kind: Type.Literal('skill'), name }, { additionalProperties: false }),
   Type.Object(

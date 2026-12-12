@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "required": ["httpAddr", "masterKey"],
+  "properties": {
+    "httpAddr": {
+      "type": "string",
+      "title": "Meilisearch URL",
+      "description": "HTTP or HTTPS address of your Meilisearch Cloud or self-hosted server.",
+      "default": "http://localhost:7700",
+      "examples": ["https://ms-xxxx.sfo.meilisearch.io"],
+      "helpUrl": "https://www.meilisearch.com/docs/learn/security/differences_master_api_keys"
+    },
+    "masterKey": {
+      "type": "string",
+      "title": "API / Master Key",
+      "description": "Meilisearch API key stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["ms_..."],
+      "helpUrl": "https://cloud.meilisearch.com"
+    }
+  }
+}

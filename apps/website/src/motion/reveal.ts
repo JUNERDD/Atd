@@ -35,7 +35,7 @@ function groupOf(element: Element): Element | null {
 }
 
 export interface RevealController {
-  /** Watches the content on the page that has not revealed yet, and forgets removed content. */
+  /** Watches content on the page that has not revealed yet, and forgets removed content. */
   scan(): void;
   /** Stops everything. */
   stop(): void;
@@ -56,6 +56,8 @@ export function allowsMotion(): boolean {
  *   then its items follow its own entrance, timed from its slot.
  * - `data-reveal-delay` adds ms to a group or a loose item; on a group's item it replaces the
  *   item's stagger slot.
+ * - `data-reveal-lead` reserves the group's stagger slots. Later targets arriving during that
+ *   sequence start after the group's last direct item has begun.
  * - A loose `drop` item (a fixed bar, hidden off screen) enters with the page instead, on the
  *   first page of a visit; later pages in the tab show it in place (styles/motion.css).
  *
@@ -65,8 +67,8 @@ export function allowsMotion(): boolean {
  * still see the moment content arrives.
  *
  * The controller lives as long as the app; `scan` hands it the content on the page, first after
- * hydration and again after each client navigation. Content it has seen keeps its state, so the
- * bars and the footer, which stay mounted, never enter twice.
+ * hydration and again after each client navigation. Filtering and pagination can also add items
+ * to a mounted page. Content that stays mounted keeps its reveal state.
  */
 export function initReveal(): RevealController {
   const root = document.documentElement;
@@ -86,12 +88,15 @@ export function initReveal(): RevealController {
     const items = Array.from(group.querySelectorAll<HTMLElement>(ITEM)).filter(
       (item) => groupOf(item) === group,
     );
+    let lastStart = base;
     items.forEach((item, index) => {
       const delay = base + ms(item.dataset.revealDelay, index * stagger);
       start(item, delay);
       if (item.matches(GROUP)) revealGroup(item, delay);
+      lastStart = Math.max(lastStart, delay);
     });
     group.setAttribute('data-revealed', '');
+    return lastStart;
   };
 
   const reveal = (target: HTMLElement, extra: number) => {
@@ -99,7 +104,32 @@ export function initReveal(): RevealController {
     observer.unobserve(target);
     const delay = extra + ms(target.dataset.revealDelay, 0);
     if (target.matches(ITEM)) start(target, delay);
-    if (target.matches(GROUP)) revealGroup(target, delay);
+    return target.matches(GROUP) ? revealGroup(target, delay) : delay;
+  };
+
+  let lead: { target: HTMLElement; nextStart: number } | undefined;
+  const revealBatch = (arrivals: { target: HTMLElement; box: DOMRectReadOnly }[]) => {
+    arrivals.sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);
+    const now = performance.now();
+    if (lead && (lead.nextStart <= now || !lead.target.isConnected)) lead = undefined;
+    let slot = 0;
+    for (const { target } of arrivals) {
+      if (!pending.has(target)) continue;
+      const leadDelay =
+        lead &&
+        (lead.target.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+          ? lead.nextStart - now
+          : 0;
+      if (target.hasAttribute('data-reveal-lead')) {
+        // An introduction starts its own sequence without waiting for cards from the section above.
+        const lastStart = reveal(target, leadDelay);
+        lead = { target, nextStart: now + lastStart + BATCH_STAGGER };
+        slot = 0;
+      } else {
+        reveal(target, leadDelay + Math.min(slot, BATCH_MAX) * BATCH_STAGGER);
+        slot += 1;
+      }
+    }
   };
 
   // Content reveals once its top is a little way into the viewport, so the effect is seen. Content
@@ -115,18 +145,13 @@ export function initReveal(): RevealController {
   };
   const observer = new IntersectionObserver(
     (entries) => {
-      const arriving = entries
-        .filter((entry) => arrived(entry) && entry.target instanceof HTMLElement)
-        .sort(
-          (a, b) =>
-            a.boundingClientRect.top - b.boundingClientRect.top ||
-            a.boundingClientRect.left - b.boundingClientRect.left,
-        );
-      arriving.forEach((entry, index) => {
-        if (entry.target instanceof HTMLElement) {
-          reveal(entry.target, Math.min(index, BATCH_MAX) * BATCH_STAGGER);
-        }
-      });
+      revealBatch(
+        entries.flatMap((entry) =>
+          entry.target instanceof HTMLElement && arrived(entry)
+            ? [{ target: entry.target, box: entry.boundingClientRect }]
+            : [],
+        ),
+      );
     },
     { rootMargin: '0px 0px -8% 0px' },
   );
@@ -139,17 +164,15 @@ export function initReveal(): RevealController {
   document.body.append(sentinel);
   const end = new IntersectionObserver((entries) => {
     if (!entries.some((entry) => entry.isIntersecting)) return;
-    let index = 0;
-    for (const target of pending) {
-      if (target.getBoundingClientRect().top < innerHeight) {
-        reveal(target, Math.min(index, BATCH_MAX) * BATCH_STAGGER);
-        index += 1;
-      }
-    }
+    revealBatch(
+      Array.from(pending, (target) => ({ target, box: target.getBoundingClientRect() })).filter(
+        ({ box }) => box.top < innerHeight && box.bottom > 0,
+      ),
+    );
   });
 
   const watch = (target: HTMLElement) => {
-    if (target.hasAttribute('data-revealed')) return;
+    if (pending.has(target) || target.hasAttribute('data-revealed')) return;
     pending.add(target);
     observer.observe(target);
   };
@@ -178,11 +201,24 @@ export function initReveal(): RevealController {
     end.unobserve(sentinel);
     end.observe(sentinel);
   };
+
+  const targets = `${ITEM}, ${GROUP}`;
+  const changes = new MutationObserver((records) => {
+    const needsScan = records.some(({ addedNodes, removedNodes }) =>
+      [...addedNodes, ...removedNodes].some(
+        (node) =>
+          node instanceof HTMLElement && (node.matches(targets) || node.querySelector(targets)),
+      ),
+    );
+    if (needsScan) scan();
+  });
+  changes.observe(document.body, { childList: true, subtree: true });
   root.setAttribute('data-motion-ready', '');
 
   return {
     scan,
     stop() {
+      changes.disconnect();
       observer.disconnect();
       end.disconnect();
       sentinel.remove();

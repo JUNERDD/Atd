@@ -1,0 +1,55 @@
+category: data
+order: 328
+updated: 2026-12-08
+en:
+  title: Meilisearch
+  tagline: Manage Meilisearch indices, relevance settings, and task queues.
+  summary: Connects Atd to Meilisearch Cloud or local instances via Keychain credentials to search documents, tune settings, and inspect async indexing tasks.
+  overview: |-
+    Keep your Meilisearch indices fast and tuned right from Atd. Enter your Meilisearch URL and API key once—kept safely in macOS Keychain—to search indices, inspect filterable and sortable attributes, and monitor background indexing tasks.
+
+    Great for diagnosing why a filter failed, testing typo tolerance, or checking stalled document updates.
+  uses:
+    - title: Search and inspect indices
+      text: Query full-text or hybrid indices and verify document counts and ranking behavior.
+    - title: Tune filterable attributes
+      text: Inspect searchable, filterable, and sortable settings without writing curl commands.
+    - title: Monitor async task queues
+      text: Check enqueued, processing, or failed indexing tasks and read error details immediately.
+  demo:
+    surface: panel
+    caption: Inspect failed Meilisearch indexing tasks and check index settings.
+    steps:
+      - user: Check if any recent Meilisearch indexing tasks failed on the catalog index.
+      - tool:
+          name: meilisearch:get-tasks
+          input: indexUids=["catalog"] statuses=["failed"] limit=3
+          output:
+            - 'task #842 · documentAdditionOrUpdate · primary key "sku" missing on 1 document'
+      - agent: 'Task #842 failed on the catalog index because one document in the batch was missing the required primary key field "sku".'
+zh:
+  title: Meilisearch
+  tagline: 管理 Meilisearch 全文与混合索引、分词规则与异步任务队列。
+  summary: 通过钥匙串密钥连接 Meilisearch 实例，在对话中测试检索、调整可过滤属性并排查异步索引任务失败原因。
+  overview: |-
+    在 Atd 中即可高效管理与调优 Meilisearch 搜索服务。填入一次实例地址与密钥（加密存于 macOS 钥匙串），即可检索文档、核查可搜索与可过滤属性并查看异步索引队列。
+
+    轻松定位过滤报错、容错匹配异常或文档入库失败的具体原因。
+  uses:
+    - title: 在线验证全文与混合检索
+      text: 直接对 Meilisearch 索引发起测试搜索，核验排序与容错效果。
+    - title: 查看并调整索引属性
+      text: 免手写 curl 即可检查可搜索、可过滤、可排序字段与同义词设置。
+    - title: 排查异步索引任务队列
+      text: 即时查看排队中或失败的文档更新任务及其详细报错信息。
+  demo:
+    surface: panel
+    caption: 在 Meilisearch 中排查 catalog 索引近期失败的入库任务。
+    steps:
+      - user: 帮我查一下 Meilisearch 的 catalog 索引最近有没有失败的索引任务。
+      - tool:
+          name: meilisearch:get-tasks
+          input: indexUids=["catalog"] statuses=["failed"] limit=3
+          output:
+            - '任务 #842 · documentAdditionOrUpdate · 有 1 条文档缺少主键字段 "sku"'
+      - agent: '任务 #842 执行失败，原因是批次中有 1 条文档缺少必填主键字段 "sku"。'

@@ -10,6 +10,8 @@ import { PluginsSearchProvider, PluginsSearchTrigger } from './search/plugins-se
 import '../blog/blog.css';
 import './plugins.css';
 
+const HUB_BATCH_SIZE = 24;
+
 const shelfCounts = (list: readonly PluginEntry[]) =>
   Object.fromEntries(
     PLUGIN_SHELVES.map((shelf) => [
@@ -18,28 +20,44 @@ const shelfCounts = (list: readonly PluginEntry[]) =>
     ]),
   ) as Record<PluginShelf, number>;
 
+function browseOrder(matching: readonly PluginEntry[]): readonly PluginEntry[] {
+  if (matching.length <= HUB_BATCH_SIZE) return matching;
+  return [
+    ...matching.filter((plugin) => plugin.shelfFeatured),
+    ...matching.filter((plugin) => !plugin.shelfFeatured),
+  ];
+}
+
 /**
  * The plugins hub (`/plugins`, `/zh/plugins`): the dot-lit heading, a plain lede and the search key
- * (`⌘K` / `/`); the shelves; the featured plugin with its live demo; every plugin as a card with its
- * preview, the places it shows up in and its trust summary; how installing works; and the call to
- * build your own.
+ * (`⌘K` / `/`); the shelves; the featured plugin with its live demo and install action; the
+ * filtered list; how installing works; and the call to build your own.
  *
- * Shelves hide cards rather than unmount them, so cards keep their reveal state. All shows the
- * featured plugin in its own card and leaves it out of the grid; a shelf shows it with the rest.
+ * Load more appends a batch in the shelf's browsing order. All shows the featured plugin in its
+ * own card and leaves it out of the grid; a shelf shows it with the rest.
  */
 export function PluginsHub() {
   const t = useCopy(pluginsCopy);
   const [shelf, setShelf] = useState<PluginShelf>('all');
+  const [visibleCount, setVisibleCount] = useState(HUB_BATCH_SIZE);
   const featured = plugins.find((plugin) => plugin.featured) ?? null;
   const counts = shelfCounts(plugins);
-  const shows = (plugin: PluginEntry) =>
-    shelf === 'all' ? plugin !== featured : plugin.category === shelf;
+  const matching =
+    shelf === 'all'
+      ? plugins.filter((plugin) => plugin !== featured)
+      : plugins.filter((plugin) => plugin.category === shelf);
+  const visible = browseOrder(matching).slice(0, visibleCount);
+  const hasMore = visible.length < matching.length;
+  const selectShelf = (next: PluginShelf) => {
+    setShelf(next);
+    setVisibleCount(HUB_BATCH_SIZE);
+  };
 
   return (
     <PluginsSearchProvider>
       <section className="blog plugins-hub plate" aria-labelledby="plugins-hub-title">
         <div className="blog__inner plugins-hub__inner container">
-          <header className="blog__intro" data-reveal-group="">
+          <header className="blog__intro" data-reveal-group="" data-reveal-lead="">
             <h1
               id="plugins-hub-title"
               className="blog__title dot-text"
@@ -61,7 +79,7 @@ export function PluginsHub() {
           ) : (
             <div className="plugins-hub__catalog">
               <div data-reveal="fade">
-                <ShelfFilter shelf={shelf} counts={counts} onChange={setShelf} />
+                <ShelfFilter shelf={shelf} counts={counts} onChange={selectShelf} />
               </div>
               {featured ? (
                 <div className="plugins-hub__featured" hidden={shelf !== 'all'}>
@@ -69,23 +87,33 @@ export function PluginsHub() {
                 </div>
               ) : null}
               <h2 className="sr-only">{shelf === 'all' ? t.allPlugins : t.shelves[shelf]}</h2>
-              <ul className="plugins-hub__grid" data-reveal-group="">
-                {plugins.map((plugin) => (
-                  <li
-                    key={plugin.slug}
-                    className="plugins-hub__item"
-                    hidden={!shows(plugin)}
-                    data-reveal="rise"
-                  >
-                    <PluginCard plugin={plugin} level="h3" />
-                  </li>
-                ))}
-              </ul>
+              {visible.length === 0 ? (
+                <p className="card plugins-hub__empty">{t.emptyShelf}</p>
+              ) : (
+                <ul className="plugins-hub__grid">
+                  {visible.map((plugin) => (
+                    <li key={plugin.slug} className="plugins-hub__item" data-reveal="rise">
+                      <PluginCard plugin={plugin} level="h3" />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="plugins-hub__more" data-reveal="fade" hidden={!hasMore}>
+                <button
+                  type="button"
+                  className="btn-bordered btn-large"
+                  onClick={() => setVisibleCount((count) => count + HUB_BATCH_SIZE)}
+                >
+                  {t.loadMore}
+                </button>
+              </div>
             </div>
           )}
 
-          <InstallSteps />
-          <BuildCta />
+          <div className="plugins-hub__guides">
+            <InstallSteps />
+            <BuildCta />
+          </div>
         </div>
       </section>
     </PluginsSearchProvider>

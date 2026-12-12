@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["consoleOrigin"],
+  "properties": {
+    "consoleOrigin": {
+      "type": "string",
+      "title": "QuestDB Web Console Origin",
+      "description": "Base URL of your running QuestDB Web Console (default http://localhost:9000).",
+      "default": "http://localhost:9000",
+      "examples": ["http://localhost:9000"],
+      "helpUrl": "https://github.com/questdb/mcp-server-questdb"
+    }
+  }
+}

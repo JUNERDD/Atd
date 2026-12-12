@@ -1,0 +1,57 @@
+category: data
+order: 308
+updated: 2026-12-08
+en:
+  title: Teradata Vantage
+  tagline: Profile tables, inspect capacity, and query Teradata Vantage.
+  summary: Connects Atd to Teradata Vantage using a Keychain-stored connection URI for schema exploration, data quality profiling, and warehouse SQL.
+  overview: |-
+    Bring enterprise Teradata Vantage analytics into Atd while keeping database credentials safely inside your macOS Keychain. Connect once to inspect databases, run data quality checks, monitor space usage, and execute governed SQL queries.
+
+    Ideal for data teams profiling large warehouse tables, checking skew and capacity, or answering ad-hoc analytical questions without leaving their workspace.
+  uses:
+    - title: Profile enterprise warehouse tables
+      text: Inspect column distributions, null rates, and primary index layouts across Vantage databases.
+    - title: Monitor storage and workload capacity
+      text: Check permanent space utilization and spot skewed tables before jobs slow down.
+    - title: Run read-first analytical SQL
+      text: Query Teradata tables with per-call approval and concise executive summaries.
+  demo:
+    surface: panel
+    caption: Check table storage skew and row counts on a Teradata Vantage warehouse.
+    steps:
+      - user: Check storage usage for the top tables in our retail_dw database.
+      - tool:
+          name: teradata:dba_table_space
+          input: database_name="retail_dw" limit=3
+          output:
+            - fact_transactions · 412 GB · skew 4.1%
+            - dim_customers · 38 GB · skew 1.8%
+      - agent: fact_transactions uses 412 GB with healthy 4.1% AMP skew, and dim_customers uses 38 GB at 1.8% skew.
+zh:
+  title: Teradata Vantage
+  tagline: 在 Teradata Vantage 数仓执行数据画像、容量监控与 SQL 分析。
+  summary: 通过 macOS 钥匙串安全保存连接串，直连 Teradata Vantage 进行库表探查、数据质量画像与容量诊断。
+  overview: |-
+    将企业级 Teradata Vantage 数仓分析能力引入 Atd，同时把数据库连接凭据严格隔离在 macOS 钥匙串中。配置一次连接地址，即可探查库表结构、检查空间倾斜并运行分析 SQL。
+
+    适合数据工程师日常排查存储容量、分析字段分布或快速响应临时业务查询。
+  uses:
+    - title: 企业数仓表数据画像
+      text: 快速查看字段分布、空值比例与主索引配置，辅助数据治理。
+    - title: 监控存储容量与倾斜度
+      text: 检查 Permanent Space 占用与 AMP 倾斜率，提前发现性能隐患。
+    - title: 安全执行分析查询
+      text: 在每次调用确认下查询 Vantage 数据并自动提炼结果摘要。
+  demo:
+    surface: panel
+    caption: 检查 Teradata Vantage 中 retail_dw 库的核心表空间占用与倾斜率。
+    steps:
+      - user: 帮我查一下 retail_dw 库里占用空间最大的几张表及其倾斜率。
+      - tool:
+          name: teradata:dba_table_space
+          input: database_name="retail_dw" limit=3
+          output:
+            - fact_transactions · 412 GB · 倾斜率 4.1%
+            - dim_customers · 38 GB · 倾斜率 1.8%
+      - agent: fact_transactions 占用 412 GB（AMP 倾斜率 4.1% 正常），dim_customers 占用 38 GB（倾斜率 1.8%）。

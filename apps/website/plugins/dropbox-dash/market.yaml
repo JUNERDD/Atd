@@ -1,0 +1,57 @@
+category: productivity
+order: 424
+updated: 2026-12-08
+en:
+  title: Dropbox Dash
+  tagline: Search across Dropbox and connected work apps from Atd.
+  summary: Sign in to Dropbox Dash to run universal search across your files, docs, and connected workspace sources and read full document content.
+  overview: |-
+    Find company files wherever they live without opening five separate apps. Connecting Dropbox Dash brings universal enterprise search into Atd under your existing access permissions.
+
+    Locate decks, contracts, design briefs, and project folders across Dropbox and your connected apps, then summarize or compare documents right in the panel.
+  uses:
+    - title: Search every connected source at once
+      text: Find files and answers across Dropbox and linked work tools with a single natural-language query.
+    - title: Read and summarize long files
+      text: Pull relevant sections from proposals, PDFs, or team folders without manual downloading.
+    - title: Stay within company permissions
+      text: Search results automatically honor your Dropbox Dash workspace access controls.
+  demo:
+    surface: panel
+    caption: Run a universal Dropbox Dash search to locate the latest partner pitch deck.
+    steps:
+      - user: Use Dropbox Dash to find our latest 2026 Enterprise Partner Deck and summarize the key pricing slides.
+      - tool:
+          name: dropbox-dash:search
+          input: query="2026 Enterprise Partner Deck"
+          output:
+            - 2026 Enterprise Partner Deck v4.pptx · Dropbox
+            - Partner Tier Margin Sheet · Connected Drive
+      - agent: Found "2026 Enterprise Partner Deck v4" along with the matching Partner Tier Margin Sheet. Here is a summary of the three partner tiers and discount structure.
+zh:
+  title: Dropbox Dash
+  tagline: 在 Atd 中跨网盘与协作数据源全局检索企业文档。
+  summary: 一键登录 Dropbox Dash，跨已连接的网盘与办公应用统一搜索并读取文档正文，快速提炼跨平台资料。
+  overview: |-
+    无需在多个网盘和办公软件间逐个翻找文件。连接 Dropbox Dash 后，Atd 可以按你的企业权限执行全局通用搜索，并读取命中文档的正文内容。
+
+    快速定位演示文稿、合作协议与项目资料，并在当前任务面板里直接完成提炼与对比分析。
+  uses:
+    - title: 一次搜索覆盖多数据源
+      text: 用自然语言同时检索 Dropbox 与已连接的协作应用资料，迅速找到目标文件。
+    - title: 直接阅读并提炼长文档
+      text: 无需手动下载翻页，即可提取方案书、演示稿和项目文件夹中的核心要点。
+    - title: 严格遵循企业访问权限
+      text: 所有检索结果自动继承你在 Dropbox Dash 中的原有权限边界。
+  demo:
+    surface: panel
+    caption: 通过 Dropbox Dash 全局搜索最新合作伙伴演示稿并提炼报价要点。
+    steps:
+      - user: 用 Dropbox Dash 找一下最新的 2026 企业合作伙伴演示稿，并总结里面的分级报价。
+      - tool:
+          name: dropbox-dash:search
+          input: query="2026 Enterprise Partner Deck"
+          output:
+            - 2026 Enterprise Partner Deck v4.pptx · Dropbox
+            - Partner Tier Margin Sheet · 已连接云盘
+      - agent: 已找到《2026 Enterprise Partner Deck v4》及配套分级利润表，已为你提炼三档合作伙伴权益与折扣结构。

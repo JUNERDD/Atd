@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rootly",
+  "version": "1.0.0",
+  "description": "Connect Atd to Rootly with OAuth sign-in to manage incidents, summarize on-call handoffs, review retrospectives, and browse your service catalog.",
+  "homepage": "https://github.com/rootlyhq/rootly-mcp-server",
+  "repository": "https://github.com/rootlyhq/rootly-mcp-server",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Rootly",
+    "url": "https://rootly.com"
+  },
+  "keywords": ["rootly", "incidents", "on-call", "retrospectives", "sre"]
+}

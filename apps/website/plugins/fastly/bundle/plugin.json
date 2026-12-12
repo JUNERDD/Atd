@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fastly",
+  "version": "1.1.0",
+  "description": "Connect Atd to Fastly’s official MCP server with all 10 official Fastly Agent Toolkit skills covering CDN/CLI, VCL/Falco/Fiddle, Compute/Viceroy, Next-Gen WAF, and Stats.",
+  "homepage": "https://www.fastly.com/documentation/guides/mcp/",
+  "repository": "https://github.com/fastly/fastly-agent-toolkit",
+  "license": "MIT",
+  "author": {
+    "name": "Fastly",
+    "url": "https://www.fastly.com"
+  },
+  "keywords": ["fastly", "cdn", "vcl", "compute", "ngwaf", "falco", "viceroy", "edge", "cache"]
+}

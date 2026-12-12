@@ -1,0 +1,37 @@
+category: appearance
+order: 802
+updated: '2026-12-11'
+en:
+  title: Editorial Paper Themes
+  tagline: Three calm reading themes, including WCAG AAA High Contrast.
+  summary: Three print-inspired Atd color themes—Warm Paper's soft book stock, Swiss Ink's crisp white with vermilion accents, and High Contrast calibrated to 7:1 WCAG AAA clarity in light and dark.
+  overview: |
+    Editorial Paper Themes brings print discipline to long reading, writing and research sessions in Atd. Warm Paper replaces harsh glare with cream book stock by day and warm charcoal by night; Swiss Ink pairs crisp white or carbon black with a single vermilion accent; and High Contrast elevates body, secondary and button text to 7:1 WCAG AAA readability across every surface.
+
+    Turn the plugin on and choose a theme under Settings › General › Color theme. Each palette includes matched light and dark modes plus a suggested panel background tint and tone, leaving glass, type and layout untouched.
+  uses:
+    - title: Read and draft comfortably in Warm Paper
+      text: Gentle warm paper and espresso ink soften eye strain during long writing sessions, transitioning smoothly to sepia charcoal at night.
+    - title: Focus with Swiss Ink restraint
+      text: High-clarity monochrome surfaces accented by one clean editorial vermilion keep attention on your text and actions.
+    - title: Maximize legibility with High Contrast
+      text: Engineered above 7:1 WCAG AAA contrast for foreground, secondary and primary controls in both light and dark appearances.
+    - title: Instant declarative theme pack
+      text: Pure color definitions with zero runtime code or permissions—just enable and select in Color theme settings.
+zh:
+  title: 纸感编辑配色
+  tagline: 三套专注阅读与写作的配色方案，内置 WCAG AAA 高对比主题。
+  summary: 三套灵感源自纸面排版的 Atd 配色：暖纸的柔和书页质感、瑞士油墨的利落黑白与朱红点缀，以及明暗双模式均达 7:1 WCAG AAA 清晰度的高对比主题。
+  overview: |
+    纸感编辑配色将出版物排版的克制与清晰带入长时间的阅读、写作和调研工作。暖纸用柔和的米白纸色与深咖墨水取代刺眼纯白，夜晚转为温润炭褐；瑞士油墨以纯粹的黑白底色配单一朱红强调色；高对比则将正文、次级文字与主按钮全面提升至 7:1 WCAG AAA 可读标准。
+
+    启用插件后，前往“设置 › 通用 › 颜色主题”即可选用。每套方案都提供浅色与深色外观以及相配的面板背景建议，不改动玻璃质感、字体或窗口布局。
+  uses:
+    - title: 暖纸：长文阅读写作更护眼
+      text: 温和的纸张底色与深墨文字减轻长时间盯屏疲劳，深色模式下自然过渡为柔和暖炭。
+    - title: 瑞士油墨：克制而鲜明
+      text: 干净的黑白灰层次只用一抹编辑朱红标记主操作与焦点，让注意力始终停留在内容本身。
+    - title: 高对比：WCAG AAA 级清晰度
+      text: 浅色与深色模式下的主文字、次级说明与按钮对比度均超过 7:1，强光环境或视觉敏感场景同样一目了然。
+    - title: 纯声明式主题包，即开即用
+      text: 不包含运行时代码、无需授予任何权限，启用后立即可在外观设置中切换。

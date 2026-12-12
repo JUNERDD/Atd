@@ -7,6 +7,7 @@ import {
   PluginIdSchema,
   PluginInstallRequestSchema,
   PluginItemKindSchema,
+  PluginPrerequisitesCheckRequestSchema,
   PluginPreviewRequestSchema,
   PluginReviewAcceptRequestSchema,
   type PluginDetail,
@@ -29,13 +30,17 @@ import { LedgerNotFound } from '../ledger.js';
 import type { Logger } from '../logging.js';
 import type { McpAuthority } from '../mcp/authority.js';
 import { logMemoryEvents, MemoryAuthority } from '../memory/index.js';
+import { readMarketplaceCatalog } from './catalog-cache.js';
 import { localizedPreview } from './consent-text.js';
 import { findInstalled, findPlugin, pluginDetail, toSummary } from './detail.js';
+import { setDevCatalogEnabled } from './dev-catalog.js';
 import { duplicateItem } from './duplicate.js';
+import { canAutoEnablePreview } from './fast-path.js';
 import { followPluginChange } from './follow-change.js';
 import { PluginHost } from './host.js';
-import { HOST_PLUGIN_IDS } from './host-plugins.js';
+import { HOST_PLUGIN_IDS, RESERVED_PLUGIN_IDS } from './host-plugins.js';
 import { pluginTextLanguage } from './item-text.js';
+import { checkPluginPrerequisites } from './prerequisites.js';
 import { collectRenderedSkills } from './rendered.js';
 import { registerPluginSettingsRoutes } from './settings/routes.js';
 import { registerPluginShortcutRoutes } from './shortcut-routes.js';
@@ -48,6 +53,8 @@ export interface PluginRouteContext {
   log: Logger;
   /** The lazily loaded MCP authority (server.ts); only Personal MCP switches and copies load it. */
   mcp: () => Promise<McpAuthority>;
+  /** Enables local built website plugin catalog resolution for `--development` services. */
+  development?: boolean | undefined;
 }
 
 const ItemName = Type.String({ minLength: 1, maxLength: 256 });
@@ -90,10 +97,11 @@ export async function checkedPreview(
   const result = await preview.catch((error: unknown) =>
     translate(error, 'The plugin could not be fetched'),
   );
-  if (HOST_PLUGIN_IDS.includes(result.plugin.manifest.name))
-    throw new TypeError(
-      `Invalid plugin: "${result.plugin.manifest.name}" is the name of a built-in plugin.`,
-    );
+  const name = result.plugin.manifest.name;
+  if (HOST_PLUGIN_IDS.includes(name))
+    throw new TypeError(`Invalid plugin: "${name}" is the name of a built-in plugin.`);
+  if (RESERVED_PLUGIN_IDS.includes(name))
+    throw new TypeError(`Invalid plugin: "${name}" is a reserved plugin id.`);
   return result;
 }
 
@@ -106,6 +114,7 @@ export async function checkedPreview(
  * keeps authorization's view current and announces the lifecycle (plugins/host.ts).
  */
 export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteContext): void {
+  if (ctx.development !== undefined) setDevCatalogEnabled(ctx.dataDir, ctx.development);
   const host = () => PluginHost.for(ctx.dataDir, ctx.log);
   // Start the host (and the one-time legacy migration) with the service, not on first use; the
   // service's stop awaits it (`PluginHost.closeFor`).
@@ -137,6 +146,18 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
     const view = await (await host()).view();
     const apps = await AppOverlayStore.for(ctx.dataDir, ctx.log);
     return { plugins: view.catalog.plugins.map((plugin) => toSummary(plugin, apps)) };
+  });
+  app.get('/v1/plugins/catalog', RENDERER_ROUTE, async () =>
+    readMarketplaceCatalog({
+      dataDir: ctx.dataDir,
+      log: ctx.log,
+      view: await (await host()).view(),
+      mcp: ctx.mcp,
+    }),
+  );
+  app.post('/v1/plugins/prerequisites/check', RENDERER_ROUTE, async (request) => {
+    const { commands } = parse(PluginPrerequisitesCheckRequestSchema, request.body);
+    return checkPluginPrerequisites(ctx.dataDir, commands);
   });
   app.get('/v1/plugins/:id', RENDERER_ROUTE, async (request) =>
     detail(parse(Params.id, request.params).id),
@@ -216,11 +237,22 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
     return shown(checkedPreview(plugins.installer.previewUpdate(id)));
   });
   app.post('/v1/plugins/install', RENDERER_ROUTE, async (request) => {
-    const { previewId } = parse(PluginInstallRequestSchema, request.body);
+    const { previewId, enable } = parse(PluginInstallRequestSchema, request.body);
     const plugins = await host();
+    if (enable === true) {
+      const preview = await plugins.installer.readPreview(previewId);
+      if (!preview || !canAutoEnablePreview(preview)) {
+        throw new TypeError('Invalid request: this plugin cannot be auto-enabled during install.');
+      }
+    }
     const installed = await plugins
       .install(previewId)
       .catch((error: unknown) => translate(error, 'The plugin could not be installed'));
+    if (enable === true) {
+      await plugins
+        .setPluginEnabled(installed.id, true)
+        .catch((error: unknown) => translate(error, null));
+    }
     await changed();
     await collectRenderedSkills(plugins);
     return detail(installed.id);

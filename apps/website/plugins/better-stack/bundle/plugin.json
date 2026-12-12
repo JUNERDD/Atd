@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "better-stack",
+  "version": "1.0.0",
+  "description": "Connect Atd to Better Stack with OAuth sign-in and official MIT observability skills to query logs, errors, metrics, traces, uptime monitors, and incidents.",
+  "homepage": "https://github.com/BetterStackHQ/antigravity-plugin",
+  "repository": "https://github.com/BetterStackHQ/antigravity-plugin",
+  "license": "MIT",
+  "author": {
+    "name": "Better Stack",
+    "url": "https://betterstack.com"
+  },
+  "keywords": ["better-stack", "logs", "uptime", "incidents", "observability", "skills"]
+}

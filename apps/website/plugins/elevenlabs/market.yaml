@@ -1,0 +1,62 @@
+category: design
+order: 611
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: ElevenLabs
+  tagline: Produce voice, audio, and voice agents with ElevenLabs skills.
+  summary: Connect ElevenLabs MCP with 5 curated MIT skills and `/agent-triage-burndown` covering TTS, Scribe STT, sound design, realtime voice, and production Agent Architect QA.
+  overview: |-
+    Add studio-grade speech, sound design, and conversational voice AI directly to your Atd workflow. Sign in with your ElevenLabs workspace—no local keys required—to synthesize speech, design sound effects, transcribe audio, and manage voice agents via MCP.
+
+    Five curated MIT skills from `elevenlabs/skills` and `elevenlabs/plugin` cover MCP Creative Studio, TTS/Scribe/music/dubbing/voice isolation APIs, Realtime & Speech Engine, Agent Architect workflows/tools/security, automated LLM & simulation testing, plus the `/agent-triage-burndown` command.
+  uses:
+    - title: Generate speech, music & SFX via MCP
+      text: Synthesize 90+ language voiceovers, custom sound effects, dubbing, and Scribe transcriptions.
+    - title: Architect production voice agents
+      text: Design workflows, deterministic procedures, client/webhook/code tools, latency tuning, and rollouts.
+    - title: Test agents & drive CI to green
+      text: Author LLM, tool, and multi-turn simulation tests with mocked tools and live call reviews.
+    - title: Burn down QA triage queues
+      text: Run `/agent-triage-burndown` to cluster failing call tickets by root cause and prepare fixes.
+  demo:
+    surface: panel
+    caption: Generate a voiceover via ElevenLabs MCP and run voice agent QA diagnostics.
+    steps:
+      - user: Review our support voice agent's recent failed calls and add a mocked tool test for refund lookups.
+      - tool:
+          name: elevenlabs:get_conversations
+          input: agent_id="agt_support_01" status="failed" limit=20
+          output:
+            - '6 failures clustered: webhook timeout on refund_status tool'
+            - Drafted mocked simulation test + timeout fallback procedure
+      - agent: Clustered 6 failed calls to a `refund_status` webhook timeout and prepared a deterministic mocked tool test plus a safe fallback branch.
+zh:
+  title: ElevenLabs
+  tagline: 结合官方技能制作语音音效并构建生产级 ElevenLabs 语音代理。
+  summary: 连接 ElevenLabs MCP，内置 5 项 MIT 官方技能与 `/agent-triage-burndown` 命令，覆盖语音合成、Scribe 转录、音效音乐、实时语音与语音代理架构及测试。
+  overview: |-
+    将录音棚级语音合成、音效制作与实时对话语音代理引入 Atd。登录你的 ElevenLabs 工作区即可免本地密钥使用 MCP 生成自然配音、自定义音效、音频转录与语音代理管理。
+
+    整合 `elevenlabs/skills` 与 `elevenlabs/plugin` 的 5 项精选技能，完整覆盖 MCP 创意工作室、TTS/Scribe/音乐/配音/人声分离、Realtime 与 Speech Engine、Agent Architect 工作流与安全加固，以及自动化模拟测试与 `/agent-triage-burndown` 工单清零命令。
+  uses:
+    - title: 生成多语种配音、音效与转录
+      text: 通过 MCP 与官方技能完成 90+ 语种 TTS、音乐音效生成、多语配音及 Scribe 转录。
+    - title: 架构生产级实时语音代理
+      text: 规范编排工作流、确定性步骤、Webhook/客户端/代码工具、低延迟调优与灰度发布。
+    - title: 构建模拟测试并修复 CI 失败
+      text: 编写单轮回答、工具调用与多轮模拟对话测试，支持全量工具 Mock 与线上通话复盘。
+    - title: 高效清理语音代理 QA 工单
+      text: 运行 `/agent-triage-burndown` 按根因聚类待处理通话问题并生成对应修复分支。
+  demo:
+    surface: panel
+    caption: 复盘 ElevenLabs 语音代理失败通话并补充工具 Mock 测试。
+    steps:
+      - user: 分析一下我们客服语音代理最近失败的通话，并给退款查询工具补一个 Mock 测试。
+      - tool:
+          name: elevenlabs:get_conversations
+          input: agent_id="agt_support_01" status="failed" limit=20
+          output:
+            - 6 通失败聚类为同一根因：refund_status Webhook 超时
+            - 已起草确定性工具 Mock 测试与超时兜底流程
+      - agent: 已将 6 通异常通话归因至 `refund_status` 接口超时，并准备好可复现的 Mock 工具测试与降级分支配置。

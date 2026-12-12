@@ -1,0 +1,61 @@
+category: developer
+order: 115
+updated: '2026-12-09'
+en:
+  title: AWS IaC
+  tagline: Validate CDK/CloudFormation, draw AWS diagrams, and plan deploys.
+  summary: AWS Labs' official IaC MCP server paired with deploy-on-aws skills for CloudFormation/CDK checks, validated AWS4 draw.io diagrams, and Elastic Beanstalk deploys.
+  overview: |-
+    Catch CloudFormation and AWS CDK mistakes before they reach production. Runs AWS Labs' unified IaC MCP server for template validation, security compliance scanning, and rollback root-cause analysis using your local AWS profile.
+
+    Bundles AWS Labs' official deploy-on-aws skills for selecting target AWS architectures, generating validated draw.io diagrams with official AWS4 icons, and deploying workloads to Elastic Beanstalk.
+  uses:
+    - title: Validate CloudFormation and CDK
+      text: Check template syntax, resource dependencies, and security compliance before creating change sets.
+    - title: Plan AWS deployment architectures
+      text: Map application workloads to the right AWS services, cost estimates, and IaC layouts.
+    - title: Generate official AWS4 diagrams
+      text: Produce validated draw.io XML architecture diagrams using official AWS4 icon shapes and validation scripts.
+    - title: Deploy to Elastic Beanstalk
+      text: Configure and ship apps on Elastic Beanstalk Standard (EC2) or Cluster (managed EKS) modes.
+  demo:
+    surface: panel
+    caption: Atd validates a CloudFormation template and flags a security issue before deploy.
+    steps:
+      - user: Validate infra/network.yaml and check for compliance warnings.
+      - tool:
+          name: aws-iac:validate_template
+          input: path="infra/network.yaml" compliance=true
+          output:
+            - 'Syntax: valid (12 resources)'
+            - 'Warning: S3 bucket LogsBucket lacks PublicAccessBlockConfiguration'
+      - agent: 'infra/network.yaml is syntactically valid, with 1 security warning: LogsBucket should define a PublicAccessBlockConfiguration. Want me to add it?'
+zh:
+  title: AWS IaC
+  tagline: 校验 CDK/CloudFormation、绘制官方架构图并规划 AWS 部署。
+  summary: 结合 AWS Labs 官方 IaC 服务与部署技能，支持模板合规校验、官方 AWS4 架构图生成与 Elastic Beanstalk 部署。
+  overview: |-
+    在真正部署到 AWS 之前提前拦截模板语法错误与安全合规风险。插件接入 AWS Labs 官方统一 IaC 服务，支持 CloudFormation 与 AWS CDK 模板校验、安全扫描及堆栈回滚根因排查。
+
+    同时内置 AWS Labs 官方 deploy-on-aws 技能套件，涵盖 AWS 部署架构选型、基于官方 AWS4 图标库的 draw.io 架构图生成与校验脚本，以及 Elastic Beanstalk 应用部署指南。
+  uses:
+    - title: 前置校验 CloudFormation 与 CDK
+      text: 在创建变更集前检查模板字段、依赖关系与 IAM/存储桶安全基线。
+    - title: 规划 AWS 应用部署架构
+      text: 结合业务负载推荐合适的 AWS 服务组合、成本预估与基础设施代码方案。
+    - title: 生成标准 AWS4 架构图
+      text: 使用官方 AWS4 图标定义与校验脚本直接生成规范的 draw.io XML 架构图。
+    - title: 部署 Elastic Beanstalk 应用
+      text: 按官方指引配置并发布 Elastic Beanstalk Standard（EC2）或 Cluster（EKS）环境。
+  demo:
+    surface: panel
+    caption: 智能体在部署前校验 CloudFormation 模板并提示安全合规项。
+    steps:
+      - user: 帮我校验 infra/network.yaml，顺便做一次合规检查。
+      - tool:
+          name: aws-iac:validate_template
+          input: path="infra/network.yaml" compliance=true
+          output:
+            - 语法校验：通过（共 12 项资源）
+            - 合规提示：LogsBucket 未配置 PublicAccessBlockConfiguration
+      - agent: infra/network.yaml 语法无误，但存在 1 项安全提示：LogsBucket 缺少公开访问拦截配置。需要我直接帮你补上吗？

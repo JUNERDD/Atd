@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "metabase",
+  "version": "1.0.0",
+  "description": "Connect Atd to your Metabase instance built-in OAuth endpoint to search dashboards and cards, ask governed questions, and summarize business metrics.",
+  "homepage": "https://www.metabase.com/docs/latest/ai/mcp-server.html",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Metabase",
+    "url": "https://www.metabase.com"
+  },
+  "keywords": ["metabase", "bi", "dashboards", "analytics", "sql", "reports", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "metabase": {
+          "allowCustomHttpsHost": true
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

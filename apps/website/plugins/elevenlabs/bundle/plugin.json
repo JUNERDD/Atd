@@ -1,0 +1,45 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "elevenlabs",
+  "version": "1.1.0",
+  "description": "Connect Atd to ElevenLabs MCP with official skills for speech synthesis, Scribe transcription, sound design, realtime voice agents, Architect workflows, and QA triage.",
+  "homepage": "https://elevenlabs.io/docs",
+  "repository": "https://github.com/elevenlabs/plugin",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": [
+    "elevenlabs",
+    "audio",
+    "tts",
+    "voice",
+    "sound-effects",
+    "voice-agents",
+    "scribe",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "commands": [
+          {
+            "name": "agent-triage-burndown",
+            "title": "Agent Triage Burndown",
+            "description": "Burn down an ElevenLabs agent's conversation-triage queue by clustering root causes and preparing targeted fixes.",
+            "argumentHint": "<agent_id>",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/agent-triage-burndown.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

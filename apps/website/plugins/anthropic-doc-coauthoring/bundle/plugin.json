@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "anthropic-doc-coauthoring",
+  "version": "1.0.0",
+  "description": "MIT structured three-phase workflow skill for collaboratively authoring proposals, PRDs, architecture RFCs, and decision documents.",
+  "homepage": "https://atd.best/plugins/anthropic-doc-coauthoring",
+  "repository": "https://atd.best/plugins/anthropic-doc-coauthoring",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["documentation", "prd", "rfcs", "writing", "co-authoring", "skills"]
+}

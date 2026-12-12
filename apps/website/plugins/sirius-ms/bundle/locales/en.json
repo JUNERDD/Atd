@@ -1,0 +1,4 @@
+{
+  "prereq.sirius.label": "SIRIUS 6 CLI (installed separately)",
+  "prereq.sirius.authHint": "Local formula & fragmentation trees run offline; CSI:FingerID & CANOPUS cloud web services require a SIRIUS account (free for academic use, commercial subscription required for commercial use)."
+}

@@ -1,0 +1,61 @@
+category: business
+order: 532
+updated: '2026-12-09'
+en:
+  title: Resend
+  tagline: Send email, build React Email templates, and protect deliverability.
+  summary: Connect Resend with one-click sign-in and 5 MIT official skills (60 references) covering Resend API, deliverability best practices, React Email, AI agent inboxes, and Resend CLI.
+  overview: |-
+    Manage transactional emails, broadcasts, verified domains, and inbound webhooks reliably in Atd. Sign in to Resend to check DNS authentication, inspect delivery logs, and draft sends with explicit confirmation before anything is dispatched.
+
+    Bundles all 5 MIT-licensed official Resend skills and 60 reference guides: full Resend API workflows, SPF/DKIM/DMARC deliverability and compliance hygiene, React Email component templates, prompt-injection-safe AI agent email inboxes, and Resend CLI automation.
+  uses:
+    - title: Operate Resend API & CLI safely
+      text: Send single or batch emails, manage domains, templates, broadcasts, contacts, and logs.
+    - title: Protect inbox deliverability
+      text: Enforce SPF/DKIM/DMARC, bounce/complaint hygiene, compliance, and reliable sending patterns.
+    - title: Build React Email templates
+      text: Author responsive cross-client HTML email components with i18n and visual editor support.
+    - title: Design secure AI agent email inboxes
+      text: Build inbound webhook-driven email workflows with layered prompt-injection security.
+  demo:
+    surface: panel
+    caption: Verify Resend sending domains and check recent email delivery status.
+    steps:
+      - user: Check whether our sending domains in Resend are verified and healthy.
+      - tool:
+          name: resend:list_domains
+          input: include_dns_status=true
+          output:
+            - mail.acme.com · verified · SPF/DKIM passing · us-east-1
+            - updates.acme.com · pending · DKIM record awaiting DNS propagation
+      - agent: mail.acme.com is verified and ready to send. updates.acme.com is still pending DKIM propagation—hold off on sending broadcasts from it until DNS clears.
+zh:
+  title: Resend
+  tagline: 发送邮件、构建 React Email 模板、守护送达率并搭建安全智能体收件箱。
+  summary: 一键登录 Resend，内置全套 5 组 MIT 官方技能与 60 篇参考手册，涵盖 Resend API、送达率最佳实践、React Email、AI 智能体收件箱与 Resend CLI。
+  overview: |-
+    在 Atd 中可靠管理事务邮件、产品广播、已验证域名与入站 Webhook。一键登录即可核查 DNS 认证状态、追踪投递与退信日志，每封外发邮件均需经你审阅确认后再发送。
+
+    完整内置 Resend 官方 5 组 MIT 技能与 60 篇参考指南，覆盖 Resend API 全接口、SPF/DKIM/DMARC 送达率与合规规范、React Email 邮件模板、防提示注入的 AI 智能体收件箱及 Resend CLI 自动化。
+  uses:
+    - title: 安全调用 Resend API 与 CLI
+      text: 高效管理单发/群发邮件、发信域名、模板、广播受众、Webhook 与投递日志。
+    - title: 系统守护高送达率与合规
+      text: 严格落实 SPF/DKIM/DMARC 认证、退信投诉治理、无障碍设计与退订合规。
+    - title: 打造跨客户端 React Email 模板
+      text: 借助官方组件、多语言与可视化编辑器规范构建响应式 HTML 邮件。
+    - title: 构建安全的 AI 智能体收件箱
+      text: 按官方安全分级规范搭建由入站 Webhook 驱动的邮件自动化与防注入防线。
+  demo:
+    surface: panel
+    caption: 检查 Resend 发信域名的 DNS 验证状态并排查待生效项。
+    steps:
+      - user: 帮我检查一下 Resend 里所有发信域名的验证状态是否正常。
+      - tool:
+          name: resend:list_domains
+          input: include_dns_status=true
+          output:
+            - mail.acme.com · 已验证 · SPF/DKIM 通过 · us-east-1
+            - updates.acme.com · 待验证 · DKIM 记录等待 DNS 生效
+      - agent: mail.acme.com 已验证通过可正常发信；updates.acme.com 的 DKIM 仍在等待 DNS 生效，建议生效后再用其发送广播邮件。

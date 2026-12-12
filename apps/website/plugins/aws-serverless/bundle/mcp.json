@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "aws-serverless": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["awslabs.aws-serverless-mcp-server@latest"]
+    }
+  }
+}

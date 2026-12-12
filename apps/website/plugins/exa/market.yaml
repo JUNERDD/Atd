@@ -1,0 +1,59 @@
+category: developer
+order: 626
+updated: 2026-12-08
+shelfFeatured: true
+authMode: optional-oauth
+en:
+  title: Exa
+  tagline: Semantic web, code, and research search built for AI agents.
+  summary: Search technical blogs, documentation, papers, and company pages with Exa—start right away or sign in for higher quotas.
+  overview: |-
+    Find authoritative primary sources instead of SEO listicles. Exa uses neural search to locate exact engineering write-ups, papers, GitHub discussions, and documentation pages with clean text highlights and citations.
+
+    Start immediately on Exa's free tier or connect your Exa account whenever you want expanded quotas and deeper company or code research tools.
+  uses:
+    - title: Find primary engineering sources
+      text: Search recent technical posts, RFCs, and papers by meaning rather than fragile exact keywords.
+    - title: Pull clean page context
+      text: Retrieve structured highlights and full text from discovered URLs without noisy ad clutter.
+    - title: Discover similar sites and competitors
+      text: Given one reference URL, surface closely related tools, benchmarks, and market alternatives.
+  demo:
+    surface: panel
+    caption: Run an Exa semantic search for recent primary engineering write-ups.
+    steps:
+      - user: Use Exa to find primary engineering posts from the past 30 days on Postgres partial index tuning.
+      - tool:
+          name: exa:web_search_exa
+          input: query="PostgreSQL partial index planner tuning benchmarks" numResults=5
+          output:
+            - 1. pganalyze.com · Partial Indexes and Planner Selectivity (12 days ago)
+            - 2. neon.tech/blog · Shrinking Hot B-Trees with Partial Indexes (21 days ago)
+      - agent: I found 5 recent primary engineering posts with benchmarks and EXPLAIN plans. Here are the key selectivity takeaways with direct source links.
+zh:
+  title: Exa
+  tagline: 面向智能体的语义神经搜索，直达一手技术博客与论文。
+  summary: 即装即可体验 Exa 语义网页与代码搜索，也可一键登录账号解锁更高配额与深度检索工具。
+  overview: |-
+    告别堆满营销软文的普通搜索结果，直达高信噪比的一手资料。Exa 通过语义神经检索精准定位工程博客、学术论文、开源文档与行业基准，并直接返回干净正文摘录与原文引用。
+
+    免密钥即可体验基础搜索额度，需要更高调用配额或进阶调研工具时再一键登录 Exa 账号即可。
+  uses:
+    - title: 精准定位一手技术文章与论文
+      text: 按语义意图而非死板关键词搜索近期工程实践、基准报告与官方文档。
+    - title: 直出干净正文与原文引用
+      text: 自动剥离网页广告与侧边栏噪音，将高相关段落附带来源链接送入对话。
+    - title: 以页找页发现同类竞品
+      text: 给出一个参考链接，即可拓展发现相似产品、开源方案与深度评测文章。
+  demo:
+    surface: panel
+    caption: 用 Exa 语义检索近 30 天权威 Postgres 部分索引调优文章。
+    steps:
+      - user: 用 Exa 查一下近 30 天关于 PostgreSQL 部分索引调优的一手工程博客。
+      - tool:
+          name: exa:web_search_exa
+          input: query="PostgreSQL partial index planner tuning benchmarks" numResults=5
+          output:
+            - 1. pganalyze.com · 部分索引与查询规划器选择率分析（12 天前）
+            - 2. neon.tech/blog · 用部分索引压缩热点 B-Tree 体积（21 天前）
+      - agent: 已检索到 5 篇附带基准测试与 EXPLAIN 分析的一手工程文章，已为你提炼核心调优要点并附上原文链接。

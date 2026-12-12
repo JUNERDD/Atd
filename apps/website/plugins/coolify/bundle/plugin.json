@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "coolify",
+  "version": "1.0.0",
+  "description": "Connect Atd to your self-hosted Coolify instance to inspect applications, trigger deployments, check container health, and read logs.",
+  "homepage": "https://coolify.io/docs/",
+  "repository": "https://github.com/coollabsio/coolify",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Coollabs",
+    "url": "https://coolify.io"
+  },
+  "keywords": ["coolify", "self-hosted", "paas", "docker", "vps"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "coolify": {
+          "allowCustomHttpsHost": true
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bilingual-localize-kit",
+  "version": "1.0.0",
+  "description": "Declarative EN/ZH product localization kit with selection-toolbar /localize-copy, /i18n-audit, standing localization quality rules, and i18n parity skills.",
+  "homepage": "https://atd.best/plugins/bilingual-localize-kit",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": [
+    "localization",
+    "i18n",
+    "translation",
+    "bilingual",
+    "chinese",
+    "english",
+    "copywriting"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "instructions": [
+          {
+            "name": "localization-quality",
+            "file": "instructions/localization-quality.md",
+            "description": "%inst.desc%"
+          }
+        ],
+        "commands": [
+          {
+            "name": "localize-copy",
+            "title": "%cmd.localize.title%",
+            "description": "%cmd.localize.desc%",
+            "argumentHint": "<text to localize between EN and ZH>",
+            "symbol": "character.bubble",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/localize-copy.md"
+            },
+            "placements": ["slash", "selectionToolbar"]
+          },
+          {
+            "name": "i18n-audit",
+            "title": "%cmd.audit.title%",
+            "description": "%cmd.audit.desc%",
+            "argumentHint": "[locale directory path]",
+            "symbol": "checkmark.rectangle.stack",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/i18n-audit.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -230,21 +230,22 @@ export function bashCommand(args: Record<string, unknown>): string {
 /** Structured details a transcript row renders as its body. */
 export type RowDetails = Exclude<
   ToolBlockDetails,
-  { type: 'subagent' | 'todo' | 'mcpApproval' | 'app' }
+  { type: 'subagent' | 'todo' | 'mcpApproval' | 'mcpAuthRequired' | 'app' }
 >;
 
 /**
  * The structured body a row renders, if any. A launching `subagent` call's child summaries feed
  * the progress pill's subagent list and the drill-in view, a `todo` call's list feeds the
- * progress pill's Todos view, and a `configure_mcp` approval renders as a banner under its
- * activity group (mcp-approval-banner.tsx), and a published app's card shows at its turn's end
- * (artifact-cards.tsx); none renders in the row. A `codemode` call's steps render in its row while
- * it runs too. A `subagent` define call's definitions render in its row and also name what its
- * children ran as (task-agents/task-agents.ts); a define that recorded none (each name already
- * held that definition) reads like any call, by its arguments and result. A settled `computer`
- * call renders its outcome or refusal, steps, evidence and latest view (computer-body.tsx); one
- * that recorded none of them reads like any call rather than as an empty card. A plugin tool's
- * call names its plugin and tool above its arguments and result (plugin-tool-body.tsx).
+ * progress pill's Todos view, `configure_mcp` approvals and `mcpAuthRequired` prompts render as
+ * banners at the foot of the turn (mcp-approval-banner.tsx, mcp-auth-banner.tsx), and a published
+ * app's card shows at its turn's end (artifact-cards.tsx); none renders in the row. A `codemode`
+ * call's steps render in its row while it runs too. A `subagent` define call's definitions render
+ * in its row and also name what its children ran as (task-agents/task-agents.ts); a define that
+ * recorded none (each name already held that definition) reads like any call, by its arguments and
+ * result. A settled `computer` call renders its outcome or refusal, steps, evidence and latest
+ * view (computer-body.tsx); one that recorded none of them reads like any call rather than as an
+ * empty card. A plugin tool's call names its plugin and tool above its arguments and result
+ * (plugin-tool-body.tsx).
  */
 export function structuredDetails(block: BlockOf<'tool'>): RowDetails | null {
   const data = block.details.data;
@@ -253,6 +254,7 @@ export function structuredDetails(block: BlockOf<'tool'>): RowDetails | null {
     case 'subagent':
     case 'todo':
     case 'mcpApproval':
+    case 'mcpAuthRequired':
     case 'app':
       return null;
     case 'subagentDefine':

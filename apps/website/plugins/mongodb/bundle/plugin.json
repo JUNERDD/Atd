@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mongodb",
+  "version": "1.1.0",
+  "description": "Connect Atd to MongoDB and Atlas via Keychain-stored URI, paired with 5 Apache-2.0 official skills and 40+ references for schema design, ESR query tuning, Atlas Vector/Hybrid Search, and Stream Processing.",
+  "homepage": "https://github.com/mongodb-js/mongodb-mcp-server",
+  "repository": "https://github.com/mongodb/agent-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "MongoDB",
+    "url": "https://www.mongodb.com"
+  },
+  "keywords": [
+    "mongodb",
+    "atlas",
+    "nosql",
+    "document-db",
+    "aggregation",
+    "vector-search",
+    "stream-processing",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

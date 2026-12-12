@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "quickbooks-online": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "github:intuit/quickbooks-online-mcp-server"],
+      "env": {
+        "QUICKBOOKS_CLIENT_ID": "${settings.clientId}",
+        "QUICKBOOKS_CLIENT_SECRET": "${settings.clientSecret}",
+        "QUICKBOOKS_REFRESH_TOKEN": "${settings.refreshToken}",
+        "QUICKBOOKS_REALM_ID": "${settings.realmId}",
+        "QUICKBOOKS_ENVIRONMENT": "${settings.environment}"
+      }
+    }
+  }
+}

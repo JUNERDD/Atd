@@ -1,0 +1,57 @@
+category: business
+order: 507
+updated: 2026-12-08
+en:
+  title: Mercado Pago
+  tagline: Build, test, and verify Mercado Pago payment integrations.
+  summary: Connect your Mercado Pago developer account to search official documentation, configure webhooks, simulate test orders, and score integration quality.
+  overview: |-
+    Accelerate checkout and payment integrations across Latin America. Connect your Mercado Pago account to look up up-to-date integration guides, inspect application settings, generate sandbox test users, simulate webhook events, and run official quality checks before going live.
+
+    Every configuration change or simulation action runs only after your confirmation.
+  uses:
+    - title: Search official integration guides
+      text: Pull accurate Checkout Pro, Bricks, and Pix or local card guides directly into your workflow.
+    - title: Create sandbox test flows
+      text: Set up test buyers and simulate payment notifications to verify webhook handling end to end.
+    - title: Check launch readiness
+      text: Review Mercado Pago integration quality scores and catch missing security headers before launch.
+  demo:
+    surface: panel
+    caption: Run a Mercado Pago integration quality check before releasing checkout changes.
+    steps:
+      - user: Check the integration quality score for our Checkout Bricks app in Mercado Pago.
+      - tool:
+          name: mercado-pago:quality_check
+          input: application="checkout-bricks-prod"
+          output:
+            - 'Score: 88 / 100 · Passing'
+            - 'Suggestion: Include payer.identification and external_reference on all orders'
+      - agent: Your Checkout Bricks app scores 88/100. Adding payer.identification and external_reference to payment payloads will raise approval rates and complete the checklist.
+zh:
+  title: Mercado Pago
+  tagline: 开发、调试并验收拉美 Mercado Pago 支付集成。
+  summary: 连接 Mercado Pago 账号，检索官方开发文档、配置 Webhook、生成沙箱测试用户并执行上线质量检测。
+  overview: |-
+    高效完成面向拉美市场的支付接入与上线验收。连接你的 Mercado Pago 账号后，智能体可检索最新 Checkout Pro、Bricks 与本地支付方式文档，协助配置应用与 Webhook、模拟沙箱测试订单，并核查官方集成质量评分。
+
+    所有涉及应用配置或测试事件触发的操作都会先经你确认。
+  uses:
+    - title: 检索官方集成文档
+      text: 即时查阅 Checkout Pro、Bricks、Pix 与拉美本地卡支付接口规范。
+    - title: 模拟沙箱测试流程
+      text: 生成沙箱测试账号并模拟支付回调通知，端到端验证 Webhook 处理逻辑。
+    - title: 执行上线质量自检
+      text: 查看官方集成质量评分与改进建议，提升支付通过率。
+  demo:
+    surface: panel
+    caption: 上线前检查 Mercado Pago 结账应用的官方集成质量评分。
+    steps:
+      - user: 帮我检查一下 Checkout Bricks 应用在 Mercado Pago 的集成质量评分。
+      - tool:
+          name: mercado-pago:quality_check
+          input: application="checkout-bricks-prod"
+          output:
+            - 评分：88 / 100 · 通过
+            - 优化建议：为所有订单补充 payer.identification 与 external_reference
+      - agent: 当前应用集成为 88/100 分（已达标）。建议在支付请求中补充 payer.identification 和 external_reference 字段，可进一步提升授权通过率。

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "office-doc-kit",
+  "version": "1.0.0",
+  "description": "MIT open-source document engineering kit with PDF, DOCX, XLSX, and PPTX skills plus a /doc-convert command using local Python and Pandoc toolchains.",
+  "homepage": "https://atd.best/plugins/office-doc-kit",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["pdf", "docx", "xlsx", "pptx", "pandoc", "office", "documents", "productivity"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "python3",
+          "label": "%prereq.python3.label%",
+          "installUrl": "https://www.python.org/downloads/",
+          "installCommand": "brew install python",
+          "authHint": "%prereq.python3.hint%"
+        }
+      ],
+      "contributes": {
+        "commands": [
+          {
+            "name": "doc-convert",
+            "title": "%cmd.convert.title%",
+            "description": "%cmd.convert.desc%",
+            "argumentHint": "<source file> to <target format>",
+            "symbol": "doc.on.doc",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/doc-convert.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

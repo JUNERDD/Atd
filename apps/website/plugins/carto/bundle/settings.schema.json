@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "required": ["region", "accountId"],
+  "properties": {
+    "region": {
+      "type": "string",
+      "title": "%setting.region.title%",
+      "description": "%setting.region.desc%",
+      "examples": ["gcp-us-east1"],
+      "pattern": "^[a-z0-9-]+$",
+      "helpUrl": "https://docs.carto.com/carto-user-manual/overview/getting-started"
+    },
+    "accountId": {
+      "type": "string",
+      "title": "%setting.accountId.title%",
+      "description": "%setting.accountId.desc%",
+      "examples": ["ac_xxxxxxxx"],
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "helpUrl": "https://docs.carto.com/carto-user-manual/developers/carto-for-developers"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+category: data
+order: 342
+updated: 2026-12-08
+en:
+  title: Metabase
+  tagline: Search dashboards, ask questions, and pull reports from Metabase.
+  summary: Connects Atd to your organization’s Metabase instance with built-in OAuth sign-in so every query inherits your exact permissions.
+  overview: |-
+    Get answers from your team’s Metabase dashboards and saved questions without switching apps. Enter your Metabase hostname once, then sign in directly with your Metabase account—no manual API keys required.
+
+    All queries honor your Metabase group, collection, and row-level sandboxing permissions.
+  uses:
+    - title: Search dashboards and questions
+      text: Locate saved Metabase cards, collections, and executive dashboards in seconds.
+    - title: Run permission-scoped queries
+      text: Ask follow-up business questions while inheriting your exact Metabase access controls.
+    - title: Summarize weekly KPI trends
+      text: Pull fresh numbers from existing reports and turn them into concise team updates.
+  demo:
+    surface: panel
+    caption: Search saved Metabase dashboards and pull weekly active workspace counts.
+    steps:
+      - user: Find our Weekly Growth dashboard in Metabase and check active workspaces this week.
+      - tool:
+          name: metabase:execute_card
+          input: card_id=189 parameters={"week":"current"}
+          output:
+            - 'Active Workspaces: 1,428 (+6.4% WoW)'
+            - 'New Paid Conversions: 94 (+11.9% WoW)'
+      - agent: 'From the Weekly Growth dashboard (card #189): 1,428 active workspaces (+6.4% WoW) and 94 new paid conversions (+11.9% WoW).'
+zh:
+  title: Metabase
+  tagline: 在继承权限的前提下检索 Metabase 看板、提问并生成业务摘要。
+  summary: 填入你的 Metabase 实例域名并通过内置 OAuth 登录，在 Atd 中检索看板与指标、执行受控提问并快速汇总周报数据。
+  overview: |-
+    无需切换浏览器即可从团队 Metabase 看板和已保存问题中提取业务洞察。填写一次组织 Metabase 实例域名，随后直接登录个人账号即可连通，无需手动创建 API 密钥。
+
+    所有查询严格继承你在 Metabase 中的分组、集合与行级沙箱权限。
+  uses:
+    - title: 快速检索看板与指标卡片
+      text: 在对话中按主题查找已保存的 Metabase 问题卡片与仪表盘。
+    - title: 在权限边界内灵活追问
+      text: 基于现有数据集进一步拆解维度，完全遵守行级权限控制。
+    - title: 一键整理周报关键数字
+      text: 拉取最新指标卡片结果并自动提炼环比变化与要点摘要。
+  demo:
+    surface: panel
+    caption: 调用 Metabase 已保存的每周增长卡片并汇总活跃工作区数据。
+    steps:
+      - user: 帮我查一下 Metabase 周增长看板里本周的活跃工作区和新增付费数。
+      - tool:
+          name: metabase:execute_card
+          input: card_id=189 parameters={"week":"current"}
+          output:
+            - 活跃工作区：1,428（环比 +6.4%）
+            - 新增付费转化：94（环比 +11.9%）
+      - agent: 'Metabase 卡片 #189 显示本周活跃工作区 1,428 个（环比 +6.4%），新增付费转化 94 个（环比 +11.9%）。'

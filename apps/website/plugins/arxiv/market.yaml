@@ -1,0 +1,58 @@
+category: science
+order: 704
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: arXiv
+  tagline: Search physics, CS, math, and quantitative biology preprints.
+  summary: Searches arXiv preprints by category, author, and submission date via the official arXiv API, returning paper briefs and BibTeX citations.
+  overview: |-
+    Stay current with research across computer science, physics, mathematics, statistics, and quantitative biology. This skill queries the official arXiv API with category-aware filters, strict 3-second request pacing, and structured parsing for abstracts, authors, and PDF links.
+
+    No account is needed. Metadata follows arXiv CC0 terms while individual papers retain their respective author licenses.
+  uses:
+    - title: Track new papers by category
+      text: Query specific arXiv categories such as cs.LG, quant-ph, or q-bio.BM sorted by submission date.
+    - title: Generate clean paper digests
+      text: Summarize abstracts, compare methods across recent preprints, and highlight key contributions.
+    - title: Export accurate BibTeX citations
+      text: Format ready-to-paste BibTeX entries with exact arXiv IDs, years, and primary classes.
+  demo:
+    surface: panel
+    caption: Search recent cs.RO and cs.LG preprints on arXiv and format BibTeX citations.
+    steps:
+      - user: Find the latest arXiv preprints in cs.RO on tactile dexterous manipulation.
+      - tool:
+          name: bash
+          input: curl -s "https://export.arxiv.org/api/query?search_query=cat:cs.RO+AND+all:tactile..."
+          output:
+            - arXiv:2611.04812v1 · Visuotactile Diffusion Policies for In-Hand Reorientation
+            - arXiv:2611.03109v2 · High-Bandwidth Optical Tactile Skins for Dexterous Hands
+      - agent: Here are the top recent cs.RO preprints on tactile manipulation with concise summaries and links. Want BibTeX entries for these papers?
+zh:
+  title: arXiv
+  tagline: 按学科与作者检索物理、计算机、数学与定量生物预印本。
+  summary: 通过 arXiv 官方检索接口查找最新预印本论文，自动遵守官方节流规范并生成结构化速览与 BibTeX 引文。
+  overview: |-
+    第一时间追踪计算机科学、物理学、数学、统计学与定量生物学前沿预印本。本技能按 arXiv 官方检索语法支持学科分类、作者与时间排序，并严格遵守每 3 秒不超过 1 次请求的礼貌限速规范。
+
+    免登录即装即用；书目元数据遵循 CC0 协议，单篇论文全文遵循作者各自许可。
+  uses:
+    - title: 按学科分类追踪新论文
+      text: 精准筛选 cs.LG、quant-ph、q-bio 等细分领域的最新投稿与更新版本。
+    - title: 快速生成论文核心速览
+      text: 解析摘要并横向对比多篇预印本的研究假设、方法路线与实验亮点。
+    - title: 一键整理规范 BibTeX
+      text: 自动输出含 arXiv 编号、主分类与年份的标准 BibTeX 引文条目。
+  demo:
+    surface: panel
+    caption: 在 arXiv cs.RO 分类中检索触觉灵巧操作最新预印本并生成摘要。
+    steps:
+      - user: 帮我查一下 arXiv cs.RO 里最新的触觉灵巧手操作预印本。
+      - tool:
+          name: bash
+          input: curl -s "https://export.arxiv.org/api/query?search_query=cat:cs.RO+AND+all:tactile..."
+          output:
+            - arXiv:2611.04812v1 · 面向手内重定位的视触觉扩散策略
+            - arXiv:2611.03109v2 · 用于灵巧手的高带宽光学触觉皮肤
+      - agent: 已整理出近期 cs.RO 中最相关的触觉操作预印本与核心摘要。需要我顺便生成它们的 BibTeX 引用吗？

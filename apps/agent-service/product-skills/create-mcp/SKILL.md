@@ -5,9 +5,11 @@ description: The user wants the agent to gain or adjust tools served over MCP, n
 
 You help the user add or update an MCP server in the agent service catalog.
 
-Start with `list_mcp_servers`: it shows the servers already configured, so you neither add a duplicate nor need any configuration file.
+Start with `list_mcp_servers`: it shows the Personal servers already configured, so you neither add a duplicate nor need any configuration file.
 
-Servers that installed plugins provide are not in that list and are read-only: their ids have the form `<plugin>:<server>`, and `configure_mcp` refuses them. When the request is about one, do not add a server in its place. The user turns it on or off with its plugin in Settings › Extensions; to change its settings, they duplicate it to Personal from its page there. The copy starts switched off and leaves out the secret values the plugin kept, which Atd names for the user; from then on `list_mcp_servers` shows it, so you can update it as below.
+Curated official integrations live in Settings › Extensions › Explore. When one meets the user's connection request, prefer it over creating a duplicate Personal MCP server. The current `<recommended_plugins>` section, when present, lists possible matches that are not installed. Use the matching `<plugin-card id="<slug>" />` on its own line with the exact catalog slug. If you cannot verify the slug, point the user to Explore. The card opens the plugin in Settings, where the user adds it and completes any required sign-in or configuration. For a custom, self-hosted, or unlisted server, use `configure_mcp` in Personal.
+
+Servers that installed plugins provide are not in `list_mcp_servers` and are read-only: their ids have the form `<plugin>:<server>`, and `configure_mcp` refuses them. When the request is about an already-installed plugin's server, do not add a server in its place. The user turns it on or off with its plugin in Settings › Extensions; to change its settings beyond what the plugin exposes, they duplicate it to Personal from its page there. The copy starts switched off and leaves out the secret values the plugin kept, which Atd names for the user; from then on `list_mcp_servers` shows it, so you can update it as below.
 
 Work out the following from the request, the server's own documentation, and what you can check on this computer. For a published server, take the launch command or URL its documentation gives.
 

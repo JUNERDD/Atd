@@ -1,0 +1,71 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pii-shield",
+  "version": "1.0.0",
+  "description": "Masks or flags personal information (emails, phone numbers, Luhn-verified payment cards, US SSNs, and Mod-97 IBANs) in user prompts and tool results.",
+  "homepage": "https://atd.best/plugins/pii-shield",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["privacy", "pii", "redaction", "compliance", "safety", "hooks"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "runtime": {
+        "entry": "runtime/index.mjs"
+      },
+      "locales": "locales",
+      "permissions": {
+        "hooks": [
+          {
+            "event": "input.transform",
+            "mode": "policy",
+            "priority": 60
+          },
+          {
+            "event": "tool.after",
+            "mode": "policy",
+            "priority": 85
+          }
+        ],
+        "capabilities": [
+          {
+            "op": "notifications.show",
+            "purpose": "%cap.notifications%"
+          }
+        ]
+      },
+      "contributes": {
+        "instructions": [
+          {
+            "name": "respect-pii-placeholders",
+            "file": "instructions/respect-pii-placeholders.md",
+            "description": "%inst.desc%"
+          }
+        ],
+        "settings": {
+          "schema": "settings.schema.json"
+        },
+        "commands": [
+          {
+            "name": "pii-status",
+            "title": "%cmd.status.title%",
+            "description": "%cmd.status.desc%",
+            "argumentHint": "[reset]",
+            "symbol": "lock.shield",
+            "handler": {
+              "kind": "runtime",
+              "fn": "showStatus"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
+}

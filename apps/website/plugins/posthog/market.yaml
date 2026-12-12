@@ -1,0 +1,61 @@
+category: developer
+order: 244
+updated: '2026-12-09'
+en:
+  title: PostHog
+  tagline: Debug PostHog SDKs, audit A/B tests, build surveys, and query HogQL.
+  summary: Connect Atd to PostHog (US/EU OAuth) with 4 MIT official skills for live SDK debugging, guided survey creation, A/B experiment auditing, event schemas, and user deep dives.
+  overview: |-
+    Query HogQL analytics, inspect feature flags and funnels, and troubleshoot tracking directly from Atd with automatic US/EU PostHog OAuth sign-in.
+
+    Bundles four curated MIT official PostHog skills covering live website SDK debugging, conversational NPS/CSAT/PMF survey creation via MCP, rigorous A/B experiment exposure and attribution audits, tracking plan schema design, and user activity deep dives.
+  uses:
+    - title: Debug live PostHog implementations
+      text: Inspect SDK config, captured events, feature flags, and session recording on any webpage.
+    - title: Audit A/B experiments end-to-end
+      text: Verify variant assignment, exposure tracking, funnel attribution, and metric accuracy via HogQL.
+    - title: Design & launch PostHog surveys
+      text: Craft targeted NPS, CSAT, CES, PMF, or custom surveys with proven templates and MCP creation.
+    - title: Build tracking plans & user deep dives
+      text: Design event schemas by business model, prescribe insights, and inspect individual user journeys.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect signup funnel conversion and error trends in PostHog.
+    steps:
+      - user: Check our signup-to-first-project funnel conversion in PostHog over the last 7 days.
+      - tool:
+          name: posthog:query_run
+          input: kind="FunnelsQuery" steps=["signed_up","project_created"] dateRange="-7d"
+          output:
+            - 'Overall conversion: 61.4% (-6.2% vs prior week)'
+            - Drop-off concentrated on Safari mobile step 2
+      - agent: Conversion dipped 6.2% to 61.4% this week, concentrated on Safari mobile at step 2. Want me to check PostHog error tracking for Safari exceptions?
+zh:
+  title: PostHog
+  tagline: 调试 PostHog 埋点、审计 A/B 实验、创建调研问卷并查询 HogQL。
+  summary: 一键 OAuth 登录 PostHog（自动适配美区/欧区），内置 4 组 MIT 官方技能，涵盖在线 SDK 排障、调研问卷搭建、A/B 实验审计与埋点方案设计。
+  overview: |-
+    自动识别美区与欧区一键登录 PostHog，在 Atd 内即可查询 HogQL 指标、核查功能开关与漏斗转化，并排查线上数据采集问题。
+
+    内置 4 组 PostHog 官方 MIT 技能，覆盖网页端 SDK 实时调试、引导式 NPS/CSAT/PMF 调研问卷创建、A/B 实验曝光与归因审计、分行业埋点 Schema 规划及单用户行为深度分析。
+  uses:
+    - title: 实时排查网页 PostHog 埋点
+      text: 检查页面 SDK 初始化、事件上报、功能开关与会话录制是否工作正常。
+    - title: 端到端审计 A/B 实验质量
+      text: 核验实验分组配置、曝光事件、漏斗归因链路与指标口径准确性。
+    - title: 对话式创建产品调研问卷
+      text: 匹配官方模板并配置定向触达规则，通过 PostHog MCP 一键创建问卷。
+    - title: 规划埋点体系与用户深潜分析
+      text: 按业务形态设计事件与属性规范、推荐核心看板并追踪单用户完整路径。
+  demo:
+    surface: panel
+    caption: 让 Atd 通过 PostHog 查询最近 7 天的注册到建项目漏斗转化。
+    steps:
+      - user: 查一下 PostHog 里过去 7 天从注册到创建首个项目的漏斗转化率。
+      - tool:
+          name: posthog:query_run
+          input: kind="FunnelsQuery" steps=["signed_up","project_created"] dateRange="-7d"
+          output:
+            - 总转化率：61.4%（较上周 -6.2%）
+            - 流失集中在 Safari 移动端的第 2 步
+      - agent: 本周转化率下降了 6.2% 至 61.4%，主要流失发生在 Safari 移动端第 2 步。需要我接着查一下 PostHog 里 Safari 端的错误追踪吗？

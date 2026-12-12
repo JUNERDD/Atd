@@ -1,0 +1,57 @@
+category: developer
+order: 637
+updated: 2026-12-08
+en:
+  title: Linkup
+  tagline: High-signal factual search and deep research with trusted sources.
+  summary: Connect your Linkup API key in Keychain for accurate fact-checking, deep research queries, and clean page extraction.
+  overview: |-
+    Answer high-stakes research questions with verifiable, low-noise web sources. Save your Linkup API key once in macOS Keychain to run fast factual searches, deep multi-step research, and clean content extraction directly from Atd.
+
+    Built for verifying earnings metrics, regulatory updates, and market reports where source quality matters most.
+  uses:
+    - title: Fact-check earnings and filings
+      text: Retrieve exact quarterly figures, guidance, and announcements with authoritative source links.
+    - title: Run deep multi-source research
+      text: Trigger deeper Linkup synthesis for complex questions that span multiple reports.
+    - title: Extract full reference pages
+      text: Pull clean content from cited URLs to inspect context before quoting conclusions.
+  demo:
+    surface: panel
+    caption: Run a Linkup deep search to verify quarterly revenue figures with citations.
+    steps:
+      - user: Use Linkup deep search to verify the latest annual recurring revenue and net retention figures in this report.
+      - tool:
+          name: linkup:linkup_search
+          input: query="latest fiscal year ARR and net dollar retention official release" depth="deep"
+          output:
+            - Verified against official investor press release & 10-K filing
+            - Matched exact figures with 3 authoritative citations
+      - agent: Verified both metrics against the official investor release and 10-K filing. One figure in the draft was from the prior quarter—I highlighted the exact correction with links.
+zh:
+  title: Linkup
+  tagline: 面向事实核查与深度研究的高信噪比网页搜索与正文提取。
+  summary: 通过钥匙串安全保存 Linkup API 密钥，针对财报、行业报告与专业问题触发深度检索并附权威来源。
+  overview: |-
+    为严谨的事实核查与行业研究提供高信噪比检索来源。只需在弹窗中保存一次 Linkup API 密钥（自动存入 macOS 钥匙串），即可在 Atd 中直接发起快速检索、深度多步研究与页面正文提取。
+
+    特别适合核对财报口径、政策条款与行业白皮书数据，确保每条论据都可追溯至权威出处。
+  uses:
+    - title: 精准核验财报与官方公告
+      text: 快速查证季度营收、指引口径与公告原文，自动附带权威出处链接。
+    - title: 触发多源深度研究
+      text: 面对跨多份报告的复杂问题自动展开深层检索，输出凝练可信的综合结论。
+    - title: 直读引用页面原文
+      text: 将命中结果中的目标网页提取为干净正文，便于引用前复核上下文。
+  demo:
+    surface: panel
+    caption: 用 Linkup 深度检索核验报告中的年度营收与留存数据。
+    steps:
+      - user: 用 Linkup 深度检索核对一下这份草稿里引用的最新年化营收和净留存率数据。
+      - tool:
+          name: linkup:linkup_search
+          input: query="latest fiscal year ARR and net dollar retention official release" depth="deep"
+          output:
+            - 已对照官方投资者公告与 10-K 财报核验
+            - 已匹配精确数值并附 3 处权威来源链接
+      - agent: 已对照官方公告与 10-K 文件完成核验：草稿中有一项指标沿用了上一季度旧值，我已标出正确数值并附上原文链接。

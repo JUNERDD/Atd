@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bugsnag",
+  "version": "1.0.0",
+  "description": "Connect Atd to SmartBear BugSnag with OAuth sign-in to monitor app stability scores, inspect crash breadcrumbs, and fix unhandled exceptions.",
+  "homepage": "https://github.com/SmartBear/smartbear-mcp",
+  "repository": "https://github.com/SmartBear/smartbear-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "SmartBear",
+    "url": "https://www.bugsnag.com"
+  },
+  "keywords": ["bugsnag", "smartbear", "crashes", "stability", "mobile", "debugging"]
+}

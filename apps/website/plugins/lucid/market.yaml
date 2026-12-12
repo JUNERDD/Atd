@@ -1,0 +1,57 @@
+category: productivity
+order: 435
+updated: 2026-12-08
+en:
+  title: Lucid
+  tagline: Search, summarize, and generate Lucidchart and Lucidspark diagrams.
+  summary: Connect your Lucid account to inspect architecture flowcharts, summarize collaborative whiteboards, and create new diagrams right from Atd.
+  overview: |-
+    Keep architecture diagrams and collaborative boards connected to everyday decisions. Connecting Lucid brings both Lucidchart and Lucidspark into Atd so you can search documents, explain complex flows, and create visual diagrams.
+
+    Audit system diagrams before design reviews or summarize brainstorming boards while approving every change.
+  uses:
+    - title: Explain complex flowcharts fast
+      text: Read Lucidchart architecture or process diagrams and turn them into step-by-step documentation.
+    - title: Generate visual diagrams from specs
+      text: Turn written workflows or service topologies into clean Lucidchart diagrams automatically.
+    - title: Capture Lucidspark outcomes
+      text: Summarize sticky notes and decisions from collaborative team whiteboarding sessions.
+  demo:
+    surface: panel
+    caption: Inspect a Lucidchart checkout flowchart and summarize edge-case error paths.
+    steps:
+      - user: Open our Lucidchart Checkout Payment Flow diagram and list every retry or failure branch.
+      - tool:
+          name: lucid:get_document
+          input: title="Checkout Payment Flow"
+          output:
+            - 3DS challenge timeout → return to card entry
+            - Gateway 5xx → 2 automatic retries, then manual review queue
+      - agent: 'The Checkout Payment Flow diagram defines two main failure paths: 3DS timeouts return users to card entry, while gateway 5xx errors retry twice before queuing for review.'
+zh:
+  title: Lucid
+  tagline: 在 Atd 中检索、解读并生成 Lucidchart 与 Lucidspark 图表。
+  summary: 一键登录 Lucid 账号，贯通专业流程图与协作白板，快速解读架构图、汇总脑暴内容并生成可视化图表。
+  overview: |-
+    让系统架构图与协作白板真正融入日常评审与文档编写。连接 Lucid 后，Atd 可同时访问 Lucidchart 与 Lucidspark 文档，辅助查阅流程节点并绘制新图表。
+
+    无论是把复杂架构图转化为文字说明，还是从方案草稿生成专业流程图，每项修改均需经你确认。
+  uses:
+    - title: 快速解读复杂流程图
+      text: 读取 Lucidchart 架构图与业务流程，自动提炼分支逻辑与文字文档。
+    - title: 从文字方案生成专业图表
+      text: 将系统拓扑或状态流转描述直接绘制为清晰规整的 Lucidchart 图表。
+    - title: 沉淀 Lucidspark 白板结论
+      text: 汇总团队协作白板上的便利贴与评审结论，迅速转为行动项。
+  demo:
+    surface: panel
+    caption: 读取 Lucidchart 支付流程图并梳理所有异常与重试分支。
+    steps:
+      - user: 帮我看看 Lucidchart 里的 Checkout Payment Flow 流程图，列出所有失败与重试分支。
+      - tool:
+          name: lucid:get_document
+          input: title="Checkout Payment Flow"
+          output:
+            - 3DS 验证超时 → 返回银行卡输入页
+            - 支付网关 5xx → 自动重试 2 次后进入人工复核队列
+      - agent: 该流程图包含两条核心异常分支：3DS 超时会引导用户返回重填卡号；网关 5xx 会在自动重试 2 次失败后转入人工复核队列。

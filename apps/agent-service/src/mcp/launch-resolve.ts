@@ -5,8 +5,16 @@ import type { McpHttp, McpServerConfig } from '@atd/agent-contracts';
 import { MCP_INHERITED_ENV_KEYS } from './constants.js';
 import { envReferences, interpolateEnvReferences, unsetEnvReferences } from './env-references.js';
 import { McpError } from './errors.js';
+import {
+  isLiteralMcpRecord,
+  isValidHeader as isHeader,
+  isValidHttpUrl as isHttpUrl,
+  resolveLiteralHttpUrl,
+  resolveLiteralLaunch,
+  urlCarriesCredentials as carriesCredentials,
+} from './literal-values.js';
 import { httpUsesOAuth } from './oauth-client.js';
-import { commandValueField, commandValueRefusal } from './servers.js';
+import { commandValueField, commandValueRefusal, toLaunchSpec } from './servers.js';
 import type {
   McpHttpCredential,
   McpHttpLaunch,
@@ -26,10 +34,7 @@ import type {
 type Environment = Readonly<Record<string, string | undefined>>;
 
 export interface ResolveOptions {
-  /**
-   * The authority's cwd: where a stdio server without its own cwd starts, and what a relative
-   * cwd resolves against.
-   */
+  /** Where a stdio server without its own cwd starts, and what a relative cwd resolves against. */
   defaultCwd: string;
   /** The variables references read: `process.env` in production. */
   env: Environment;
@@ -48,6 +53,14 @@ export async function resolveLaunch(
   spec: McpLaunchSpec,
   options: ResolveOptions,
 ): Promise<ResolvedLaunch> {
+  if (isLiteralMcpRecord(record)) {
+    const { env, defaultCwd, platform = process.platform, bearerToken } = options;
+    return resolveLiteralLaunch(record, spec, {
+      defaultCwd,
+      inherited: inheritedEnv(env, platform),
+      credentialOf: (id, http) => credentialOf(id, http, bearerToken),
+    });
+  }
   const { serverId } = record;
   // The launch gate refuses these first; a caller that skipped it still gets nothing run or sent.
   const field = commandValueField(spec);
@@ -57,6 +70,19 @@ export async function resolveLaunch(
   throw new McpError('internal', serverId, `MCP server ${serverId} has nothing to launch.`);
 }
 
+/** Resolves an HTTP record's configured headers for OAuth requests (`OAuthProviders.headersFor`). */
+export async function resolveOAuthHeadersFor(
+  record: McpServerConfig,
+  defaultCwd: string,
+): Promise<Record<string, string>> {
+  const launch = await resolveLaunch(record, toLaunchSpec(record), {
+    defaultCwd,
+    env: process.env,
+    bearerToken: null,
+  });
+  return launch.kind === 'stdio' ? {} : launch.headers;
+}
+
 /**
  * An HTTP record's URL with its env references filled in. OAuth state is keyed by this URL, so
  * connections and sign-ins must agree on it. A reference to an unset variable refuses the launch,
@@ -64,13 +90,13 @@ export async function resolveLaunch(
  * refused too, without quoting it.
  */
 export function resolveHttpUrl(record: McpServerConfig, env: Environment = process.env): string {
-  if (!record.http) {
+  if (!record.http)
     throw new McpError(
       'internal',
       record.serverId,
       `MCP server ${record.serverId} is not an HTTP server.`,
     );
-  }
+  if (isLiteralMcpRecord(record)) return resolveLiteralHttpUrl(record.serverId, record.http.url);
   return fillUrl(record.serverId, record.http.url, env);
 }
 
@@ -85,7 +111,9 @@ export function withConfiguredUrl(
   env: Environment = process.env,
 ): string {
   const configured = record.http?.url;
-  if (!configured || envReferences(configured).length === 0) return text;
+  if (!configured || isLiteralMcpRecord(record) || envReferences(configured).length === 0) {
+    return text;
+  }
   const filled = interpolateEnvReferences(configured, env);
   const forms = new Set([filled]);
   try {
@@ -310,32 +338,7 @@ function fillValue(value: string, env: Environment): string {
 }
 
 function required(serverId: string, value: string | undefined, what: string): string {
-  if (value === undefined) {
+  if (value === undefined)
     throw new McpError('internal', serverId, `MCP server ${serverId} has no ${what} to launch.`);
-  }
   return value;
-}
-
-function isHttpUrl(text: string): boolean {
-  try {
-    const { protocol } = new URL(text);
-    return protocol === 'http:' || protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
-/** A user name or password in `url`, which must be an http(s) URL. */
-function carriesCredentials(url: string): boolean {
-  const { username, password } = new URL(url);
-  return username !== '' || password !== '';
-}
-
-function isHeader(name: string, value: string): boolean {
-  try {
-    new Headers().append(name, value);
-    return true;
-  } catch {
-    return false;
-  }
 }

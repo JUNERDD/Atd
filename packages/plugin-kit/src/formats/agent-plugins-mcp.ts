@@ -132,18 +132,52 @@ function readStdio(entry: Record<string, unknown>): ServerResult {
   };
 }
 
+const SETTINGS_PLACEHOLDER = /^\$\{settings\.[A-Za-z_][A-Za-z0-9_]*\}/;
+
+function checkTemplatedHttpUrl(rawUrl: string): ServerResult | null {
+  if (/\s/.test(rawUrl)) return invalid('"url" must be an absolute URL.');
+  let index = rawUrl.indexOf('${');
+  while (index !== -1) {
+    if (!SETTINGS_PLACEHOLDER.test(rawUrl.slice(index))) {
+      return invalid('"url" may only interpolate "${settings.<KEY>}" placeholders.');
+    }
+    index = rawUrl.indexOf('${', index + 2);
+  }
+  const schemePrefix = rawUrl.startsWith('https://')
+    ? 'https://'
+    : rawUrl.startsWith('http://')
+      ? 'http://'
+      : null;
+  if (schemePrefix === null) {
+    return invalid('"url" must start with "https://" or "http://".');
+  }
+  const rest = rawUrl.slice(schemePrefix.length);
+  const boundary = rest.search(/[/?#]/);
+  const authority = boundary === -1 ? rest : rest.slice(0, boundary);
+  if (authority === '') return invalid('"url" must be an absolute URL.');
+  if (rawUrl.includes('#') || authority.includes('@')) {
+    return invalid('"url" must not contain credentials or a fragment.');
+  }
+  return null;
+}
+
 function readHttp(
   entry: Record<string, unknown>,
   protocol: 'streamable-http' | 'sse',
 ): ServerResult {
   if (typeof entry.url !== 'string') return invalid('"url" must be a string.');
-  const url = parseAbsoluteUrl(entry.url);
-  if (url === null) return invalid('"url" must be an absolute URL.');
-  if (url.hasUserinfo || url.hasFragment) {
-    return invalid('"url" must not contain credentials or a fragment.');
+  if (entry.url.includes('${')) {
+    const problem = checkTemplatedHttpUrl(entry.url);
+    if (problem !== null) return problem;
+  } else {
+    const url = parseAbsoluteUrl(entry.url);
+    if (url === null) return invalid('"url" must be an absolute URL.');
+    if (url.hasUserinfo || url.hasFragment) {
+      return invalid('"url" must not contain credentials or a fragment.');
+    }
+    const secure = url.scheme === 'https' || (url.scheme === 'http' && isLoopbackHost(url.host));
+    if (!secure) return invalid('"url" must use https unless it points at a loopback host.');
   }
-  const secure = url.scheme === 'https' || (url.scheme === 'http' && isLoopbackHost(url.host));
-  if (!secure) return invalid('"url" must use https unless it points at a loopback host.');
   const headers = entry.headers === undefined ? {} : stringRecord(entry.headers);
   if (headers === null) return invalid('"headers" must map names to strings.');
   return { ok: true, transport: { type: 'http', protocol, url: entry.url, headers } };

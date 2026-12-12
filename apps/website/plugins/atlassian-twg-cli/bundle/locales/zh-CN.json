@@ -1,0 +1,4 @@
+{
+  "prereq.twg.label": "Atlassian Teamwork Graph 命令行工具 (twg)",
+  "prereq.twg.authHint": "在终端运行 `twg setup` 完成 Atlassian 站点登录。"
+}

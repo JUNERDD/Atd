@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-cloud-gke",
+  "version": "1.0.0",
+  "description": "Inspect Google Kubernetes Engine (GKE) cluster topology, node pools, and production manifests using Google Cloud’s official gke-mcp binary.",
+  "homepage": "https://github.com/GoogleCloudPlatform/gke-mcp",
+  "repository": "https://github.com/GoogleCloudPlatform/gke-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Google Cloud",
+    "url": "https://cloud.google.com"
+  },
+  "keywords": ["google-cloud", "gke", "kubernetes", "clusters", "gcp"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "gke-mcp",
+          "label": "GKE CLI (gke-mcp)",
+          "installUrl": "https://github.com/GoogleCloudPlatform/gke-mcp",
+          "installCommand": "go install github.com/GoogleCloudPlatform/gke-mcp@latest",
+          "authHint": "Uses Google Cloud Application Default Credentials"
+        }
+      ]
+    }
+  }
+}

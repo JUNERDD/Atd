@@ -1,0 +1,58 @@
+category: developer
+order: 624
+updated: 2026-12-08
+authMode: none
+en:
+  title: LiveKit
+  tagline: Build, test, and operate realtime LiveKit voice and video agents.
+  summary: Instant access to live LiveKit documentation paired with official MIT skills for building, debugging, simulating, and deploying voice agents.
+  overview: |-
+    Ship realtime WebRTC voice and multimodal agents without relying on stale SDK memory. This plugin works immediately with zero sign-in, connecting Atd directly to official LiveKit docs so API signatures, flags, and provider support are always current.
+
+    Paired with seven official MIT-licensed LiveKit skills covering agent architecture, local interactive debugging, automated turn tests, conversation simulations, and production operations.
+  uses:
+    - title: Verify current LiveKit SDK APIs
+      text: Look up exact LiveKit Agents parameters, CLI options, and changelog updates before writing code.
+    - title: Build and debug realtime voice agents
+      text: Follow official patterns for turn detection, interruptions, handoffs, and local debugging.
+    - title: Test and operate agents in production
+      text: Write deterministic turn tests, run audio simulations, and configure prewarming and rollbacks.
+  demo:
+    surface: panel
+    caption: Look up current LiveKit Agents turn-detection options and scaffold a voice worker.
+    steps:
+      - user: Check the latest LiveKit Agents turn-detection config and scaffold a Python voice assistant.
+      - tool:
+          name: livekit:search_docs
+          input: query="AgentSession turn detection multilingual VAD"
+          output:
+            - Matched LiveKit Agents v1.x AgentSession reference
+            - 'Recommended: silero.VAD + MultilingualModel turn detector'
+      - agent: Verified the current AgentSession API in LiveKit docs. I am ready to scaffold your voice assistant with Silero VAD, multilingual turn detection, and a matching turn test.
+zh:
+  title: LiveKit
+  tagline: 零配置查阅 LiveKit 官方文档，规范构建与运维实时语音智能体。
+  summary: 免登录即用的 LiveKit 官方文档检索，随包附带涵盖构建、调试、回归测试与线上运维的官方技能。
+  overview: |-
+    开发实时 WebRTC 音视频与语音智能体时不再担心过时的接口写法。本插件无需任何账号或密钥，添加后即可直连 LiveKit 实时官方文档，核验最新参数签名、命令行选项与模型支持列表。
+
+    随包附带 7 套 LiveKit 官方 MIT 技能，覆盖语音智能体架构设计、本地多轮调试、自动化回归测试、音频仿真与生产部署运维。
+  uses:
+    - title: 实时核验 LiveKit 最新接口
+      text: 写代码前先查官方文档中的最新 AgentSession 参数、版本变更与提供商支持。
+    - title: 构建并调试实时语音助手
+      text: 遵循官方最佳实践处理打断检测、轮次切换、多智能体交接与本地交互调试。
+    - title: 全链路测试与生产运维
+      text: 编写确定性对话单测、运行音频仿真场景，并正确配置预热与安全回滚。
+  demo:
+    surface: panel
+    caption: 查阅最新 LiveKit Agents 轮次检测配置并搭建 Python 语音助手。
+    steps:
+      - user: 帮我查一下最新版 LiveKit Agents 的轮次检测配置，再搭一个 Python 语音助手骨架。
+      - tool:
+          name: livekit:search_docs
+          input: query="AgentSession turn detection multilingual VAD"
+          output:
+            - 已命中 LiveKit Agents v1.x AgentSession 官方参考
+            - 推荐组合：silero.VAD + MultilingualModel 轮次检测器
+      - agent: 已核对 LiveKit 最新文档中的 AgentSession 签名，接下来直接为你生成带 Silero VAD、多语种轮次检测及配套单测的语音助手代码。

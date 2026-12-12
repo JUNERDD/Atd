@@ -1,0 +1,62 @@
+category: developer
+order: 138
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Docker Gateway
+  tagline: Bridge Docker Desktop's gateway with official Docker container skills.
+  summary: Connects Atd to Docker Desktop's containerized tool gateway and bundles official Docker skills for Dockerfiles, Compose, sandboxes, and destructive-command guardrails.
+  overview: |-
+    Bring containerized tools managed in Docker Desktop straight into Atd while giving the agent official Docker engineering guidance. Docker Gateway keeps tool runtimes isolated in containers with Docker-managed secrets.
+
+    Includes 4 curated workflows consolidated from Docker's official 11-skill suite: multi-stage Dockerfile optimization, Docker Compose architecture, Docker Sandboxes with destructive-command guardrails, and Docker Agent workflows.
+  uses:
+    - title: Run isolated containerized tools
+      text: Bridge every tool enabled in your Docker Desktop catalog through a single sandboxed gateway.
+    - title: Optimize Dockerfiles and Compose
+      text: Apply official multi-stage builds, BuildKit cache mounts, health checks, and clean Compose layouts.
+    - title: Protect against destructive commands
+      text: Enforce official Docker guardrails before pruning volumes, wiping images, or resetting containers.
+    - title: Operate Docker Sandboxes and Agents
+      text: Configure sbx sandbox lifecycles, network credentials, kits, and Docker Agent runtimes.
+  demo:
+    surface: panel
+    caption: Atd connects through Docker Desktop’s gateway to run a containerized tool.
+    steps:
+      - user: Which containerized tools are currently active in my Docker Gateway?
+      - tool:
+          name: docker-mcp-gateway:list_tools
+          input: status="enabled"
+          output:
+            - '3 servers active: postgres-readonly, redis-inspect, fetch-sandbox'
+            - 'Isolation: Docker Desktop container gateway'
+      - agent: 'Docker Gateway is exposing 3 containerized toolsets right now: postgres-readonly, redis-inspect, and fetch-sandbox.'
+zh:
+  title: Docker 隔离网关
+  tagline: 桥接 Docker Desktop 隔离网关，并内置官方容器工程技能。
+  summary: 直连 Docker 官方容器工具网关，同时集成官方 Dockerfile 构建、Compose 编排、沙箱配置与高危命令防护技能。
+  overview: |-
+    将 Docker Desktop 中统一托管的容器化工具接入 Atd，并让智能体遵循 Docker 官方工程规范。Docker 隔离网关让工具运行在受限容器内，由 Docker 本地集中管理敏感凭据。
+
+    内置由 Docker 官方 11 项技能精编而成的 4 组工作流，涵盖多阶段镜像构建、Compose 编排最佳实践、Docker Sandboxes 与高危命令防护，以及 Docker Agent 配置部署。
+  uses:
+    - title: 全容器沙箱隔离运行
+      text: 一次接入即可在独立容器与 Docker 凭据托管下调用已启用的全部目录工具。
+    - title: 优化 Dockerfile 与 Compose
+      text: 套用官方多阶段构建、BuildKit 缓存挂载、健康检查与网络隔离模式。
+    - title: 拦截高危清理与删除命令
+      text: 在执行卷清理、镜像重置或容器批量删除前触发官方安全检查护栏。
+    - title: 管理 Docker 沙箱与 Agent
+      text: 配置 sbx 沙箱生命周期、网络白名单、工具套件以及 Docker Agent 运行方式。
+  demo:
+    surface: panel
+    caption: 智能体查看 Docker 隔离网关当前对外开放的容器化工具集。
+    steps:
+      - user: 帮我看看本机 Docker 网关里现在启用了哪些容器工具。
+      - tool:
+          name: docker-mcp-gateway:list_tools
+          input: status="enabled"
+          output:
+            - 已启用 3 组容器工具：postgres-readonly、redis-inspect、fetch-sandbox
+            - 运行隔离：Docker Desktop 容器网关
+      - agent: 本机 Docker 网关当前暴露了 3 组容器化工具：postgres-readonly、redis-inspect 与 fetch-sandbox。

@@ -9,6 +9,7 @@ import { PLUGIN_SURFACE_API_ROUTE, PLUGIN_SURFACE_INVOKE_ROUTE } from '@atd/agen
  */
 export const PLUGIN_INTERACTION_ROUTES: ReadonlySet<string> = new Set([
   '/v1/plugins/preview',
+  '/v1/plugins/prerequisites/check',
   '/v1/plugins/:id/update/preview',
   '/v1/plugins/:id/views/:view/events',
   '/v1/plugins/:id/triggers/:trigger/files',

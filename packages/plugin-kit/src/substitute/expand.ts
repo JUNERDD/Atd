@@ -7,6 +7,7 @@ import type { SubstitutionContext } from './index.js';
  */
 const PLACEHOLDER = /\$\{([^{}]*)\}/g;
 const USER_CONFIG = /^user_config\.([A-Za-z_][A-Za-z0-9_]*)$/;
+const SETTINGS = /^settings\.([A-Za-z_][A-Za-z0-9_]*)$/;
 const ENV_REFERENCE = /^([A-Za-z_][A-Za-z0-9_]*)(?::-([\s\S]*))?$/;
 
 /** Returns the replacement for a placeholder expression, or undefined to keep it literal. */
@@ -27,11 +28,69 @@ export function userConfigKey(expression: string): string | undefined {
   return USER_CONFIG.exec(expression)?.[1];
 }
 
-/** Agent Plugins MCP rule: only the two plugin directories are variables. */
+export function settingsKey(expression: string): string | undefined {
+  return SETTINGS.exec(expression)?.[1];
+}
+
+export function createDiagnosticReporter(
+  diagnostics: PluginDiagnostic[],
+): (diagnostic: PluginDiagnostic) => void {
+  const reported = new Set<string>();
+  return (diagnostic) => {
+    if (reported.has(diagnostic.message)) return;
+    reported.add(diagnostic.message);
+    diagnostics.push(diagnostic);
+  };
+}
+
+/** Agent Plugins directory-only rule (used where settings must never expand, such as `cwd`). */
 export function pluginDirectoryResolver(context: SubstitutionContext): PlaceholderResolver {
   return (expression) => {
     if (expression === 'PLUGIN_ROOT') return context.root;
     if (expression === 'PLUGIN_DATA') return context.data;
+    return undefined;
+  };
+}
+
+export interface AgentPluginsResolverOptions {
+  includeDirectories?: boolean;
+  forbidSensitive?: boolean;
+}
+
+/**
+ * Agent Plugins transport rule: `${settings.KEY}` (plus `${PLUGIN_ROOT}` and `${PLUGIN_DATA}` when
+ * `includeDirectories` is set). Missing or empty settings report `needs-config` and stay literal;
+ * sensitive settings placed in an HTTP URL (`forbidSensitive`) report `invalid-component` and stay
+ * unexpanded.
+ */
+export function agentPluginsTransportResolver(
+  context: SubstitutionContext,
+  report: (diagnostic: PluginDiagnostic) => void,
+  options: AgentPluginsResolverOptions = {},
+): PlaceholderResolver {
+  return (expression) => {
+    if (options.includeDirectories) {
+      if (expression === 'PLUGIN_ROOT') return context.root;
+      if (expression === 'PLUGIN_DATA') return context.data;
+    }
+    const key = settingsKey(expression);
+    if (key === undefined) return undefined;
+    if (options.forbidSensitive && context.sensitiveSettings?.has(key)) {
+      report({
+        level: 'warning',
+        code: 'invalid-component',
+        message: `Secret setting "\${settings.${key}}" must not be placed in an HTTP URL.`,
+      });
+      return undefined;
+    }
+    const value = context.settings === undefined ? undefined : ownValue(context.settings, key);
+    const text = value === undefined ? '' : String(value);
+    if (text !== '') return text;
+    report({
+      level: 'warning',
+      code: 'needs-config',
+      message: `MCP setting "\${settings.${key}}" has no value and was left unexpanded.`,
+    });
     return undefined;
   };
 }
@@ -51,12 +110,7 @@ export function claudeTransportResolver(
   diagnostics: PluginDiagnostic[],
   deferEnv = false,
 ): PlaceholderResolver {
-  const reported = new Set<string>();
-  const report = (diagnostic: PluginDiagnostic) => {
-    if (reported.has(diagnostic.message)) return;
-    reported.add(diagnostic.message);
-    diagnostics.push(diagnostic);
-  };
+  const report = createDiagnosticReporter(diagnostics);
   return (expression) => {
     if (expression === 'CLAUDE_PLUGIN_ROOT') return context.root;
     if (expression === 'CLAUDE_PLUGIN_DATA') return context.data;
@@ -103,5 +157,16 @@ export function secretDetector(context: SubstitutionContext): (text: string) => 
       if (name === undefined) return false;
       const value = ownValue(context.env, name);
       return value !== undefined && value !== '';
+    });
+}
+
+/** Whether Agent Plugins transport text references a sensitive `${settings.KEY}`. */
+export function agentPluginsSecretDetector(
+  context: SubstitutionContext,
+): (text: string) => boolean {
+  return (text) =>
+    [...text.matchAll(PLACEHOLDER)].some(([, expression = '']) => {
+      const key = settingsKey(expression);
+      return key !== undefined && (context.sensitiveSettings?.has(key) ?? false);
     });
 }

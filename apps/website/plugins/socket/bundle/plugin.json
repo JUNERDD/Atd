@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "socket",
+  "version": "1.0.0",
+  "description": "Connect Atd to Socket Security with OAuth sign-in to check supply-chain risk scores, malware signals, and license compliance before adding open-source dependencies.",
+  "homepage": "https://github.com/SocketDev/socket-mcp",
+  "repository": "https://github.com/SocketDev/socket-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Socket",
+    "url": "https://socket.dev"
+  },
+  "keywords": ["socket", "supply-chain", "security", "dependencies", "npm", "pypi", "malware"]
+}

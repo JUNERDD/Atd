@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "greenhouse",
+  "version": "1.0.0",
+  "description": "Connect Atd to Greenhouse Recruiting to inspect hiring pipelines, candidate scorecards, open roles, and interview schedules.",
+  "homepage": "https://developers.greenhouse.io/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["greenhouse", "ats", "recruiting", "hiring", "interviews", "candidates"]
+}

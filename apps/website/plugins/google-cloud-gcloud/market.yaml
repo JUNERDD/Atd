@@ -1,0 +1,57 @@
+category: developer
+order: 121
+updated: 2026-12-08
+en:
+  title: Google Cloud CLI
+  tagline: Inspect Compute Engine, IAM, networking, and GCP projects via gcloud.
+  summary: Google Cloud’s official gcloud integration reusing your signed-in local gcloud CLI to query and troubleshoot GCP resources safely.
+  overview: |-
+    Bring the breadth of Google Cloud right into Atd while staying inside your existing `gcloud` login and project boundaries. Inspect Compute Engine instances, VPC firewall rules, IAM bindings, and Cloud Storage buckets without memorizing long flag combinations.
+
+    Every `gcloud` invocation requires your approval in Atd before running.
+  uses:
+    - title: Inspect GCP projects and compute
+      text: List active Compute Engine VMs, instance templates, and regional quotas across projects.
+    - title: Audit IAM and firewall rules
+      text: Check service account roles and VPC ingress policies when diagnosing access issues.
+    - title: Reuse your local gcloud session
+      text: Works with your active gcloud account and project config—no extra service account JSON files.
+  demo:
+    surface: panel
+    caption: Atd inspects GCP firewall rules through the local gcloud CLI.
+    steps:
+      - user: List VPC firewall rules allowing port 5432 in project acme-staging.
+      - tool:
+          name: google-cloud-gcloud:run_gcloud
+          input: compute firewall-rules list --project=acme-staging --filter="allowed.ports:5432"
+          output:
+            - allow-internal-pg · INGRESS · 10.128.0.0/9 -> tcp:5432
+            - allow-bastion-pg · INGRESS · 10.200.0.4/32 -> tcp:5432
+      - agent: Only two internal rules allow port 5432 in acme-staging (internal VPC range and bastion IP)—no public 0.0.0.0/0 exposure found.
+zh:
+  title: Google Cloud CLI
+  tagline: 复用本机 gcloud 登录态安全巡检 GCP 计算、网络与 IAM 资源。
+  summary: Google Cloud 官方 gcloud 集成工具，在现有登录上下文中跨项目查询和排查云资源状态。
+  overview: |-
+    无需记忆繁杂的命令行参数，即可在 Atd 中安全调用本机 `gcloud` 能力。插件直接复用你已登录的 GCP 账号与项目上下文，支持检查 Compute Engine、IAM 角色绑定与 VPC 防火墙规则。
+
+    无需导出额外的服务账号密钥文件，每次命令执行均需经你确认。
+  uses:
+    - title: 跨项目巡检计算资源
+      text: 快速列出各项目的 Compute Engine 实例、区域配额与运行状态。
+    - title: 核查 IAM 与防火墙策略
+      text: 排查权限拒绝或端口连通性时，一键检视角色绑定与入站规则。
+    - title: 零密钥复用本机登录态
+      text: 直接沿用 gcloud auth login 当前会话，避免密钥文件散落。
+  demo:
+    surface: panel
+    caption: 智能体通过本机 gcloud 核查测试项目的 5432 端口防火墙规则。
+    steps:
+      - user: 帮我查一下 acme-staging 项目里放行 5432 端口的防火墙规则。
+      - tool:
+          name: google-cloud-gcloud:run_gcloud
+          input: compute firewall-rules list --project=acme-staging --filter="allowed.ports:5432"
+          output:
+            - allow-internal-pg · 入站 · 10.128.0.0/9 -> tcp:5432
+            - allow-bastion-pg · 入站 · 10.200.0.4/32 -> tcp:5432
+      - agent: acme-staging 中仅有两条内网规则放行 5432 端口（VPC 内网段与跳板机 IP），不存在面向公网的暴露。

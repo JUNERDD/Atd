@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cal-com",
+  "version": "1.0.0",
+  "description": "Connect Atd to Cal.com to view bookings, event types, availability windows, and team schedules.",
+  "homepage": "https://cal.com",
+  "repository": "https://github.com/calcom/cal-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["cal-com", "scheduling", "calendar", "availability", "bookings"]
+}

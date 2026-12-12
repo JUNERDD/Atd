@@ -1,0 +1,64 @@
+category: data
+order: 310
+updated: 2026-12-09
+shelfFeatured: true
+en:
+  title: Snowflake
+  tagline: Query Snowflake Cortex & SQL with Apache-2.0 data engineering skills.
+  summary: Connects Atd to your Snowflake-managed MCP endpoint with five verified Apache-2.0 skill packs for Semantic Views, Dynamic Tables, RBAC, migrations, and analytics.
+  overview: |-
+    Connect Atd straight to your Snowflake account’s managed MCP endpoint with domain allowlisting and a Keychain-stored Programmatic Access Token—honoring all RBAC, masking, and row-access policies.
+
+    Includes five curated Apache-2.0 skill packs from Snowflake Labs covering Semantic Views & Cortex Analyst, Dynamic Tables & dbt pipelines, RBAC & Well-Architected reviews, SnowSQL/Postgres/Spark migrations, and analytics attribution.
+  uses:
+    - title: Build & validate Semantic Views
+      text: Apply production Semantic View patterns, fix Cortex Analyst literal search, and model ontologies.
+    - title: Architect Dynamic Tables & dbt
+      text: Design Dynamic Tables, generate dbt dimensional models, configure Snowpipe BCDR, and track lineage.
+    - title: Audit RBAC & Well-Architected posture
+      text: Design least-privilege role hierarchies, verify Cortex Agent access, and run architecture reviews.
+    - title: Migrate workloads & explain KPIs
+      text: Migrate SnowSQL, RDS Postgres, or Spark pipelines and run FactorPrism root-cause KPI attribution.
+  demo:
+    surface: panel
+    caption: Ask Snowflake Cortex Analyst for quarterly gross margin by product line.
+    steps:
+      - user: Pull Q4 gross margin by product line from our Snowflake finance semantic view.
+      - tool:
+          name: snowflake:cortex_analyst
+          input: semantic_view="FINANCE.MARGINS" question="Q4 gross margin by product line"
+          output:
+            - Core Platform · 78.4%
+            - Enterprise Add-ons · 84.1%
+            - Services · 41.2%
+      - agent: In Q4, Enterprise Add-ons led at 84.1% gross margin, followed by Core Platform at 78.4% and Services at 41.2%.
+zh:
+  title: Snowflake
+  tagline: 直连 Snowflake Cortex 与 SQL，内置官方 Apache-2.0 数据工程技能。
+  summary: 直连 Snowflake 托管 MCP 端点，内置语义视图、Dynamic Tables 与 dbt、RBAC 治理、多源迁移与指标归因 5 大官方 Apache-2.0 技能包。
+  overview: |-
+    无需额外中间件，通过域名白名单与钥匙串存储的 PAT 令牌直连 Snowflake 托管 MCP 端点，严格继承角色权限、行级控制与字段脱敏策略。
+
+    内置 5 组来自 Snowflake Labs 的 Apache-2.0 精选技能包，涵盖语义视图与 Cortex Analyst、Dynamic Tables 与 dbt 建模、RBAC 权限与架构评审、SnowSQL/Postgres/Spark 迁移及指标根因归因。
+  uses:
+    - title: 设计与校验 Cortex 语义视图
+      text: 落地 25 种生产级语义视图模式，优化 Cortex Analyst 字面量匹配并构建本体栈。
+    - title: 搭建 Dynamic Tables 与 dbt 流水线
+      text: 规划动态表架构、自动生成 dbt 维度模型、配置 Snowpipe 容灾与外部血缘追踪。
+    - title: 审计 RBAC 权限与架构最佳实践
+      text: 设计最小权限角色体系，核查 Cortex Agent/模型可用性并开展 Well-Architected 评审。
+    - title: 迁移多源负载与归因 KPI 变化
+      text: 平滑迁移 SnowSQL、RDS Postgres 与 Spark 任务，并用 FactorPrism 定位指标波动根因。
+  demo:
+    surface: panel
+    caption: 调用 Snowflake Cortex Analyst 查询各产品线 Q4 毛利率。
+    steps:
+      - user: 帮我从 Snowflake 财务语义视图查一下各产品线 Q4 毛利率。
+      - tool:
+          name: snowflake:cortex_analyst
+          input: semantic_view="FINANCE.MARGINS" question="Q4 gross margin by product line"
+          output:
+            - Core Platform · 78.4%
+            - Enterprise Add-ons · 84.1%
+            - Services · 41.2%
+      - agent: Q4 毛利率最高的是 Enterprise Add-ons（84.1%），其次是 Core Platform（78.4%）和 Services（41.2%）。

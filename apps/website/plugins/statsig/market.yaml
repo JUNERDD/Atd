@@ -1,0 +1,57 @@
+category: developer
+order: 243
+updated: 2026-12-08
+en:
+  title: Statsig
+  tagline: Check A/B experiment results, feature gates, and metric lifts.
+  summary: Connects Atd to Statsig with one-click sign-in so the agent can inspect A/B experiment significance, feature gate targeting, and product metric movements.
+  overview: |-
+    Make shipping decisions backed by real experiment statistics right inside Atd. Sign in with your Statsig account to inspect A/B test pulse results, feature gate rules, and metric guardrails without hunting through dashboards.
+
+    Helpful before launching winning variants, investigating metric regressions, or cleaning up concluded gates.
+  uses:
+    - title: Read A/B experiment pulse results
+      text: Check statistical significance, confidence intervals, and guardrail metrics before making ship calls.
+    - title: Inspect feature gate rules
+      text: Verify targeting conditions, pass percentages, and overrides across environments.
+    - title: Audit experiment parameters
+      text: Confirm dynamic config keys and parameter types match your application code.
+  demo:
+    surface: panel
+    caption: Ask Atd to check statistical significance for an active Statsig experiment.
+    steps:
+      - user: How is our onboarding_checklist_v2 experiment performing in Statsig?
+      - tool:
+          name: statsig:get_experiment_results
+          input: experiment="onboarding_checklist_v2"
+          output:
+            - 'Activation rate: +4.6% (p=0.008, statistically significant)'
+            - 'Guardrails: crash rate and p95 latency neutral'
+      - agent: onboarding_checklist_v2 shows a statistically significant +4.6% activation lift (p=0.008) with neutral guardrails. Ready to prepare the rollout cleanup?
+zh:
+  title: Statsig
+  tagline: 在 Atd 中查询 A/B 实验显著性、特性门控与核心指标变化。
+  summary: 一键登录 Statsig，让智能体核查 A/B 实验统计显著性、特性门控配置与护栏指标波动，辅助研发快速完成发布决策。
+  overview: |-
+    用真实的实验统计数据辅助每一次上线决策。登录 Statsig 账号后，即可在 Atd 中查看 A/B 实验结果、特性门控规则与核心指标护栏，无需反复切回后台看板。
+
+    适用于评估全量时机、排查指标异常或清理已结束实验代码。
+  uses:
+    - title: 核查 A/B 实验显著性
+      text: 查看核心转化提升、置信区间与护栏指标，快速判断是否具备放量条件。
+    - title: 检视特性门控配置
+      text: 核对各环境的圈选条件、放量百分比与白名单覆盖规则。
+    - title: 对齐动态配置参数
+      text: 确认实验参数键名与类型与业务代码完全一致，避免读取回退默认值。
+  demo:
+    surface: panel
+    caption: 让 Atd 查询 Statsig 中正在进行的引导清单 A/B 实验表现。
+    steps:
+      - user: 帮我查一下 Statsig 里 onboarding_checklist_v2 实验现在的数据表现。
+      - tool:
+          name: statsig:get_experiment_results
+          input: experiment="onboarding_checklist_v2"
+          output:
+            - 激活率：+4.6%（p=0.008，统计显著）
+            - 护栏指标：崩溃率与 p95 延迟无显著变化
+      - agent: onboarding_checklist_v2 带来了统计显著的 +4.6% 激活率提升（p=0.008），护栏指标平稳。需要我开始准备全量发布和代码收口吗？

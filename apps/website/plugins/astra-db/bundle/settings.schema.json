@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "required": ["apiEndpoint", "applicationToken"],
+  "properties": {
+    "apiEndpoint": {
+      "type": "string",
+      "title": "Astra DB API Endpoint",
+      "description": "Data API endpoint URL for your Astra DB database.",
+      "examples": [
+        "https://01234567-abcd-ef01-2345-6789abcdef01-us-east-2.apps.astra.datastax.com"
+      ],
+      "helpUrl": "https://astra.datastax.com"
+    },
+    "applicationToken": {
+      "type": "string",
+      "title": "Application Token",
+      "description": "Astra DB application token starting with AstraCS:, stored in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["AstraCS:..."],
+      "helpUrl": "https://docs.datastax.com/en/astra-db-serverless/administration/manage-application-tokens.html"
+    }
+  }
+}

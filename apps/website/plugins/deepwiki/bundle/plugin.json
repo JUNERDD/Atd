@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "deepwiki",
+  "version": "1.0.0",
+  "description": "Explore architecture wikis, module summaries, and source-grounded Q&A for public GitHub repositories with DeepWiki by Cognition.",
+  "homepage": "https://docs.devin.ai/work-with-devin/deepwiki-mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Cognition",
+    "url": "https://deepwiki.com"
+  },
+  "keywords": ["deepwiki", "cognition", "github", "documentation", "architecture", "open-source"]
+}

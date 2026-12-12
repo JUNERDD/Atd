@@ -1,0 +1,59 @@
+category: data
+order: 336
+updated: 2026-12-08
+en:
+  title: Tableau
+  tagline: Query governed Tableau data sources, views, and Pulse metrics.
+  summary: Connects Atd to Tableau Cloud using your registered OAuth client ID so the agent can query published data sources and summarize dashboards.
+  overview: |-
+    Bring governed Tableau analytics straight into your daily workflow. Enter your registered Tableau OAuth client ID once and sign in with your Tableau Cloud account to query published data sources, inspect workbooks, and review Tableau Pulse metric shifts.
+
+    Every query runs inside your Tableau site’s existing permissions and data governance policies.
+  uses:
+    - title: Query published data sources
+      text: Ask questions directly against certified Tableau data sources using official business definitions.
+    - title: Summarize dashboards and views
+      text: Locate relevant workbooks and extract view summaries without opening multiple tabs.
+    - title: Track Tableau Pulse anomalies
+      text: Inspect metric changes and top drivers surfaced by Tableau Pulse.
+  demo:
+    surface: panel
+    caption: Query a certified Tableau published data source for regional pipeline metrics.
+    steps:
+      - user: Query our certified Sales Pipeline data source in Tableau for open deals by stage.
+      - tool:
+          name: tableau:query-datasource
+          input: datasource="Sales Pipeline (Certified)" groupBy=["Stage"] metric="SUM(Amount)"
+          output:
+            - Proposal · $1,420,000
+            - Negotiation · $890,000
+            - Closed Won (MTD) · $640,000
+      - agent: Open pipeline in Tableau shows $1.42M in Proposal and $890K in Negotiation, with $640K Closed Won month-to-date.
+zh:
+  title: Tableau
+  tagline: 在受治理的 Tableau 语义层上查询数据源、看板与 Pulse 指标。
+  summary: 填写你的 Tableau OAuth 客户端 ID 并登录账号，在 Atd 中直接查询已发布数据源、汇总看板并追踪 Pulse 异动。
+  overview: |-
+    把受企业治理的 Tableau 分析能力融入日常对话。填写一次为 Tableau Cloud 注册的 OAuth 客户端 ID 并通过浏览器登录，即可直接查询已认证数据源、查找工作簿并查看 Tableau Pulse 指标变化。
+
+    所有查询严格继承你在 Tableau 站点上的访问权限与口径定义。
+  uses:
+    - title: 直查已认证业务数据源
+      text: 基于 Tableau 官方发布的数据源提问，确保口径与报表完全一致。
+    - title: 快速提炼看板与视图摘要
+      text: 按主题检索工作簿并提取关键数据变化，省去翻找多页报表的时间。
+    - title: 追踪 Tableau Pulse 指标异动
+      text: 及时了解关键业务指标波动及主要归因维度。
+  demo:
+    surface: panel
+    caption: 查询 Tableau 已认证销售漏斗数据源中各阶段在途金额。
+    steps:
+      - user: 帮我查一下 Tableau 的 Sales Pipeline 数据源里各阶段商机总额。
+      - tool:
+          name: tableau:query-datasource
+          input: datasource="Sales Pipeline (Certified)" groupBy=["Stage"] metric="SUM(Amount)"
+          output:
+            - 方案阶段 · $1,420,000
+            - 谈判阶段 · $890,000
+            - 本月已赢单 · $640,000
+      - agent: Tableau 数据显示当前方案阶段在途 $142 万、谈判阶段 $89 万，本月已赢单 $64 万。

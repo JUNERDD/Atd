@@ -1,0 +1,61 @@
+category: developer
+order: 137
+updated: '2026-12-09'
+en:
+  title: ngrok
+  tagline: Expose localhost, enforce Traffic Policy, and secure webhooks & MCP.
+  summary: Connect Atd to ngrok with your OAuth Client ID and 5 MIT official skills covering tunneling, the full Traffic Policy action catalog, webhook verification, IaC surfaces, and MCP gateways.
+  overview: |-
+    Inspect live ngrok endpoints, reserved domains, tunnels, and Traffic Policies directly from Atd using ngrok’s official remote platform.
+
+    Bundles all 9 MIT-licensed ngrok skills and 40+ reference documents—spanning localhost exposure and ERR_NGROK troubleshooting, the complete Traffic Policy engine and action catalog, provider webhook verification, CLI/API/SDK/Terraform/Kubernetes surfaces, MCP gateways, and sandbox access.
+  uses:
+    - title: Expose & troubleshoot localhost
+      text: Authenticate ngrok, start HTTP/TCP/TLS tunnels, and diagnose ERR_NGROK errors quickly.
+    - title: Author Traffic Policy security
+      text: Configure OAuth, OIDC, JWT, rate limits, IP rules, and WAF using the full action catalog.
+    - title: Verify webhooks at the edge
+      text: Cryptographically validate Stripe, GitHub, Twilio, Slack, and Shopify webhooks before forwarding.
+    - title: Run MCP gateways & sandboxes
+      text: Expose local MCP servers over HTTPS and provision isolated per-sandbox endpoints via API/IaC.
+  demo:
+    surface: panel
+    caption: Atd inspects active ngrok endpoints and reviews Traffic Policy protection.
+    steps:
+      - user: List our online ngrok endpoints and check whether staging-hook.ngrok.app has IP limits.
+      - tool:
+          name: ngrok:list_endpoints
+          input: domain="staging-hook.ngrok.app"
+          output:
+            - ep_2k91 · https://staging-hook.ngrok.app -> localhost:3000
+            - 'Traffic Policy: rate-limit active, no restrict-ips rule'
+      - agent: staging-hook.ngrok.app is online with rate limiting enabled, but no IP restriction rule yet. Want me to draft a restrict-ips Traffic Policy for your webhook provider?
+zh:
+  title: ngrok
+  tagline: 暴露本地服务、编排 Traffic Policy，并安全托管 Webhook 与 MCP 网关。
+  summary: 通过你的 ngrok OAuth Client ID 连接官方远程平台，内置 5 组 MIT 官方技能与完整 Traffic Policy 动作目录，覆盖内网穿透、边缘鉴权、Webhook 验签与 MCP 网关。
+  overview: |-
+    在 Atd 中直接核查 ngrok 在线端点、保留域名、隧道状态与流量策略，轻松掌控边缘接入。
+
+    完整整合 ngrok 官方 9 项 MIT 技能与 40 余篇参考手册，涵盖本地暴露与 ERR_NGROK 排障、完整 Traffic Policy 动作目录、主流平台 Webhook 验签、CLI/API/SDK/Terraform/K8s 多端配置、MCP 网关及沙箱隔离接入。
+  uses:
+    - title: 快速暴露本地服务并排障
+      text: 完成认证与隧道启动，并精准排查 ERR_NGROK 连接与路由错误。
+    - title: 编排边缘 Traffic Policy 安全策略
+      text: 基于完整动作手册配置 OAuth、OIDC、JWT、限流、IP 白名单与 WAF。
+    - title: 边缘验证第三方 Webhook
+      text: 在流量抵达本地前自动校验 Stripe、GitHub、Twilio、Slack 与 Shopify 签名。
+    - title: 托管 MCP 网关与沙箱端点
+      text: 通过 HTTPS 安全暴露本地 MCP 服务，并按需为容器或沙箱动态分配隔离端点。
+  demo:
+    surface: panel
+    caption: 智能体检查在线 ngrok 端点状态并核对 Traffic Policy 安全规则。
+    steps:
+      - user: 帮我查一下在线的 ngrok 端点，确认 staging-hook.ngrok.app 有没有配 IP 限制。
+      - tool:
+          name: ngrok:list_endpoints
+          input: domain="staging-hook.ngrok.app"
+          output:
+            - ep_2k91 · https://staging-hook.ngrok.app -> localhost:3000
+            - Traffic Policy：已启用限流，暂未配置 restrict-ips
+      - agent: staging-hook.ngrok.app 目前在线并开启了限流，但尚未设置 IP 白名单。需要我帮你起草一段针对 Webhook 来源的 restrict-ips 策略吗？

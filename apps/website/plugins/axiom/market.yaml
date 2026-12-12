@@ -1,0 +1,57 @@
+category: developer
+order: 215
+updated: 2026-12-08
+en:
+  title: Axiom
+  tagline: Query structured logs and event streams in Axiom with APL.
+  summary: Connects Atd to Axiom with one-click sign-in so the agent can explore datasets, run Axiom Processing Language queries, and aggregate high-volume log events.
+  overview: |-
+    Turn plain-language questions into fast APL queries over billions of structured events. Sign in once with your Axiom account to inspect available datasets, filter request errors, and summarize latency percentiles directly in Atd.
+
+    Great for slicing production logs, webhook deliveries, and edge worker telemetry without memorizing query syntax.
+  uses:
+    - title: Search structured logs fast
+      text: Filter datasets by status code, trace ID, user, or error message in seconds.
+    - title: Aggregate metrics with APL
+      text: Compute error rates, top failing endpoints, and p95 latency trends directly from event streams.
+    - title: Inspect dataset schemas
+      text: Discover field names and sample payloads before writing alert monitors or dashboards.
+  demo:
+    surface: panel
+    caption: Ask Atd to aggregate failing API routes in Axiom using APL.
+    steps:
+      - user: Group 500 errors by path in our edge-logs Axiom dataset over the last 2 hours.
+      - tool:
+          name: axiom:query_apl
+          input: apl="['edge-logs'] | where status >= 500 | summarize count() by path | top 3 by count_"
+          output:
+            - /api/export · 184 errors
+            - /api/webhooks/stripe · 19 errors
+      - agent: Over the last 2 hours, /api/export accounts for 184 of the 500 errors in edge-logs. Want me to pull recent sample payloads for /api/export?
+zh:
+  title: Axiom
+  tagline: 在 Atd 中用 APL 高速检索与聚合 Axiom 结构化日志。
+  summary: 一键登录 Axiom，让智能体浏览数据集结构、编写并运行 APL 查询，对海量结构化日志与事件流进行交互式排查。
+  overview: |-
+    无需死记查询语法，用自然语言即可对海量事件流执行高速 APL 检索与聚合。登录 Axiom 账号后，智能体可自动查看数据集字段、过滤报错请求并汇总延迟分位数。
+
+    非常适合排查线上接口异常、Webhook 投递记录与边缘节点日志。
+  uses:
+    - title: 秒级过滤结构化日志
+      text: 按状态码、Trace ID、用户或报错信息精准检索目标日志记录。
+    - title: 用 APL 聚合趋势指标
+      text: 直接统计各接口错误数、失败占比与 p95 延迟变化。
+    - title: 探索数据集字段结构
+      text: 自动查看字段名与样例日志，为编写监控与看板打好基础。
+  demo:
+    surface: panel
+    caption: 让 Atd 通过 Axiom 按接口路径汇总最近 2 小时的 500 报错。
+    steps:
+      - user: 帮我在 Axiom 的 edge-logs 数据集里按 path 统计最近 2 小时的 500 错误。
+      - tool:
+          name: axiom:query_apl
+          input: apl="['edge-logs'] | where status >= 500 | summarize count() by path | top 3 by count_"
+          output:
+            - /api/export · 184 次错误
+            - /api/webhooks/stripe · 19 次错误
+      - agent: 最近 2 小时 edge-logs 中绝大多数 500 报错集中在 /api/export（184 次）。需要我抽样拉取几条报错载荷继续分析吗？

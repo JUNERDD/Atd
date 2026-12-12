@@ -21,6 +21,8 @@ import {
 } from './launch-fingerprint.js';
 import { launchKey, readLaunchKey } from './launch-key.js';
 import { LaunchStore } from './launch-store.js';
+import { isLiteralMcpRecord } from './literal-values.js';
+import type { OAuthIdentityLookup } from './oauth-identity.js';
 import type { McpServerRecords } from './server-records.js';
 import { commandValueField, commandValueRefusal } from './servers.js';
 import type { McpLaunchSpec } from './types.js';
@@ -56,6 +58,7 @@ export class LaunchApprovals implements LaunchGate {
     private readonly records: McpServerRecords,
     private readonly specOf: LaunchSpecOf,
     private readonly store: LaunchStore,
+    private readonly oauthIdentityOf: OAuthIdentityLookup,
   ) {}
 
   /**
@@ -67,6 +70,7 @@ export class LaunchApprovals implements LaunchGate {
     deps: LaunchApprovalDeps,
     records: McpServerRecords,
     specOf: LaunchSpecOf,
+    oauthIdentityOf: OAuthIdentityLookup = async () => undefined,
   ): Promise<LaunchApprovals> {
     const store = await LaunchStore.load(
       deps.dataDir,
@@ -75,7 +79,7 @@ export class LaunchApprovals implements LaunchGate {
         records.legacyPluginApprovals() ||
         records.all().some((record) => launchKind(record) !== null),
     );
-    return new LaunchApprovals(deps, records, specOf, store);
+    return new LaunchApprovals(deps, records, specOf, store, oauthIdentityOf);
   }
 
   async assertLaunch(record: McpServerConfig, spec: McpLaunchSpec): Promise<void> {
@@ -104,15 +108,17 @@ export class LaunchApprovals implements LaunchGate {
     }
   }
 
-  /** `/v1/mcp/status`: the snapshot's rows with their plugin and approval, and the notice. */
+  /** `/v1/mcp/status`: the snapshot's rows with plugin, approval, endpoint and OAuth status. */
   async status(snapshot: McpSnapshot): Promise<McpStatusResponse> {
-    const states = await Promise.all(
-      this.records
-        .all()
-        .map(async (record) => [record.serverId, await this.state(record)] as const),
-    );
+    const all = this.records.all();
+    const [states, oauthStates] = await Promise.all([
+      Promise.all(all.map(async (record) => [record.serverId, await this.state(record)] as const)),
+      Promise.all(
+        all.map(async (record) => [record.serverId, await this.oauthIdentityOf(record)] as const),
+      ),
+    ]);
     return {
-      servers: this.records.statusRows(snapshot.servers, new Map(states)),
+      servers: this.records.statusRows(snapshot.servers, new Map(states), new Map(oauthStates)),
       approvalNotice: this.store.notice(),
     };
   }
@@ -260,6 +266,7 @@ export class LaunchApprovals implements LaunchGate {
  * what the value asked for, and a plain HTTP server needs no approval at all.
  */
 function refuseCommandValues(record: McpServerConfig, spec: McpLaunchSpec): void {
+  if (isLiteralMcpRecord(record)) return;
   const field = commandValueField(spec);
   if (field) throw commandValueRefusal(record.serverId, field);
 }

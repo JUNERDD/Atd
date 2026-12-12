@@ -1,0 +1,62 @@
+category: business
+order: 501
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Stripe
+  tagline: Manage Stripe payments with official skills, commands, and agent.
+  summary: Connects Atd to Stripe MCP with one-click sign-in, all 11 official Stripe skills across 5 suites, /explain-error and /test-cards commands, and the Connect researcher agent.
+  overview: |-
+    Handle billing operations and payment integrations without jumping back and forth to the Stripe Dashboard. Sign in with your Stripe account to look up customers, inspect subscriptions, generate payment links, and check invoice or refund status right from your conversation.
+
+    Bundles all 11 official `stripe/ai` skills (Checkout, webhooks, Implementation Planner, Connect, Stripe Apps, Metronome usage billing), `/explain-error` and `/test-cards` slash commands, and the `company-researcher` subagent for mapping business models onto Stripe Connect.
+  uses:
+    - title: Inspect customers, invoices, and refunds
+      text: Look up customer profiles, active subscriptions, payment links, and overdue invoices with approval before writes.
+    - title: Architect Checkout, Connect, and billing
+      text: Plan end-to-end Stripe integrations, Connect account models, KYC verification fields, and Metronome usage billing.
+    - title: Run /explain-error and /test-cards
+      text: Decode Stripe API error codes with production retry handling and grab test card numbers for 3DS or declines.
+    - title: Research Connect fit with a subagent
+      text: Delegate company URL or business-model research to company-researcher to recommend the right Connect shape.
+  demo:
+    surface: panel
+    caption: Check past-due invoices in Stripe and draft a follow-up payment link with approval.
+    steps:
+      - user: Show open invoices over $500 in Stripe from the past 14 days.
+      - tool:
+          name: stripe:list_invoices
+          input: status="open" created_days=14 min_amount=50000
+          output:
+            - in_1Q9x2A · Acme Corp · $1,200.00 USD · due in 3 days
+            - in_1Q9y8K · Northwind Labs · $850.00 USD · past due 2 days
+      - agent: Found 2 open invoices over $500. Northwind Labs ($850.00) is 2 days past due—want me to fetch its hosted payment link or customer details?
+zh:
+  title: Stripe
+  tagline: 直连 Stripe 支付计费，内置官方全套技能、斜杠命令与研究子智能体。
+  summary: 一键登录 Stripe MCP，内置覆盖全部 11 项官方技能的 5 套指南、/explain-error 与 /test-cards 命令及 Connect 研究子智能体。
+  overview: |-
+    无需反复切换 Stripe 后台，即可处理日常计费运营与支付架构设计。登录 Stripe 账号后，智能体可查询客户档案、订阅续费、账单发票与退款进度，所有写入操作均需你确认。
+
+    完整整合 `stripe/ai` 全部 11 项官方技能（支付最佳实践、实施规划、Connect 选型与 KYC、Stripe Apps、Metronome 用量计费），并内置 `/explain-error`、`/test-cards` 斜杠命令及 `company-researcher` 商业模式调研子智能体。
+  uses:
+    - title: 实时查询客户、账单与退款
+      text: 即时查看客户资料、在用订阅、收款链接与逾期发票，写入前均征求确认。
+    - title: 规划支付、Connect 与用量计费
+      text: 依托官方指南设计 Checkout、Webhook、Connect 资金流、合规核验字段与 Metronome 计费模型。
+    - title: 调用 /explain-error 与 /test-cards
+      text: 一键解析 Stripe 报错码并生成重试处理代码，快速获取 3DS 或拒付测试卡号。
+    - title: 用子智能体调研 Connect 方案
+      text: 将目标公司网址或业务描述交给 company-researcher 子智能体，自动推导匹配架构。
+  demo:
+    surface: panel
+    caption: 查询 Stripe 近两周大额未付发票，并在确认后获取催款链接。
+    steps:
+      - user: 帮我查一下 Stripe 最近 14 天内超过 500 美元的未支付发票。
+      - tool:
+          name: stripe:list_invoices
+          input: status="open" created_days=14 min_amount=50000
+          output:
+            - in_1Q9x2A · Acme Corp · $1,200.00 USD · 3 天后到期
+            - in_1Q9y8K · Northwind Labs · $850.00 USD · 已逾期 2 天
+      - agent: 共找到 2 笔超过 500 美元的未付发票，其中 Northwind Labs（$850.00）已逾期 2 天。需要我提取付款链接或查看该客户联系信息吗？

@@ -12,9 +12,11 @@ declare module 'virtual:atd-plugins' {
   ): Promise<readonly import('./content/plugins-schema.ts').PluginSearchRecord[]>;
 }
 
-/** Each plugin's demo scene by slug, for the cards that preview them (hub and detail pages). */
+/** The featured plugin's bilingual demo. Other demos load with their detail pages. */
 declare module 'virtual:atd-plugin-demos' {
-  export const demos: import('./content/plugins-schema.ts').PluginDemos;
+  type Demo = import('./content/plugins-market-schema.ts').PluginDemo;
+  type Localized<T> = import('./i18n/routes.ts').Localized<T>;
+  export const demos: Readonly<Record<string, Localized<Demo | null>>>;
 }
 
 /** The theme previews' colors, one rule per `data-theme-preview` and `data-theme-mode`. */

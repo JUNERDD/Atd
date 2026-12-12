@@ -213,6 +213,19 @@ export const McpApprovalDetailsSchema = Type.Object(
 );
 export type McpApprovalDetails = Static<typeof McpApprovalDetailsSchema>;
 
+/** An MCP call that stopped because the server needs interactive OAuth sign-in or configuration. */
+export const McpAuthRequiredDetailsSchema = Type.Object(
+  {
+    type: Type.Literal('mcpAuthRequired'),
+    serverId: McpServerIdSchema,
+    reason: Type.Union([Type.Literal('auth_required'), Type.Literal('needs_config')]),
+    // Matches `PluginIdSchema` in plugins.ts (avoiding plugins -> plugin-presets -> http -> snapshot cycle).
+    pluginId: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
+  },
+  { additionalProperties: false },
+);
+export type McpAuthRequiredDetails = Static<typeof McpAuthRequiredDetailsSchema>;
+
 /** A nested call's state; the same states a tool block has. */
 export const CodemodeStepStatusSchema = Type.Union([
   Type.Literal('running'),
@@ -316,6 +329,7 @@ export const ToolBlockDetailsSchema = Type.Union([
   SubagentDetailsSchema,
   SubagentDefineDetailsSchema,
   McpApprovalDetailsSchema,
+  McpAuthRequiredDetailsSchema,
   CodemodeDetailsSchema,
   AppBuildDetailsSchema,
   ComputerDetailsSchema,

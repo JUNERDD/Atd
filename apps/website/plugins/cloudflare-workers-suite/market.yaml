@@ -1,0 +1,61 @@
+category: developer
+order: 103
+updated: '2026-12-09'
+en:
+  title: Cloudflare Workers Suite
+  tagline: Workers MCP tools plus Durable Objects, Agents SDK & Wrangler skills.
+  summary: Combines Cloudflare's 5 scoped Workers MCP services with official skills for Workers best practices, Durable Objects, Agents SDK, Sandbox, Wrangler, and CPU profiling.
+  overview: |-
+    Build, debug, and operate Cloudflare Workers with least-privilege access across five specialized official MCP services: Workers Bindings, Observability, Browser Rendering, AI Gateway, and Radar.
+
+    Bundles 5 official Cloudflare runtime skills—Workers production patterns and local dev, Durable Objects, Cloudflare Agents SDK, Sandbox SDK (stable & next), and Wrangler CLI with live CPU/memory profiling.
+  uses:
+    - title: Build production Workers & bindings
+      text: Follow official Workers best practices, manage KV/R2/D1 bindings, and keep Wrangler types synced.
+    - title: Design Durable Objects & Agents SDK
+      text: Implement stateful coordination, SQLite storage, WebSockets, and Cloudflare Agents SDK services.
+    - title: Debug live logs and CPU profiles
+      text: Query Cloudflare Observability traces and profile CPU and memory in deployed Workers.
+    - title: Operate Sandbox, Browser & AI Gateway
+      text: Build isolated Cloudflare Sandbox apps, audit AI Gateway traffic, and run Browser Rendering.
+  demo:
+    surface: panel
+    caption: Atd queries Cloudflare Observability logs to isolate a Worker timeout spike.
+    steps:
+      - user: Show 5xx errors on the checkout-api Worker over the last hour.
+      - tool:
+          name: observability:query_logs
+          input: worker="checkout-api" status="5xx" window="1h"
+          output:
+            - 14 errors · 12x upstream timeout on /v1/charge
+            - 2x KV read timeout in region SIN
+      - agent: There were 14 5xx errors in the last hour—12 came from upstream timeouts on /v1/charge. Want me to inspect the Worker’s bindings or trace one failing request?
+zh:
+  title: Cloudflare Workers 专项套件
+  tagline: 集成 5 项 Workers 服务与 Durable Objects、Agents SDK 官方技能。
+  summary: 聚合 Workers 绑定、可观测性、浏览器渲染、AI 网关与 Radar 五项服务，并内置 Workers、Durable Objects、Agents SDK、Sandbox 与 Wrangler 官方技能。
+  overview: |-
+    按最小权限接入 Cloudflare 五项专项官方服务——Workers Bindings、Observability、Browser Rendering、AI Gateway 与 Radar，只授予团队实际需要的能力范围。
+
+    内置 5 组 Cloudflare 官方运行时技能，涵盖 Workers 生产规范与本地调试、Durable Objects 强一致状态、Cloudflare Agents SDK、Sandbox SDK（稳定版与预览版）以及 Wrangler 与 CPU/内存性能剖析。
+  uses:
+    - title: 开发高可靠 Workers 与绑定
+      text: 遵循官方生产规范管理 KV、R2、D1 绑定，并同步生成 Wrangler 类型定义。
+    - title: 构建 Durable Objects 与 Agents SDK
+      text: 按官方模式编写有状态协调服务、WebSocket 网关与 Cloudflare AI 智能体。
+    - title: 排查实时日志与性能剖析
+      text: 检索 Observability 异常链路，并剖析线上 Workers 与 Durable Objects 的 CPU 与内存占用。
+    - title: 使用 Sandbox 与 AI Gateway
+      text: 开发隔离代码沙箱、审计 AI Gateway 代理流量并调用 Browser Rendering。
+  demo:
+    surface: panel
+    caption: 智能体查询 Cloudflare 可观测性日志定位 Worker 5xx 峰值。
+    steps:
+      - user: 查一下 checkout-api 最近一小时的 5xx 报错。
+      - tool:
+          name: observability:query_logs
+          input: worker="checkout-api" status="5xx" window="1h"
+          output:
+            - 共 14 条报错 · 其中 12 条为 /v1/charge 上游超时
+            - 另有 2 条 SIN 区域 KV 读取超时
+      - agent: 最近一小时共有 14 次 5xx 报错，主要集中在 /v1/charge 上游超时（12 次）。需要我继续查看对应绑定配置或展开单条调用栈吗？

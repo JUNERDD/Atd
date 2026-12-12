@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "datadog",
+  "version": "1.1.0",
+  "description": "Connect Atd to Datadog across US, EU, AP, and Gov sites with official APM, Logs, Monitors, Agent, Audit/Security, and LLM Observability skills.",
+  "homepage": "https://docs.datadoghq.com/bits_ai/mcp_server/",
+  "repository": "https://github.com/datadog-labs/agent-skills",
+  "license": "MIT AND Apache-2.0",
+  "author": {
+    "name": "Datadog",
+    "url": "https://www.datadoghq.com"
+  },
+  "keywords": [
+    "datadog",
+    "apm",
+    "logs",
+    "metrics",
+    "monitors",
+    "incidents",
+    "observability",
+    "llm-observability",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "datadog": {
+          "allowedHostSuffixes": [".datadoghq.com", ".datadoghq.eu", ".ddog-gov.com"]
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

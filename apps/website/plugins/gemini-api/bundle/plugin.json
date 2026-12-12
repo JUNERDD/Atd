@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gemini-api",
+  "version": "1.0.0",
+  "description": "Official Google Gemini API Apache-2.0 Agent Skills covering google-genai SDK, Interactions API, Live API, and multimodal media.",
+  "homepage": "https://ai.google.dev/gemini-api/docs",
+  "repository": "https://github.com/google-gemini/gemini-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Google",
+    "url": "https://ai.google.dev"
+  },
+  "keywords": ["gemini", "google-genai", "multimodal", "live-api", "skills"]
+}

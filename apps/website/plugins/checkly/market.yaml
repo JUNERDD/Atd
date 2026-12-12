@@ -1,0 +1,55 @@
+category: developer
+order: 221
+updated: 2026-12-08
+en:
+  title: Checkly
+  tagline: Debug failing synthetic monitors and write resilient Checkly checks.
+  summary: Connects Atd to Checkly with one-click sign-in and includes official skills for Monitoring-as-Code and rock-solid Playwright browser and API checks.
+  overview: |-
+    Diagnose failing synthetic checks and stabilize your Playwright monitoring scripts from one place. Sign in with Checkly to inspect failing check runs, response payloads, and regional latencies right inside Atd.
+
+    Bundled official Apache-2.0 skills guide the agent to write maintainable Monitoring-as-Code definitions and flake-free Playwright assertions.
+  uses:
+    - title: Diagnose failing checks fast
+      text: Inspect failing browser and API check runs, assertion errors, and region breakdowns.
+    - title: Author Monitoring-as-Code
+      text: Use bundled Checkly skills to scaffold, test, and deploy checks cleanly with the Checkly CLI.
+    - title: Eliminate flaky browser checks
+      text: Apply official Playwright best practices for stable locators, waits, and network assertions.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect a failing Checkly browser check and locate the broken selector.
+    steps:
+      - user: Why has the Login Flow browser check been failing in Checkly?
+      - tool:
+          name: checkly:get_check_results
+          input: check="Login Flow" status="failing" limit=3
+          output:
+            - eu-central-1 · Timeout waiting for locator("[data-testid=submit-login]") after 15s
+      - agent: Login Flow is timing out on [data-testid=submit-login] in eu-central-1. Want me to check whether that test ID changed in your local login form?
+zh:
+  title: Checkly
+  tagline: 排查合成监控与拨测失败，并编写稳定的 Playwright 检查脚本。
+  summary: 一键登录 Checkly，并内置官方开源技能，协助智能体诊断浏览器与 API 拨测失败、编写可靠的 Monitoring-as-Code 监控脚本。
+  overview: |-
+    在同一对话中定位合成监控故障并打磨稳定的监控脚本。登录 Checkly 账号后，智能体可拉取失败拨测记录、断言报错与多区域耗时数据。
+
+    随包附带 Checkly 官方开源技能，帮助编写高可维护的监控即代码配置与抗抖动 Playwright 断言。
+  uses:
+    - title: 快速定位拨测失败根因
+      text: 查看浏览器与 API 检查的失败日志、断言差异与受影响区域分布。
+    - title: 规范编写监控即代码
+      text: 借助官方技能生成、验证并部署符合最佳实践的 Checkly 监控定义。
+    - title: 治理不稳定浏览器脚本
+      text: 套用官方 Playwright 稳定性指南优化定位器与等待策略，减少误报。
+  demo:
+    surface: panel
+    caption: 让 Atd 排查 Checkly 中持续失败的登录流程浏览器监控。
+    steps:
+      - user: Checkly 里的 Login Flow 浏览器监控为什么一直在失败？
+      - tool:
+          name: checkly:get_check_results
+          input: check="Login Flow" status="failing" limit=3
+          output:
+            - eu-central-1 · 等待定位器 [data-testid=submit-login] 超时（15s）
+      - agent: Login Flow 在 eu-central-1 持续等待 [data-testid=submit-login] 超时。需要我核对一下本地登录表单里这个属性是否被改名了吗？

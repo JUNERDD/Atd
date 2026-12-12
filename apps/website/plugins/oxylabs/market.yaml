@@ -1,0 +1,57 @@
+category: developer
+order: 636
+updated: 2026-12-08
+en:
+  title: Oxylabs
+  tagline: Geo-targeted web scraping and complex page parsing via Oxylabs.
+  summary: Connect your Oxylabs API token in Keychain (requires uv/uvx) to scrape geo-localized public directories and dynamic pages.
+  overview: |-
+    Collect geo-localized public web pages and complex rendered layouts with Oxylabs Web Scraper API and AI Studio tools. Save your Oxylabs API token securely in macOS Keychain; Atd checks that uvx is installed locally before starting.
+
+    Ideal for regional catalog audits, structured public directory extraction, and JavaScript-heavy storefronts.
+  uses:
+    - title: Scrape with regional targeting
+      text: Fetch localized pricing, availability, and search results across target countries or cities.
+    - title: Parse complex JS-rendered pages
+      text: Render dynamic storefronts and directories into clean Markdown or structured data.
+    - title: Automate recurring web checks
+      text: Pull consistent snapshots of public catalogs without maintaining custom proxy rotation.
+  demo:
+    surface: panel
+    caption: Fetch a geo-targeted public directory page via Oxylabs as clean Markdown.
+    steps:
+      - user: Use Oxylabs to fetch the German storefront listing for this product and convert it to Markdown.
+      - tool:
+          name: oxylabs:universal_scraper
+          input: url="https://store.example.de/item/42" geo_location="Germany" parse=true
+          output:
+            - Rendered DE storefront page cleanly (200 OK)
+            - Extracted EUR price, specs table, and shipping lead time
+      - agent: Fetched the German storefront page cleanly and extracted the EUR price, full specifications table, and current shipping estimate.
+zh:
+  title: Oxylabs
+  tagline: 支持地理定位与复杂页面解析的企业级网页采集工具。
+  summary: 通过钥匙串保存 Oxylabs API 令牌（需本机安装 uv），定向采集多区域公开目录并输出干净 Markdown。
+  overview: |-
+    借助 Oxylabs Web Scraper API 与 AI Studio 能力，轻松采集带地域差异或复杂前端渲染的公开网页。将你的 Oxylabs 令牌存入 macOS 钥匙串后，Atd 会在启用前自动检测本机 uvx 环境。
+
+    非常适合跨境区域目录巡检、公开商品规格提取与复杂动态站点解析。
+  uses:
+    - title: 按国家与城市定向采集
+      text: 精准模拟目标地区访问视角，获取本地化价格、库存与公开目录内容。
+    - title: 解析复杂动态渲染页面
+      text: 自动完成页面渲染与正文清洗，输出结构清晰的 Markdown 或字段表格。
+    - title: 免维护代理与反爬基础设施
+      text: 无需自建代理轮换脚本，在对话中按需发起稳定可靠的公开网页抓取。
+  demo:
+    surface: panel
+    caption: 通过 Oxylabs 定向抓取德国区公开商品页并转为干净 Markdown。
+    steps:
+      - user: 用 Oxylabs 抓取这个商品的德国区公开页面，整理成干净 Markdown。
+      - tool:
+          name: oxylabs:universal_scraper
+          input: url="https://store.example.de/item/42" geo_location="Germany" parse=true
+          output:
+            - 已按德国视角完成页面渲染（200 OK）
+            - 已提取欧元定价、规格参数表与发货周期
+      - agent: 德国区页面已成功解析，欧元定价、完整规格表与当前发货预估已为你整理成 Markdown。

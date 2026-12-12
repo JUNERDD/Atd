@@ -1,0 +1,57 @@
+category: design
+order: 616
+updated: 2026-12-08
+en:
+  title: Synthesia
+  tagline: Produce branded training and onboarding videos from docs.
+  summary: Sign in with Synthesia to turn SOPs, help articles, and scripts into branded enterprise training and product demo videos.
+  overview: |-
+    Turn internal playbooks and customer documentation into polished training videos at scale. Sign in with your Synthesia account to reuse your organization's approved brand templates, avatars, and quotas directly from Atd.
+
+    Draft structured video scripts from Markdown docs, kick off branded renders, and track completion status without manually copying slides.
+  uses:
+    - title: Convert SOPs into training videos
+      text: Turn written onboarding handbooks and policy docs into structured, presenter-led modules.
+    - title: Stay locked to company templates
+      text: Apply your workspace brand intro, typography, and approved layouts automatically.
+    - title: Keep help videos up to date
+      text: Regenerate updated product walkthroughs whenever your features or processes change.
+  demo:
+    surface: panel
+    caption: Convert a Markdown onboarding guide into a branded Synthesia training video.
+    steps:
+      - user: Turn docs/security-onboarding.md into a branded 2-minute Synthesia training video.
+      - tool:
+          name: synthesia:create_video
+          input: template="corp_training_v2" title="Security Onboarding" scenes=4
+          output:
+            - Created video syn_5401a using template corp_training_v2
+            - 'Status: rendering (estimated 2m, 4 branded scenes)'
+      - agent: Security Onboarding is rendering in Synthesia with your company template across 4 scenes. I will check the share link once it finishes.
+zh:
+  title: Synthesia
+  tagline: 套用企业品牌模板，将文档一键转为培训与演示视频。
+  summary: 一键登录 Synthesia 账号，将内部 SOP、入职手册与产品脚本转化为统一品牌规范的视频内容。
+  overview: |-
+    将静态手册与客户文档规模化转化为专业培训视频。登录你的 Synthesia 账号后，Atd 可直接调用团队预设的品牌模板、片头规范与配额，免去手动搬运文案与排版的繁琐工作。
+
+    无论是员工入职培训、流程宣贯还是客户产品演示，只需提供 Markdown 文档即可生成结构清晰的视频成片。
+  uses:
+    - title: 将 SOP 文档转为培训视频
+      text: 把入职指南与操作规范自动拆解为分章节的口播培训模块。
+    - title: 严格遵循企业品牌套件
+      text: 自动沿用工作区审批通过的片头、版式、字体与视觉主题。
+    - title: 随时刷新过时帮助视频
+      text: 产品界面或业务流程调整后，只需修改脚本即可重新产出最新版本。
+  demo:
+    surface: panel
+    caption: 把安全入职 Markdown 手册生成为带品牌片头的 Synthesia 培训视频。
+    steps:
+      - user: 把 docs/security-onboarding.md 生成为一条 2 分钟带公司模板的 Synthesia 培训视频。
+      - tool:
+          name: synthesia:create_video
+          input: template="corp_training_v2" title="安全入职培训" scenes=4
+          output:
+            - 已套用模板 corp_training_v2 创建视频 syn_5401a
+            - 当前状态：渲染中（共 4 个品牌章节，预计 2 分钟）
+      - agent: 《安全入职培训》已按企业模板在 Synthesia 提交渲染，包含 4 个章节。渲染完成后可立即取回分享链接。

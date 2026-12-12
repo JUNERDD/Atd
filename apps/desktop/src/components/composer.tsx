@@ -279,7 +279,7 @@ export function Composer({
             <ScrollArea
               className="composer-input-scroll"
               viewportClassName="max-h-[inherit]"
-              gutter="stable"
+              barInset="flush"
             >
               <div ref={container} className="composer-input" />
             </ScrollArea>

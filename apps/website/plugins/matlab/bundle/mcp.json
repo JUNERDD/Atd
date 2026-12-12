@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "matlab": {
+      "type": "stdio",
+      "command": "matlab-mcp-server",
+      "args": ["--initialize-matlab-on-startup=false"],
+      "env": {
+        "MW_MCP_SERVER_MATLAB_ROOT": "${settings.matlabRoot}"
+      }
+    }
+  }
+}

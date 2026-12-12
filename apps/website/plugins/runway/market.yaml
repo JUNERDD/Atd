@@ -1,0 +1,57 @@
+category: design
+order: 614
+updated: 2026-12-08
+en:
+  title: Runway
+  tagline: Generate cinematic AI video shots and creative workflows.
+  summary: Sign in with Runway to generate video and image shots, track render jobs, and follow official Runway creative and developer skills.
+  overview: |-
+    Direct AI video shots from storyboard to render without breaking creative momentum. Sign in with your Runway account to generate cinematic clips and reference frames, monitor render progress, and iterate on camera movement and visual continuity.
+
+    Includes official MIT-licensed Runway skills covering model selection, character consistency, creative workflows, and API integration patterns.
+  uses:
+    - title: Generate cinematic shots from storyboards
+      text: Turn scene descriptions or still references into smooth camera-directed video clips.
+    - title: Keep characters and visual style consistent
+      text: Apply official Runway workflow guides for multi-shot continuity and framing.
+    - title: Build Runway-powered creative apps
+      text: Reference official model routing and SDK recipes when automating media pipelines in code.
+  demo:
+    surface: panel
+    caption: Generate a storyboard shot in Runway and track render status.
+    steps:
+      - user: Generate a 5-second slow dolly-in shot of a rain-lit studio desk on Runway.
+      - tool:
+          name: runway:generate_video
+          input: duration=5 ratio="16:9" motion="slow dolly-in, warm lamp glow"
+          output:
+            - Render job rw_77c1 completed (1080p, 5.0s)
+            - Preview clip ready for download
+      - agent: Your 5-second slow dolly-in clip is rendered in 1080p. Would you like to generate the follow-up cut with matching lighting?
+zh:
+  title: Runway
+  tagline: 调用 Runway 视频与图像生成能力，连贯产出电影感镜头。
+  summary: 一键登录 Runway 账号，根据故事板生成视频镜头、追踪渲染进度，并附带官方工作流与开发技能。
+  overview: |-
+    把分镜构思直接转化为电影感视频片段，无需频繁切换渲染窗口。登录你的 Runway 账号后，可在 Atd 中生成视频与静帧参考、追踪渲染任务状态，并精细打磨运镜与画面连贯性。
+
+    随包附带 Runway 官方 MIT 技能集，涵盖模型选型、角色一致性控制、创意工作流以及 API 集成配方。
+  uses:
+    - title: 按故事板连续生成视频镜头
+      text: 将文字分镜或参考静帧转化为运镜平稳、光影统一的高清视频片段。
+    - title: 保持角色与视觉风格连贯
+      text: 借助官方工作流与角色控制指南，在多镜头叙事中稳住人物与美术风格。
+    - title: 加速媒体自动化研发
+      text: 在编写 Runway 接口集成代码时，直接复用官方模型路由与开发配方。
+  demo:
+    surface: panel
+    caption: 在 Runway 生成 5 秒缓慢推镜头视频并追踪渲染结果。
+    steps:
+      - user: 用 Runway 生成一条 5 秒雨夜暖光书桌缓慢推镜头的 16:9 视频。
+      - tool:
+          name: runway:generate_video
+          input: duration=5 ratio="16:9" motion="雨夜窗光，缓慢前推运镜"
+          output:
+            - 渲染任务 rw_77c1 已完成（1080p，5.0 秒）
+            - 成品预览链接已就绪
+      - agent: 5 秒雨夜书桌缓慢推镜头已渲染完毕（1080p）。需要按同样布光继续生成下一条衔接镜头吗？

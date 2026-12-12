@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "confluent": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@confluentinc/mcp-confluent"],
+      "env": {
+        "BOOTSTRAP_SERVERS": "${settings.bootstrapServers}",
+        "KAFKA_API_KEY": "${settings.kafkaApiKey}",
+        "KAFKA_API_SECRET": "${settings.kafkaApiSecret}"
+      }
+    }
+  }
+}

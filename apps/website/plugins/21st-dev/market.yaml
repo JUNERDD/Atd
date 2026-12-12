@@ -1,0 +1,57 @@
+category: design
+order: 609
+updated: 2026-12-08
+en:
+  title: 21st.dev
+  tagline: Discover and assemble polished React and Tailwind UI blocks.
+  summary: Connect your 21st.dev API key to search high-craft React and Tailwind sections, interactive heroes, and pricing tables.
+  overview: |-
+    Accelerate landing pages and product prototypes with curated React and Tailwind components from 21st.dev. Save your API key once in macOS Keychain and search, inspect, and adapt production-ready UI blocks directly inside Atd.
+
+    Whether you need an interactive hero, a responsive pricing grid, or a refined navigation bar, Atd pulls clean component references and adapts them to your project's tokens.
+  uses:
+    - title: Source polished landing sections
+      text: Search curated hero banners, feature showcases, testimonials, and pricing tables.
+    - title: Refine interactive UI states
+      text: Pull micro-interactions, motion patterns, and responsive layouts built for React and Tailwind.
+    - title: Adapt blocks to your theme
+      text: Drop discovered structures into your repo while swapping in your own palette and typography.
+  demo:
+    surface: panel
+    caption: Search 21st.dev for an interactive pricing comparison block.
+    steps:
+      - user: Find a clean 3-tier React pricing section on 21st.dev with a monthly/annual toggle.
+      - tool:
+          name: 21st-dev:component_inspiration
+          input: query="3-tier pricing section annual toggle" framework="react"
+          output:
+            - Matched 4 Tailwind pricing blocks with animated billing switch
+            - 'Top pick: CleanTierPricing (responsive 1/3 col, semantic CSS vars)'
+      - agent: Found CleanTierPricing with an accessible billing toggle. I can adapt it to your Tailwind tokens and insert it into PricingSection.tsx.
+zh:
+  title: 21st.dev
+  tagline: 检索并装配高质感 React 与 Tailwind 现代界面区块。
+  summary: 通过钥匙串安全保存 21st.dev API 密钥，在对话中检索精美 Hero、定价表与交互组件区块。
+  overview: |-
+    借助 21st.dev 精选的现代 React 与 Tailwind 组件生态，快速搭建高表现力落地页与产品界面。只需在弹窗中填入一次 API 密钥（自动存入 macOS 钥匙串），即可在 Atd 中直接检索并参考高质量界面区块。
+
+    无论是首屏 Hero、响应式定价表还是细腻的微交互导航栏，Atd 都能快速获取结构范例并适配为你项目的主题变量。
+  uses:
+    - title: 快速检索高质感落地页区块
+      text: 按场景搜索精选 Hero 横幅、特性展示、客户评价与三栏定价表组件。
+    - title: 引入细腻的交互动效范式
+      text: 获取基于 React 与 Tailwind 的现代微交互与响应式布局参考。
+    - title: 无缝融入现有设计体系
+      text: 提取组件结构后自动替换为你项目的语义色彩、圆角与字体规范。
+  demo:
+    surface: panel
+    caption: 在 21st.dev 检索带月付/年付切换的三档定价表组件。
+    steps:
+      - user: 帮我在 21st.dev 找一套带月付/年付切换的 React 三档定价表区块。
+      - tool:
+          name: 21st-dev:component_inspiration
+          input: query="3-tier pricing section annual toggle" framework="react"
+          output:
+            - 匹配 4 套带平滑计费切换开关的 Tailwind 定价区块
+            - 首选：CleanTierPricing（响应式 1/3 列，支持语义变量）
+      - agent: 已定位到 CleanTierPricing 区块，支持无障碍计费周期切换。接下来可按你的 Tailwind 主题变量整合进 PricingSection.tsx。

@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["environmentName"],
+  "properties": {
+    "environmentName": {
+      "type": "string",
+      "title": "Dynatrace Environment ID",
+      "description": "Subdomain prefix from your tenant URL (https://<environment-id>.apps.dynatrace.com).",
+      "examples": ["abc12345"],
+      "helpUrl": "https://docs.dynatrace.com/docs/analyze-explore-automate/davis-ai/mcp-server"
+    }
+  }
+}

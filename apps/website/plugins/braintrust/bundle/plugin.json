@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "braintrust",
+  "version": "1.0.0",
+  "description": "Connect Atd to Braintrust with OAuth sign-in to compare AI evaluation experiments, inspect production traces, and manage datasets and prompts.",
+  "homepage": "https://www.braintrust.dev/docs/reference/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Braintrust",
+    "url": "https://www.braintrust.dev"
+  },
+  "keywords": ["braintrust", "ai-evals", "experiments", "traces", "prompts", "datasets"]
+}

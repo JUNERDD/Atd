@@ -1,0 +1,63 @@
+category: science
+order: 971
+updated: '2026-12-09'
+en:
+  title: Research Rigor Kit
+  tagline: Citation auditing, methodology subagents, and evidence synthesis.
+  summary: Strengthen drafts and literature reviews with citation-auditor and methodology-reviewer subagents, /audit-claims, /review-methods, and an evidence-synthesis skill.
+  overview: |
+    Strong research reports fail quietly when a citation doesn't actually support the claim attached to it, a sample size hides selection bias, or observational findings get overstated as causal proof. Research Rigor Kit adds two specialized read-only subagents to Atd: citation-auditor checks claim-to-source alignment and bibliographic accuracy, while methodology-reviewer critiques study design, controls, statistical validity, and generalizability.
+
+    Invoke /audit-claims or /review-methods on any draft manuscript, paper PDF notes, or literature review, and rely on the bundled evidence-synthesis skill to grade certainty, separate primary data from secondary summaries, and surface conflicting studies transparently.
+  uses:
+    - title: Verify claims against cited sources
+      text: Run /audit-claims or delegate to citation-auditor to catch unsupported numbers, misquoted findings, stale preprints, or broken DOI/URL references.
+    - title: Stress-test study methods and statistics
+      text: Use /review-methods and methodology-reviewer to identify confounders, data leakage, p-hacking risks, missing baselines, and overclaimed causal language.
+    - title: Synthesize conflicting evidence clearly
+      text: Apply the evidence-synthesis skill to build structured evidence tables separating randomized trials, observational cohorts, benchmarks, and expert opinion.
+    - title: Pure declarative scientific guardrails
+      text: Ships as zero-runtime subagents, slash commands, and a skill—no extra runtime permissions or background processes required.
+  demo:
+    surface: panel
+    caption: Run /audit-claims on a literature review draft to catch an overclaimed citation and a missing statistical baseline.
+    steps:
+      - command:
+          title: /audit-claims
+          hint: Audit factual claims and citations in a draft manuscript or report
+      - tool:
+          name: read
+          input: drafts/llm-clinical-triage-review.md
+          output:
+            - 'Paragraph 3 cites Smith et al. (2024) for a 38% drop in ER wait times across 12 hospitals.'
+      - agent: 'Citation Audit — 1 Major Mismatch: Smith et al. (2024) measured simulated vignette triage accuracy (n=240), not live ER wait times. Reword claim to reflect simulated accuracy and flag missing prospective trial evidence.'
+zh:
+  title: 科研严谨审校套件
+  tagline: 引文核查与方法学评审双子智能体，助你夯实论文与调研证据链。
+  summary: 内置 citation-auditor 与 methodology-reviewer 两名只读评审子智能体、/audit-claims 与 /review-methods 命令及证据综合技能，系统排查引文错配、统计漏洞与过度推论。
+  overview: |
+    高质量的论文、综述与技术调研常常败在隐蔽细节上：引用的文献其实并不支持句中主张、样本选择暗藏偏差，或者把相关性结论写成了因果证明。科研严谨审校套件为 Atd 配备两名专职只读子智能体——citation-auditor 逐条核对论断与引用来源是否一致，methodology-reviewer 深入审查实验设计、对照组、统计有效性与外推边界。
+
+    随时对草稿、文献笔记或综述运行 /audit-claims 或 /review-methods，并结合内置的 evidence-synthesis 技能对证据等级进行分层标注，清晰区分一手实验数据与二手转述，如实呈现对立研究结论。
+  uses:
+    - title: 逐条核对论断与引文一致性
+      text: 运行 /audit-claims 或调用 citation-auditor，快速揪出数据张冠李戴、断章取义、过时预印本与失效 DOI/链接。
+    - title: 压力测试实验设计与统计方法
+      text: 通过 /review-methods 与 methodology-reviewer 识别混杂变量、数据泄漏、多重比较偏差、缺失基线及越界因果表述。
+    - title: 结构化综合多方研究证据
+      text: 借助 evidence-synthesis 技能整理证据矩阵，清晰区分随机对照、观察性队列、基准测试与观点文章的可靠程度。
+    - title: 纯声明式组合，零运行时开销
+      text: 由只读子智能体、斜杠命令与专业技能组成，不运行后台代码，也不申请额外权限。
+  demo:
+    surface: panel
+    caption: 对文献综述草稿运行 /audit-claims，识别出引用错配与缺乏前瞻性临床验证的问题。
+    steps:
+      - command:
+          title: /audit-claims
+          hint: 核查论文草稿或调研报告中的事实主张与引用来源
+      - tool:
+          name: read
+          input: drafts/llm-clinical-triage-review.md
+          output:
+            - '第 3 段引用 Smith 等（2024）称 12 家医院急诊候诊时间下降 38%。'
+      - agent: '引文核查发现 1 处重大偏差：Smith 等（2024）评估的是模拟病例分诊准确率（n=240），而非真实急诊候诊时长。建议将表述改为模拟分诊准确率，并注明尚缺前瞻性临床试验数据。'

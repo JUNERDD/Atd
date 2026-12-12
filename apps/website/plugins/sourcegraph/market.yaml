@@ -1,0 +1,57 @@
+category: developer
+order: 207
+updated: 2026-12-08
+en:
+  title: Sourcegraph
+  tagline: Search symbols and trace callers across every company repository.
+  summary: Connects Atd to your organization Sourcegraph instance for cross-repo code search, symbol references, commit history, and Deep Search architectural Q&A.
+  overview: |-
+    When a change spans dozens of services, local grep only shows one repository at a time. Enter your Sourcegraph instance hostname and sign in with your company account to search symbols, trace cross-repo callers, and inspect commit history across your entire codebase.
+
+    Ideal for large migrations, incident triage, and impact analysis before changing shared contracts.
+  uses:
+    - title: Trace cross-repo callers
+      text: Find every service referencing a shared API, protobuf field, or package before making breaking changes.
+    - title: Search across hundreds of repos
+      text: Run structural and regex queries over all indexed repositories right inside your task.
+    - title: Inspect commit history at scale
+      text: Locate when a behavior or config flag changed across microservices.
+  demo:
+    surface: panel
+    caption: Ask Atd to find all services calling a deprecated billing endpoint via Sourcegraph.
+    steps:
+      - user: Which repositories still call /v1/invoices/finalize?
+      - tool:
+          name: sourcegraph:keyword_search
+          input: query="/v1/invoices/finalize"
+          output:
+            - acme/checkout-worker · src/billing/close.ts:88
+            - acme/admin-portal · app/invoices/actions.ts:142
+      - agent: 'Two repositories still reference /v1/invoices/finalize: acme/checkout-worker and acme/admin-portal. Want me to inspect both call sites?'
+zh:
+  title: Sourcegraph
+  tagline: 跨全公司代码仓进行语义搜索、符号溯源与调用链分析。
+  summary: 连接你的企业级 Sourcegraph 实例，在对话中完成跨仓代码检索、符号引用追踪、提交历史回溯与 Deep Search 架构问答。
+  overview: |-
+    当改动波及数十个微服务时，本地检索只能看到单个仓库。填入企业 Sourcegraph 实例域名并完成账号登录后，智能体即可跨全部索引仓库检索符号定义、追踪下游调用方并核查历史提交。
+
+    非常适合大型接口迁移、跨服务影响面评估与线上故障根因溯源。
+  uses:
+    - title: 跨仓追踪上下游调用
+      text: 修改公共契约或核心 SDK 前，找出全公司所有引用方与调用点。
+    - title: 海量仓库高速检索
+      text: 在任务面板直接对数百个仓库执行关键字、正则与语义代码搜索。
+    - title: 回溯跨服务提交记录
+      text: 快速定位某项配置或接口行为是在哪次提交中引入或变更的。
+  demo:
+    surface: panel
+    caption: 让 Atd 通过 Sourcegraph 查找仍在使用旧版账单接口的全部仓库。
+    steps:
+      - user: 全公司还有哪些仓库在调用 /v1/invoices/finalize 接口？
+      - tool:
+          name: sourcegraph:keyword_search
+          input: query="/v1/invoices/finalize"
+          output:
+            - acme/checkout-worker · src/billing/close.ts:88
+            - acme/admin-portal · app/invoices/actions.ts:142
+      - agent: 目前还有 acme/checkout-worker 和 acme/admin-portal 两个仓库在调用 /v1/invoices/finalize。需要我逐一查看它们的调用上下文吗？

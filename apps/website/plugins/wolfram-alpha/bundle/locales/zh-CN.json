@@ -1,0 +1,5 @@
+{
+  "prereq.docker.label": "Docker（用于运行 Wolfram 官方计算容器）",
+  "setting.entitlementId.title": "Wolfram 授权 ID（Entitlement ID）",
+  "setting.entitlementId.desc": "你的 Wolfram 服务额度授权 ID，将安全加密保存于 macOS 钥匙串。"
+}

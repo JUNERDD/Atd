@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sourcegraph",
+  "version": "1.0.0",
+  "description": "Connect Atd to your Sourcegraph instance for cross-repository semantic code search, symbol navigation, and Deep Search architecture answers.",
+  "homepage": "https://sourcegraph.com/docs/api/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Sourcegraph",
+    "url": "https://sourcegraph.com"
+  },
+  "keywords": ["sourcegraph", "code-search", "symbols", "deep-search", "monorepo"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "sourcegraph": {
+          "allowCustomHttpsHost": true
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

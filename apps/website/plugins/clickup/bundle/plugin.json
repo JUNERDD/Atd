@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "clickup",
+  "version": "1.0.0",
+  "description": "Connect Atd to ClickUp to search, create, and update tasks, lists, docs, and time tracking across workspaces.",
+  "homepage": "https://help.clickup.com/hc/en-us/articles/33335772678423-What-is-ClickUp-MCP",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["clickup", "tasks", "project-management", "docs", "time-tracking"]
+}

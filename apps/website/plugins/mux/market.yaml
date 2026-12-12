@@ -1,0 +1,57 @@
+category: design
+order: 620
+updated: 2026-12-08
+en:
+  title: Mux
+  tagline: Manage video assets, live streams, and Mux Data quality.
+  summary: Sign in with Mux to inspect VOD assets, spin up live streams, manage playback IDs, and diagnose viewer buffering with Mux Data.
+  overview: |-
+    Operate video infrastructure and streaming analytics right from your conversation. Sign in with your Mux account and choose your target environment—no manual tokens needed—to manage VOD assets, create live streams, and query Mux Data quality metrics.
+
+    Diagnose rebuffering spikes by region or device, verify signed playback settings, and manage video tracks with clear approval before modifying live resources.
+  uses:
+    - title: Diagnose playback quality drops
+      text: Query Mux Data for startup time, rebuffer rates, and playback errors by country, ISP, or player.
+    - title: Manage VOD assets and tracks
+      text: Inspect uploaded videos, captions, thumbnails, and public or signed playback IDs.
+    - title: Provision and monitor live streams
+      text: Create low-latency live streams, inspect active ingest status, and review recorded replays.
+  demo:
+    surface: panel
+    caption: Investigate a 24-hour rebuffering spike across regions in Mux Data.
+    steps:
+      - user: Which regions and devices saw the highest rebuffer rate on Mux in the last 24 hours?
+      - tool:
+          name: mux:data_list_breakdown_values
+          input: metric="rebuffer_percentage" group_by="country" timeframe="24:hours"
+          output:
+            - BR · 3.8% rebuffer rate (iOS Safari 17.x, 1,420 views)
+            - DE · 0.6% · US · 0.4% (within healthy threshold)
+      - agent: Rebuffering spiked in Brazil (3.8%) specifically on iOS Safari 17.x over the last 24 hours, while US and EU playback stayed below 0.7%. Want to inspect the top affected asset IDs?
+zh:
+  title: Mux
+  tagline: 管理视频点播、直播推流并诊断 Mux Data 播放质量。
+  summary: 一键登录 Mux 并选择目标环境，管理视频资产、直播流与播放 ID，快速排查卡顿与首帧延迟。
+  overview: |-
+    在对话中直接运维视频点播、直播基础设施与播放质量监控。登录你的 Mux 账号并动态选择环境（无需本地维护密钥），即可管理视频资产、创建低延迟直播推流并查询 Mux Data 实时指标。
+
+    你可以按地区、运营商或终端类型定位卡顿飙升原因，所有变更线上流与资产的操作都会经你确认。
+  uses:
+    - title: 定位播放卡顿与加载异常
+      text: 按国家、终端与播放器维度查询 Mux Data 首帧耗时、卡顿率与错误码分布。
+    - title: 管理点播视频与字幕轨道
+      text: 查看已转码视频资产、缩略图、字幕轨道以及公开或签名播放 ID。
+    - title: 创建并监控低延迟直播流
+      text: 快速开通直播推流通道、核查实时推流状态并管理自动录制的回放资产。
+  demo:
+    surface: panel
+    caption: 查询过去 24 小时 Mux Data 各地区与终端的播放卡顿率。
+    steps:
+      - user: 帮我查一下过去 24 小时 Mux 上哪些地区和终端的播放卡顿率最高？
+      - tool:
+          name: mux:data_list_breakdown_values
+          input: metric="rebuffer_percentage" group_by="country" timeframe="24:hours"
+          output:
+            - 巴西 · 卡顿率 3.8%（集中在 iOS Safari 17.x，1,420 次播放）
+            - 德国 · 0.6% · 美国 · 0.4%（处于健康阈值内）
+      - agent: 过去 24 小时巴西地区在 iOS Safari 17.x 上卡顿率升至 3.8%，欧美区域则保持在 0.7% 以下。需要进一步排查受影响最多的视频资产 ID 吗？

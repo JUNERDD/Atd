@@ -49,10 +49,9 @@ export function StripNav({
 }
 
 /**
- * One end's button. The wrapper carries the position and the enter and exit (strip-scroll.css), so
- * the button inside can drop its tooltip the moment its end stops clipping: the label goes with the
- * press that reached the end instead of lingering over the leaving button. A hidden button is
- * inert, so the items under it take the pointer.
+ * One end's button. The wrapper carries the position, the enter and exit (strip-scroll.css), and
+ * `inert` while hidden, so the items under it take the pointer and `Tooltip` drops its label the
+ * moment the end stops clipping while keeping the button mounted across the exit transition.
  */
 function StripNavButton({
   side,
@@ -74,7 +73,6 @@ function StripNavButton({
       <IconButton
         label={label}
         size="icon-xs"
-        tooltip={shown}
         tooltipSide={tooltipSide}
         tabIndex={-1}
         onMouseDown={(event) => event.preventDefault()}

@@ -1,7 +1,6 @@
 import { createElement, useState } from 'react';
 import { Blocks, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Shimmer } from '@atd/ui/components/ai-elements/shimmer';
 import { cn } from '@atd/ui/lib/utils';
 import { COMPUTER_TOOL } from '@atd/agent-contracts';
 import type { ConfirmationRequest } from '../../../client/agent/permission-schema';
@@ -125,45 +124,24 @@ function ToolRow({
   const shown = target !== null && meta === target ? presentTarget(block, target) : null;
   const metaText = shown?.text ?? meta;
   const summary = toolSummary(block);
-  const running = block.status === 'running';
-  // While running the whole line reads as one live unit: the meta joins the title inside a
-  // single shimmer via plain string concatenation, instead of sitting beside it as static
-  // text. Settled rows keep the split title/meta layout below.
-  const heading =
-    running && meta ? (
-      <>
-        <ActivityRow.Title className="flex-initial" title={block.name}>
-          <Shimmer as="span">{`${title} ${metaText}`}</Shimmer>
-        </ActivityRow.Title>
-        {mark}
-      </>
-    ) : (
-      <>
-        {/*
-         * `flex-initial` overrides the generic `flex-1` title so it hugs the verb; the summary meta
-         * is itself `flex: 1` (see `agent.css`) and fills the rest of the row at the same text size,
-         * unless a summary follows it, when it hugs its text (`tool-row.css`). Both truncate, and
-         * the title shrinks first on narrow rows.
-         */}
-        <ActivityRow.Title className="flex-initial" title={block.name}>
-          {running ? <Shimmer as="span">{title}</Shimmer> : title}
-        </ActivityRow.Title>
-        {/* No file glyph in the chip: the row's leading icon already names the tool. */}
-        <ActivityRow.Meta
-          className={cn(
-            chip ? 'tool-chip' : 'activity-meta',
-            shown?.code && 'tool-row-code font-mono',
-            summary && 'tool-row-hug',
-          )}
-          title={shown?.title ?? meta}
-        >
-          {metaText}
-        </ActivityRow.Meta>
-        {summary && <ToolRowSummary summary={summary} />}
-        {delivery}
-        {mark}
-      </>
-    );
+  const heading = (
+    <>
+      <ActivityRow.Heading
+        title={title}
+        titleTooltip={block.name}
+        meta={metaText}
+        metaTooltip={shown?.title ?? meta}
+        metaClassName={cn(
+          chip ? 'tool-chip' : 'activity-meta',
+          shown?.code && 'tool-row-code font-mono',
+          summary && 'tool-row-hug',
+        )}
+      />
+      {summary && <ToolRowSummary summary={summary} />}
+      {delivery}
+      {mark}
+    </>
+  );
   // No detail to expand into: the same row frame without a trigger, so hover offers no
   // expanding chevron. The icon box keeps its geometry via `chevron={false}`.
   if (!hasToolDetail(block) && !outcome) {

@@ -1,4 +1,4 @@
-import { RotateCcw, ShieldCheck } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AppDetail, Capability, GrantState } from '@atd/agent-contracts';
 import {
@@ -6,14 +6,12 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
-  ItemMedia,
   ItemTitle,
 } from '@atd/ui/components/item';
 import { Button } from '@atd/ui/components/button';
 import { Switch } from '@atd/ui/components/switch';
 import { IconButton } from '../../components/icon-button';
 import { AppDetailRowsPlaceholder, AppDetailSection, AppDetailStatusRow } from './app-detail-group';
-import { CAPABILITY_ICONS } from './capability-icons';
 import type { AppIntent } from './use-app-intent';
 
 /**
@@ -42,7 +40,6 @@ function AppGrantRow({
   const { t } = useTranslation('apps');
   const state = detail.grants[capability];
   const label = t(`capability.${capability}.label`);
-  const Icon = CAPABILITY_ICONS[capability];
   const status = waiting
     ? t('settings.waiting')
     : state === 'granted'
@@ -51,11 +48,8 @@ function AppGrantRow({
         ? t('detail.permissions.denied')
         : t('detail.permissions.notAsked');
   return (
-    <Item asChild size="sm" className="settings-card-row">
+    <Item asChild size="sm" className="app-detail-row">
       <li aria-busy={saving || undefined}>
-        <ItemMedia variant="icon">
-          <Icon />
-        </ItemMedia>
         <ItemContent className="min-w-[min(120px,100%)]">
           <ItemTitle className="whitespace-normal">{label}</ItemTitle>
           <ItemDescription className="whitespace-normal">
@@ -94,10 +88,8 @@ function AppGrantRow({
 }
 
 /**
- * What the app may use beyond its own storage: one row per declared capability, or a single row
- * saying it uses none. The rows wait for the app's details, loading in place. Once the app became
- * a plugin (C38 §10), its plugin page lists the permissions as the plugin holds them, and the
- * group's title row links there (`pluginPage`); these rows keep their meaning beside it.
+ * What the app may use beyond its own storage. The section footer pairs the permission summary
+ * with a link to the plugin page when the app has been migrated.
  */
 export function AppPermissionsSection({
   detail,
@@ -121,21 +113,32 @@ export function AppPermissionsSection({
   const { t } = useTranslation('apps');
   const waiting = new Set(detail?.consents.map((consent) => consent.capability));
   const none = detail !== null && detail.capabilities.length === 0;
+  const summary = none ? (
+    <p className="text-sm text-muted-foreground">{t('detail.permissions.none')}</p>
+  ) : (
+    <p className="app-detail-footnote">{t('detail.permissions.footer')}</p>
+  );
   return (
     <AppDetailSection
       title={t('detail.permissions.title')}
-      footer={none ? undefined : t('detail.permissions.footer')}
-      action={
-        pluginPage && (
-          <Button
-            type="button"
-            variant="link"
-            size="xs"
-            aria-label={t('detail.permissions.pluginLinkLabel', { name: pluginPage.appName })}
-            onClick={pluginPage.onOpen}
-          >
-            {t('detail.permissions.pluginLink')}
-          </Button>
+      footer={
+        pluginPage || none ? (
+          <div className="app-permission-summary">
+            {summary}
+            {pluginPage && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label={t('detail.permissions.pluginLinkLabel', { name: pluginPage.appName })}
+                onClick={pluginPage.onOpen}
+              >
+                {t('detail.permissions.pluginLink')}
+              </Button>
+            )}
+          </div>
+        ) : (
+          summary
         )
       }
     >
@@ -146,24 +149,10 @@ export function AppPermissionsSection({
           <AppDetailRowsPlaceholder
             label={t('detail.permissions.loading')}
             count={2}
-            media
-            trailing="switch"
+            trailing="ask-switch"
           />
         )
-      ) : none ? (
-        <Item asChild size="sm" className="settings-card-row">
-          <li>
-            <ItemMedia variant="icon">
-              <ShieldCheck />
-            </ItemMedia>
-            <ItemContent>
-              <ItemDescription className="whitespace-normal">
-                {t('detail.permissions.none')}
-              </ItemDescription>
-            </ItemContent>
-          </li>
-        </Item>
-      ) : (
+      ) : !none ? (
         detail.capabilities.map((capability) => (
           <AppGrantRow
             key={capability}
@@ -175,7 +164,7 @@ export function AppPermissionsSection({
             onChange={(state) => onChange(capability, state)}
           />
         ))
-      )}
+      ) : null}
     </AppDetailSection>
   );
 }

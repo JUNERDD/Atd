@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "atlassian-twg-cli",
+  "version": "1.0.0",
+  "description": "MIT workflow skill for querying Jira, Confluence, Bitbucket, and Teamwork Graph relationships with a locally installed twg CLI.",
+  "homepage": "https://developer.atlassian.com/cloud/twg-cli/",
+  "repository": "https://github.com/atlassian/twg-cli",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["atlassian", "twg", "jira", "confluence", "bitbucket", "skills"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "twg",
+          "label": "%prereq.twg.label%",
+          "installUrl": "https://developer.atlassian.com/cloud/twg-cli/getting-started/installation/",
+          "installCommand": "curl -fsSL --retry 2 https://teamwork-graph.atlassian.com/cli/install | bash",
+          "authHint": "%prereq.twg.authHint%"
+        }
+      ]
+    }
+  }
+}

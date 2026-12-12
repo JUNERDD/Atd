@@ -1,0 +1,59 @@
+category: business
+order: 552
+updated: 2026-12-08
+en:
+  title: Spaceship
+  tagline: Manage Spaceship domains, DNS records, and upcoming renewals.
+  summary: Sign in to your Spaceship account to check domain availability, inspect DNS records, monitor renewals, and maintain your domain portfolio.
+  overview: |-
+    Keep domain names and DNS records tidy right from Atd. Sign in to Spaceship with granular domain and DNS scopes to check domain availability, inspect A, CNAME, MX, and TXT records, verify auto-renewal settings, and catch expiring domains before they lapse.
+
+    Every DNS record change, nameserver edit, or renewal update pauses for your explicit confirmation.
+  uses:
+    - title: Audit DNS records fast
+      text: Inspect A, CNAME, MX, SPF, and DKIM TXT records across domains without leaving chat.
+    - title: Track upcoming renewals
+      text: List domains expiring in the next 60 days and verify auto-renew protection.
+    - title: Check domain availability
+      text: Search available brand or product domain names across TLDs in seconds.
+  demo:
+    surface: panel
+    caption: Audit DNS records and auto-renew status for a production domain in Spaceship.
+    steps:
+      - user: Check the TXT and MX records for acme.dev in Spaceship and confirm auto-renew is on.
+      - tool:
+          name: spaceship:get_domain_dns
+          input: domain="acme.dev" record_types=["MX","TXT"] include_renewal=true
+          output:
+            - 'acme.dev · Auto-renew: ON · Expires 2027-08-19'
+            - 'MX: feedback-smtp.us-east-1.amazonses.com (pri 10)'
+            - 'TXT: v=spf1 include:_spf.resend.com ~all · DMARC v=DMARC1; p=quarantine'
+      - agent: acme.dev has auto-renew enabled (renews Aug 19, 2027). Its MX, SPF, and DMARC records are all present and properly formatted.
+zh:
+  title: Spaceship
+  tagline: 管理 Spaceship 域名资产、DNS 解析记录与续费配置。
+  summary: 一键登录 Spaceship 账号，查询域名可用性、检查 A/CNAME/MX/TXT 解析记录并核对自动续费状态。
+  overview: |-
+    在 Atd 中轻松运维团队域名资产与 DNS 解析。登录你的 Spaceship 账号并按需勾选域名与 DNS 权限后，即可快速查询新域名是否可注册、核查解析记录（含邮件 SPF/DKIM 配置），并提前预警即将到期的域名。
+
+    所有 DNS 修改、域名服务器调整或续费设置变更在生效前均会向你确认。
+  uses:
+    - title: 快速核查 DNS 解析记录
+      text: 直接查看各域名的 A、CNAME、MX、SPF 与 DKIM TXT 解析配置。
+    - title: 预警即将到期域名
+      text: 列出未来 60 天内到期的域名并核实自动续费开关是否开启。
+    - title: 批量查询可注册域名
+      text: 快速检索新项目或产品名在主流后缀下的可用状态。
+  demo:
+    surface: panel
+    caption: 检查生产域名 acme.dev 在 Spaceship 中的邮件 DNS 记录与自动续费状态。
+    steps:
+      - user: 帮我查一下 Spaceship 里 acme.dev 的 MX 和 TXT 记录，顺便确认自动续费开了没有。
+      - tool:
+          name: spaceship:get_domain_dns
+          input: domain="acme.dev" record_types=["MX","TXT"] include_renewal=true
+          output:
+            - acme.dev · 自动续费：已开启 · 到期日 2027-08-19
+            - MX：feedback-smtp.us-east-1.amazonses.com（优先级 10）
+            - TXT：v=spf1 include:_spf.resend.com ~all · DMARC v=DMARC1; p=quarantine
+      - agent: acme.dev 已开启自动续费（2027 年 8 月 19 日到期），MX、SPF 与 DMARC 解析记录均配置完整。

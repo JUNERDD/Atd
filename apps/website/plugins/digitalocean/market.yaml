@@ -1,0 +1,62 @@
+category: developer
+order: 127
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: DigitalOcean
+  tagline: Manage Droplets, App Platform, DBs & DOKS with official skills.
+  summary: Connects Atd to DigitalOcean with one-click sign-in and bundles 23 official skills covering Droplets, App Platform specs, Managed Databases, Spaces, Gradient AI, and cloud migrations.
+  overview: |-
+    Operate your DigitalOcean infrastructure directly from Atd with zero API keys to copy. Sign in with your DigitalOcean account to inspect Droplets, App Platform deployments, DOKS Kubernetes clusters, managed databases, and DNS records.
+
+    Bundles 23 official skills from DigitalOcean's `grokbot-plugin` and `do-app-platform-skills` curated into 5 workflows: core safety & cost audits, Droplets & networking, App Platform design & CI/CD, Managed Postgres/Spaces, and Gradient AI & migrations.
+  uses:
+    - title: Operate Droplets, VPCs & safety checks
+      text: Inspect Droplets, firewalls, costs, and inventory with official safety guardrails before writes.
+    - title: Design & ship App Platform specs
+      text: Generate validated .do/app.yaml specs, GitHub Actions workflows, devcontainers, and debug logs.
+    - title: Wire Managed Databases & Spaces
+      text: Configure Managed Postgres, MySQL, Valkey, Kafka, OpenSearch, and S3-compatible Spaces buckets.
+    - title: Build Gradient AI & migrate apps
+      text: Integrate DigitalOcean Gradient AI, sandboxes, and migrate workloads from Heroku, AWS, Render, or Fly.io.
+  demo:
+    surface: panel
+    caption: Atd inspects DigitalOcean App Platform status and Droplets.
+    steps:
+      - user: Check the health of my DigitalOcean App Platform services and list active Droplets.
+      - tool:
+          name: digitalocean:list_apps
+          input: include="deployments,droplets"
+          output:
+            - 'App: storefront-web · ACTIVE (deploy 9f2a · nyc)'
+            - 'Droplets: 2 active (s-2vcpu-4gb in nyc3, s-4vcpu-8gb in sfo3)'
+      - agent: storefront-web is active in nyc on deploy 9f2a, and both Droplets in nyc3 and sfo3 are running normally.
+zh:
+  title: DigitalOcean
+  tagline: 一键登录管理 Droplets、App Platform 与托管库，内置官方全套技能。
+  summary: 一键授权连接 DigitalOcean 云平台，并整合官方 23 项技能精编的 5 组工作流，覆盖 Droplets、App Platform、托管数据库、Spaces 与跨云迁移。
+  overview: |-
+    无需手动复制 API 密钥，即可在 Atd 中安全运维 DigitalOcean 云基础设施。通过账号一键登录后，可直接巡检 Droplets、App Platform 部署、DOKS 集群、托管数据库与 DNS 解析。
+
+    插件内置整合自 DigitalOcean 官方 `grokbot-plugin` 与 `do-app-platform-skills` 的 23 项技能，精编为 5 组工作流：核心运维与安全护栏、Droplets 与网络配置、App Platform 设计与 CI/CD、托管数据库与 Spaces 存储，以及 Gradient AI 与跨云迁移。
+  uses:
+    - title: 安全巡检 Droplets 与成本账单
+      text: 查看主机、防火墙、资源清单与费用分布，并在变更前执行官方安全确认护栏。
+    - title: 设计并部署 App Platform 规格
+      text: 生成规范的 .do/app.yaml 配置、GitHub Actions 流水线、本地开发容器与故障排查流程。
+    - title: 接入托管数据库与 Spaces 存储
+      text: 配置托管 Postgres、MySQL、Valkey、Kafka、OpenSearch 以及兼容 S3 的 Spaces 对象存储。
+    - title: 集成 Gradient AI 与跨平台迁移
+      text: 接入 Gradient AI 推理与沙箱环境，并按官方指南从 Heroku/AWS/Render/Fly.io 平滑迁移。
+  demo:
+    surface: panel
+    caption: 智能体巡检 DigitalOcean 托管应用与活跃 Droplets 状态。
+    steps:
+      - user: 帮我检查一下 DigitalOcean 上 App Platform 应用和 Droplets 的状态。
+      - tool:
+          name: digitalocean:list_apps
+          input: include="deployments,droplets"
+          output:
+            - 应用：storefront-web · 运行中（部署 9f2a · nyc）
+            - Droplets：2 台活跃（nyc3 与 sfo3）
+      - agent: storefront-web 已在 nyc 正常运行（版本 9f2a），nyc3 和 sfo3 两台 Droplets 状态均正常。

@@ -1,0 +1,75 @@
+category: developer
+order: 841
+updated: '2026-12-09'
+en:
+  title: Git Workflow Kit
+  tagline: Git safety rules, slash commands, diff-auditor agent, and skill.
+  summary: A pure declarative Git kit for Atd combining destructive-command rules, /commit, /split-commits and /pr-brief slash commands, a diff-auditor subagent, and a Git craft skill—with zero runtime code.
+  overview: |
+    Git Workflow Kit brings disciplined version-control habits directly into Atd with zero runtime overhead. Built-in declarative rules pause before force pushes, hard resets, destructive git clean calls, or direct pushes to main, while three prompt commands—/commit, /split-commits, and /pr-brief—turn messy working trees into clean Conventional Commits and review-ready pull request descriptions.
+
+    A dedicated diff-auditor subagent reviews staged or branch diffs in isolation for behavioral regressions, leftover debug statements, and unintended scope before you commit or push, paired with the git-craft skill for safe rebasing, worktrees, and bisecting.
+  uses:
+    - title: Guard destructive Git commands automatically
+      text: Declarative rules ask for confirmation before git push --force, git reset --hard, git clean -fd, or pushing directly to main—without running any plugin code.
+    - title: Draft crisp Conventional Commits
+      text: Run /commit to inspect only your staged diff and generate an accurate Conventional Commit subject and body without touching unstaged work.
+    - title: Split mixed changes into atomic commits
+      text: Use /split-commits to group a tangled working tree into cohesive logical batches, or /pr-brief to synthesize a clear PR summary from branch history.
+    - title: Audit diffs before pushing
+      text: Delegate pre-push checks to the diff-auditor subagent to catch edge cases, dead code, and scope creep before reviewers see them.
+  demo:
+    surface: panel
+    caption: Run /commit to draft a Conventional Commit from staged work, while safety rules guard direct pushes to main.
+    steps:
+      - command:
+          title: /commit
+          hint: Draft a Conventional Commit from staged changes
+      - tool:
+          name: bash
+          input: git diff --cached --stat
+          output:
+            - 'src/auth/refresh.ts | 24 +++++++++++++++---------'
+            - 'test/auth/refresh.test.ts | 31 +++++++++++++++++++++++++++++++'
+      - agent: 'Suggested commit: fix(auth): coalesce concurrent refresh token requests — prevents duplicate refresh races and adds concurrency test coverage.'
+      - ask:
+          title: Run git push origin main?
+          reason: Pushing directly to main bypasses pull request review. Push to a feature branch instead unless intentional.
+          allow: Allow once
+          deny: Deny
+zh:
+  title: Git 工作流套件
+  tagline: 集 Git 安全规则、斜杠命令、差异审查子智能体与 Git 规范技能于一体。
+  summary: 纯声明式 Git 开发套件，内置高危 Git 规则、/commit、/split-commits 与 /pr-brief 命令、diff-auditor 审查子智能体及 git-craft 技能，无需运行任何插件代码。
+  overview: |
+    Git 工作流套件以零运行时开销为 Atd 引入规范的版本控制流程。声明式安全规则会在强制推送、硬重置、git clean 清理未跟踪文件以及直接推送 main 分支前先征求确认；/commit、/split-commits 和 /pr-brief 三条斜杠命令帮你从暂存改动或分支历史生成规范提交与清晰的 PR 说明。
+
+    内置的 diff-auditor 子智能体可在提交或推送前独立审查代码差异，提前发现逻辑回归、遗留调试代码与越界改动；配套的 git-craft 技能则涵盖安全变基、worktree 协作与二分排查。
+  uses:
+    - title: 零代码守护高危 Git 操作
+      text: 针对 git push --force、git reset --hard、git clean -fd 和直推 main 分支自动询问确认，不引入任何运行时权限。
+    - title: 基于暂存区起草规范提交信息
+      text: 运行 /commit 只检查当前暂存改动，精准生成符合 Conventional Commits 规范的标题与正文，不干扰未暂存文件。
+    - title: 拆分混合改动并撰写 PR 摘要
+      text: 用 /split-commits 将杂乱工作区拆分为逻辑独立的原子提交批次，或用 /pr-brief 从分支差异自动生成评审友好的 PR 描述。
+    - title: 推送前独立审查代码差异
+      text: 调用 diff-auditor 子智能体核查边界条件、遗留调试语句与改动范围，把明显问题拦在提 PR 之前。
+  demo:
+    surface: panel
+    caption: 用 /commit 根据暂存区生成规范提交信息，同时安全规则会拦截向 main 分支的直接推送。
+    steps:
+      - command:
+          title: /commit
+          hint: 根据当前暂存改动起草 Conventional Commit
+      - tool:
+          name: bash
+          input: git diff --cached --stat
+          output:
+            - 'src/auth/refresh.ts | 24 +++++++++++++++---------'
+            - 'test/auth/refresh.test.ts | 31 +++++++++++++++++++++++++++++++'
+      - agent: '建议提交信息：fix(auth): coalesce concurrent refresh token requests——合并并发刷新请求并补充并发单元测试。'
+      - ask:
+          title: 要运行 git push origin main 吗？
+          reason: 直接推送到 main 会跳过拉取请求评审，如非必要建议改推至特性分支。
+          allow: 允许一次
+          deny: 拒绝

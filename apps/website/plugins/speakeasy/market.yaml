@@ -1,0 +1,55 @@
+category: developer
+order: 241
+updated: 2026-12-08
+en:
+  title: Speakeasy
+  tagline: Official OpenAPI, Overlay, SDK, and Terraform generation skills.
+  summary: Bundles 14 official Apache-2.0 Speakeasy skills—ready instantly with no account required—to author OpenAPI specs, manage Overlays, generate multi-language SDKs, and debug generation.
+  overview: |-
+    Turn clean OpenAPI specs into idiomatic SDKs, Terraform providers, and tested API clients. This pure skill bundle works immediately with zero accounts or network setup, guiding Atd alongside your local Speakeasy CLI.
+
+    Covers spec extraction from backend code, non-destructive OpenAPI Overlays, naming improvements, custom runtime hooks, contract testing, and multi-target SDK orchestration.
+  uses:
+    - title: Extract and polish OpenAPI specs
+      text: Generate OpenAPI specs from backend code and apply clean Overlays without mutating upstream files.
+    - title: Generate multi-language SDKs
+      text: Configure TypeScript, Python, Go, Java, or Terraform provider targets with idiomatic naming.
+    - title: Diagnose generation failures
+      text: Troubleshoot schema validation issues, wire custom hooks, and set up automated contract tests.
+  demo:
+    surface: panel
+    caption: Ask Atd to create a non-destructive OpenAPI Overlay using the bundled Speakeasy skills.
+    steps:
+      - user: Create an OpenAPI Overlay to clean up operationIds in openapi.yaml without editing the base spec.
+      - tool:
+          name: read
+          input: openapi.yaml
+          output:
+            - Found 12 operations with auto-generated controller method names
+      - agent: I drafted overlays/naming.yaml targeting all 12 operations with concise resource.action names and wired it into .speakeasy/workflow.yaml.
+zh:
+  title: Speakeasy
+  tagline: 官方 OpenAPI、Overlay、多语言 SDK 与 Terraform 生成技能集。
+  summary: 内置 14 套官方 Apache-2.0 Speakeasy 技能，免账号一键即用，协助提取 OpenAPI 规范、管理 Overlay、生成多语言 SDK 并排查构建失败。
+  overview: |-
+    把规范的 OpenAPI 定义转化为地道的多语言 SDK、Terraform Provider 与契约测试套件。本插件为纯静态技能包，零账号、零网络依赖，添加后即可配合本机 Speakeasy CLI 立即使用。
+
+    完整覆盖从后端代码提取 OpenAPI、无损 Overlay 管理、命名优化、运行时钩子定制与多目标 SDK 编排。
+  uses:
+    - title: 提取与打磨 OpenAPI 规范
+      text: 从现有后端代码提取接口定义，并通过 Overlay 无损补充元数据。
+    - title: 生成多语言 SDK 与 Terraform
+      text: 按最佳实践配置 TypeScript、Python、Go 等目标与地道方法命名。
+    - title: 排查生成报错与定制钩子
+      text: 快速诊断 Schema 校验错误、编写自定义运行时钩子并搭建契约测试。
+  demo:
+    surface: panel
+    caption: 让 Atd 借助内置 Speakeasy 技能编写无损 OpenAPI Overlay 命名优化文件。
+    steps:
+      - user: 在不改动 openapi.yaml 原文件的前提下，帮我写一个 Overlay 优化里面的 operationId 命名。
+      - tool:
+          name: read
+          input: openapi.yaml
+          output:
+            - 检测到 12 个由控制器自动生成的冗长 operationId
+      - agent: 已生成 overlays/naming.yaml，为这 12 个接口补充了简洁的 resource.action 命名，并接入 .speakeasy/workflow.yaml。

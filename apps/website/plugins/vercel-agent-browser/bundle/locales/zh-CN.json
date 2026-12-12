@@ -1,0 +1,8 @@
+{
+  "prereq.agentBrowser.label": "Vercel agent-browser 命令行工具 (agent-browser)",
+  "prereq.agentBrowser.authHint": "无需登录账号，安装后执行一次 `agent-browser install` 即可自动下载 Chrome for Testing。",
+  "cmd.dogfood.title": "Web 应用探索式 QA 测试",
+  "cmd.dogfood.desc": "使用 agent-browser 遍历核心用户路径，结合可访问性快照、控制台报错与截图输出 QA 报告。",
+  "cmd.capture.title": "页面快照与截图检查",
+  "cmd.capture.desc": "用 agent-browser 打开目标网页，检查交互元素引用、控制台异常并保存页面截图。"
+}

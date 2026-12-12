@@ -1,0 +1,57 @@
+category: developer
+order: 118
+updated: 2026-12-08
+en:
+  title: AWS Billing & Cost
+  tagline: Analyze AWS spend, spot anomalies, and optimize Savings Plans.
+  summary: AWS Labs’ official FinOps assistant using your local AWS profile to explore Cost Explorer trends, budgets, anomalies, and commitment savings.
+  overview: |-
+    Turn AWS billing data into clear, actionable FinOps answers right inside Atd. Using your local AWS profile with Cost Explorer and Budgets permissions, ask plain-language questions about monthly spend shifts, top cost drivers, and idle capacity.
+
+    Compare Compute Savings Plans and Reserved Instance recommendations before making commitment decisions.
+  uses:
+    - title: Break down monthly cloud spend
+      text: Slice AWS costs by service, account, region, or tag without building complex console filters.
+    - title: Investigate sudden cost spikes
+      text: Surface Cost Anomaly Detection alerts and pinpoint which usage type drove an unexpected jump.
+    - title: Evaluate commitment savings
+      text: Review Savings Plans and Reserved Instance coverage alongside estimated monthly savings.
+  demo:
+    surface: panel
+    caption: Atd breaks down a week-over-week AWS spend jump via Cost Explorer.
+    steps:
+      - user: Why did our AWS bill jump 24% over the last 7 days?
+      - tool:
+          name: aws-billing-cost:get_cost_and_usage
+          input: granularity="DAILY" group_by="SERVICE" window="14d"
+          output:
+            - 'NAT Gateway Data Processing: +$418 (+68%)'
+            - 'Amazon EC2-Other: +$92 (+11%)'
+      - agent: Most of the 24% increase came from NAT Gateway data processing (+$418). Adding an S3 Gateway VPC endpoint can eliminate S3 traffic through NAT.
+zh:
+  title: AWS 成本与账单
+  tagline: 用自然语言分析 AWS 账单趋势、定位费用异常与优化节省计划。
+  summary: AWS Labs 官方云成本 FinOps 助手，复用本机 AWS Profile 分析账单、预算与预留优化空间。
+  overview: |-
+    在对话中直接洞察 AWS 云支出结构与异常波动。插件复用你本机具备 Cost Explorer 与 Budgets 权限的 AWS Profile，快速拆解各服务、账号、区域与标签的费用走势。
+
+    支持识别突发费用根因，并评估 Savings Plans 与预留实例的覆盖率及潜在节省幅度。
+  uses:
+    - title: 多维度拆解云账单
+      text: 按服务、项目标签、账号或区域汇总支出，免去繁琐的控制台筛选。
+    - title: 快速定位费用飙升原因
+      text: 调取费用异常记录，精准定位引起账单突增的资源与计费项。
+    - title: 评估 Savings Plans 优化空间
+      text: 查看现有承诺覆盖率，量化预留实例与节省计划的月度降本收益。
+  demo:
+    surface: panel
+    caption: 智能体分析最近一周 AWS 账单上涨 24% 的核心原因。
+    steps:
+      - user: 帮我查一下最近 7 天 AWS 账单为什么涨了 24%。
+      - tool:
+          name: aws-billing-cost:get_cost_and_usage
+          input: granularity="DAILY" group_by="SERVICE" window="14d"
+          output:
+            - NAT Gateway 数据处理费：+$418（+68%）
+            - Amazon EC2-Other：+$92（+11%）
+      - agent: 这周账单上涨主要由 NAT 网关数据处理费（+$418）拉动。建议为 VPC 启用 S3 Gateway Endpoint，避免 S3 流量绕行 NAT。

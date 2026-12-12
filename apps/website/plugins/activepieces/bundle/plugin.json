@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "activepieces",
+  "version": "1.0.0",
+  "description": "Connect Atd to Activepieces to trigger cloud or open-source workflows and hundreds of built-in automation pieces from one sign-in.",
+  "homepage": "https://www.activepieces.com/docs/ai/mcp",
+  "repository": "https://github.com/activepieces/activepieces",
+  "license": "MIT",
+  "author": {
+    "name": "Activepieces",
+    "url": "https://www.activepieces.com"
+  },
+  "keywords": ["activepieces", "automation", "open-source", "workflows", "pieces"]
+}

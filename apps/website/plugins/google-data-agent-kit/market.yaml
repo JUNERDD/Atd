@@ -1,0 +1,59 @@
+category: data
+order: 303
+updated: 2026-12-08
+en:
+  title: Google Cloud Data Kit
+  tagline: Official Google Cloud guides for BigQuery, Bigtable, and Dataform.
+  summary: Ready-to-use Google Cloud data engineering skills for BigQuery tuning, troubleshooting, Bigtable key design, Dataform pipelines, and data-loss safeguards.
+  overview: |-
+    Give your agent Google Cloud’s official data engineering playbooks with zero setup or credentials required. This kit bundles practical guidance for BigQuery cost optimization, job troubleshooting, Bigtable schema design, and Dataform SQLX pipelines.
+
+    It also equips the agent with lakehouse federation patterns and strict safeguards against accidental table drops or destructive migrations.
+  uses:
+    - title: Cut BigQuery query cost
+      text: Review partitioning, clustering, and slot usage to reduce bytes scanned before queries hit production.
+    - title: Design hotspot-free Bigtable keys
+      text: Apply Google Cloud row-key and column-family patterns when modeling high-throughput time-series tables.
+    - title: Author reliable Dataform pipelines
+      text: Structure SQLX models, incremental updates, and data quality assertions cleanly.
+    - title: Guard against destructive operations
+      text: Enforce dry-run checks and recovery plans before modifying or dropping datasets.
+  demo:
+    surface: panel
+    caption: Review a BigQuery pipeline SQL file using Google Cloud optimization guidelines.
+    steps:
+      - user: Review this BigQuery daily rollup query—it scanned 18 TB yesterday.
+      - tool:
+          name: read
+          input: pipelines/daily_revenue_rollup.sql
+          output:
+            - SELECT * FROM analytics.raw_events WHERE DATE(event_ts) = CURRENT_DATE() - 1
+      - agent: Wrapping event_ts in DATE() disables partition pruning and SELECT * reads every column. Filter with a raw timestamp range and project only the needed columns to cut scanned bytes by over 90%.
+zh:
+  title: Google Cloud 数据工程套件
+  tagline: 内置 Google Cloud 官方 BigQuery、Bigtable 与 Dataform 专家规范。
+  summary: 零配置即装即用的 Google Cloud 官方数据工程技能集，覆盖 BigQuery 调优排障、Bigtable 键设计、Dataform 管道与防误删护栏。
+  overview: |-
+    无需配置账号或密钥，即刻为智能体装上 Google Cloud 一线数据工程规范。套件涵盖 BigQuery 成本优化、作业排障、可观测性查询、Bigtable 行键设计与 Dataform SQLX 编排。
+
+    同时内置湖仓联合目录模式与防误删检查清单，帮助团队在改动生产数据集前提前识别风险。
+  uses:
+    - title: 降低 BigQuery 扫描成本
+      text: 按官方规范审查分区、聚簇与 SQL 写法，上线前大幅减少字节扫描量。
+    - title: 规避 Bigtable 热点键
+      text: 设计高吞吐时序或事件表时自动遵循官方行键与列族最佳实践。
+    - title: 编写稳健 Dataform 管道
+      text: 规范组织 SQLX 增量模型、数据断言与依赖关系。
+    - title: 防范数据误删风险
+      text: 执行删除或覆盖数据集前自动核对空跑检查与恢复预案。
+  demo:
+    surface: panel
+    caption: 结合 Google Cloud 优化规范审查 BigQuery 每日汇总查询。
+    steps:
+      - user: 帮我看看这条 BigQuery 汇总 SQL，昨天扫了 18 TB。
+      - tool:
+          name: read
+          input: pipelines/daily_revenue_rollup.sql
+          output:
+            - SELECT * FROM analytics.raw_events WHERE DATE(event_ts) = CURRENT_DATE() - 1
+      - agent: 对 event_ts 使用 DATE() 会导致分区裁剪失效，SELECT * 也会读取全部列。改为原始时间戳区间过滤并只查所需字段，通常可减少 90% 以上扫描量。

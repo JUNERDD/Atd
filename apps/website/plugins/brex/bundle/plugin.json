@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "brex",
+  "version": "1.0.0",
+  "description": "Connect Atd to Brex to review corporate card spend, business account transactions, vendor lists, and bill payments.",
+  "homepage": "https://developer.brex.com/docs/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["brex", "spend", "corporate-cards", "treasury", "finance"]
+}

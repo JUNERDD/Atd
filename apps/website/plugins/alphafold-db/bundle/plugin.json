@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "alphafold-db",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the Google DeepMind & EMBL-EBI AlphaFold Protein Structure Database API for 3D predictions, pLDDT confidence, and PAE matrices.",
+  "homepage": "https://alphafold.ebi.ac.uk/api-docs",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["alphafold", "deepmind", "embl-ebi", "protein-structure", "plddt", "pae"]
+}

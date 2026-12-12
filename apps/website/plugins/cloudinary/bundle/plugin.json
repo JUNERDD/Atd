@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cloudinary",
+  "version": "1.0.0",
+  "description": "Connect Atd to Cloudinary to search, tag, upload, crop, optimize, and deliver cloud image and video assets.",
+  "homepage": "https://cloudinary.com/documentation",
+  "repository": "https://github.com/cloudinary",
+  "license": "MIT",
+  "author": {
+    "name": "Cloudinary",
+    "url": "https://cloudinary.com"
+  },
+  "keywords": ["cloudinary", "media", "dam", "images", "video", "cdn"]
+}

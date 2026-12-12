@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "astra-db": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@datastax/astra-db-mcp"],
+      "env": {
+        "ASTRA_DB_API_ENDPOINT": "${settings.apiEndpoint}",
+        "ASTRA_DB_APPLICATION_TOKEN": "${settings.applicationToken}"
+      }
+    }
+  }
+}

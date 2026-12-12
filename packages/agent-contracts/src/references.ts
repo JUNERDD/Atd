@@ -1,3 +1,4 @@
+import { PluginNameSchema } from '@atd/plugin-kit/model';
 import { Type, type Static } from 'typebox';
 import { ApplicationReferenceSchema } from './application-reference.js';
 import { Identifier } from './identifiers.js';
@@ -15,14 +16,20 @@ export const MAX_RUN_REFERENCES = 16;
  * `task` injects a bounded excerpt of that conversation, `mcpServer` suggests that
  * server's tools without narrowing the tool set, and `agent` registers and allows that
  * `~/.atd/agents` subagent for the run with a delegation hint, `command` gives the run that saved
- * command's definition, and `memory` gives it that memory entry's content. Agents and MCP servers
- * an installed plugin contributes are named `<plugin>:<item>`; a command is named by its id, and a
- * memory entry by its content-derived id with its target, so an edited entry no longer resolves.
- * An application names an installed app by bundle id, without granting computer access.
+ * command's definition, `memory` gives it that memory entry's content, and `plugin` points the
+ * run at an installed plugin's active MCP servers, tools, skills, subagents, or guardrails. Agents
+ * and MCP servers an installed plugin contributes are named `<plugin>:<item>`; a command is named
+ * by its id, and a memory entry by its content-derived id with its target, so an edited entry no
+ * longer resolves. An application names an installed app by bundle id, without granting computer
+ * access.
  */
 export const RunReferenceSchema = Type.Union([
   ApplicationReferenceSchema,
   Type.Object({ kind: Type.Literal('task'), taskId: Identifier }, { additionalProperties: false }),
+  Type.Object(
+    { kind: Type.Literal('plugin'), pluginId: PluginNameSchema },
+    { additionalProperties: false },
+  ),
   Type.Object(
     { kind: Type.Literal('agent'), name: SubagentNameSchema },
     { additionalProperties: false },
@@ -49,6 +56,8 @@ export function runReferenceKey(reference: RunReference): string {
       return `application:${reference.bundleId}`;
     case 'task':
       return `task:${reference.taskId}`;
+    case 'plugin':
+      return `plugin:${reference.pluginId}`;
     case 'agent':
       return `agent:${reference.name}`;
     case 'mcpServer':

@@ -1,0 +1,57 @@
+category: business
+order: 548
+updated: 2026-12-08
+en:
+  title: Ashby
+  tagline: Search Ashby candidates, interview scorecards, jobs, and offers.
+  summary: Sign in to your Ashby workspace to review candidate pipelines, synthesize interview feedback, check open offers, and coordinate stage updates.
+  overview: |-
+    Streamline recruiting reviews and hiring syncs directly inside Atd. Sign in to your Ashby account (with your organization's AI integration opt-in enabled) to look up candidates, read interview scorecards, track pending offers, and prepare debrief summaries under your personal Ashby permissions.
+
+    Every stage move, note, or write action requires your explicit approval before executing.
+  uses:
+    - title: Synthesize interview debriefs
+      text: Summarize scorecards, strengths, and open follow-up questions across a full interview panel.
+    - title: Monitor offer and pipeline health
+      text: Track open offers, acceptance deadlines, and active final-round candidates by department.
+    - title: Update candidate records safely
+      text: Log debrief summaries or move stages cleanly with human confirmation before saving.
+  demo:
+    surface: panel
+    caption: Synthesize panel interview scorecards in Ashby ahead of a hiring debrief.
+    steps:
+      - user: Summarize the interview scorecards in Ashby for Jordan Lee (Product Designer).
+      - tool:
+          name: ashby:get_candidate_feedback
+          input: candidate="Jordan Lee" role="Product Designer"
+          output:
+            - 4 of 4 scorecards submitted · 3 Strong Yes, 1 Yes
+            - 'Highlights: Systems thinking and prototyping speed · Question: Design token governance at scale'
+      - agent: All 4 scorecards for Jordan Lee are in (3 Strong Yes, 1 Yes). Reviewers praised systems thinking and prototyping speed, with one minor follow-up on design token governance at scale.
+zh:
+  title: Ashby
+  tagline: 查询 Ashby 候选人、面试评语卡、职位进度与 Offer 状态。
+  summary: 一键登录 Ashby 工作区，按个人权限检索候选人、汇总面试反馈、追踪待签 Offer 并协同推进阶段。
+  overview: |-
+    在 Atd 中高效组织招聘复盘与用人协同。确认组织管理员已开启 Ashby 集成开关后，使用个人账号登录即可按既有角色权限查看候选人档案、汇总整轮面试评分卡、跟进在途 Offer 并准备评审纪要。
+
+    所有阶段推进或备注写入均会在提交前请求你的确认。
+  uses:
+    - title: 一键汇总面试评语卡
+      text: 综合多位面试官评分、核心亮点与待确认疑点，快速生成评审纪要。
+    - title: 追踪在途 Offer 与终面
+      text: 按部门掌握待接受 Offer、截止日期及终面人选进展。
+    - title: 安全更新招聘记录
+      text: 在确认后补充复盘纪要或更新候选人流程阶段，减少手工录入。
+  demo:
+    surface: panel
+    caption: 在招聘评审会前汇总 Ashby 中产品设计师候选人的全套面试评语。
+    steps:
+      - user: 帮我汇总 Ashby 里产品设计师候选人 Jordan Lee 的全部面试反馈。
+      - tool:
+          name: ashby:get_candidate_feedback
+          input: candidate="Jordan Lee" role="Product Designer"
+          output:
+            - 已提交 4/4 份面评 · 3 个 Strong Yes、1 个 Yes
+            - 亮点：系统化设计与原型效率突出 · 关注点：大规模设计令牌治理经验
+      - agent: Jordan Lee 的 4 份面评已全部回收（3 个 Strong Yes、1 个 Yes）。面试官一致认可其系统思维与原型速度，仅建议进一步了解其大规模设计令牌治理经验。

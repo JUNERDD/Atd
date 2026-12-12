@@ -92,6 +92,14 @@ paths = ['''(^|/)apps/website/src/lib/site-facts\.server\.ts$''']
 regexTarget = "secret"
 regexes = ['''^f4cd11a22cbe46f2a97edb78d28184c1$''']
 
+[[allowlists]]
+description = "Exact public upstream commit for the vendored lndev brand assets"
+targetRules = ["sourcegraph-access-token"]
+condition = "AND"
+paths = ['''(^|/)packages/ui/src/assets/brands/lndev/sources\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"revision": "1762cfa050cdba49ba85c813a434d2526cdf0839",$''']
+
 [[rules]]
 id = "private-figma-file"
 description = "Keep design file URLs in ignored local project context"

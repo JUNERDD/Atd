@@ -1,0 +1,6 @@
+{
+  "prereq.matlab.label": "MathWorks MATLAB integration binary (with licensed MATLAB R2021a+)",
+  "prereq.matlab.authHint": "Requires a licensed single-user local MATLAB R2021a+ installation under the MathWorks Software License Agreement.",
+  "setting.matlabRoot.title": "MATLAB Installation Path",
+  "setting.matlabRoot.desc": "Full path to your local MATLAB installation folder (do not include /bin)."
+}

@@ -1,29 +1,26 @@
 import { ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router';
-import { demos } from 'virtual:atd-plugin-demos';
 import type { PluginEntry } from '../../content/plugins-schema';
 import { useCopy, useLang } from '../../i18n/lang';
 import { pagePath } from '../../i18n/routes';
 import { pluginsCopy } from './copy';
-import { DemoScene } from './scene/demo-scene';
-import { ThemeSwatches } from './themes/theme-preview';
+import { PluginPreviewMark } from './plugin-preview-mark';
 import { trustLine } from './trust';
 
-/** A card's picture of the plugin: its demo set small, or its themes' swatches. */
-export function CardPreview({ plugin }: { plugin: PluginEntry }) {
-  const lang = useLang();
-  const demo = Object.hasOwn(demos, plugin.slug) ? demos[plugin.slug]?.[lang] : null;
-  const title = plugin.copy[lang].title;
-  if (demo) return <DemoScene demo={demo} variant="compact" plugin={title} />;
-  if (plugin.themes.length > 0) return <ThemeSwatches themes={plugin.themes} plugin={title} />;
-  return null;
+/** The adjacent title supplies the accessible name for a brand-only cover. */
+export function PluginBrandPreview({ icon, title }: { icon: string | null; title: string }) {
+  return (
+    <div className="plugin-card__preview">
+      <PluginPreviewMark icon={icon} title={title} />
+    </div>
+  );
 }
 
 /** Where a plugin shows up in Atd, by the places' short names. */
 export function PlacesList({ plugin }: { plugin: PluginEntry }) {
   const t = useCopy(pluginsCopy);
   return (
-    <ul className="plugin-places">
+    <ul className="plugin-places" aria-label={t.showsUpIn}>
       {plugin.places.map((place) => (
         <li key={place} className="plugin-places__item">
           {t.places[place]}
@@ -44,10 +41,7 @@ export function TrustLine({ plugin }: { plugin: PluginEntry }) {
   );
 }
 
-/**
- * One plugin on the hub and under More plugins: its preview, shelf, title (the card's one link,
- * whose target covers the card), tagline, the places it shows up in and its trust summary.
- */
+/** A catalog or related-plugin card. The title link covers the entire card. */
 export function PluginCard({ plugin, level }: { plugin: PluginEntry; level: 'h2' | 'h3' }) {
   const t = useCopy(pluginsCopy);
   const lang = useLang();
@@ -55,9 +49,7 @@ export function PluginCard({ plugin, level }: { plugin: PluginEntry; level: 'h2'
   const Heading = level;
   return (
     <article className="card plugin-card">
-      <div className="plugin-card__preview display">
-        <CardPreview plugin={plugin} />
-      </div>
+      <PluginBrandPreview icon={plugin.icon} title={copy.title} />
       <div className="plugin-card__body">
         <p className="legend">{t.categoryNames[plugin.category]}</p>
         <Heading className="plugin-card__title">
@@ -66,10 +58,7 @@ export function PluginCard({ plugin, level }: { plugin: PluginEntry; level: 'h2'
           </Link>
         </Heading>
         <p className="plugin-card__tagline">{copy.tagline}</p>
-        <div className="plugin-card__places">
-          <p className="legend">{t.showsUpIn}</p>
-          <PlacesList plugin={plugin} />
-        </div>
+        <PlacesList plugin={plugin} />
         <TrustLine plugin={plugin} />
       </div>
     </article>

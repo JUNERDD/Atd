@@ -106,6 +106,7 @@
       "file": "File: {{name}}",
       "folder": "Folder: {{name}}",
       "task": "Conversation: {{name}}",
+      "plugin": "Extension: {{name}}",
       "mcpServer": "MCP server: {{name}}",
       "agent": "Subagent: {{name}}",
       "skill": "Skill: {{name}}",
@@ -326,6 +327,7 @@
       "recentModified": "Recently modified",
       "files": "Files",
       "conversations": "Conversations",
+      "plugins": "Extensions",
       "mcp": "MCP",
       "agents": "Subagents",
       "savedCommands": "Commands",
@@ -423,6 +425,14 @@
       "attachFailed": "The file could not be attached. Try again.",
       "attachTimedOut": "Attaching the file took too long. Try again.",
       "attachedFrom": "{{size}} · {{conversation}}"
+    },
+    "pluginStates": {
+      "off": "Off",
+      "needsConfig": "Setup needed",
+      "authRequired": "Sign in needed",
+      "approvalRequired": "Approval needed",
+      "connected": "Connected",
+      "error": "Error"
     }
   },
   "contextHint": {

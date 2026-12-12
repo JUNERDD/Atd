@@ -1,0 +1,67 @@
+category: data
+order: 931
+updated: '2026-12-09'
+en:
+  title: Local Data Workbench
+  tagline: Profile CSV, JSON, and Parquet files and query them with local SQL.
+  summary: Turn local Python, SQLite, and optional DuckDB into a disciplined data workbench with /profile-data, /csv-to-sql, and skills for schema profiling, anomaly detection, and zero-upload SQL analysis.
+  overview: |
+    Analyzing an exported CSV, TSV, JSONL, or Parquet dataset shouldn't require uploading private files to a cloud warehouse. Local Data Workbench pairs two declarative data engineering skills—tabular-data-profiling and local-sql-analysis—with /profile-data and /csv-to-sql slash commands powered by your Mac's local Python 3 (plus built-in sqlite3 or optional duckdb/pandas).
+
+    Profile row counts, inferred types, null rates, duplicates, and outliers without flooding the conversation with raw rows, then load datasets into an indexed local SQLite or DuckDB database to run repeatable, verified SQL queries and exports completely offline.
+  uses:
+    - title: Profile messy datasets in seconds
+      text: Run /profile-data on any CSV, TSV, JSONL, or Parquet file to inspect row counts, column types, missingness, cardinality, quantiles, and suspicious outliers.
+    - title: Query local files with full SQL
+      text: Use /csv-to-sql to load one or more files into a clean local SQLite or DuckDB database with typed columns, primary-key checks, and ready-to-run analytical queries.
+    - title: Catch silent data bugs early
+      text: Automatically spots encoding issues, BOM headers, mixed date formats, stringified numbers, duplicate IDs, and join fan-outs before they skew numbers.
+    - title: Keep sensitive data strictly on your Mac
+      text: Pure local workflows using Python standard libraries and local SQL engines—no external servers, no cloud uploads, and zero runtime permissions.
+  demo:
+    surface: panel
+    caption: Profile a local sales export with /profile-data and run verified SQL aggregations completely offline.
+    steps:
+      - command:
+          title: /profile-data
+          hint: Profile schema, nulls, duplicates, and numeric quantiles of a local dataset
+      - user: Profile exports/q4-orders.csv and flag anomalies before we compute net revenue.
+      - tool:
+          name: bash
+          input: python3 -c "import csv, collections; ..." exports/q4-orders.csv
+          output:
+            - 'Rows: 48,210 | Columns: 9 | Duplicate order_id: 14'
+            - 'amount_usd: min=-420.00 (86 refunds), p50=74.50, p99=1,890.00 | nulls: coupon_code 71.4%'
+      - agent: Found 14 duplicate order_id rows and 86 negative refund rows in amount_usd. Deduplicating order_id first avoids double-counting $2,140 in net revenue.
+zh:
+  title: 本地数据工作台
+  tagline: 离线剖析 CSV、JSON 与 Parquet 数据集，并用本地 SQL 精准分析。
+  summary: 基于本机 Python、SQLite 及可选 DuckDB 打造本地数据分析工作台，提供 /profile-data、/csv-to-sql 命令与数据剖析、本地 SQL 分析两项技能，敏感数据全程不离本机。
+  overview: |
+    分析业务导出的 CSV、TSV、JSONL 或 Parquet 文件，不必把私密数据上传到云端数仓。本地数据工作台将 tabular-data-profiling 与 local-sql-analysis 两项实用技能与 /profile-data、/csv-to-sql 命令结合，充分利用 Mac 本机 Python 3、内置 sqlite3 及可选的 DuckDB/pandas。
+
+    无需将海量原始行贴入对话，即可快速掌握行数、列类型、缺失率、重复键与分位数分布，再将数据导入带类型和索引的本地 SQLite 或 DuckDB 库中执行可复现、可核验的 SQL 聚合与导出。
+  uses:
+    - title: 秒级完成数据集体检
+      text: 对任意 CSV、TSV、JSONL 或 Parquet 文件运行 /profile-data，快速获取行数、缺失率、基数、分位数及异常值摘要。
+    - title: 用标准 SQL 离线分析本地文件
+      text: 运行 /csv-to-sql 将单个或多个数据文件导入本地 SQLite 或 DuckDB，自动建表、校验主键并执行多表关联查询。
+    - title: 提前拦截隐蔽数据陷阱
+      text: 自动识别 UTF-8 BOM、混杂日期格式、文本化数字、重复主键以及多对多连接导致的指标放大问题。
+    - title: 数据全程留在本地 Mac
+      text: 纯声明式工作流搭配本机 Python 与本地 SQL 引擎，无需外部服务、不上传任何数据、零插件运行时权限。
+  demo:
+    surface: panel
+    caption: 用 /profile-data 离线体检本地订单导出文件，提前发现重复主键与退款负值。
+    steps:
+      - command:
+          title: /profile-data
+          hint: 分析本地数据文件的结构、缺失率、重复键与数值分位数
+      - user: 帮我分析 exports/q4-orders.csv，在计算净营收前先排查数据异常。
+      - tool:
+          name: bash
+          input: python3 -c "import csv, collections; ..." exports/q4-orders.csv
+          output:
+            - '总行数：48,210 | 列数：9 | 重复 order_id：14 条'
+            - 'amount_usd：最小 -420.00（86 笔退款），中位数 74.50，P99 1,890.00 | coupon_code 缺失 71.4%'
+      - agent: 发现 14 条重复 order_id 以及 86 条负金额退款记录。建议先按 order_id 去重再汇总净营收，避免多算 2,140 美元。

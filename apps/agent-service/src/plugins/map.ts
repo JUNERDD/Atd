@@ -5,6 +5,7 @@ import {
   SUBAGENT_TOOLS,
   WEB_FETCH_TOOL,
   WEB_SEARCH_TOOL,
+  type McpHttpAuth,
   type McpServerConfig,
   type SubagentTool,
 } from '@atd/agent-contracts';
@@ -19,9 +20,11 @@ import {
   type SkillComponent,
   type SubstitutionContext,
 } from '@atd/plugin-kit';
+import { markLiteralMcpRecord } from '../mcp/literal-values.js';
 import { oauthClientProblem } from '../mcp/oauth-client.js';
 import type { SkillRevisionRecord } from '../skills/versions.js';
 import type { PluginHost } from './host.js';
+import { validateMcpHttpPolicy } from './mcp-policies.js';
 
 /**
  * Normalized plugin components as service models (B2). Every model-visible text and every MCP
@@ -193,7 +196,15 @@ function transportProblem(record: McpServerConfig): string | null {
     if (record.http.url.length > 2048) return 'its URL is too long';
     if (values(record.http.headers).some((value) => value.length > 8192))
       return 'a header value is too long';
-    if (record.http.auth.type === 'oauth') return oauthClientProblem(record.http.auth);
+    if (record.http.auth.type === 'oauth') {
+      if (
+        record.http.auth.clientSecret !== undefined &&
+        record.http.auth.clientSecret.length > 8192
+      ) {
+        return 'its OAuth client secret is too long';
+      }
+      return oauthClientProblem(record.http.auth);
+    }
   }
   return null;
 }
@@ -217,16 +228,67 @@ export function mapMcp(
   context: SubstitutionContext,
   enabled: boolean,
 ): { record: McpServerConfig | null; diagnostics: PluginDiagnostic[] } {
-  const substituted = substituteTransport(plugin.plugin.format, component.transport, context);
+  const format = plugin.plugin.format;
+  const substituted = substituteTransport(format, component.transport, context);
   const diagnostics = substituted.diagnostics.map((diagnostic) => ({
     ...diagnostic,
     component: diagnostic.component ?? { kind: 'mcp', name: component.name },
   }));
+  if (
+    diagnostics.some(
+      (d) =>
+        d.code === 'needs-config' || (format === 'agent-plugins' && d.code === 'invalid-component'),
+    )
+  ) {
+    return { record: null, diagnostics };
+  }
   const serverId = installedItemName(plugin, component.name);
   const transport = substituted.transport;
+  if (
+    format === 'agent-plugins' &&
+    component.transport.type === 'http' &&
+    transport.type === 'http'
+  ) {
+    const policy = plugin.plugin.atd?.mcpPolicies?.[component.name];
+    if (policy !== undefined || component.transport.url.includes('${')) {
+      const policyProblem = validateMcpHttpPolicy(transport.url, policy);
+      if (policyProblem) {
+        return {
+          record: null,
+          diagnostics: [
+            ...diagnostics,
+            invalid(component, `MCP server "${component.name}" is skipped: ${policyProblem}.`),
+          ],
+        };
+      }
+    }
+  }
+  let httpAuth: McpHttpAuth = { type: 'none' };
+  let clientSecret: string | undefined;
+  if (transport.type === 'http' && transport.oauth) {
+    const { clientSecretSetting, ...oauthClient } = transport.oauth;
+    if (
+      clientSecretSetting !== undefined &&
+      context.settings !== undefined &&
+      Object.hasOwn(context.settings, clientSecretSetting)
+    ) {
+      const val = String(context.settings[clientSecretSetting]);
+      if (val) clientSecret = val;
+    }
+    httpAuth = {
+      type: 'oauth',
+      scope: null,
+      redirectUri: null,
+      ...oauthClient,
+      ...(clientSecret ? { clientSecret } : {}),
+    };
+  }
+  const revisionInput = clientSecret
+    ? JSON.stringify({ transport, clientSecret })
+    : JSON.stringify(transport);
   const record: McpServerConfig = {
     serverId,
-    revision: 1 + Number.parseInt(sha256(JSON.stringify(transport)).slice(0, 7), 16),
+    revision: 1 + Number.parseInt(sha256(revisionInput).slice(0, 7), 16),
     connectionId: pluginConnectionId(serverId),
     transport: transport.type === 'stdio' ? 'stdio' : transport.protocol,
     stdio:
@@ -246,9 +308,7 @@ export function mapMcp(
             headers: transport.headers,
             // A declared OAuth client signs in with it; any other server is offered OAuth when
             // it answers 401 without a configured Authorization header (mcp/oauth-capable.ts).
-            auth: transport.oauth
-              ? { type: 'oauth', scope: null, redirectUri: null, ...transport.oauth }
-              : { type: 'none' },
+            auth: httpAuth,
           }
         : null,
     principal: '',
@@ -264,7 +324,12 @@ export function mapMcp(
     disabled: !enabled,
   };
   const problem = transportProblem(record);
-  if (!problem) return { record, diagnostics };
+  if (!problem) {
+    return {
+      record: format === 'agent-plugins' ? markLiteralMcpRecord(record) : record,
+      diagnostics,
+    };
+  }
   return {
     record: null,
     diagnostics: [

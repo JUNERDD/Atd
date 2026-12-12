@@ -1,131 +1,74 @@
-/* The board's display. The board (ui/led-board.css) draws its own unlit dots, so the display's stay
-   off; at this size the page's unlit dot would crowd the letters, so the board's is dimmed. */
-.download__art {
-  --dot-0: var(--dot-0-soft);
-  padding: clamp(12px, 3vw, 32px);
-  background-image: none;
+#download {
+  --section-pad: round(clamp(96px, 10vw, 144px), 24px);
+  background-image: radial-gradient(ellipse 54% 88% at 50% 0%, var(--dot-0-soft), transparent);
 }
 
-/* Once the letters have powered on, a slow wave of light runs through them every few seconds while
-   the board is on screen. It animates the lit dots' discs, so it never fights their power-on. Reduced
-   motion keeps the letters still. */
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-motion]
-    .download__art
-    .led-board[data-revealed][data-live]
-    .led-board__dot[data-lit]::before {
-    animation: download-wave 6s var(--curve-standard) calc(2.4s + var(--col, 0) * 40ms) infinite;
-  }
+#download .section__header {
+  gap: 16px;
+  margin-block-end: clamp(28px, 4vw, 44px);
 }
 
-/* Mostly at rest; for a moment in each cycle a disc swells as the wave passes, a narrow ripple
-   running through the letters (on top of the dot's own 1.08, to 1.36). */
-@keyframes download-wave {
-  0%,
-  9%,
-  100% {
-    scale: 1;
-  }
-
-  4% {
-    scale: 1.26;
-  }
+#download .section__lede {
+  max-inline-size: 29rem;
 }
 
-/* The readouts beside (or above) the board, and the key and first-launch line under it. */
-.download__stage {
+.download__content {
   display: grid;
-  gap: 32px;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.download__keys {
+  display: grid;
+  inline-size: min(100%, 32rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
+  list-style-type: '';
+}
+
+.download__cta {
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 8px 16px;
 }
 
 .download__specs {
   display: flex;
   flex-wrap: wrap;
-  align-content: start;
-  gap: 16px 40px;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px 0;
+  color: var(--fg-2);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
 }
 
-.download__spec {
-  display: grid;
-  gap: 4px;
+.download__specs > div + div::before {
+  margin-inline: 10px;
+  color: var(--fg-3);
+  content: '·' / '';
 }
 
-.download__spec dd {
-  font-size: 1.125rem;
-  line-height: 1.3;
+.download__specs dd {
+  display: inline;
 }
 
-/* A readout that leads somewhere keeps its figures and gains a link's underline, faint until
-   pointed at. */
+.download__preview {
+  color: var(--fg-2);
+  font-size: var(--fs-small);
+}
+
 .download__link {
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--line-2);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
-  transition: text-decoration-color var(--dur-fast) linear;
+  text-underline-offset: 4px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .download__link:hover {
     text-decoration-color: currentColor;
-  }
-}
-
-.download__main {
-  display: grid;
-  gap: 32px;
-  min-inline-size: 0;
-}
-
-/* The keys, one per chip family and equal in weight, then the notes: which chip a Mac has, and the
-   first launch. The keys share a row while it holds both and stack, each as wide as the column,
-   when it doesn't. */
-.download__actions {
-  display: grid;
-  gap: 24px;
-}
-
-.download__keys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.download__key {
-  display: flex;
-  flex: 1 1 auto;
-}
-
-.download__cta {
-  flex: 1 1 auto;
-  padding-inline: 28px;
-}
-
-@media (width >= 700px) {
-  .download__key {
-    flex-grow: 0;
-  }
-}
-
-.download__notes {
-  display: grid;
-  gap: 8px;
-}
-
-.download__note {
-  max-inline-size: 30rem;
-  text-wrap: pretty;
-}
-
-@media (width >= 1000px) {
-  .download__stage {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-    column-gap: 48px;
-  }
-
-  .download__specs {
-    flex-direction: column;
-    gap: 24px;
   }
 }

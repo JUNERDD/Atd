@@ -1,0 +1,57 @@
+category: productivity
+order: 410
+updated: 2026-12-08
+en:
+  title: Plane
+  tagline: Manage Plane work items, cycles, and modules directly in Atd.
+  summary: Sign in to your Plane workspace to query project backlogs, inspect active cycles and modules, and create or update work items.
+  overview: |-
+    Run modern issue tracking and sprint execution right from Atd. Connecting Plane links your workspace so the agent can read project views, cycles, modules, and work items with your permissions.
+
+    Draft new work items from discussions, check cycle burndown, or organize module scope while every modification waits for your approval.
+  uses:
+    - title: Navigate project backlogs quickly
+      text: Search work items across projects by state, priority, assignee, or module.
+    - title: Keep cycles and modules on track
+      text: Review active cycle progress and spot incomplete deliverables before sprint close.
+    - title: Create well-structured work items
+      text: Turn bug reports or feature requests into assigned Plane work items in one step.
+  demo:
+    surface: panel
+    caption: Review open Plane work items in the Billing module and draft a bug ticket.
+    steps:
+      - user: Show open high-priority Plane work items in the Billing module.
+      - tool:
+          name: plane:list_work_items
+          input: module="Billing" priority="high" state_group="started"
+          output:
+            - APP-132 · Prorate mid-cycle seat upgrades
+            - APP-141 · Retry failed invoice PDF generation
+      - agent: 'Found 2 high-priority items in progress for Billing: APP-132 and APP-141. Want me to summarize their latest updates?'
+zh:
+  title: Plane
+  tagline: 在 Atd 中直接操控 Plane 工作项、迭代与模块视图。
+  summary: 授权绑定你的 Plane 工作区，快速检索项目待办、追踪 Cycle 与 Module 进度，并创建或更新工作项。
+  overview: |-
+    将现代开源项目管理工作台接入 Atd。连接 Plane 后，智能体可以按你的工作区权限查询项目视图、Work Items、Cycles 与 Modules。
+
+    无论是把讨论结论快速沉淀为工作项，还是在迭代收尾前排查未完成交付，所有写入操作都会先经过你的确认。
+  uses:
+    - title: 高效检索项目待办
+      text: 按状态、优先级、负责人或所属模块快速定位跨项目工作项。
+    - title: 跟进迭代与模块进度
+      text: 检查当前 Cycle 完成度，在收尾前及时发现遗留任务与风险。
+    - title: 一键整理规范工作项
+      text: 把缺陷反馈或需求讨论直接转化为带归属模块与负责人的工作项。
+  demo:
+    surface: panel
+    caption: 查看 Plane 计费模块中进行中的高优先级工作项。
+    steps:
+      - user: 看看 Plane 的 Billing 模块里还有哪些进行中的高优工作项。
+      - tool:
+          name: plane:list_work_items
+          input: module="Billing" priority="high" state_group="started"
+          output:
+            - APP-132 · 支持周期中途增购席位按天折算
+            - APP-141 · 发票 PDF 生成失败自动重试
+      - agent: Billing 模块目前有 2 条进行中的高优工作项：APP-132 与 APP-141。需要我汇总它们的最新评论进展吗？

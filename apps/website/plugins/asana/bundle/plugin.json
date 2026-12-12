@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "asana",
+  "version": "1.0.0",
+  "description": "Connect Atd to Asana to search and update projects, tasks, milestones, and portfolios using your Asana app credentials.",
+  "homepage": "https://developers.asana.com/docs/using-asanas-model-context-protocol-mcp-server",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["asana", "tasks", "projects", "milestones", "portfolios"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "mcpAuth": {
+        "asana": {
+          "clientId": "${settings.clientId}",
+          "clientSecretSetting": "clientSecret"
+        }
+      }
+    }
+  }
+}

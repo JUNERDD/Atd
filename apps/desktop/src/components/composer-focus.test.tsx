@@ -1,10 +1,15 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EditorView } from '@codemirror/view';
 import { App } from '../App';
 import { installBridge } from '../../tests/app-test-bridge';
+import { preloadAllPanelViews } from '../features/agent/panel-view-loaders';
 import { setWindowActive } from '../window-state';
+
+beforeAll(async () => {
+  await preloadAllPanelViews();
+});
 
 afterEach(() => {
   delete document.documentElement.dataset.windowActive;

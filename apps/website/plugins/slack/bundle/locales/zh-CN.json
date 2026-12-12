@@ -1,0 +1,11 @@
+{
+  "settings.clientId.title": "Slack 应用客户端 ID",
+  "settings.clientId.desc": "来自工作区已配置 Slack 应用的 Client ID。",
+  "settings.clientSecret.title": "Slack 应用客户端密钥",
+  "settings.clientSecret.desc": "Slack 应用的 Client Secret，将安全保存至 macOS 钥匙串。",
+  "cmd.channelDigest.title": "多频道动态摘要",
+  "cmd.draftAnnouncement.title": "起草频道公告",
+  "cmd.findDiscussions.title": "查找主题讨论",
+  "cmd.standup.title": "生成 Slack 站会日报",
+  "cmd.summarizeChannel.title": "总结频道动态"
+}

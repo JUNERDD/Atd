@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["databaseUri"],
+  "properties": {
+    "databaseUri": {
+      "type": "string",
+      "title": "Teradata Database URI",
+      "description": "Connection URI in teradata://user:password@host:1025/database format, stored in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["teradata://analyst:password@vantage.example.com:1025/prod_dw"],
+      "helpUrl": "https://github.com/Teradata/teradata-mcp-server"
+    }
+  }
+}

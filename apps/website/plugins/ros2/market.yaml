@@ -1,0 +1,58 @@
+category: science
+order: 742
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: ROS 2
+  tagline: Diagnose ROS 2 node graphs, QoS, TF/URDF trees, and rosbag2 data.
+  summary: Equips Atd with Open Robotics ROS 2 CLI workflows for topic/action inspection, QoS mismatch debugging, URDF/TF2 validation, rosbag2 analysis, and Nav2/MoveIt.
+  overview: |-
+    Debug complex robotics stacks systematically instead of guessing why a topic went silent. This skill teaches Atd official ROS 2 diagnostic sequences across DDS domains, QoS compatibility, TF2 transform trees, URDF/Xacro validation, rosbag2 inspection, and colcon workspace builds.
+
+    Works locally with your installed ROS 2 environment—no cloud account needed—and guards against sending motion commands to physical robots without approval.
+  uses:
+    - title: Pinpoint QoS and DDS mismatches
+      text: Inspect verbose topic endpoints to catch Best-Effort vs Reliable QoS incompatibilities and domain ID mismatches fast.
+    - title: Validate URDF and TF2 frame trees
+      text: Verify Xacro/URDF kinematics and diagnose broken map, odom, and base_link transform chains.
+    - title: Inspect rosbag2 & colcon builds
+      text: Summarize MCAP/SQLite bag recordings, check topic rates, and run targeted colcon builds and package tests.
+  demo:
+    surface: panel
+    caption: Diagnose a silent Nav2 laser scan subscription caused by a ROS 2 QoS mismatch.
+    steps:
+      - user: Why is my Nav2 costmap not receiving /scan messages in ROS 2?
+      - tool:
+          name: bash
+          input: ros2 topic info -v /scan
+          output:
+            - 'Publisher /lidar_driver: Reliability=BEST_EFFORT, Durability=VOLATILE'
+            - 'Subscriber /local_costmap: Reliability=RELIABLE (QoS incompatible)'
+      - agent: 'Root cause: /lidar_driver publishes /scan as BEST_EFFORT while /local_costmap subscribes as RELIABLE, so DDS drops it. Switch the costmap sensor QoS to best_effort or SensorDataQoS.'
+zh:
+  title: ROS 2
+  tagline: 编排 ROS 2 节点图诊断、QoS 排障、URDF/TF 校验与 rosbag 分析。
+  summary: 基于 Open Robotics 官方 ROS 2 CLI 与 SDK 工作流，高效排查节点图、QoS 不匹配、URDF/TF2 坐标树、rosbag2 回放与导航规划故障。
+  overview: |-
+    用体系化诊断替代盲目猜错，快速定位机器人中间件隐蔽故障。本技能涵盖 ROS 2 官方命令行与工程排障流程，包括 DDS 域检查、主题 QoS 兼容性核验、URDF/Xacro 与 TF2 坐标树验证、rosbag2 数据体检以及 colcon 构建测试。
+
+    纯本地 ROS 2 环境运行、免云端登录，且严格禁止未经确认向实体机器人下发运动控制指令。
+  uses:
+    - title: 秒级定位 QoS 与 DDS 通信断连
+      text: 通过详细节点端点检查识别 Best-Effort 与 Reliable 策略冲突及 Domain ID 错配。
+    - title: 校验 URDF 模型与 TF2 坐标树
+      text: 验证 Xacro/URDF 运动学链路，快速排查 map、odom 到 base_link 的坐标断裂与时间戳漂移。
+    - title: 解析 rosbag2 与定向构建测试
+      text: 体检 MCAP/SQLite 录包内容、监测主题频率并执行精准的 colcon 包级构建与测试。
+  demo:
+    surface: panel
+    caption: 通过 ROS 2 详细主题信息定位 Nav2 代价地图收不到雷达扫描的 QoS 冲突根因。
+    steps:
+      - user: 我的 ROS 2 里 Nav2 代价地图一直收不到 /scan 数据，帮我排查一下。
+      - tool:
+          name: bash
+          input: ros2 topic info -v /scan
+          output:
+            - 发布端 /lidar_driver：Reliability=BEST_EFFORT, Durability=VOLATILE
+            - 订阅端 /local_costmap：Reliability=RELIABLE（QoS 策略不兼容）
+      - agent: 已定位根因：/lidar_driver 以 BEST_EFFORT 发布 /scan，而 /local_costmap 要求 RELIABLE 订阅导致 DDS 拒连。建议在代价地图配置中改用 SensorDataQoS（best_effort）。

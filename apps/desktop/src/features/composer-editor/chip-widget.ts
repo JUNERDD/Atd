@@ -17,6 +17,8 @@ const mounted = new WeakMap<HTMLElement, { root: Root; resize: ResizeObserver }>
 function chipDetail(chip: Chip): string | undefined {
   if (chip.kind === 'folder') return chip.path;
   if (chip.kind === 'application') return chip.bundleId;
+  if (chip.kind === 'plugin' && chip.name !== chip.pluginId)
+    return `${chip.name} (${chip.pluginId})`;
   if (chip.kind === 'file' && chip.location !== undefined)
     return `${chip.location}/${chip.file.name}`;
   return undefined;

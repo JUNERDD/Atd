@@ -1,0 +1,61 @@
+category: data
+order: 313
+updated: '2026-12-09'
+en:
+  title: Prisma
+  tagline: Provision Prisma Postgres, master ORM v7/v8, CLI, and Prisma Compute.
+  summary: One-click OAuth to Prisma paired with 6 MIT official skills and 60+ references covering ORM setup, Prisma Postgres, Client API, CLI safety, Prisma Compute, and v7/v8 upgrades.
+  overview: |-
+    Connect Atd to Prisma with one-click OAuth to provision Prisma Postgres instances, inspect schemas, and manage database backups without leaving your workspace.
+
+    Bundles Prisma’s complete MIT skill library and 60+ deep references across six skills: multi-database ORM setup and SQL driver adapters, Prisma Postgres provisioning, full Client API queries, CLI migration and agent safety rules, Prisma Compute deployments, and v6→v7/v8 upgrade guides.
+  uses:
+    - title: Set up Prisma ORM & driver adapters
+      text: Connect Postgres, MySQL, SQLite, SQL Server, or CockroachDB and implement v7 SQL adapters.
+    - title: Provision & operate Prisma Postgres
+      text: Create or reuse managed Prisma Postgres databases via CLI, MCP, or Vercel Marketplace.
+    - title: Write safe Client queries & CLI migrations
+      text: Apply complete Prisma Client API patterns and agent-safe migrate/db CLI guardrails.
+    - title: Deploy on Compute & upgrade to v7/v8
+      text: Ship apps on Prisma Compute and execute single-pass v6→v7/v8 or MongoDB migration plans.
+  demo:
+    surface: panel
+    caption: Provision a Prisma Postgres database and check migration readiness.
+    steps:
+      - user: Create a staging Prisma Postgres database in us-east-1 for our billing service.
+      - tool:
+          name: prisma:create_database
+          input: name="billing-staging" region="us-east-1"
+          output:
+            - Created database billing-staging (us-east-1)
+            - 'Status: ready'
+      - agent: billing-staging is provisioned and ready in us-east-1. Want me to update your local Prisma setup and validate the schema?
+zh:
+  title: Prisma
+  tagline: 一站式驾驭 Prisma Postgres、ORM v7/v8、安全 CLI 与 Prisma Compute。
+  summary: 一键 OAuth 连接 Prisma，内置 6 组 MIT 官方技能与 60+ 参考手册，完整覆盖 ORM 接入、Prisma Postgres、Client API、CLI 安全规范、Compute 部署与升级。
+  overview: |-
+    通过一键 OAuth 在 Atd 中直连 Prisma 托管服务，快速开通 Prisma Postgres 数据库、检查 Schema 并管理备份。
+
+    完整内置 Prisma 官方 MIT 技能库与 60 余篇参考文档，涵盖多数据库 ORM 与 SQL 驱动适配器、Prisma Postgres 开通运维、完整 Client API 查询、CLI 迁移与智能体安全守则、Prisma Compute 部署及 v7/v8 升级指南。
+  uses:
+    - title: 规范接入 Prisma ORM 与驱动适配器
+      text: 支持 Postgres、MySQL、SQLite、SQL Server 与 CockroachDB 及 v7 SQL 适配器开发。
+    - title: 秒级开通与运维 Prisma Postgres
+      text: 通过 CLI、MCP 或 Vercel Marketplace 快速创建、连接并运维托管数据库。
+    - title: 编写类型安全查询与安全迁移
+      text: 依托完整 Client API 手册与 CLI 智能体安全规范，杜绝破坏性迁移误操作。
+    - title: 部署 Prisma Compute 与版本升级
+      text: 流畅发布应用至 Prisma Compute，并按官方清单完成 v6 到 v7/v8 平滑升级。
+  demo:
+    surface: panel
+    caption: 在 Prisma 中新建预发环境数据库并准备校验 Schema。
+    steps:
+      - user: 帮我在 us-east-1 建一个名为 billing-staging 的 Prisma Postgres 数据库。
+      - tool:
+          name: prisma:create_database
+          input: name="billing-staging" region="us-east-1"
+          output:
+            - 已创建数据库 billing-staging (us-east-1)
+            - 状态：就绪
+      - agent: billing-staging 已在 us-east-1 创建就绪。需要我继续核对你的 Prisma Schema 并生成迁移吗？

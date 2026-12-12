@@ -16,6 +16,8 @@ export interface FsEntry {
  */
 export interface ReadonlyFs {
   readText(path: string): Promise<string>;
+  /** Reads a regular file, returning null if its contents exceed the byte limit. */
+  readBytes?(path: string, maxBytes: number): Promise<Uint8Array | null>;
   list(path: string): Promise<FsEntry[]>;
   /** The entry kind, or null when nothing exists at `path`. */
   stat(path: string): Promise<FsEntry['kind'] | null>;

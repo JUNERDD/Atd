@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "semgrep",
+  "version": "1.0.0",
+  "description": "Connect Atd to Semgrep with OAuth sign-in to run static security scans, query Semgrep AppSec Platform findings, and fix code vulnerabilities before commit.",
+  "homepage": "https://semgrep.dev/docs/mcp",
+  "repository": "https://github.com/semgrep/semgrep",
+  "license": "MIT",
+  "author": {
+    "name": "Semgrep",
+    "url": "https://semgrep.dev"
+  },
+  "keywords": ["semgrep", "security", "sast", "appsec", "code-scanning", "vulnerabilities"]
+}

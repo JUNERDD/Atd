@@ -63,6 +63,7 @@ function TitleDetails({
         <ScrollArea
           scrollShadow
           gutter="none"
+          barInset="flush"
           className="-mx-3 -my-1 rounded-xl has-focus-visible:ring-3 has-focus-visible:inset-ring has-focus-visible:ring-ring/30 has-focus-visible:inset-ring-ring has-focus-visible:ring-inset"
           viewportProps={{ tabIndex: 0 }}
         >

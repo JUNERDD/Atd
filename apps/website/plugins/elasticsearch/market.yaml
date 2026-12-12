@@ -1,0 +1,61 @@
+category: data
+order: 333
+updated: 2026-12-09
+en:
+  title: Elastic (Elasticsearch)
+  tagline: Run ES|QL, Kibana, Observability & SIEM with official Elastic skills.
+  summary: Connects Atd to Elastic Agent Builder on Elastic Cloud or Kibana with five official Apache-2.0 skill packs for ES|QL, Kibana, Observability, Security, and Cloud.
+  overview: |-
+    Investigate logs, search indices, and run ES|QL pipelines natively without switching into Kibana Discover. Enter your Kibana hostname and Keychain-encrypted Elastic API key once to query your deployment directly.
+
+    Includes five official Elastic skill packs covering ES|QL & search relevance, Kibana dashboards/alerts/Agent Builder, SRE & Kubernetes observability, Security SIEM threat hunting, and Elastic Cloud provisioning.
+  uses:
+    - title: Write ES|QL & tune search relevance
+      text: Author ES|QL analytics, design index mappings and ingest pipelines, reindex safely, and tune relevance.
+    - title: Build Kibana dashboards & alerts
+      text: Configure Kibana dashboards, alerting rules, anomaly detection, cases, workflows, and Agent Builder.
+    - title: Accelerate SRE & K8s observability
+      text: Follow official playbooks for incident triage, service reliability, Kubernetes, and LLM observability.
+    - title: Hunt threats in Elastic Security
+      text: Triage SIEM alerts, manage detection rules, investigate security cases, and configure ML integrations.
+  demo:
+    surface: panel
+    caption: Aggregate 5xx API errors across Elasticsearch logs using ES|QL.
+    steps:
+      - user: Group 5xx errors by service over the last hour in our Elastic logs index.
+      - tool:
+          name: elasticsearch:esql
+          input: FROM logs-app-* | WHERE @timestamp > NOW() - 1 hour AND http.response.status_code >= 500 | STATS count = COUNT(*) BY service.name
+          output:
+            - payments-api · 184 errors
+            - search-gateway · 29 errors
+      - agent: Over the past hour, payments-api logged 184 5xx errors and search-gateway logged 29. Want me to pull sample error messages from payments-api?
+zh:
+  title: Elastic (Elasticsearch)
+  tagline: 直连 Kibana 运行 ES|QL，内置搜索、可观测与 SIEM 官方技能。
+  summary: 通过主机名与钥匙串 API Key 直连 Elastic Agent Builder，内置 ES|QL 与搜索、Kibana、可观测、安全 SIEM 与云运维 5 大技能包。
+  overview: |-
+    不必频繁切回 Kibana Discover。配置 Kibana 部署地址并将 Elastic API Key 加密存入 macOS 钥匙串，即可在 Atd 内直接运行 ES|QL 分析与索引检索。
+
+    内置 5 组 Elastic 官方 Apache-2.0 技能包，覆盖 ES|QL 与搜索相关性调优、Kibana 看板告警与 Agent Builder、SRE 与 Kubernetes 可观测排障、SIEM 威胁狩猎及云部署。
+  uses:
+    - title: 编写 ES|QL 与优化索引搜索
+      text: 生成聚合管道，规范设计索引 Mapping、Ingest 管道、安全重建索引与相关性调优。
+    - title: 编排 Kibana 看板、告警与工作流
+      text: 配置可视化看板、告警规则、异常检测任务、Case 管理与 Agent Builder。
+    - title: 开展 SRE 与 Kubernetes 故障排查
+      text: 按官方指南执行线上故障定界、服务可靠性分析、K8s 与 LLM 可观测排查。
+    - title: 支撑 Elastic Security SIEM 威胁分析
+      text: 分诊安全告警、管理检测规则、推进安全事件工单与 ML 集成分析。
+  demo:
+    surface: panel
+    caption: 通过 ES|QL 按服务汇总最近 1 小时 Elasticsearch 中的 5xx 错误数。
+    steps:
+      - user: 帮我用 Elastic 按服务汇总最近 1 小时日志里的 5xx 报错数。
+      - tool:
+          name: elasticsearch:esql
+          input: FROM logs-app-* | WHERE @timestamp > NOW() - 1 hour AND http.response.status_code >= 500 | STATS count = COUNT(*) BY service.name
+          output:
+            - payments-api · 184 条报错
+            - search-gateway · 29 条报错
+      - agent: 过去 1 小时内 payments-api 出现 184 次 5xx 错误，search-gateway 出现 29 次。需要我继续拉取 payments-api 的典型错误栈吗？

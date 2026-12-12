@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fal-ai",
+  "version": "1.0.0",
+  "description": "Connect Atd to fal.ai to discover and run hundreds of image, video, audio, and 3D generative models with MIT community skills.",
+  "homepage": "https://fal.ai/mcp",
+  "repository": "https://github.com/fal-ai-community/skills",
+  "license": "MIT",
+  "author": {
+    "name": "fal.ai",
+    "url": "https://fal.ai"
+  },
+  "keywords": ["fal-ai", "image-generation", "video-generation", "generative-media", "skills"]
+}

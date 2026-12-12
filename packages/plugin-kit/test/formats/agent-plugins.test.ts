@@ -187,4 +187,143 @@ describe('Agent Plugins adapter', () => {
       ['path-escape', 'skills/linked/SKILL.md'],
     ]);
   });
+
+  it('loads best.atd contributes.agents with defaults, tools, and model', async () => {
+    const plugin = await load(
+      bundle(
+        {
+          extensions: {
+            'best.atd': {
+              engines: { atd: '^1.1.0' },
+              contributes: {
+                agents: [
+                  {
+                    name: 'diff-auditor',
+                    description: 'Audits git diffs for regressions.',
+                    file: 'agents/diff-auditor.md',
+                    tools: ['read', 'grep', 'find'],
+                    model: 'inherit',
+                  },
+                  {
+                    name: 'minimal-agent',
+                    description: 'Uses host defaults.',
+                    file: './agents/minimal.md',
+                  },
+                ],
+              },
+            },
+          },
+        },
+        {
+          'agents/diff-auditor.md': '  You audit diffs carefully.\n',
+          'agents/minimal.md': 'Review the user request.\n',
+        },
+      ),
+    );
+    expect(plugin.diagnostics).toEqual([]);
+    expect(plugin.components).toEqual([
+      {
+        kind: 'agent',
+        name: 'diff-auditor',
+        description: 'Audits git diffs for regressions.',
+        tools: ['read', 'grep', 'find'],
+        model: 'inherit',
+        prompt: 'You audit diffs carefully.',
+        source: 'agents/diff-auditor.md',
+      },
+      {
+        kind: 'agent',
+        name: 'minimal-agent',
+        description: 'Uses host defaults.',
+        tools: [],
+        prompt: 'Review the user request.',
+        source: 'agents/minimal.md',
+      },
+    ]);
+    expect(Value.Check(NormalizedPluginSchema, plugin)).toBe(true);
+  });
+
+  it('validates best.atd contributes.agents files, bounds, fields, and duplicate names', async () => {
+    const plugin = await load(
+      bundle(
+        {
+          extensions: {
+            'best.atd': {
+              contributes: {
+                agents: [
+                  {
+                    name: 'good-agent',
+                    description: 'Valid with unknown extra field.',
+                    file: 'agents/good.md',
+                    extraField: true,
+                  },
+                  {
+                    name: 'good-agent',
+                    description: 'Duplicate name skipped.',
+                    file: 'agents/dup.md',
+                  },
+                  { name: 'missing-file', description: 'Missing.', file: 'agents/absent.md' },
+                  { name: 'empty-file', description: 'Empty.', file: 'agents/empty.md' },
+                  { name: 'huge-file', description: 'Too long.', file: 'agents/huge.md' },
+                  { name: 'escape-file', description: 'Escape.', file: '../outside.md' },
+                  { name: 'blank-desc', description: '   ', file: 'agents/good.md' },
+                  { name: 'empty-desc', description: '', file: 'agents/good.md' },
+                  { name: '-bad-name', description: 'Bad name.', file: 'agents/good.md' },
+                  {
+                    name: 'bad-tools',
+                    description: 'Non-array tools.',
+                    file: 'agents/good.md',
+                    tools: 'read',
+                  },
+                  {
+                    name: 'empty-tool',
+                    description: 'Empty tool entry.',
+                    file: 'agents/good.md',
+                    tools: [''],
+                  },
+                  {
+                    name: 'empty-model',
+                    description: 'Empty model.',
+                    file: 'agents/good.md',
+                    model: '',
+                  },
+                ],
+              },
+            },
+          },
+        },
+        {
+          'agents/good.md': 'Be precise.\n',
+          'agents/dup.md': 'Second prompt.\n',
+          'agents/empty.md': '   \n\t ',
+          'agents/huge.md': 'a'.repeat(200001),
+        },
+      ),
+    );
+    expect(plugin.components).toEqual([
+      {
+        kind: 'agent',
+        name: 'good-agent',
+        description: 'Valid with unknown extra field.',
+        tools: [],
+        prompt: 'Be precise.',
+        source: 'agents/good.md',
+      },
+    ]);
+    expect(plugin.diagnostics.map((d) => [d.code, d.component?.name ?? '', d.path ?? ''])).toEqual([
+      ['unknown-field', '', 'plugin.json'],
+      ['invalid-component', '', 'plugin.json'],
+      ['invalid-component', '', 'plugin.json'],
+      ['invalid-component', '', 'plugin.json'],
+      ['invalid-component', '', 'plugin.json'],
+      ['invalid-component', '', 'plugin.json'],
+      ['duplicate', 'good-agent', 'agents/dup.md'],
+      ['invalid-component', '', 'plugin.json'],
+      ['invalid-component', 'empty-file', 'agents/empty.md'],
+      ['invalid-component', 'huge-file', 'agents/huge.md'],
+      ['path-escape', '', '../outside.md'],
+      ['invalid-component', 'blank-desc', 'plugin.json'],
+    ]);
+    expect(Value.Check(NormalizedPluginSchema, plugin)).toBe(true);
+  });
 });

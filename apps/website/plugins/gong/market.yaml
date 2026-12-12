@@ -1,0 +1,57 @@
+category: business
+order: 525
+updated: 2026-12-08
+en:
+  title: Gong
+  tagline: Surface call insights, deal risks, and meeting briefs from Gong.
+  summary: Sign in to your Gong workspace to query customer call transcripts, extract objections, review deal momentum, and prepare pre-call briefings.
+  overview: |-
+    Turn recorded customer conversations into sharp revenue intelligence right in Atd. Sign in to Gong to search call transcripts, summarize buyer objections or feature requests across accounts, check deal activity, and assemble pre-call briefs in seconds.
+
+    Note: your organization's Gong technical administrator may need to enable AI client access in Gong Admin Center before your first sign-in.
+  uses:
+    - title: Prepare pre-call account briefs
+      text: Summarize prior discovery calls, stakeholders, and open promises before stepping into a meeting.
+    - title: Extract buyer objections
+      text: Compare competitor mentions, pricing pushback, and security questions across recent sales calls.
+    - title: Capture product feedback
+      text: Synthesize direct customer quotes from call transcripts to back up roadmap decisions.
+  demo:
+    surface: panel
+    caption: Summarize recent Gong discovery calls for an enterprise prospect before a follow-up.
+    steps:
+      - user: Summarize key concerns raised by Northstar Health on our last 2 Gong calls.
+      - tool:
+          name: gong:search_calls
+          input: account="Northstar Health" limit=2
+          output:
+            - Discovery Call (Nov 28) · Asked about HIPAA BAA and audit log retention
+            - Tech Review (Dec 4) · Confirmed Okta SCIM needed before Q1 rollout
+      - agent: 'Across the last two calls, Northstar Health flagged three requirements: a signed HIPAA BAA, clear audit log retention terms, and Okta SCIM provisioning ahead of Q1 rollout.'
+zh:
+  title: Gong
+  tagline: 提炼 Gong 销售通话洞察、商机风险与会前简报。
+  summary: 一键登录 Gong 工作区，检索客户通话纪要、提炼异议与产品反馈，并自动生成会前背景简报。
+  overview: |-
+    把销售录音与客户对话直接转化为可执行的收入洞察。登录你的 Gong 账号后，智能体可检索通话记录、汇总跨客户的竞品提及与价格异议、追踪商机活跃度，并在重要拜访前快速生成会前简报。
+
+    提示：首次连接前，可能需由贵司技术管理员在 Gong Admin Center 中开启集成访问权限。
+  uses:
+    - title: 快速生成会前简报
+      text: 回顾过往沟通要点、参会角色与待兑现承诺，从容进入客户会议。
+    - title: 归类客户异议与竞品
+      text: 跨通话汇总高频竞品对比、安全合规顾虑与预算卡点。
+    - title: 提炼一手产品需求
+      text: 直接引用客户原话整理功能诉求，为产品路线图提供依据。
+  demo:
+    surface: panel
+    caption: 汇总 Northstar Health 最近两次 Gong 销售通话中提出的核心诉求。
+    steps:
+      - user: 帮我总结 Northstar Health 在最近两次 Gong 通话里最关心的问题。
+      - tool:
+          name: gong:search_calls
+          input: account="Northstar Health" limit=2
+          output:
+            - 需求调研（11 月 28 日）· 询问 HIPAA BAA 协议与审计日志留存期
+            - 技术评审（12 月 4 日）· 确认 Q1 上线前需支持 Okta SCIM 同步
+      - agent: 最近两次通话显示 Northstar Health 聚焦三项前置条件：签署 HIPAA BAA、明确审计日志留存周期，以及 Q1 上线前具备 Okta SCIM 同步能力。

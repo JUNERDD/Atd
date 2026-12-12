@@ -24,6 +24,15 @@ const oauth = oauthApi(
 
 before(async () => {
   harness = await startTestService();
+  assert.equal(
+    (
+      await harness.call('/v1/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({ language: 'en' }),
+      })
+    ).status,
+    200,
+  );
   mock = await startOAuthMock();
 });
 after(async () => {
@@ -37,12 +46,15 @@ test('a revoke while the code is being exchanged saves no tokens and ends the si
   const url = await start('rev');
   const release = mock.holdGrants();
   const requests = mock.counters.tokenRequests;
-  await approveAuthorization(url, { visit: true });
+  const visiting = approveAuthorization(url, { visit: true });
   await waitFor(() => mock.counters.tokenRequests > requests);
 
   const revoked = await post('/v1/mcp/revoke', 'rev');
   assert.equal(revoked.status, 200, revoked.text);
   release();
+  const visited = await visiting;
+  assert.equal(visited.callback?.status, 200);
+  assert.match(visited.callback?.text ?? '', /<h1>Sign-in cancelled<\/h1>/);
   await waitFor(async () => {
     const answer = await post('/v1/mcp/auth/complete', 'rev', { input: 'code' });
     return answer.status === 409 && errorCode(answer.json) === 'conflict';

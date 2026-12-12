@@ -18,6 +18,33 @@ export type PluginLayer = 1 | 2 | 3 | 4;
 
 const NonEmpty = Type.String({ minLength: 1 });
 const IsoDate = Type.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' });
+const LocalizedTextSchema = Type.Object(
+  { en: NonEmpty, zh: NonEmpty },
+  { additionalProperties: false },
+);
+
+/** User-facing setup flow derived from the bundle, hiding protocol details. */
+export const PluginSetupKindSchema = Type.Union([
+  Type.Literal('instant'),
+  Type.Literal('oauth'),
+  Type.Literal('form'),
+  Type.Literal('local'),
+]);
+export type PluginSetupKind = Static<typeof PluginSetupKindSchema>;
+
+/** One external binary prerequisite checked before enabling a local plugin. */
+export const CatalogPluginPrerequisiteSchema = Type.Object(
+  {
+    kind: Type.Literal('binary'),
+    command: Type.String({ pattern: '^[A-Za-z0-9._-]+$', maxLength: 64 }),
+    label: Type.Optional(LocalizedTextSchema),
+    installUrl: Type.Optional(Type.String({ minLength: 1, maxLength: 512 })),
+    installCommand: Type.Optional(Type.String({ minLength: 1, maxLength: 256 })),
+    authHint: Type.Optional(LocalizedTextSchema),
+  },
+  { additionalProperties: false },
+);
+export type CatalogPluginPrerequisite = Static<typeof CatalogPluginPrerequisiteSchema>;
 
 /** One plugin in `catalog.json` (version 1). The app reads `id`, `version`, `tarball`, `integrity`. */
 export const CatalogPluginEntrySchema = Type.Object(
@@ -31,8 +58,14 @@ export const CatalogPluginEntrySchema = Type.Object(
     engines: Type.Object({ atd: NonEmpty }, { additionalProperties: false }),
     layer: Type.Union([Type.Literal(1), Type.Literal(2), Type.Literal(3), Type.Literal(4)]),
     category: PluginCategorySchema,
-    title: Type.Object({ en: NonEmpty, zh: NonEmpty }, { additionalProperties: false }),
-    summary: Type.Object({ en: NonEmpty, zh: NonEmpty }, { additionalProperties: false }),
+    title: LocalizedTextSchema,
+    tagline: LocalizedTextSchema,
+    summary: LocalizedTextSchema,
+    icon: Type.Union([NonEmpty, Type.Null()]),
+    setupKind: PluginSetupKindSchema,
+    featured: Type.Boolean(),
+    authOptional: Type.Optional(Type.Boolean()),
+    prerequisites: Type.Optional(Type.Array(CatalogPluginPrerequisiteSchema)),
   },
   { additionalProperties: false },
 );
@@ -225,7 +258,12 @@ export interface PluginEntry {
   order: number;
   updated: string;
   category: PluginCategory;
+  /** The single hub hero card (`market.yaml` `featured: true`). */
   featured: boolean;
+  /** Featured within its shelf in Explore and the hub's initial highlights. */
+  shelfFeatured: boolean;
+  setupKind: PluginSetupKind;
+  icon: string | null;
   layer: PluginLayer;
   engines: { atd: string };
   /** The first Atd release whose plugin API `engines.atd` accepts, such as `0.13`. */
@@ -238,9 +276,6 @@ export interface PluginEntry {
   themes: PluginThemeSummary[];
   copy: Localized<PluginHubCopy>;
 }
-
-/** Each plugin's demo by slug, in `virtual:atd-plugin-demos`; null for a theme plugin. */
-export type PluginDemos = Record<string, Localized<PluginDemo | null>>;
 
 /** One plugin's detail payload, loaded per plugin from `virtual:atd-plugin/<slug>`. */
 export interface PluginDetail {

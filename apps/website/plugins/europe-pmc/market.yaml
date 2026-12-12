@@ -1,0 +1,57 @@
+category: science
+order: 703
+updated: 2026-12-08
+en:
+  title: Europe PMC
+  tagline: Search open-access life-science full text, preprints, and annotations.
+  summary: Queries EMBL-EBI Europe PMC for biomedical abstracts, open-access full-text XML, citation graphs, grant links, and text-mined entity annotations.
+  overview: |-
+    Go beyond abstracts when reviewing life-science literature. Europe PMC indexes PubMed alongside open-access full-text articles, preprints, funding grants, and EMBL-EBI text-mined annotations for genes, chemicals, and diseases.
+
+    No sign-in is required; Atd queries the official public Europe PMC endpoints directly and flags whether each hit is peer-reviewed or a preprint.
+  uses:
+    - title: Search open-access full text
+      text: Filter for open-access articles and inspect full-text XML sections including methods and supplementary findings.
+    - title: Extract text-mined biological entities
+      text: Retrieve EMBL-EBI annotations linking papers to specific genes, diseases, organisms, and database accessions.
+    - title: Trace citations and grant funding
+      text: Inspect incoming citations, reference lists, and linked funding agencies for any PMID or PMCID.
+  demo:
+    surface: panel
+    caption: Query Europe PMC for open-access CRISPR base editing papers and pull text-mined gene annotations.
+    steps:
+      - user: Find open-access Europe PMC papers from 2025 on prime editing in primary human T cells.
+      - tool:
+          name: bash
+          input: curl -s "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=..."
+          output:
+            - hitCount=42 · PMC11842910 (Nature Biotechnology, 2025)
+            - 'Annotations: 14 genes, 5 disease mentions extracted'
+      - agent: Found 42 open-access hits in Europe PMC. The top paper (PMC11842910) includes full-text XML and 14 text-mined gene annotations. Want me to inspect its methods section?
+zh:
+  title: Europe PMC
+  tagline: 一站式检索生命科学开放全文、预印本与实体文本挖掘注释。
+  summary: 调用 EMBL-EBI Europe PMC 官方开放接口，检索生命科学文献摘要、开放获取全文 XML、基金资助与文本挖掘注释。
+  overview: |-
+    让生命科学文献检索不再局限于摘要。Europe PMC 由 EMBL-EBI 维护，整合了 PubMed 文献、开放获取全文、预印本、基金关联以及基因、疾病与化合物的文本挖掘实体注释。
+
+    无需登录即可使用，智能体直接调用官方公开接口并自动区分同行评审论文与预印本。
+  uses:
+    - title: 深挖开放获取全文
+      text: 按开放获取条件筛选论文，直接读取全文 XML 中的实验方法与关键数据段落。
+    - title: 获取生物实体挖掘注释
+      text: 提取文中提及的基因、蛋白、化合物与数据库编号，快速定位核心生物医学实体。
+    - title: 追踪引文与基金资助
+      text: 查看任意 PMID 或 PMCID 的参考文献、施引文献以及关联资助机构信息。
+  demo:
+    surface: panel
+    caption: 检索 Europe PMC 开放获取的先导编辑论文并提取实体注释。
+    steps:
+      - user: 在 Europe PMC 找 2025 年开放获取的原代人 T 细胞先导编辑论文。
+      - tool:
+          name: bash
+          input: curl -s "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=..."
+          output:
+            - 命中 42 篇 · PMC11842910（Nature Biotechnology, 2025）
+            - 已提取 14 个基因与 5 项疾病实体注释
+      - agent: 在 Europe PMC 检索到 42 篇开放获取文献。排名首位的 PMC11842910 提供完整全文 XML 及 14 项基因注释，需要我进一步解析它的实验方法部分吗？

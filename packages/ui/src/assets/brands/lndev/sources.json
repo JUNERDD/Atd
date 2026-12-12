@@ -224,6 +224,1429 @@
       "source": "https://raw.githubusercontent.com/ln-dev7/logos-apps/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/chrome.svg",
       "sha256": "55f003d0ed39d97943dacecd192a898a2056c056d0c9e5a1efddbdbdcf18cfac",
       "rendering": "original"
+    },
+    {
+      "brand": "Stripe",
+      "file": "stripe-s.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/stripe-s.svg",
+      "sha256": "fe18e5086a4e6163f481fb08081bb79f9344ba9dacc5d7bc404e31bd9f3b176d",
+      "rendering": "original-colors",
+      "note": "The original glyph uses currentColor. In marketplace artwork its ink is the #635BFF of Stripe’s stripe.svg wordmark from the same catalog."
+    },
+    {
+      "brand": "Databricks",
+      "file": "databricks.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/databricks.svg",
+      "sha256": "cdb01580e2098562d976473baead2a72c56e1b052dd86070e091e6a7e2b10a49",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "GitHub",
+      "file": "github.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/github.svg",
+      "sha256": "c25fe198ee965048948cb890df51aeab9d9affd16ae952a23ff6dccdbba290a3",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Intercom",
+      "file": "intercom.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/intercom.svg",
+      "sha256": "b67557c058fa9080781feba1ae77f56ab5e269d857b65cd486e4732692e38bc3",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Levels.fyi",
+      "file": "levels-fyi.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/levels-fyi.svg",
+      "sha256": "80f113b5dd17bfe553accaf5c1d55b3cd816f27eeb3a8790936b99759a13a847",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Semrush",
+      "file": "semrush.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/semrush.svg",
+      "sha256": "6d2e744ef3fe039880d13905cc68978b5b46f421275d968a9d959eea5ec5c1fe",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Figma",
+      "file": "figma.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/figma.svg",
+      "sha256": "fd9a203fbb40cd727cc31504d662ef724ad4cc55a0620e99d29038831673a1ed",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Looker",
+      "file": "looker.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/looker.svg",
+      "sha256": "fd414f283e09516c91149ee550077b273d1bd9401bc54a288f4cf568763be6b5",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "n8n",
+      "file": "n8n.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/n8n.svg",
+      "sha256": "de2f3496ee97a2f7adeaa65b7e5cab617b425ab37aab4c14c87057a4e2af77f8",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Chrome DevTools",
+      "file": "chrome-devtools.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/chrome-devtools.svg",
+      "sha256": "4125e000ae9a55475f5ebd32b20a621f1f258fdd966f0d8d4d86fc4cf82a3b52",
+      "rendering": "original-colors",
+      "note": "The 24–63px optical-size group in the upstream responsive SVG supplies the marketplace glyph."
+    },
+    {
+      "brand": "Docker",
+      "file": "docker.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/docker.svg",
+      "sha256": "4eabe4f9c636322ec927eae19a5da385835852d38c05910064f8518e5f61b283",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Notion",
+      "file": "notion.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/notion.svg",
+      "sha256": "4595fc9e0a049509cf9f442e548bbccbc83d560bcdec14972bedd1440152db89",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Supabase",
+      "file": "supabase.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/supabase.svg",
+      "sha256": "7df267e423f9912fb132c9d3936eb775ed2055592c9774563e5012a6a2daaf76",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Snowflake",
+      "file": "snowflake.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/snowflake.svg",
+      "sha256": "f51e4c76b94bb8c71c1003a18eee06215ad1ddabd040e2a30ad2546723ab5e09",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Slack",
+      "file": "slack.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/slack.svg",
+      "sha256": "b35d0faf5b8b1c404d73e45b2f00c87442e8fcd55b568b77aca66c22f38cd085",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Linear",
+      "file": "linear.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/linear.svg",
+      "sha256": "86c9949d75228f0729bd208857ace379e65d25e3695e56b1e4b75e09ab31bd89",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Canva",
+      "file": "canva.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/canva.svg",
+      "sha256": "242bb82ed2be97ce4213a3197bbeee558c49d268552372a85b5b9b40bf73b049",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Firecrawl",
+      "file": "firecrawl.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/firecrawl.svg",
+      "sha256": "f5ecdf6ffce04ed6bc2fac2ed409f566bf5ea98c687b8d405942de1556174c9b",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "arXiv",
+      "file": "arxiv.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/arxiv.svg",
+      "sha256": "e4f92c97c88a20fec0ef9996c0b5b5e29cb7ba02e619886e694ba371e9b6aac4",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "PubMed",
+      "file": "pubmed.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/pubmed.svg",
+      "sha256": "4df8d39220ce3e55a26ccf4c60cbbc5b5325914888ff0fb91b3bb27f202f530e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Wiley",
+      "file": "wiley.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/wiley.svg",
+      "sha256": "21dc3e2cf4bf9d40b687acfe412aa774380831bdee33eae3b4f9bf66560a59c7",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Wolfram|Alpha",
+      "file": "wolframalpha.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/wolframalpha.svg",
+      "sha256": "97e425bc3cd982df33ce24f5d74e8bb421976659b0145dca6ce959e8feb625fa",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Google BigQuery",
+      "file": "google-bigquery.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/google-bigquery.svg",
+      "sha256": "7be76b57e23b73f70702ad40f67d6ee3dab0dc387630af063e8117c780c594a0",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Microsoft",
+      "file": "microsoft.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/microsoft.svg",
+      "sha256": "ec04ea891cf7e489683358fd0ffa845f6b1b94bb214f9760cb7eaf8f82edf536",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Stripe",
+      "file": "stripe.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/stripe.svg",
+      "sha256": "fb22a81ae77c0e51c1d76cfaea2cdd606bb5cb9b61bfa6d9e69a3627d6cec930",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Activepieces",
+      "file": "activepieces.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/activepieces.svg",
+      "sha256": "9a3a61f2310013101c3ab938221e6cc05684be0a8a06a53602afee3d61b2918d",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Adyen",
+      "file": "adyen.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/adyen.svg",
+      "sha256": "5be6a844e7fe2eda6f6c5ef61c867a187d55b05f46a05d9e815e69ed4452f194",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Ahrefs",
+      "file": "ahrefs.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/ahrefs.svg",
+      "sha256": "c01708558ad4e085750f4af83f0c5e747e16c0a65d018e5b01bb7746ab6e3d65",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Airbyte",
+      "file": "airbyte.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/airbyte.svg",
+      "sha256": "3f4bcf0ed9b87ad8519d2a6b47e9d996ad9b54e120439f0b3911e28dde23d536",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Airtable",
+      "file": "airtable.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/airtable.svg",
+      "sha256": "bd0429087c573855231e1245247770af10f431adb8df1ed481fcd15c5b48df20",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Akamai",
+      "file": "akamai.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/akamai.svg",
+      "sha256": "8560ade0fa7a04de48269e930cc9d87326e001bf190ae4949cc322bab737dc44",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Algolia",
+      "file": "algolia.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/algolia.svg",
+      "sha256": "e5f2526598a0b637f3274b2c7d64d91a50fa5fbb601d9a118b76f33b4530983a",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Esri ArcGIS",
+      "file": "arcgis.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/arcgis.svg",
+      "sha256": "3577955336693f3a69346e9f644e3db845dfb577351fa1bfc5cd1dfb068bda94",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Argo CD",
+      "file": "argo-cd.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/argo-cd.svg",
+      "sha256": "dfd0a40f38081d499182b3ecb7cb6bf9445652a8365914b9e38fffc3d2e7f8fa",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Asana",
+      "file": "asana.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/asana.svg",
+      "sha256": "accc3ff25c56d7be4f682ff49dabcbce3afc36e073d1f172458c40597ff5b65e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Atlassian",
+      "file": "atlassian.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/atlassian.svg",
+      "sha256": "8685ed9c36fce8de39b4cd911a8d042a07cbf4e864a77346b5064ecc9935faea",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Auth0",
+      "file": "auth0.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/auth0.svg",
+      "sha256": "c823d6ec515f0c738760891fbabdb3241c691c4f10262498f36fa886779bd2d6",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Amazon EKS",
+      "file": "aws-eks.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/aws-eks.svg",
+      "sha256": "c82c4fc1c1de30d8259e5d48d7ce0543a422814bff2280088213b095f51d6bbd",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Axiom",
+      "file": "axiom.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/axiom.svg",
+      "sha256": "05d7df20953e98af10cb0bc513efeef16ed0152947928f1bcd288637bdc82387",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Backblaze",
+      "file": "backblaze.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/backblaze.svg",
+      "sha256": "9b6f9153b557619f4b1d5350385c4a5798c08c0c3013ea46a207b7bdd9732ba2",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Better Stack",
+      "file": "better-stack.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/better-stack.svg",
+      "sha256": "eab5b9a042065a28a43d4ee12cba78ac306f2eae05899f5bf46d61d991a82686",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "BigCommerce",
+      "file": "bigcommerce.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/bigcommerce.svg",
+      "sha256": "2220d313045afd0fd11d41e6dda5345f6c60cd2e6026e88db3942036a9590327",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Box",
+      "file": "box.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/box.svg",
+      "sha256": "62234c332cee444e1d155f9983036fe6049aa1c647e37c023d8b1e589ae4122e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Braintrust",
+      "file": "braintrust.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/braintrust.svg",
+      "sha256": "b1cf583db576fcca5ed13112ecfc477c394962531f92b9ce89512c03ab926908",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Brave",
+      "file": "brave.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/brave.svg",
+      "sha256": "315b4cde86323e082a50029069e5cbc5ea5c8096409aa28546d5ea8107dc6a2c",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Brex",
+      "file": "brex.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/brex.svg",
+      "sha256": "82a7b53c10138f50bba901dac11055a3cf940af93c2cbbb894c8c233bcb120cf",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "BrowserStack",
+      "file": "browserstack.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/browserstack.svg",
+      "sha256": "85aaa664ab7dbb58c112a15329c5a39bb76c9ba7065e74ace4e744f3f39b67b4",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "BugSnag",
+      "file": "bugsnag.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/bugsnag.svg",
+      "sha256": "0602831477d8f18405e2107d3fc35b6a283aee4e11b20b39cea38190e2a61f05",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Buildkite",
+      "file": "buildkite.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/buildkite.svg",
+      "sha256": "fd27ef9ddc97c98eab721f789a21af9d5021ffb8123772ec19238bbf55cfeb29",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Cal.com",
+      "file": "cal-com.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/cal-com.svg",
+      "sha256": "449335d3618b314f15b07225057e44721697c0b22c89769f794c55249e1ac2ef",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Calendly",
+      "file": "calendly.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/calendly.svg",
+      "sha256": "1f976341f4ed6a63b688330a734cbb5c6c8c4caab17976e5e89195f82570bf4e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "CARTO",
+      "file": "carto.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/carto.svg",
+      "sha256": "4870170c9d4597499a61c5717eb0f0f60a7880ab98c46a8644f72d56b5506294",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Chargebee",
+      "file": "chargebee.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/chargebee.svg",
+      "sha256": "bfaa89a16d2f303a9efb286a7a40d9d5670a9ea5f7b8720a019dca4d86c89cdf",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Checkly",
+      "file": "checkly.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/checkly.svg",
+      "sha256": "3fd7322613fc1aea0a6523c376a6187831fa7ab0a029f06d19cec3f4dc1f0cba",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Chroma",
+      "file": "chroma.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/chroma.svg",
+      "sha256": "ff9baaf6b1ba1a6d29dc42e39d0d7f10bca76b1e4e060bfd4c061c312ce768aa",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "CircleCI",
+      "file": "circleci.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/circleci.svg",
+      "sha256": "acb26b48c8e42ea71ff0e54ce30121656133f9744b36d8b912696f6553240bda",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Clerk",
+      "file": "clerk.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/clerk.svg",
+      "sha256": "4833dd802dd55468cf9113f4f40831380a3e8f431ccc7c2b0a34866430ca2af3",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "ClickHouse",
+      "file": "clickhouse.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/clickhouse.svg",
+      "sha256": "c59bb52ef0cc562988fded882f9bc6afb49a2175f3f49d82e998ad3e063aa290",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "ClickUp",
+      "file": "clickup.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/clickup.svg",
+      "sha256": "a8b08e70df4a7d7c949a423b4f3caa04671e209617c8b73bc24cff846ae2e017",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Cloudflare Workers",
+      "file": "cloudflare-workers.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/cloudflare-workers.svg",
+      "sha256": "b517c88be667cc4ceb8ce9aeac26e87d99fd05758ddc308f89ee8b24770e6159",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Cloudinary",
+      "file": "cloudinary.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/cloudinary.svg",
+      "sha256": "77d99a98c7648844f3ba66890a8ab113cf5031fd94874e0aa85f17dea92e72ad",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "CockroachDB",
+      "file": "cockroachdb.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/cockroachdb.svg",
+      "sha256": "dcb0ae94e6b28dbd8e0f366e58a51672c90139e104701289ee205cf4e1da262e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Coda",
+      "file": "coda.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/coda.svg",
+      "sha256": "effd5657faefe06f38b88d7264db6032aaa3b240262a406e26a620287123fa51",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Coinbase",
+      "file": "coinbase.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/coinbase.svg",
+      "sha256": "755d740e4136eacde4e1dda216cb170812dc7588d7764ea90f5352b78be66697",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Confluent",
+      "file": "confluent.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/confluent.svg",
+      "sha256": "a5ef808b1a022d490f23c3c8beb42cc9d621f8dec05a3a7444dac2f052fa259f",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Convex",
+      "file": "convex.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/convex.svg",
+      "sha256": "4dafe466c51191efc7c1da64f7a8f46157d7aa5631f5d96e84a9e39abc3d1f17",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Coolify",
+      "file": "coolify.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/coolify.svg",
+      "sha256": "e19a67cfb6d6287a2528ae300202d5ee23f304a864b640d1dff924ad79ae79d8",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Couchbase",
+      "file": "couchbase.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/couchbase.svg",
+      "sha256": "635c17e55ee878e93eeec72551d0f0a60c9be9c88e869a650beb125bd0971041",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Cube",
+      "file": "cube.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/cube.svg",
+      "sha256": "6c22174144d2547241fd1e625f3ac5baa56648c22a25ad522b0f57cb5ec51350",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Customer.io",
+      "file": "customerio.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/customerio.svg",
+      "sha256": "e756155ba7350efaff7a55df50fb637573129cc51088921a96df1596694600e7",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Datadog",
+      "file": "datadog.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/datadog.svg",
+      "sha256": "3bb43d0ec95a806ad77861582f2cb3cd4839c1770ce5f4b40daacf1e32be2483",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "DataStax",
+      "file": "datastax.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/datastax.svg",
+      "sha256": "31486ef857854f9ccddc52ff7418b624ac895bb907789b5ecd6d1d8dee9e617a",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Daytona",
+      "file": "daytona.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/daytona.svg",
+      "sha256": "18eb27193051171345f462db5ae729cdf165eacd6c55fd2a110412f97db18efc",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "dbt",
+      "file": "dbt.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/dbt.svg",
+      "sha256": "d3c2886a2cfb2cb9d4313f746ac2733fee3278d140940cb1e1eb94af44c17b78",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Deepgram",
+      "file": "deepgram.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/deepgram.svg",
+      "sha256": "391f7d32e87f97489a3f409fc80a38bc8ef592617070e735055bfaa2c6e6f711",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Google DeepMind",
+      "file": "deepmind.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/deepmind.svg",
+      "sha256": "b0fe3587c9cfe92eee70c00861be1572b15091c0366065e5bfbc83ecc4c31c05",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Descript",
+      "file": "descript.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/descript.svg",
+      "sha256": "c97ac91bdec6915b53e85e849f24ca0ae27a16ec9c7d05cc0180869d868ddb53",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "DigitalOcean",
+      "file": "digital-ocean.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/digital-ocean.svg",
+      "sha256": "f07a699e9512f8f50e6a1add8f3b5179c0ee4cb953c05487afee6be7acf70cfc",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Docusign",
+      "file": "docusign.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/docusign.svg",
+      "sha256": "fd805ea6b137ab6bbecccc7cc80db886f8661a228e87f9dad83d91afa3502fd1",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Dokploy",
+      "file": "dokploy.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/dokploy.svg",
+      "sha256": "362a02db395230f647899ed719fef6c5fbf47f2372ab7c7a256c1603f94e3607",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Dremio",
+      "file": "dremio.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/dremio.svg",
+      "sha256": "e9e078df21d05ae93669097e94766a7a00083be878db036d664efd197192ec5c",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Dropbox",
+      "file": "dropbox.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/dropbox.svg",
+      "sha256": "206ccba8cca897cfead55b69dbb93753711883b99d5529d787df5a4375bf9d39",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "DuckDB",
+      "file": "duckdb.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/duckdb.svg",
+      "sha256": "075115bfb2c07d6ea80dd3d0c246c2de49277b44929d0fb3c575a7cea5ae0e2e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Dynatrace",
+      "file": "dynatrace.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/dynatrace.svg",
+      "sha256": "f8c6dd86aa2ea3939636b37ce377d0ac3f4c3b7b67b2a39b0aeeccbea3570ce8",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Elasticsearch",
+      "file": "elasticsearch.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/elasticsearch.svg",
+      "sha256": "90a312cc9ff76cb4a32bdd3d67a2ba173b1d8b4b78da6c640da00a5f1f8c8483",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "ElevenLabs",
+      "file": "eleven-labs.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/eleven-labs.svg",
+      "sha256": "e9643312068cbadbc4329fbbb63261c458f4f97caa6b784460dfd7fdc2b4b8c1",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Excalidraw",
+      "file": "excalidraw.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/excalidraw.svg",
+      "sha256": "d9ebb10b01f9a6698afd10851916a2bfb9c3035a737c2739e67b5c90b830ef80",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Fastly",
+      "file": "fastly.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/fastly.svg",
+      "sha256": "5812842c0a3a610ebe8fe9535c12956ede3b594f694cb9473072a9b214942f8d",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Fastmail",
+      "file": "fastmail.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/fastmail.svg",
+      "sha256": "ceb6100f63e0c7b3ed42e7dc9ef35392737cffc690fee74e02134596eac8eb82",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Firebase",
+      "file": "firebase.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/firebase.svg",
+      "sha256": "4f64f6fd18f13c9356a684e6bbe89db123599becc14c6179643d06d2f4619eb3",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Flux Operator",
+      "file": "flux-operator.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/flux-operator.svg",
+      "sha256": "699efb144419ae8f35322223359d3e1f8e46250410336b094de4ae5938304e09",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Fly.io",
+      "file": "fly.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/fly.svg",
+      "sha256": "2927d13a5948231d686203c8c3d3d0d48bbbd91a8a4cf2641b307ed102ef8a8c",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Framer",
+      "file": "framer.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/framer.svg",
+      "sha256": "5edf065388d7ec4f6794dc2979bcca509d57b26fc2b84bf55117b75e20262806",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Freshworks",
+      "file": "freshdesk.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/freshdesk.svg",
+      "sha256": "d7ff61463fc5a96d7520355669c1b65c54c01ad76bd31985f37cab0ea4b5d333",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "GitBook",
+      "file": "gitbook.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/gitbook.svg",
+      "sha256": "402ae11087a05360a151a3ac586741f6dd3cb05efc52e065e123c2281f3b38da",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "GitLab",
+      "file": "gitlab.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/gitlab.svg",
+      "sha256": "feaf673c60048608bfcf77c2901f1f32dfe06aa18c69dd44b8c666c69c472b69",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Gong",
+      "file": "gongio.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/gongio.svg",
+      "sha256": "d0668462ec9f54bf9334f3136b2f602125ec3a101e2903fd71299b7c5e6422ab",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Google Analytics",
+      "file": "google-analytics.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/google-analytics.svg",
+      "sha256": "da69dd7b9c77e758318ee2b36fff0fa204b7d92f3f6c543a84826f55abfc0396",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Google Cloud Run",
+      "file": "google-cloud-run.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/google-cloud-run.svg",
+      "sha256": "2c043ce9a66613d82b3fe9836a1a03880a1d58891d8da3086af9b6e1820e949e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Google Kubernetes Engine",
+      "file": "google-kubernetes-engine.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/google-kubernetes-engine.svg",
+      "sha256": "7b4c2fa21ee83b3b8fb58c39f122b9c8c7e57c71cb73f7437684bf106d017dec",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Google Maps",
+      "file": "google-maps.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/google-maps.svg",
+      "sha256": "2a36a4a2a49e3ea944de0b26e8c813e57db0c7542894b4b45a82840f8df14dd9",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Google",
+      "file": "google.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/google.svg",
+      "sha256": "8338d9f69e841d31aaa051549910815c07229ad48fcdc38e3ef7463e8a8ed012",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Grafana",
+      "file": "grafana.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/grafana.svg",
+      "sha256": "95a8b66c7ea76649b0d42d1a623272fd2be886862f30d3716e8cd12f14a5b606",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Granola",
+      "file": "granola.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/granola.svg",
+      "sha256": "82826bd3a435a4c244b8e2e04f114bc30aab9117df704e48abb56f9060128fe4",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Greenhouse",
+      "file": "greenhouse.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/greenhouse.svg",
+      "sha256": "fd67f8cb0745dced3d66863ad4748eafa1f6002c8ccf36474ff82cd488b299aa",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Gusto",
+      "file": "gusto.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/gusto.svg",
+      "sha256": "f9cae10ca4ada5dea226d9f3f330f18468e2da24e572332f35e6f2a90bf34334",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "HashiCorp Terraform",
+      "file": "hashicorp-terraform.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/hashicorp-terraform.svg",
+      "sha256": "ed47a3461dfc0ca627b44642dae86175ff6e9f624dbd87a3251afba6899bda4a",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "HashiCorp Vault",
+      "file": "hashicorp-vault.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/hashicorp-vault.svg",
+      "sha256": "f25c46cbbf71008666a17d0c3fcaaf28ce463952fc4f8410d55f61c4a358bdf3",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Heroku",
+      "file": "heroku.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/heroku.svg",
+      "sha256": "4e852a37e5ff09778063fe9ff52ef9ae54fbcf593f6381f97cc0eb82a15453db",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Honeycomb",
+      "file": "honeycomb.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/honeycomb.svg",
+      "sha256": "708fda235799e0d63236defccd2801134c3efb2b284c2feffae9b474495131a5",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "HubSpot",
+      "file": "hubspot.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/hubspot.svg",
+      "sha256": "05b43527fc9234ad175ab50432306d2a9ed92280ee1645444d82dbce71e48fe9",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "incident.io",
+      "file": "incident.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/incident.svg",
+      "sha256": "9f6ca0c1af9ad8ffcd95d5e92b0678def41a3d892300b1285c0d2efc884ce8f2",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Klaviyo",
+      "file": "klaviyo.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/klaviyo.svg",
+      "sha256": "c3cab23601ef31eeb753a8392b67c957d0a8f9671d2da618de14c558f54ed740",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Koyeb",
+      "file": "koyeb.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/koyeb.svg",
+      "sha256": "db341419b43d018cff7bef0362ec6145714e8aa05183156e05b02efe024f76e6",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Kubernetes",
+      "file": "kubernetes.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/kubernetes.svg",
+      "sha256": "266f26d1a81ee08e11696aa2c63cf08363190fc23667830f439923c038d9e6a0",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "LangChain",
+      "file": "langchain.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/langchain.svg",
+      "sha256": "92ca7624afead79ec9dd62561dbd6b9f224d3b4a441d228641fd1a70f119d0c5",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "LaunchDarkly",
+      "file": "launchdarkly.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/launchdarkly.svg",
+      "sha256": "1387161101b7ccfa98f746d95bea2ecf813cb76869b5f4c8c1b4a29177143d85",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "LiveKit",
+      "file": "livekit.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/livekit.svg",
+      "sha256": "c7e4f0f291b7bf6ef8ecc7d729eb3c9be38e8d4f78509cd791a8ec2b0d00f75e",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Lucid",
+      "file": "lucid.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/lucid.svg",
+      "sha256": "ef6eece10004d4940b5922899214bf5713dde23ee4b45183f21004c49b290fa0",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Make",
+      "file": "make.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/make.svg",
+      "sha256": "454b57e9280a5218d256ac35974408a6a955f089fd6a854c14bb08add3a088c4",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Mapbox",
+      "file": "mapbox.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/mapbox.svg",
+      "sha256": "5fca727abe818bfc09c9068212a324b0877a049f0f7550c2e3f67057fbc6f8a7",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "MATLAB",
+      "file": "matlab.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/matlab.svg",
+      "sha256": "f21e7dfbc195d61a6a6c2d18f669d3284348e045d152f9e2064254e853c4a30e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Meilisearch",
+      "file": "meilisearch.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/meilisearch.svg",
+      "sha256": "60638f51ceaecfca4628044cca6908b8c201d0c0229e9f5a8b86b2a0caa54536",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Mercado Pago",
+      "file": "mercado-pago.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/mercado-pago.svg",
+      "sha256": "4299ec11af9344b4fb538af06e1a5f3a66bb3d7d037a8ff9862e6cd64d405a09",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Metabase",
+      "file": "metabase.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/metabase.svg",
+      "sha256": "4146ec57b0df941284311a8ebd6b626b2c804b80408c85dd5080d50371dfa1ef",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Microsoft Power BI",
+      "file": "microsoft-power-bi.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/microsoft-power-bi.svg",
+      "sha256": "4255eba3a1c7800d899d43103d6c4408166ddb78131e7c05524a70243a34336f",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Milvus",
+      "file": "milvus.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/milvus.svg",
+      "sha256": "327ce6d6c2540e4f73bf2e6808049a3ba82d55197e9a970e94facf92142a1720",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Mintlify",
+      "file": "mintlify.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/mintlify.svg",
+      "sha256": "3943a56499b82f690f0a7993e423aa7e10e0c0d66bd78f4cc936366b6736f022",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Miro",
+      "file": "miro.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/miro.svg",
+      "sha256": "8d8df374efe11f74e89c85cf4a467a774fb7df02341ed8b3fdf5b0a331665585",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "monday.com",
+      "file": "monday.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/monday.svg",
+      "sha256": "bc0d32f338f7da4a94ec43e9717fe1d006908e8f32a81309d22b5e19d2a4da0a",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "MongoDB",
+      "file": "mongodb.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/mongodb.svg",
+      "sha256": "9b83b213a569e5d18e4df37fa3612b215d58dde497245947815a5b0f31eeb38c",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Mural",
+      "file": "mural.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/mural.svg",
+      "sha256": "d65479fa37961d58fdf43cf55012d8d3db6332203679895337fcbe7dc536456a",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Neo4j",
+      "file": "neo4j.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/neo4j.svg",
+      "sha256": "396d2fb54429e8c9a4805a69bae59749555d9fd5eefa2fa22cd10eacc2e1dfa8",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Neon",
+      "file": "neon.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/neon.svg",
+      "sha256": "3548172b515cd22575a6c670fe9759036e7efc9874b13e5c07240ee53c40ee6e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Netlify",
+      "file": "netlify.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/netlify.svg",
+      "sha256": "1e5d0e9bd758d455192d067147c5d97b326ac77d2373fcb3e170ccfcbf0937c6",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "New Relic",
+      "file": "new-relic.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/new-relic.svg",
+      "sha256": "8a41d983bc156ebbab19f729e37b093f87444c13da7dba67eb5afb5d9a8ccbb1",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "ngrok",
+      "file": "ngrok.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/ngrok.svg",
+      "sha256": "512a06a34611ef7d791ab27fd5963eb4e5e86febeffa93170a100a0bc015a64b",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Northflank",
+      "file": "northflank.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/northflank.svg",
+      "sha256": "85c2fd4d7baf13e0c6a6c5d7a6fea19c8aacb90f48907123a072f140161a240c",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Oracle Cloud",
+      "file": "oracle-cloud.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/oracle-cloud.svg",
+      "sha256": "5643dc19834575e072fee8d691d240adc667b1fd1509be86d6712373155fb3c0",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "ORCID",
+      "file": "orcid.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/orcid.svg",
+      "sha256": "495226906759cda85ddc28b449ed6f12b60560678361864b9e14188f75d6a2c6",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "OVHcloud",
+      "file": "ovhcloud.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/ovhcloud.svg",
+      "sha256": "ab65efec83d5106fa649e1f3ec5db98beb20ec6708158362844c912c34e1d31a",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Paddle",
+      "file": "paddle.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/paddle.svg",
+      "sha256": "f2d8e83e27f3f290f163d76ee2e783df4af389518400d90ade64c4d097ccf60b",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "PagerDuty",
+      "file": "pagerduty.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/pagerduty.svg",
+      "sha256": "390c09f853ce8b01bc5a6686145ac512cacb796ea2f2e8a2f041094ae44b26dd",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "PayPal",
+      "file": "paypal.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/paypal.svg",
+      "sha256": "d1c3bc66c24407e63b39047c66baab99119942115d0f513aac017add5148648e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Penpot",
+      "file": "penpot.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/penpot.svg",
+      "sha256": "09dc6fe7bb0135682f17fdfc981ad140411c7a6ae7adc4eefa91286a41b52e6d",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Perplexity",
+      "file": "perplexity-ai.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/perplexity-ai.svg",
+      "sha256": "76cadd65989ea40043c6b505a3d8f434369cb7a08e6bd77a5c0d2dd31a8b7471",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Pinecone",
+      "file": "pinecone.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/pinecone.svg",
+      "sha256": "92e2c176e810da7cf9651fbc379101d7c25892536e8f0c1c9247034963c57ebc",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Pipedream",
+      "file": "pipedream.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/pipedream.svg",
+      "sha256": "b17f95938e0cd53675dc2660f45e279a44758defa1844c06e20ce9d31d96b0d8",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Pipedrive",
+      "file": "pipedrive.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/pipedrive.svg",
+      "sha256": "a069f861834ac718f3bc31cc717971cecf2542104e7c2a53f842c8c75710b4bc",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Plane",
+      "file": "plane.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/plane.svg",
+      "sha256": "985e5ecddc3d0506f1d9c6ed71299420ce29d77e5afcfa112c6f06e3e6080248",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "PlanetScale",
+      "file": "planetscale.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/planetscale.svg",
+      "sha256": "ade686f7f9ca6ebb0435afbd28af203a50caff30edd5c478a7335fae12cbf713",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Playwright",
+      "file": "playwright.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/playwright.svg",
+      "sha256": "58b76cb59fe12352b3a43040abe676a6393edefaf955cfbccc7a10089ef7e6a1",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "PostHog",
+      "file": "posthog.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/posthog.svg",
+      "sha256": "a578d8d3c648657dd112b93d7c851bb6c94b083c32462d2fa5fc0715471f94dc",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Postman",
+      "file": "postman.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/postman.svg",
+      "sha256": "7e88072e595733e9510b6362ae96140566974ea842a29426c415a4549ae65904",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Prisma",
+      "file": "prisma.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/prisma.svg",
+      "sha256": "0d6dd20fb8e59cf4a6a6f685b3c03d1d734384193e3877410ce840bb1d43cd1e",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Pulumi",
+      "file": "pulumi.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/pulumi.svg",
+      "sha256": "1c519f90901626d7f7ece490aacc961ed9cc206257a83255c2016722b7b58245",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Qdrant",
+      "file": "qdrant.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/qdrant.svg",
+      "sha256": "68b4e7f98592c1341c99d5bfbf55fcfec348b2ed4ad54d9bd91048ebd830722b",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "QuestDB",
+      "file": "questdb.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/questdb.svg",
+      "sha256": "c9b334184148796aaa9e53cbec9acc91e9fa4914bc8833dfd62860ba16d91ca2",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "QuickBooks",
+      "file": "quickbooks.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/quickbooks.svg",
+      "sha256": "d5a398a718e8cc41d8c4deaef430ba3db881351bc89b38cefb66046c0f42ded9",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Railway",
+      "file": "railway.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/railway.svg",
+      "sha256": "3e22cde367ddca01e9b78fb3a2f7288c9cc72fb76ef0133a6a6600cef7ca9057",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Ramp",
+      "file": "ramp.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/ramp.svg",
+      "sha256": "d332e46078069adacf11ff9cef0b8fddea3fdc114eae1974d33fc55e6d905c12",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Razorpay",
+      "file": "razorpay.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/razorpay.svg",
+      "sha256": "e3483689cd2e528880dc76da55e52d73a7cb03d6c9a1925e0bf9b71ffae2896f",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "ReadMe",
+      "file": "readme.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/readme.svg",
+      "sha256": "f140ffbe7c5e99936689232f73897eaef25a366ef992cb2ce4507d1707bbe975",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Redis",
+      "file": "redis.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/redis.svg",
+      "sha256": "b455c9357bcec23b1ce90a37f657f9efb0f2291d9386775e9c6ef2b8951b124c",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Render",
+      "file": "render.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/render.svg",
+      "sha256": "ee09996a19157a73dbaec1fef1d159a74de2d8e060525b6830c74f676bc6c411",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Replicate",
+      "file": "replicate.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/replicate.svg",
+      "sha256": "b9471730df4736d149ac9393e443eabc2e19a25b0ffe42d5d0864ea51b5e8159",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Resend",
+      "file": "resend.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/resend.svg",
+      "sha256": "7251dba7137e25a4117154bfdaef8333128a9dcc67446912ddcf6d6048573b12",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Rollbar",
+      "file": "rollbar.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/rollbar.svg",
+      "sha256": "0d6e9300f6a0ddaf80d9ca4698af619e7034c67e8710c39174693bf13a3fe1d8",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Rootly",
+      "file": "rootly.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/rootly.svg",
+      "sha256": "57c6569fac6c402d85538e4314ce8af5eb4186aca68a5753009f7912f59388e4",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "ROS",
+      "file": "ros.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/ros.svg",
+      "sha256": "68c47b649cb753047dd654a731b4f32015c12736d560c7f694380e84152d53db",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Runway",
+      "file": "runway.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/runway.svg",
+      "sha256": "ef0fbd9493bef73b1db7d69910078fbc90024780e4e326d33107983ebd66a4e0",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Salesforce",
+      "file": "salesforce.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/salesforce.svg",
+      "sha256": "d541c1e6a2705bef4320df74509204484b58a213ad414e24ad182643df7d6d54",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Scaleway",
+      "file": "scaleway-member.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/scaleway-member.svg",
+      "sha256": "57f737c19d237f90b9a88dabc904e27fa5aa6ad6fc8122bb5b0bcfd635a790fa",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Semantic Scholar",
+      "file": "semantic-scholar.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/semantic-scholar.svg",
+      "sha256": "9b5cc313b1c0503f7e6efcfcdec4904684d1d5b82f07e528ca9bdb9d35fde00d",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Sentry",
+      "file": "sentry.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/sentry.svg",
+      "sha256": "3f155c8a4646023c6c79026ede0d4af0f2412a45766012c4f2aaca7eac4fe35f",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "shadcn/ui",
+      "file": "shadcn-ui.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/shadcn-ui.svg",
+      "sha256": "e428d7ab874700aa57e64263a6481c1cafc29864028f99b3c7bcd545dc87f90c",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Shopify",
+      "file": "shopify.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/shopify.svg",
+      "sha256": "cb3778a82f0016b588009c7650c36ddbcba916db01994959f3265937c9b83bd1",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Shortcut",
+      "file": "shortcut.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/shortcut.svg",
+      "sha256": "f214f3d1b382f4b595a819d8a1024de4bbb03a2091e40c6936766e701db6a4c5",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "SingleStore",
+      "file": "singlestore.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/singlestore.svg",
+      "sha256": "063262365c309b02ae9d213a2decfebeedf81ce31f7e4041f5d8f67fab42ba33",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Snyk",
+      "file": "snyk.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/snyk.svg",
+      "sha256": "f665cf4647a326e339febe174fa5e9950e5ff22e06f18bf985e67248c7274568",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Socket",
+      "file": "socket.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/socket.svg",
+      "sha256": "bd9ffe6e821d60cf160b2b3aef572e690c0f1ea50d774a2c49145089bbf80f69",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "SonarQube",
+      "file": "sonarqube.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/sonarqube.svg",
+      "sha256": "160c4188e64864aeb74272f295096dd7269972221950d28004f5b342752ecb6d",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Sourcegraph",
+      "file": "sourcegraph.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/sourcegraph.svg",
+      "sha256": "f6e9e6574ef745a13eab99a335f2c57646ad84f82bb448b57632d455b9098926",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Spaceship",
+      "file": "spaceship.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/spaceship.svg",
+      "sha256": "c076635c616c2e48dfd1d0464cf6e9236b7217cdf6b14c3087afea81ee457aa2",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Speakeasy",
+      "file": "speakeasy-development.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/speakeasy-development.svg",
+      "sha256": "86b567799ffba04a7add97dd9afbe916cec238037c7c504ef37fc9f053a44d55",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Square",
+      "file": "square.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/square.svg",
+      "sha256": "59540cd00b547a665ecbe3fd8191f6b5f833109ae909a3d8e9573bb73ad8a534",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Storybook",
+      "file": "storybook.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/storybook.svg",
+      "sha256": "16b25db480230f49e58abd94e85760d4d511f8aeb1491eb0c340e4a071eb49de",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Stytch",
+      "file": "stytch.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/stytch.svg",
+      "sha256": "eb1a63d07e121c4af514ff4ea1eb76a1b8f0532aaeca2511e6b3f9bbe8a6f708",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Tableau",
+      "file": "tableau.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/tableau.svg",
+      "sha256": "77cb7338e06bb6a7957b5f80cf9f3dc31920cd5241975dffb30cbaf648e06182",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Teradata",
+      "file": "teradata.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/teradata.svg",
+      "sha256": "6053168cf0d2de14fe7ea95e054c7c8b2c7621f56503b0438419708889aa2776",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Todoist",
+      "file": "todoist.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/todoist.svg",
+      "sha256": "e2e2c52f23dd012f10bd30d3fbfa0bdf3a3a08aa0d3d0c8fb15c15ec47f7f1de",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Turso",
+      "file": "turso.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/turso.svg",
+      "sha256": "2ced4ccd84ceef9008173fc1e988d222a50ee62825e3c05e3801d914713c9706",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Twilio",
+      "file": "twilio.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/twilio.svg",
+      "sha256": "e5e501a739c18cbeb5c9ea496677b3ddb48569dfe17c24e3e57cfc05cf71ce02",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Upstash",
+      "file": "upstash.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/upstash.svg",
+      "sha256": "a3a343741046aad39810268ab23e44ce4c94b6dc340dd3f63cd736190fed27a9",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Vultr",
+      "file": "vultr.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/vultr.svg",
+      "sha256": "afc90be72e1f6653c2f6c23b993b94a134170e451c668580e980a7c4cac75f37",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Webflow",
+      "file": "webflow.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/webflow.svg",
+      "sha256": "2248b88dd6caee03f373bf44b373b4d3f8a9950eae813a12a6955fd0ba790adb",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Weights & Biases",
+      "file": "weights-and-biases.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/weights-and-biases.svg",
+      "sha256": "fc4ca824ca0591b1bb7d8a970860250e1876015535e984068d3463b20a606f50",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Wise",
+      "file": "wise.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/wise.svg",
+      "sha256": "882842c0a729e633e84fff24bf9edecec8216b8bf0b47f866e32f82d41fb6c18",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Wix",
+      "file": "wix.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/wix.svg",
+      "sha256": "84622fd683c32bf3618757ef6ba39e9fb34d5ef3515f6a32da450805f85a8129",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "WorkOS",
+      "file": "workos.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/workos.svg",
+      "sha256": "9ff41f237063ef3aa6305d8b10619dafb9021720ea8c7691476629e89c8af17f",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Xero",
+      "file": "xero.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/xero.svg",
+      "sha256": "2d48c957b9adad058109fd4ef7ff96c24e6ccf0958809995ca823fbbf4acbc4a",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Zapier",
+      "file": "zapier.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/zapier.svg",
+      "sha256": "97ac928aca41e786667c13d3fc6e3f183694ecbf60be4e12d7a2c13b685d893e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Zoom",
+      "file": "zoom.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/zoom.svg",
+      "sha256": "9190035e33a3e09a09d1db6f2d8bc8e489099b38ae63af8a8c2347e770bdee1a",
+      "rendering": "original-colors"
     }
   ],
   "existingOpenAI": {

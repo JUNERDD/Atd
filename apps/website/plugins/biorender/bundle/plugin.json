@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "biorender",
+  "version": "1.0.0",
+  "description": "Connect Atd to BioRender to search official scientific icon libraries, explore pathway templates, and review your BioRender figures.",
+  "homepage": "https://www.biorender.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["biorender", "scientific-illustration", "figures", "pathways", "biology"]
+}

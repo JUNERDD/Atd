@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "anthropic-dev-skills",
+  "version": "1.0.0",
+  "description": "Anthropic's Apache-2.0 developer skills for MCP server engineering, Playwright webapp testing, Agent Skill authoring, Claude API SDKs, and HTML artifact bundling.",
+  "homepage": "https://github.com/anthropics/skills",
+  "repository": "https://github.com/anthropics/skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Anthropic",
+    "url": "https://github.com/anthropics/skills"
+  },
+  "keywords": [
+    "anthropic",
+    "mcp",
+    "playwright",
+    "claude-api",
+    "skill-creator",
+    "developer",
+    "skills"
+  ]
+}

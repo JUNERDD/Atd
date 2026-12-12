@@ -5,7 +5,7 @@ import {
   type PluginSummary,
   type SubagentPermissions,
 } from '@atd/agent-contracts';
-import { readCount, readEnabled, readFlag, readString } from './wire-read';
+import { readCount, readEnabled, readFlag, readObject, readString } from './wire-read';
 
 /**
  * Extension catalog rows as the renderer reads them from the service bridge. Wire values arrive
@@ -75,6 +75,7 @@ export interface ExtensionAgentRow extends ExtensionPluginRef {
 
 export interface ExtensionMcpRow extends ExtensionPluginRef {
   serverId: string;
+  configRevision?: number | undefined;
   state: string;
   lastError: string;
   disabled: boolean;
@@ -83,6 +84,11 @@ export interface ExtensionMcpRow extends ExtensionPluginRef {
   toolCount: number;
   resourceCount: number;
   promptCount: number;
+  transport?: 'stdio' | 'streamable-http' | 'sse' | undefined;
+  endpoint?: string | undefined;
+  /** Tri-state OAuth sign-in indicator: absent (`undefined`) must never be coerced to `false`. */
+  oauthSignedIn?: boolean | undefined;
+  oauthAccountLabel?: string | undefined;
 }
 
 /** The translated source a skill row names; null for a skill without one. */
@@ -149,6 +155,21 @@ function asRoleTool(value: unknown): ExtensionRoleTool | null {
 function asApproval(value: string): McpLaunchApprovalState {
   if (value === 'required' || value === 'changed' || value === 'approved') return value;
   return 'notRequired';
+}
+
+function asMcpTransport(value: string): ExtensionMcpRow['transport'] {
+  if (value === 'stdio' || value === 'streamable-http' || value === 'sse') return value;
+  return undefined;
+}
+
+function readOptionalBoolean(value: unknown, key: string): boolean | undefined {
+  const raw = readObject(value, key);
+  return typeof raw === 'boolean' ? raw : undefined;
+}
+
+function readOptionalPositiveInt(value: unknown, key: string): number | undefined {
+  const raw = readObject(value, key);
+  return typeof raw === 'number' && Number.isInteger(raw) && raw >= 1 ? raw : undefined;
 }
 
 function asPluginRef(value: unknown): ExtensionPluginRef {
@@ -249,17 +270,26 @@ export function asAgentDiagnostic(value: unknown): PluginSummary['diagnostics'][
 
 export function asMcpRow(value: unknown): ExtensionMcpRow | null {
   const serverId = readString(value, 'serverId');
-  return serverId
-    ? {
-        serverId,
-        state: readString(value, 'state'),
-        lastError: readString(value, 'lastError'),
-        disabled: readFlag(value, 'disabled'),
-        approval: asApproval(readString(value, 'approval')),
-        toolCount: readCount(value, 'toolCount'),
-        resourceCount: readCount(value, 'resourceCount'),
-        promptCount: readCount(value, 'promptCount'),
-        ...asPluginRef(value),
-      }
-    : null;
+  if (!serverId) return null;
+  const configRevision = readOptionalPositiveInt(value, 'configRevision');
+  const transport = asMcpTransport(readString(value, 'transport'));
+  const endpoint = readString(value, 'endpoint') || undefined;
+  const oauthSignedIn = readOptionalBoolean(value, 'oauthSignedIn');
+  const oauthAccountLabel = readString(value, 'oauthAccountLabel') || undefined;
+  return {
+    serverId,
+    ...(configRevision !== undefined ? { configRevision } : {}),
+    state: readString(value, 'state'),
+    lastError: readString(value, 'lastError'),
+    disabled: readFlag(value, 'disabled'),
+    approval: asApproval(readString(value, 'approval')),
+    toolCount: readCount(value, 'toolCount'),
+    resourceCount: readCount(value, 'resourceCount'),
+    promptCount: readCount(value, 'promptCount'),
+    ...(transport !== undefined ? { transport } : {}),
+    ...(endpoint !== undefined ? { endpoint } : {}),
+    ...(oauthSignedIn !== undefined ? { oauthSignedIn } : {}),
+    ...(oauthAccountLabel !== undefined ? { oauthAccountLabel } : {}),
+    ...asPluginRef(value),
+  };
 }

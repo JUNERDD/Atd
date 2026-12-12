@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dynatrace",
+  "version": "1.0.0",
+  "description": "Connect Atd to your Dynatrace tenant for Davis AI root-cause analysis, DQL log and metric queries, and Smartscape topology inspection.",
+  "homepage": "https://docs.dynatrace.com/docs/analyze-explore-automate/davis-ai/mcp-server",
+  "repository": "https://github.com/dynatrace-oss/dynatrace-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Dynatrace",
+    "url": "https://www.dynatrace.com"
+  },
+  "keywords": ["dynatrace", "davis-ai", "dql", "observability", "apm", "topology"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "dynatrace": {
+          "allowedHostSuffixes": [".apps.dynatrace.com"]
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

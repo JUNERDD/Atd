@@ -1,0 +1,61 @@
+category: developer
+order: 107
+updated: '2026-12-09'
+en:
+  title: Render
+  tagline: Manage Render services, Blueprints, logs & metrics with skills.
+  summary: Connects Atd to Render via account sign-in and bundles all 22 official Render skills covering Blueprints, compute services, Postgres, Key Value, scaling, and debugging.
+  overview: |-
+    Keep an eye on Render web services, static sites, background workers, cron jobs, and databases directly from Atd. Sign in with your Render account to check deploy history, filter live logs, and inspect resource telemetry.
+
+    Bundles all 22 official Render skills consolidated into 5 focused workflows: deploys & render.yaml Blueprints (including Heroku migrations), compute services & Workflows/Sandboxes, Postgres & Key Value storage, networking & autoscaling, and live debugging.
+  uses:
+    - title: Author Blueprints and deploy apps
+      text: Generate validated render.yaml Blueprints, Docker builds, and Heroku-to-Render migration plans.
+    - title: Configure every Render service type
+      text: Follow official patterns for web services, workers, cron jobs, private services, Sandboxes, and Workflows.
+    - title: Manage Postgres, Key Value & disks
+      text: Set up Render Postgres, Key Value stores, persistent disks, and environment variable groups.
+    - title: Debug deploys and monitor metrics
+      text: Filter live service logs, diagnose OOM restarts, and tune scaling and custom domains.
+  demo:
+    surface: panel
+    caption: Atd inspects Render telemetry and logs after a latency alert.
+    steps:
+      - user: Check memory usage and recent errors for billing-api on Render.
+      - tool:
+          name: render:get_metrics
+          input: service="billing-api" metrics="memory,http_5xx" range="2h"
+          output:
+            - 'Memory: 482 MB / 512 MB (94% peak at 08:10 UTC)'
+            - 'Errors: 3x OOM restart events since deploy dep-91c4'
+      - agent: billing-api hit 94% of its 512 MB limit and restarted 3 times after deploy dep-91c4. Want me to inspect the logs right before the first OOM?
+zh:
+  title: Render
+  tagline: 管理 Render 服务与日志指标，内置官方全套 Blueprints 与部署技能。
+  summary: 一键登录连接 Render 平台，并整合官方 22 项技能精编的 5 组工作流，覆盖 Blueprints、各类服务、Postgres、Key Value、扩缩容与故障排查。
+  overview: |-
+    在 Atd 中直接查看并运维 Render 上的 Web 服务、静态站点、后台 Worker、定时任务与托管数据库。使用 Render 账号一键登录后，可随时查阅部署历史、按条件过滤实时日志并追踪 CPU/内存指标。
+
+    插件内置由 Render 官方 22 项技能整合而成的 5 组工作流：部署与 render.yaml Blueprints（含 Heroku 迁移）、全系列计算服务与 Sandboxes/Workflows、Postgres/Key Value 与持久化磁盘、网络与自动扩缩容，以及线上排障监控。
+  uses:
+    - title: 编写 Blueprints 并平滑部署
+      text: 生成规范的 render.yaml、Docker 配置以及 Heroku 到 Render 的完整迁移方案。
+    - title: 配置全系列 Render 服务类型
+      text: 涵盖 Web 服务、静态站、私有服务、后台 Worker、Cron、Sandboxes 与 Workflows。
+    - title: 管理 Postgres、Key Value 与磁盘
+      text: 配置托管数据库、缓存队列、持久化磁盘挂载以及环境变量分组。
+    - title: 排查构建故障与实时监控
+      text: 关联日志与资源曲线定位 OOM 重启和延迟尖峰，按需调整域名与扩缩策略。
+  demo:
+    surface: panel
+    caption: 智能体查看 Render 服务内存遥测与重启记录。
+    steps:
+      - user: 帮我查一下 Render 上 billing-api 的内存占用和最近报错。
+      - tool:
+          name: render:get_metrics
+          input: service="billing-api" metrics="memory,http_5xx" range="2h"
+          output:
+            - 内存峰值：482 MB / 512 MB（08:10 UTC 达 94%）
+            - 自部署 dep-91c4 以来发生 3 次 OOM 重启
+      - agent: billing-api 在部署 dep-91c4 后内存触及 94% 并触发了 3 次 OOM 重启。需要我继续拉取首次重启前的日志吗？

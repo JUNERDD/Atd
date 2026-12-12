@@ -3,7 +3,16 @@ import { join } from 'node:path';
 import { isAgentReservedName, isPluginName, normalizePlugin } from '@atd/plugin-kit';
 import { createNodeFs } from '@atd/plugin-kit/node';
 import { Value } from 'typebox/value';
-import { deriveSettings, deriveTrust, minAtdRelease } from './plugins-derive.ts';
+import {
+  clearMarketplaceIconCache,
+  derivePrerequisites,
+  deriveSettings,
+  deriveSetupKind,
+  deriveTrust,
+  marketplaceIconsPath,
+  minAtdRelease,
+  resolveMarketplaceIcon,
+} from './plugins-derive.ts';
 import { packPluginBundle, type PackedPluginTarball } from './plugins-pack.ts';
 import { derivePlaces } from './plugins-places.ts';
 import { deriveThemes, themePreviewCss } from './plugins-themes.ts';
@@ -13,12 +22,12 @@ import {
   layerOf,
   readPluginMarket,
   splitOverviewParagraphs,
+  validateAtdBundle,
   validateThemeDefinition,
 } from './plugins-validate.ts';
 import {
   PluginCatalogSchema,
   type PluginCatalog,
-  type PluginDemos,
   type PluginDetail,
   type PluginEntry,
 } from './src/content/plugins-schema.ts';
@@ -66,7 +75,6 @@ export function listPluginSlugs(root: string): { slug: string }[] {
 export interface LoadedPlugins {
   entries: PluginEntry[];
   details: Map<string, PluginDetail>;
-  demos: PluginDemos;
   /** The theme previews' stylesheet (`virtual:atd-plugin-themes.css`). */
   themeCss: string;
   tarballs: Map<string, PackedPluginTarball>;
@@ -112,6 +120,7 @@ async function loadPlugin(root: string, slug: string, watch: (file: string) => v
       validateThemeDefinition(slug, component.name, component.definition);
     }
   }
+  validateAtdBundle(slug, normalized, bundleDir);
   const themes = deriveThemes(slug, normalized);
   for (const lang of ['en', 'zh'] as const) {
     if (!market[lang].demo && themes.length === 0) {
@@ -141,6 +150,11 @@ async function loadPlugin(root: string, slug: string, watch: (file: string) => v
     demo: market[lang].demo ?? null,
   });
 
+  const setupKind = deriveSetupKind(normalized, market.authMode);
+  const icon = resolveMarketplaceIcon(root, slug, market.icon);
+  const prerequisites = derivePrerequisites(normalized);
+  const authOptional = market.authMode === 'optional-oauth' ? true : undefined;
+
   const entry: PluginEntry = {
     slug,
     version,
@@ -148,6 +162,9 @@ async function loadPlugin(root: string, slug: string, watch: (file: string) => v
     updated: market.updated,
     category: market.category,
     featured: market.featured === true,
+    shelfFeatured: market.shelfFeatured === true,
+    setupKind,
+    icon,
     layer: layerOf(normalized),
     engines,
     minAtd: minAtdRelease(slug, engines.atd),
@@ -169,7 +186,7 @@ async function loadPlugin(root: string, slug: string, watch: (file: string) => v
     settings: deriveSettings(normalized),
     copy: { en: detailCopy('en'), zh: detailCopy('zh') },
   };
-  return { entry, detail, packed, themes };
+  return { entry, detail, packed, themes, authOptional, prerequisites };
 }
 
 /**
@@ -182,6 +199,10 @@ export async function loadPlugins(
   watch: (file: string) => void,
   options: LoadPluginsOptions = { complete: true },
 ): Promise<LoadedPlugins> {
+  clearMarketplaceIconCache();
+  const iconsManifest = marketplaceIconsPath(root);
+  if (existsSync(iconsManifest)) watch(iconsManifest);
+
   const records = await Promise.all(
     pluginFolders(root).map((slug) => loadPlugin(root, slug, watch)),
   );
@@ -204,12 +225,6 @@ export async function loadPlugins(
 
   const entries = records.map((record) => record.entry);
   const details = new Map(records.map((record) => [record.entry.slug, record.detail]));
-  const demos: PluginDemos = Object.fromEntries(
-    records.map(({ detail }) => [
-      detail.slug,
-      { en: detail.copy.en.demo, zh: detail.copy.zh.demo },
-    ]),
-  );
   const generatedAt = entries.reduce(
     (latest, entry) => (entry.updated > latest ? entry.updated : latest),
     entries[0]?.updated ?? new Date().toISOString().slice(0, 10),
@@ -217,7 +232,7 @@ export async function loadPlugins(
   const catalog: PluginCatalog = {
     version: 1,
     generatedAt,
-    plugins: entries.map((entry) => ({
+    plugins: records.map(({ entry, authOptional, prerequisites }) => ({
       id: entry.slug,
       version: entry.version,
       updated: entry.updated,
@@ -228,7 +243,13 @@ export async function loadPlugins(
       layer: entry.layer,
       category: entry.category,
       title: { en: entry.copy.en.title, zh: entry.copy.zh.title },
+      tagline: { en: entry.copy.en.tagline, zh: entry.copy.zh.tagline },
       summary: { en: entry.copy.en.summary, zh: entry.copy.zh.summary },
+      icon: entry.icon,
+      setupKind: entry.setupKind,
+      featured: entry.featured || entry.shelfFeatured,
+      ...(authOptional ? { authOptional } : {}),
+      ...(prerequisites ? { prerequisites } : {}),
     })),
   };
   if (!Value.Check(PluginCatalogSchema, catalog)) {
@@ -240,7 +261,6 @@ export async function loadPlugins(
   return {
     entries,
     details,
-    demos,
     themeCss: themePreviewCss(records.flatMap((record) => record.themes)),
     tarballs: new Map(records.map((record) => [record.packed.tarballPath, record.packed])),
     catalog,

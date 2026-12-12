@@ -1,0 +1,66 @@
+category: developer
+order: 847
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Superpowers SDLC
+  tagline: Disciplined brainstorming, planning, TDD, debugging, and checks.
+  summary: MIT software engineering skill framework from obra/superpowers bundling six core SDLC skills, a code-reviewer subagent, and five slash commands.
+  overview: |-
+    Replace ad-hoc coding loops with a disciplined, evidence-driven engineering workflow. Ported from Jesse Vincent's MIT-licensed Superpowers framework, this bundle guides Atd from initial brainstorming and step-by-step plans through strict Red-Green-Refactor TDD, four-phase root-cause debugging, subagent code review, and empirical pre-completion verification.
+
+    Runs 100% locally with zero setup—invoke /brainstorm, /write-plan, /tdd, /debug-root-cause, or /verify whenever quality and rigor matter.
+  uses:
+    - title: Design before writing code
+      text: Clarify constraints, compare trade-offs, and turn approved designs into small, verifiable implementation plans.
+    - title: Enforce strict Red-Green-Refactor TDD
+      text: Write a failing test first, verify the failure reason, implement the minimum fix, and refactor safely.
+    - title: Trace bugs to their true root cause
+      text: Stop shotgun patching by reproducing failures, tracing data backward, and validating one hypothesis at a time.
+    - title: Verify claims with fresh evidence
+      text: Gate completion on freshly executed test and build commands plus an independent code-reviewer subagent pass.
+  demo:
+    surface: panel
+    caption: Run /debug-root-cause to trace a flaky retry failure back to its root cause.
+    steps:
+      - command:
+          title: /debug-root-cause
+          hint: webhook-retry.test.ts intermittently times out after 5s
+      - tool:
+          name: skill:systematic-debugging
+          input: phase="root-cause-tracing" target="webhook-retry.test.ts"
+          output:
+            - Reproduced failure in 3/10 runs with fixed 50ms sleep
+            - Traced cause to jittered backoff exceeding hardcoded test timeout
+      - agent: 'Root cause isolated: the test waited on a fixed timer instead of a condition. I replaced the sleep with condition-based waiting, added a deterministic backoff test, and verified 20/20 clean runs.'
+zh:
+  title: Superpowers 工程纪律套件
+  tagline: 系统化的需求脑暴、实施规划、严格 TDD、根因排错与实证验收。
+  summary: 源自 obra/superpowers 的 MIT 开源软件工程框架，内含六大核心研发技能、代码评审子智能体与五条研发工作流斜杠命令。
+  overview: |-
+    告别盲目试错式的编码循环，将严谨的软件工程纪律内置到每一次对话中。本插件移植自 Jesse Vincent 开源的 MIT 项目 Superpowers，完整覆盖需求脑暴、任务拆解规划、红-绿-重构测试驱动开发、四阶段根因排错、子智能体评审与交付前实证核验。
+
+    纯本地零配置，随时通过 /brainstorm、/write-plan、/tdd、/debug-root-cause 与 /verify 保持高标准的工程交付质量。
+  uses:
+    - title: 先对齐设计再动手写代码
+      text: 逐项澄清边界条件、权衡方案取舍，并将确认后的设计拆解为小步可验证的实施计划。
+    - title: 严格执行红-绿-重构 TDD
+      text: 先编写失败测试并验证失败原因，再完成最小可行实现，最后在测试护航下重构代码。
+    - title: 四阶段追查 Bug 真正根因
+      text: 拒绝盲目打补丁，严格按复现、反向溯源、单假设验证与回归测试固化来彻底解决问题。
+    - title: 用最新实测输出把守交付关
+      text: 强制在宣称完成前重新执行测试与构建，并可召唤独立代码评审子智能体交叉复核。
+  demo:
+    surface: panel
+    caption: 运行 /debug-root-cause 追查偶发超时的 Webhook 重试测试根因。
+    steps:
+      - command:
+          title: /debug-root-cause
+          hint: webhook-retry.test.ts 偶发 5 秒超时失败
+      - tool:
+          name: skill:systematic-debugging
+          input: phase="root-cause-tracing" target="webhook-retry.test.ts"
+          output:
+            - 在 10 次运行中复现 3 次超时，均卡在固定 50ms sleep 等待处
+            - 溯源定位：退避抖动叠加后偶发超过写死的测试超时阈值
+      - agent: 根因已确认并修复：将固定等待替换为基于状态的事件等待，补齐确定性退避单元测试，并实测连续 20 次运行全部通过。

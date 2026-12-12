@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "stytch",
+  "version": "1.0.0",
+  "description": "Connect Atd to Stytch with OAuth sign-in to manage projects, redirect URLs, email templates, and B2B organization authentication settings.",
+  "homepage": "https://stytch.com/docs",
+  "repository": "https://github.com/stytchauth",
+  "license": "MIT",
+  "author": {
+    "name": "Stytch",
+    "url": "https://stytch.com"
+  },
+  "keywords": ["stytch", "authentication", "passwordless", "b2b-auth", "sso"]
+}

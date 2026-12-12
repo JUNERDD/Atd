@@ -1,0 +1,57 @@
+category: developer
+order: 135
+updated: 2026-12-08
+en:
+  title: HashiCorp Terraform
+  tagline: Search official Terraform Registry providers, modules, and policies.
+  summary: Launches HashiCorp’s official Terraform container locally via Docker to look up verified Registry provider schemas, modules, and policy libraries.
+  overview: |-
+    Write accurate Terraform HCL backed by live HashiCorp Registry documentation. This plugin launches HashiCorp’s official container image locally through Docker with zero API keys needed for public Registry lookups.
+
+    Search exact provider resource arguments, compare verified modules, and check policy sets without guessing deprecated attributes.
+  uses:
+    - title: Look up live provider schemas
+      text: Check exact resource arguments, data sources, and version changes directly from Terraform Registry.
+    - title: Discover verified Registry modules
+      text: Inspect module inputs, outputs, and recent releases before adding dependencies to HCL.
+    - title: Run cleanly inside Docker
+      text: Launches HashiCorp’s official isolated container image on demand with Atd’s confirmation gate.
+  demo:
+    surface: panel
+    caption: Atd looks up current Terraform AWS provider resource arguments from the Registry.
+    steps:
+      - user: Check the latest arguments for aws_s3_bucket_lifecycle_configuration in Terraform.
+      - tool:
+          name: hashicorp-terraform:get_provider_docs
+          input: provider="hashicorp/aws" resource="aws_s3_bucket_lifecycle_configuration"
+          output:
+            - 'Provider hashicorp/aws v5.x · Required: bucket, rule'
+            - 'Note: rule.filter {} replaces deprecated rule.prefix'
+      - agent: In hashicorp/aws v5.x, aws_s3_bucket_lifecycle_configuration requires bucket and rule blocks, and uses rule.filter {} instead of the deprecated prefix attribute.
+zh:
+  title: HashiCorp Terraform
+  tagline: 实时查询 Terraform Registry 官方 Provider、模块与策略文档。
+  summary: 通过本机 Docker 运行 HashiCorp 官方容器镜像，免密钥检索最新 Provider 字段、模块与合规策略。
+  overview: |-
+    基于 Terraform Registry 实时官方文档编写更准确的 HCL 代码。本插件通过你本机的 Docker 唤起 HashiCorp 官方容器镜像，查询公开 Registry 文档无需任何密钥。
+
+    随时核对 Provider 资源参数、已验证模块的输入输出与版本变更，避免使用废弃属性。
+  uses:
+    - title: 实时核对 Provider 资源字段
+      text: 直接从 Terraform Registry 拉取最新资源参数、数据源与版本变更说明。
+    - title: 筛选官方与认证模块
+      text: 在引入模块前快速查看输入变量、输出值与发布版本。
+    - title: 容器化隔离按需运行
+      text: 通过本机 Docker 启动官方镜像，每次调用均受 Atd 确认保护。
+  demo:
+    surface: panel
+    caption: 智能体实时查询 Terraform AWS Provider 最新生命周期配置字段。
+    steps:
+      - user: 帮我查一下 Terraform 里 aws_s3_bucket_lifecycle_configuration 的最新必填参数。
+      - tool:
+          name: hashicorp-terraform:get_provider_docs
+          input: provider="hashicorp/aws" resource="aws_s3_bucket_lifecycle_configuration"
+          output:
+            - hashicorp/aws v5.x · 必填：bucket、rule
+            - 提示：已使用 rule.filter {} 替代废弃的 rule.prefix
+      - agent: 在 hashicorp/aws v5.x 中，该资源需要 bucket 与 rule 块，且规则匹配应使用 rule.filter {} 替代已废弃的 prefix。

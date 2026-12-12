@@ -1,0 +1,61 @@
+category: developer
+order: 845
+updated: '2026-12-09'
+en:
+  title: Anthropic Developer Skills
+  tagline: Build MCP servers, test web apps, author skills, and integrate Claude.
+  summary: Five Apache-2.0 engineering skills from anthropics/skills for MCP server development, Playwright testing, skill authoring, Claude API SDKs, and React HTML bundles.
+  overview: |-
+    Bring Anthropic's core developer workflows directly into Atd with five open-source engineering skills. Design well-typed MCP servers, automate local browser checks with Playwright, benchmark new Agent Skills, and write up-to-date Anthropic SDK integrations without stale API guesswork.
+
+    Runs locally with zero external services or credentials—each skill bundles structured reference guides and helper scripts ready for your workspace.
+  uses:
+    - title: Engineer reliable MCP servers
+      text: Follow best practices for TypeScript and Python MCP tools, pagination, error hints, and automated evaluation suites.
+    - title: Automate local webapp testing
+      text: Boot local dev servers cleanly and verify interactive UI flows, DOM state, and console logs with Playwright.
+    - title: Author and benchmark Agent Skills
+      text: Draft focused SKILL.md instructions, tune trigger descriptions, and grade outputs against structured rubrics.
+    - title: Build with current Claude API SDKs
+      text: Reference accurate TypeScript, Python, and cURL patterns for streaming, adaptive thinking, tool use, and prompt caching.
+  demo:
+    surface: panel
+    caption: Use mcp-builder to scaffold and evaluate a new TypeScript MCP server.
+    steps:
+      - user: Help me design a TypeScript MCP server for our internal changelog with proper tool annotations and evals.
+      - tool:
+          name: skill:mcp-builder
+          input: language="typescript" target="changelog-mcp"
+          output:
+            - Loaded Node/TypeScript MCP implementation guide and tool schema checklist
+            - Loaded evaluation rubric and script templates
+      - agent: Let's start with the tool contract—read-only search and release-diff tools with cursor pagination and actionable error messages—then generate the evaluation suite.
+zh:
+  title: Anthropic 开发者技能集
+  tagline: 构建 MCP 服务、自动化前端测试、编写技能并接入 Claude API。
+  summary: 源自 anthropics/skills 的五项 Apache-2.0 工程技能，覆盖 MCP 服务开发、Playwright 测试、技能评测编写、Claude SDK 集成与单文件 HTML 构建。
+  overview: |-
+    将 Anthropic 官方开源的五项核心工程技能直接引入 Atd：按最佳实践构建类型安全的 MCP 服务，使用 Playwright 自动化验证本地 Web 应用，科学编写并评测 Agent Skill，并参考最新 TypeScript / Python / cURL 文档集成 Claude API。
+
+    纯本地运行、无需账号配置，开箱即用所有参考文档与辅助脚本。
+  uses:
+    - title: 规范开发高质量 MCP 服务
+      text: 涵盖 TypeScript 与 Python 的工具契约设计、分页、错误提示以及自动化评测套件编写。
+    - title: 自动化验证本地 Web 应用
+      text: 托管启动本地开发服务器，用 Playwright 检查页面交互、DOM 状态与控制台日志。
+    - title: 编写并评测 Agent Skills
+      text: 梳理精炼的 SKILL.md 指令、优化触发描述，并用结构化评分脚本验证技能表现。
+    - title: 对齐最新 Claude API 与 SDK
+      text: 查阅流式输出、自适应思考、工具调用与缓存等最新官方用法，避免过时接口写法。
+  demo:
+    surface: panel
+    caption: 使用 mcp-builder 技能设计并评测全新的 TypeScript MCP 服务。
+    steps:
+      - user: 帮我设计一个查询内部更新日志的 TypeScript MCP 服务，并补全工具注解和评测用例。
+      - tool:
+          name: skill:mcp-builder
+          input: language="typescript" target="changelog-mcp"
+          output:
+            - 已载入 Node/TypeScript MCP 实现规范与工具契约清单
+            - 已载入自动化评测标准与脚本模板
+      - agent: 我们先确定工具契约：提供只读检索与版本对比工具，补齐游标分页和可读错误提示，随后生成完整评测套件。

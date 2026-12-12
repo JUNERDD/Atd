@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["clientId"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "%settings.clientId.title%",
+      "description": "%settings.clientId.desc%",
+      "examples": ["1234567890-abcdef.apps.googleusercontent.com"],
+      "helpUrl": "https://console.cloud.google.com/apis/credentials"
+    }
+  }
+}

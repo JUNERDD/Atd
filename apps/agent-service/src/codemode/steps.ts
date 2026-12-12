@@ -94,6 +94,7 @@ function stepDetails(name: string, raw: unknown): CodemodeStepDetails | undefine
     // `computer` is model-only, so a script never reaches it.
     case 'computer':
     case 'mcpApproval':
+    case 'mcpAuthRequired':
     // A plugin tool's step reads like any call; its block alone names the plugin.
     case 'plugin':
     case 'subagent':

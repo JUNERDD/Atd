@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "meilisearch",
+  "version": "1.0.0",
+  "description": "Connect Atd to Meilisearch to search full-text and hybrid indices, tune filterable and sortable attributes, and monitor indexing tasks.",
+  "homepage": "https://github.com/meilisearch/meilisearch-mcp",
+  "repository": "https://github.com/meilisearch/meilisearch-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Meilisearch",
+    "url": "https://www.meilisearch.com"
+  },
+  "keywords": ["meilisearch", "search", "full-text", "hybrid-search", "indices", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

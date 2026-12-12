@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fastmail",
+  "version": "1.0.0",
+  "description": "Connect Atd to Fastmail for privacy-focused email, contacts, and calendar access with granular read, draft, and send permissions.",
+  "homepage": "https://www.fastmail.com",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["fastmail", "email", "calendar", "contacts", "privacy"]
+}

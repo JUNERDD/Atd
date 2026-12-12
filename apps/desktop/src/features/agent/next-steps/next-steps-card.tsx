@@ -124,14 +124,18 @@ function NextStepRow({
  * row without a preview and when the pointer leaves the rows, and closes when it leaves the card.
  */
 export function NextStepsCard({ run, last }: { run: TaskRun | undefined; last: boolean }) {
-  const { t } = useTranslation('tasks');
   const offer = useTurnNextSteps(run, last);
+  if (offer?.status !== 'ready' || !offer.open) return null;
+  return <OpenNextStepsCard offer={offer} />;
+}
+
+function OpenNextStepsCard({ offer }: { offer: NextStepsOffer }) {
+  const { t } = useTranslation('tasks');
   const card = useRef<HTMLElement>(null);
   const previewElementId = useId();
   const preview = useNextStepPreview(card);
   const [detail, setDetail] = useState<NextStepDetail | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  if (offer?.status !== 'ready' || !offer.open) return null;
   const { actions, click, taskId, setOpen, toggleId } = offer;
   const { shown } = preview;
   const previewed =

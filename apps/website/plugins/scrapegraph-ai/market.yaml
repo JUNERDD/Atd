@@ -1,0 +1,57 @@
+category: developer
+order: 638
+updated: 2026-12-08
+en:
+  title: ScrapeGraphAI
+  tagline: Extract structured JSON from any page with natural language.
+  summary: Connect your ScrapeGraphAI API key in Keychain (requires uv/uvx) to run SmartScraper, search extraction, and site crawls.
+  overview: |-
+    Describe the exact fields you want in plain English and let ScrapeGraphAI extract clean JSON from any public page—no CSS selectors or brittle XPath rules needed. Save your API key securely in macOS Keychain; Atd checks that uvx is installed locally before starting.
+
+    Turn messy tables, speaker lineups, pricing tiers, or product directories into structured JSON in seconds.
+  uses:
+    - title: Extract JSON by describing fields
+      text: Ask SmartScraper for named fields like price, plan limits, or contact info without writing selectors.
+    - title: Search and extract in one step
+      text: Combine web search with schema-driven extraction to build structured comparison lists.
+    - title: Crawl multi-page directories
+      text: Collect uniform records across paginated listings and documentation portals.
+  demo:
+    surface: panel
+    caption: Describe target JSON fields to extract a conference speaker schedule via ScrapeGraphAI.
+    steps:
+      - user: Use ScrapeGraphAI to extract speaker name, company, talk title, and time from this conference schedule URL.
+      - tool:
+          name: scrapegraph-ai:smartscraper
+          input: website_url="https://conf.example.dev/schedule" prompt="Extract speaker, company, title, time as JSON"
+          output:
+            - Extracted 24 structured session objects
+            - Zero missing fields across Track A & Track B
+      - agent: Extracted all 24 conference sessions as clean JSON with speaker, company, title, and slot time. Want me to filter for systems talks or save it as CSV?
+zh:
+  title: ScrapeGraphAI
+  tagline: 用一句话描述字段，自动从任意网页抽取结构化 JSON。
+  summary: 通过钥匙串保存 ScrapeGraphAI API 密钥（需本机安装 uv），运行智能抽取、搜索提取与整站爬取。
+  overview: |-
+    无需手写脆弱的 CSS 选择器或正则，只需用自然语言说明想要的字段结构，ScrapeGraphAI 即可从公开网页中精准抽取干净的 JSON 数据。将密钥存入 macOS 钥匙串后，Atd 会自动检查本机 uvx 环境。
+
+    适合快速整理会议日程、定价参数表、产品目录与多页结构化列表。
+  uses:
+    - title: 一句话声明结构化抽取字段
+      text: 直接描述所需 JSON 键名，智能从任意页面提取价格、套餐限额或人物清单。
+    - title: 搜索与结构化提取一步到位
+      text: 先联网定位目标页面，再按统一结构输出横向对比数据。
+    - title: 异步整站爬取目录数据
+      text: 针对分页列表与文档站点批量收集结构一致的数据记录。
+  demo:
+    surface: panel
+    caption: 用自然语言指定字段，通过 ScrapeGraphAI 抽取大会议程 JSON。
+    steps:
+      - user: 用 ScrapeGraphAI 从这个技术大会日程链接里提取演讲者、公司、主题和时间，输出 JSON。
+      - tool:
+          name: scrapegraph-ai:smartscraper
+          input: website_url="https://conf.example.dev/schedule" prompt="提取演讲者、公司、主题、时间为 JSON"
+          output:
+            - 已提取 24 条结构化议程对象
+            - A/B 两个分会场字段完整无缺失
+      - agent: 已将全部 24 场议程整理为干净 JSON，包含演讲者、公司、主题与时段。需要按系统架构方向筛选或导出成 CSV 吗？

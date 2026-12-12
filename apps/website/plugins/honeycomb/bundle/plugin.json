@@ -1,0 +1,56 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "honeycomb",
+  "version": "1.1.0",
+  "description": "Connect Atd to Honeycomb with OAuth sign-in, official observability & OpenTelemetry skills, production investigation subagents, and setup guide.",
+  "homepage": "https://docs.honeycomb.io/troubleshoot/product-lifecycle/mcp/",
+  "repository": "https://github.com/honeycombio/agent-skills",
+  "license": "MIT",
+  "author": {
+    "name": "Honeycomb",
+    "url": "https://www.honeycomb.io"
+  },
+  "keywords": [
+    "honeycomb",
+    "opentelemetry",
+    "tracing",
+    "slo",
+    "observability",
+    "latency",
+    "agents",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "commands": [
+          {
+            "name": "honeycomb-setup",
+            "title": "Honeycomb Setup",
+            "description": "Verify Honeycomb MCP connection, region, prerequisites, and context priming.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/honeycomb-setup.md"
+            },
+            "placements": ["slash"]
+          }
+        ],
+        "agents": [
+          {
+            "name": "honeycomb-investigator",
+            "description": "Autonomous production investigation specialist using Honeycomb MCP tools to prime context, run queries, execute BubbleUp analysis, inspect traces, and diagnose latency, error spikes, or SLO burn.",
+            "file": "agents/honeycomb-investigator.md"
+          },
+          {
+            "name": "instrumentation-advisor",
+            "description": "Analyzes application codebases against live Honeycomb telemetry to uncover observability gaps and produce prioritized, ready-to-apply OpenTelemetry instrumentation improvements.",
+            "file": "agents/instrumentation-advisor.md"
+          }
+        ]
+      }
+    }
+  }
+}

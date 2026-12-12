@@ -1,4 +1,5 @@
 import {
+  AtdDetailPresentationSchema,
   FetchableSourceSpecSchema,
   InstalledPluginSchema,
   InstallPreviewSchema,
@@ -130,6 +131,21 @@ export const PluginListResponseSchema = Type.Object(
 );
 export type PluginListResponse = Static<typeof PluginListResponseSchema>;
 
+/** Redacted MCP transport/auth metadata on a `PluginItem` of kind `'mcp'` (values omitted). */
+export const PluginMcpItemMetaSchema = Type.Object(
+  {
+    transport: Type.Union([Type.Literal('stdio'), Type.Literal('http')]),
+    /** Redacted HTTP origin+pathname or stdio command+args; secrets, userinfo, query, env omitted. */
+    endpoint: Type.Optional(Type.String({ maxLength: 2048 })),
+    /** True when the bundle declares an explicit OAuth client (`best.atd.mcpAuth` or `.mcp.json` `oauth`). */
+    oauth: Type.Boolean(),
+    /** Declared HTTP header names (values omitted) so clients distinguish credential headers from open OAuth. */
+    headerNames: Type.Array(Type.String({ maxLength: 256 })),
+  },
+  { additionalProperties: false },
+);
+export type PluginMcpItemMeta = Static<typeof PluginMcpItemMetaSchema>;
+
 /** One item of a plugin as the settings UI lists it. */
 export const PluginItemSchema = Type.Object(
   {
@@ -151,6 +167,8 @@ export const PluginItemSchema = Type.Object(
     blockedBy: Type.Optional(PluginItemBlockerSchema),
     /** Items of installed and shared plugins cannot be edited, only toggled or duplicated. */
     readOnly: Type.Boolean(),
+    /** Redacted MCP transport/OAuth metadata; present only for installed `kind: 'mcp'` items. */
+    mcp: Type.Optional(PluginMcpItemMetaSchema),
   },
   { additionalProperties: false },
 );
@@ -218,6 +236,8 @@ export const PluginDetailSchema = Type.Object(
   {
     plugin: PluginSummarySchema,
     manifest: Type.Optional(PluginManifestSchema),
+    /** The installed revision's self-authored detail content and its locale entries. */
+    presentation: Type.Optional(AtdDetailPresentationSchema),
     resolved: Type.Optional(ResolvedSourceSchema),
     items: Type.Array(PluginItemSchema),
     userConfig: Type.Array(UserConfigOptionSchema),
@@ -289,7 +309,14 @@ export const PluginPreviewRequestSchema = Type.Object(
 export type PluginPreviewRequest = Static<typeof PluginPreviewRequestSchema>;
 
 export const PluginInstallRequestSchema = Type.Object(
-  { previewId: Type.String({ minLength: 1, maxLength: 128 }) },
+  {
+    previewId: Type.String({ minLength: 1, maxLength: 128 }),
+    /**
+     * When true, enables the plugin immediately after install if the preview passes the service's
+     * zero-permission L1 catalog fast-path guard.
+     */
+    enable: Type.Optional(Type.Boolean()),
+  },
   { additionalProperties: false },
 );
 export type PluginInstallRequest = Static<typeof PluginInstallRequestSchema>;

@@ -1,0 +1,57 @@
+category: productivity
+order: 416
+updated: 2026-12-08
+en:
+  title: Craft Docs
+  tagline: Search and edit Craft documents and daily notes by space.
+  summary: Connect your Craft account to search structured documents, review daily notes, and draft clean write-ups inside your chosen spaces.
+  overview: |-
+    Bring your Craft documents and daily notes into Atd while keeping spaces cleanly separated. Sign in to select which Craft spaces to share (requires a paid Craft personal or team plan).
+
+    Search past notes, pull context from project docs, or draft structured outlines directly into Craft with approval before every edit.
+  uses:
+    - title: Search across daily notes and docs
+      text: Locate meeting notes, ideas, and structured documents inside your authorized Craft spaces.
+    - title: Draft polished notes from chat
+      text: Turn rough thoughts or research summaries into neatly formatted Craft documents.
+    - title: Keep spaces cleanly scoped
+      text: Choose exactly which personal or team Craft spaces Atd can access during sign-in.
+  demo:
+    surface: panel
+    caption: Find recent Craft daily notes from a design offsite and organize key takeaways.
+    steps:
+      - user: Search my Craft Product space for notes from last week’s design offsite and list the decisions.
+      - tool:
+          name: craft-docs:search_documents
+          input: query="design offsite"
+          output:
+            - Design Offsite — Day 1 Notes
+            - Design Offsite — Navigation Decisions
+      - agent: Found 2 documents from the design offsite covering navigation simplification, mobile layout priorities, and the Q3 prototype schedule.
+zh:
+  title: Craft Docs
+  tagline: 按空间授权检索并编辑 Craft 文档与每日笔记。
+  summary: 登录你的 Craft 账号并选择授权空间，在 Atd 中检索结构化文档、回顾每日笔记并起草精美文稿。
+  overview: |-
+    将你在 Craft 中沉淀的结构化文档与每日笔记无缝接入 Atd。登录时可按需勾选授权的个人或团队空间（需 Craft 付费个人或团队方案）。
+
+    随时检索历史笔记、提取项目方案要点，或把对话整理为排版清晰的 Craft 文档，每次编辑都会先经你确认。
+  uses:
+    - title: 快速检索每日笔记与文档
+      text: 在授权空间内秒搜会议记录、灵感片段与长期维护的项目文档。
+    - title: 把对话沉淀为精美文档
+      text: 将调研结论或头脑风暴草稿直接整理为结构清晰的 Craft 页面。
+    - title: 按空间隔离访问边界
+      text: 授权时自由选择个人或团队空间，兼顾效率与隐私隔离。
+  demo:
+    surface: panel
+    caption: 检索 Craft 空间中的设计研讨会笔记并汇总决策结论。
+    steps:
+      - user: 在我的 Craft 产品空间里搜一下上周设计研讨会的笔记，把关键决策列出来。
+      - tool:
+          name: craft-docs:search_documents
+          input: query="design offsite"
+          output:
+            - 设计研讨会 — 第一天记录
+            - 设计研讨会 — 导航改版决策
+      - agent: 找到 2 篇研讨会笔记，涵盖导航层级精简、移动端布局优先级与 Q3 原型排期三项核心决策。

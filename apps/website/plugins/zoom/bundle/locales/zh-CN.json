@@ -1,0 +1,6 @@
+{
+  "settings.clientId.title": "Zoom 应用客户端 ID",
+  "settings.clientId.desc": "在 Zoom App Marketplace 创建的通用应用 Client ID。",
+  "settings.clientSecret.title": "Zoom 应用客户端密钥",
+  "settings.clientSecret.desc": "Zoom 通用应用的 Client Secret，将安全保存至 macOS 钥匙串。"
+}

@@ -77,7 +77,7 @@ function DialogContent({
           <span
             aria-hidden
             data-slot="dialog-backdrop"
-            className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] surface-glass"
+            className="pointer-events-none absolute inset-0 z-0 rounded-[inherit] surface-glass"
           />
         )}
         {children}

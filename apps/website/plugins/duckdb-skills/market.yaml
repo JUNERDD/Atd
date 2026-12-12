@@ -1,0 +1,65 @@
+category: data
+order: 933
+updated: '2026-12-09'
+en:
+  title: DuckDB CLI Skills
+  tagline: Query Parquet, CSV, JSON, S3, and spatial data locally with DuckDB.
+  summary: Official MIT skills from duckdb/duckdb-skills for fast local SQL analytics, file conversion, database attachment, and geospatial queries via the DuckDB CLI.
+  overview: |-
+    Turn any folder of Parquet, CSV, JSON, Excel, or GeoParquet files into an instant analytical warehouse right on your Mac. Ported from the official duckdb/duckdb-skills repository, this plugin teaches Atd Friendly SQL idioms, persistent database attachment, format conversion, S3/R2/GCS inspection, and DuckDB Spatial queries.
+
+    Install the lightweight duckdb binary once (`brew install duckdb`)—no cloud accounts, servers, or MCP daemons required.
+  uses:
+    - title: Query Parquet, CSV, and JSON instantly
+      text: Run fast in-process DuckDB Friendly SQL aggregations directly against local files without importing them first.
+    - title: Convert and profile any data format
+      text: Summarize schemas, null rates, and distributions or convert cleanly between CSV, Parquet, JSON, Excel, and GeoJSON.
+    - title: Attach databases and explore cloud buckets
+      text: Persist attached DuckDB/SQLite sessions and inspect S3, R2, GCS, or HTTPS datasets from one terminal workflow.
+    - title: Run geospatial queries locally
+      text: Calculate distances, spatial joins, and Overture Maps lookups using DuckDB's spatial extension.
+  demo:
+    surface: panel
+    caption: Profile a local Parquet export and compute top categories directly with duckdb.
+    steps:
+      - command:
+          title: /duckdb-query
+          hint: Top 5 product categories by net revenue in orders_2026.parquet
+      - tool:
+          name: bash
+          input: duckdb -c "FROM 'orders_2026.parquet' SELECT category, round(sum(net_usd), 2) AS rev GROUP BY ALL ORDER BY rev DESC LIMIT 5"
+          output:
+            - 'Hardware: $412,840.50 | Audio: $289,120.00 | Accessories: $164,430.25'
+            - 'Scanned 1.8M rows in 0.09s'
+      - agent: 'Query finished in 90ms across 1.8M rows: Hardware leads at $412.8k, followed by Audio ($289.1k) and Accessories ($164.4k).'
+zh:
+  title: DuckDB 本地分析技能
+  tagline: 通过本机 DuckDB 命令行极速查询 Parquet、CSV、JSON、S3 与地理空间数据。
+  summary: 源自官方 duckdb/duckdb-skills 的 MIT 技能套件，覆盖本机 SQL 分析、多格式互转、数据库挂载与地理空间查询。
+  overview: |-
+    无需搭建数据库服务，直接把本机任意目录中的 Parquet、CSV、JSON、Excel 或 GeoParquet 文件变成高速分析引擎。本插件移植自官方 duckdb/duckdb-skills，涵盖 DuckDB Friendly SQL 写法、会话挂载、数据格式转换、S3/R2/GCS 云桶探查与 Spatial 地理空间分析。
+
+    仅需本机安装轻量的 duckdb 命令行工具（`brew install duckdb`），全程免云端账号与常驻服务。
+  uses:
+    - title: 秒级直查 Parquet、CSV 与 JSON
+      text: 无需导入建表，直接用 DuckDB Friendly SQL 对百万级本地文件做聚合分析。
+    - title: 一键探查画像与格式互转
+      text: 自动统计表结构、空值率与分布特征，并支持在 CSV、Parquet、JSON、Excel 与 GeoJSON 之间无损转换。
+    - title: 挂载本地库并浏览云端对象存储
+      text: 持久挂载 DuckDB / SQLite 数据库，或直接读取 S3、R2、GCS 与 HTTPS 远程数据文件。
+    - title: 本地执行地理空间计算
+      text: 借助 DuckDB Spatial 扩展完成坐标距离计算、空间连接与 Overture 地图数据查询。
+  demo:
+    surface: panel
+    caption: 直接调用本机 duckdb 对 Parquet 订单文件做千万级聚合排行。
+    steps:
+      - command:
+          title: /duckdb-query
+          hint: 统计 orders_2026.parquet 中净营收排名前五的品类
+      - tool:
+          name: bash
+          input: duckdb -c "FROM 'orders_2026.parquet' SELECT category, round(sum(net_usd), 2) AS rev GROUP BY ALL ORDER BY rev DESC LIMIT 5"
+          output:
+            - 硬件：$412,840.50 | 音频：$289,120.00 | 配件：$164,430.25
+            - 耗时 0.09 秒扫描 180 万行
+      - agent: 查询已用 90 毫秒完成（共扫描 180 万行）：硬件以 $412.8k 居首，其次为音频（$289.1k）与配件（$164.4k）。

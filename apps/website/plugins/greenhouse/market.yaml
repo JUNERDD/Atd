@@ -1,0 +1,57 @@
+category: business
+order: 549
+updated: 2026-12-08
+en:
+  title: Greenhouse
+  tagline: Inspect Greenhouse hiring pipelines, scorecards, and interviews.
+  summary: Connect your Greenhouse Recruiting workspace to review open roles, candidate evaluations, and interview schedules across your hiring teams.
+  overview: |-
+    Bring structured enterprise recruiting data into your daily workflow. Sign in to Greenhouse to review open requisitions, inspect candidate scorecards, check upcoming interview loops, and surface pipeline bottlenecks across departments.
+
+    Admin prerequisite: your Greenhouse site administrator may need to approve client access under Dev Center before your team's first sign-in. Every write action in Atd waits for your approval.
+  uses:
+    - title: Track hiring velocity by team
+      text: Compare open roles, active candidates, and stage conversion across departments.
+    - title: Review candidate evaluations
+      text: Summarize structured Greenhouse scorecards and key attributes before hiring committee syncs.
+    - title: Coordinate interview loops
+      text: Check upcoming interviews and spot unsubmitted scorecards before debrief meetings.
+  demo:
+    surface: panel
+    caption: Check upcoming Greenhouse interviews and missing scorecards for the week.
+    steps:
+      - user: Which Greenhouse candidates for Staff Security Engineer have missing scorecards from this week?
+      - tool:
+          name: greenhouse:list_scorecards
+          input: job="Staff Security Engineer" missing_only=true days=7
+          output:
+            - 'Candidate: Elena Morales · System Design interview (2d ago) · 1 scorecard pending'
+            - 'Candidate: Marcus Cho · Security Architecture (1d ago) · all scorecards complete'
+      - agent: For Staff Security Engineer this week, Elena Morales still has 1 pending scorecard from her System Design interview 2 days ago; Marcus Cho is complete.
+zh:
+  title: Greenhouse
+  tagline: 协同查看 Greenhouse 招聘管线、评估记录与面试安排。
+  summary: 登录 Greenhouse 招聘系统，实时查阅在招岗位、候选人结构化面评与本周面试进度。
+  overview: |-
+    在 Atd 中更顺畅地推进企业级招聘协同。登录 Greenhouse 账号后，智能体可按部门盘点在招岗位、汇总候选人结构化评分卡、核查本周面试排期并提前提醒未提交面评。
+
+    管理员提示：首次连接前，可能需由 Greenhouse 站点管理员在 Dev Center 中批准客户端访问配置；所有写入操作均需你确认后执行。
+  uses:
+    - title: 跟踪各部门招聘进度
+      text: 对比不同岗位的候选人储备量、转化率与流程耗时。
+    - title: 快速整理结构化面评
+      text: 在招聘评审会前汇总核心胜任力评分与面试官关键评语。
+    - title: 核查面试排期与漏评
+      text: 一眼定位已完成面试但尚未提交评分卡的环节，加快决策闭环。
+  demo:
+    surface: panel
+    caption: 核查 Greenhouse 安全架构师职位本周尚未回收的面试评分卡。
+    steps:
+      - user: 帮我查一下 Greenhouse 里“资深安全工程师”职位本周还有哪些面评没交。
+      - tool:
+          name: greenhouse:list_scorecards
+          input: job="Staff Security Engineer" missing_only=true days=7
+          output:
+            - 候选人：Elena Morales · 系统设计面（2 天前）· 缺 1 份面评
+            - 候选人：Marcus Cho · 安全架构面（1 天前）· 面评已收齐
+      - agent: “资深安全工程师”本周仅 Elena Morales 在 2 天前的系统设计面尚缺 1 份面评，Marcus Cho 的评分卡已全部提交。

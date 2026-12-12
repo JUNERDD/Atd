@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cartesia",
+  "version": "1.0.0",
+  "description": "Connect Atd to Cartesia for ultra-low-latency Sonic TTS, voice cloning, pronunciation dictionaries, and MIT voice-agent skills.",
+  "homepage": "https://docs.cartesia.ai/",
+  "repository": "https://github.com/cartesia-ai/skills",
+  "license": "MIT",
+  "author": {
+    "name": "Cartesia",
+    "url": "https://cartesia.ai"
+  },
+  "keywords": ["cartesia", "tts", "voice", "low-latency", "voice-agents", "skills"]
+}

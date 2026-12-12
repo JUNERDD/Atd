@@ -1,0 +1,135 @@
+name: Publish signed plugin catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [publish, renew]
+        required: true
+      receipt:
+        description: Approved release receipt name without .json (publish only)
+        type: string
+        default: migration-0.13.1
+      batch:
+        type: number
+        default: 1
+  schedule:
+    - cron: '23 */6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-live-publisher
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || vars.CATALOG_ACTIVE == 'true')
+    runs-on: ubuntu-latest
+    environment: ${{ (github.event_name == 'schedule' || inputs.operation == 'renew') && 'catalog-renewal' || 'catalog-production' }}
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    env:
+      OPERATION: ${{ github.event_name == 'schedule' && 'renew' || inputs.operation }}
+      RECEIPT: ${{ inputs.receipt }}
+      BATCH: ${{ inputs.batch }}
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
+      AWS_DEFAULT_REGION: auto
+      AWS_EC2_METADATA_DISABLED: true
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Check that the publisher can read the primary origin
+        run: python3 production-transfer.py check-origin --root trust/root.json
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: false
+      - name: Resolve the approved input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          WORK="$RUNNER_TEMP/catalog"
+          mkdir -p "$WORK"
+          printf 'WORK=%s\n' "$WORK" >> "$GITHUB_ENV"
+          signing_time=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          printf 'ATD_CATALOG_SIGNING_TIME=%s\n' "$signing_time" >> "$GITHUB_ENV"
+          if [ "$OPERATION" = renew ]; then exit 0; fi
+          [[ "$RECEIPT" =~ ^[a-z0-9][a-z0-9.-]{0,63}$ && "$BATCH" =~ ^[1-9][0-9]*$ ]]
+          jq -e --argjson n "$BATCH" '.batches[] | select(.number == $n)' \
+            "receipts/$RECEIPT.json" > "$WORK/batch.json"
+          asset=$(jq -er '.asset' "$WORK/batch.json")
+          [[ "$asset" =~ ^batch-[1-9][0-9]*\.tar\.gz$ ]]
+          gh release download "$RECEIPT" --pattern "$asset" --dir "$WORK"
+          python3 production-transfer.py unpack --release "$WORK/release" \
+            --asset "$WORK/$asset" --receipt "$WORK/batch.json"
+      - name: Sign and stage verified objects
+        shell: bash
+        env:
+          TUF_TARGETS_KEY: ${{ secrets.TUF_TARGETS_KEY }}
+          TUF_SNAPSHOT_KEY: ${{ secrets.TUF_SNAPSHOT_KEY }}
+          TUF_TIMESTAMP_KEY: ${{ secrets.TUF_TIMESTAMP_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          : "${TUF_TIMESTAMP_KEY:?Missing timestamp signer}" "${R2_ACCOUNT_ID:?Missing R2 account}" \
+            "${AWS_ACCESS_KEY_ID:?Missing R2 access key}" "${AWS_SECRET_ACCESS_KEY:?Missing R2 secret key}"
+          umask 077
+          keys=$(mktemp -d "$RUNNER_TEMP/catalog-signers.XXXXXX")
+          trap 'rm -rf "$keys"' EXIT
+          cp trust/root.json "$keys/root.json"
+          printf '%s\n' "$TUF_TIMESTAMP_KEY" > "$keys/timestamp.pem"
+          python3 production-transfer.py fetch-previous --state "$WORK/state"
+          previous=()
+          if [ -f "$WORK/state/previous/timestamp.json" ]; then previous=(--previous "$WORK/state/previous"); fi
+          if [ "$OPERATION" = renew ]; then
+            uv run --python 3.12 production-sign.py renew "$keys" --out "$WORK/release" "${previous[@]}"
+          else
+            : "${TUF_TARGETS_KEY:?Missing targets signer}" "${TUF_SNAPSHOT_KEY:?Missing snapshot signer}"
+            printf '%s\n' "$TUF_TARGETS_KEY" > "$keys/targets.pem"
+            printf '%s\n' "$TUF_SNAPSHOT_KEY" > "$keys/snapshot.pem"
+            expected=$(jq -er '.count - (.added | length)' "$WORK/batch.json")
+            uv run --python 3.12 production-sign.py sign "$keys" --out "$WORK/release" \
+              --expected-previous-count "$expected" "${previous[@]}"
+          fi
+          python3 production-transfer.py stage --release "$WORK/release" --state "$WORK/state" --mirror "$WORK/mirror"
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        id: pages
+        with:
+          name: ${{ env.PAGES_ARTIFACT }}
+          path: ${{ runner.temp }}/catalog/mirror
+      - name: Wait for the Pages artifact to be listed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.pages.outputs.artifact_id }}
+        shell: bash
+        run: |
+          : "${ARTIFACT_ID:?Missing Pages artifact ID}"
+          for _ in {1..12}; do
+            sleep 5
+            if listed=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              -f "name=$PAGES_ARTIFACT" --jq '.artifacts[] | select(.expired | not) | .id') &&
+              [[ "$listed" == "$ARTIFACT_ID" ]]; then
+              exit 0
+            fi
+          done
+          echo 'The uploaded Pages artifact was not listed' >&2
+          exit 1
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
+      - name: Verify the mirror and advance the primary timestamp
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: python3 production-transfer.py promote --release "$WORK/release" --state "$WORK/state" --mirror "$WORK/mirror"

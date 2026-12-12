@@ -1,0 +1,4 @@
+{
+  "settings.docsHost.title": "ReadMe 文档域名",
+  "settings.docsHost.desc": "填写你的 ReadMe 项目子域名（如 your-project.readme.io）或自定义 HTTPS 文档域名。"
+}

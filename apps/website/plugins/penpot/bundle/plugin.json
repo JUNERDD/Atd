@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "penpot",
+  "version": "1.0.0",
+  "description": "Connect Atd to a local Penpot design bridge to inspect open-source Penpot files, export tokens, and edit canvas shapes.",
+  "homepage": "https://github.com/penpot/penpot/tree/develop/mcp",
+  "repository": "https://github.com/penpot/penpot",
+  "license": "MPL-2.0",
+  "author": {
+    "name": "Penpot",
+    "url": "https://penpot.app"
+  },
+  "keywords": ["penpot", "open-source", "design", "css-tokens", "canvas"]
+}

@@ -1,27 +1,14 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type {
-  CapabilityTier,
-  PluginPermissionEntry,
-  PluginPermissionGroup,
+import {
+  needsConsent,
+  type CapabilityTier,
+  type PluginPermissionEntry,
+  type PluginPermissionGroup,
 } from '@atd/agent-contracts';
-import { Badge } from '@atd/ui/components/badge';
-import { Card } from '@atd/ui/components/card';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from '@atd/ui/components/item';
-import {
-  ENTRY_ICONS,
-  MODULE_ICONS,
-  TIER_ICONS,
-  type PermissionLabels,
-} from './plugin-permission-labels';
+import { cn } from '@atd/ui/lib/utils';
+import './plugin-page-flow.css';
+import { ENTRY_ICONS, MODULE_ICONS, type PermissionLabels } from './plugin-permission-labels';
 
 /** A row's identity among its group's rows. */
 function permissionKey(entry: PluginPermissionEntry): string {
@@ -35,16 +22,13 @@ function isReviewed(entry: PluginPermissionEntry): boolean {
   return entry.kind === 'hook' ? entry.reviewed : true;
 }
 
-/**
- * One permission (App / Permission row): its icon, name, the plugin's purpose and the exact
- * declaration in monospace, with a Hook badge, a New badge for what the user has not reviewed,
- * and an optional trailing control (the plugin page's revoke switch).
- */
 function PermissionRow({
+  tier,
   entry,
   labels,
   control,
 }: {
+  tier: CapabilityTier;
   entry: PluginPermissionEntry;
   labels: PermissionLabels;
   control?: ReactNode;
@@ -52,102 +36,61 @@ function PermissionRow({
   const { t } = useTranslation('plugins');
   const Icon = entry.kind === 'module' ? MODULE_ICONS[entry.module] : ENTRY_ICONS[entry.kind];
   const description = labels.description(entry);
+  const sensitive = tier === 'sensitive';
+  const trailingLabel =
+    control !== undefined
+      ? null
+      : entry.kind === 'hook'
+        ? `${t(`consent.badges.${tier}`)} · ${t('consent.badges.hook')}`
+        : needsConsent(tier)
+          ? t(`consent.badges.${tier}`)
+          : null;
+
   return (
-    <Item size="sm" className="settings-card-row items-start" asChild>
-      <li>
-        <ItemMedia variant="icon">
-          <Icon aria-hidden="true" />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle className="whitespace-normal">{labels.title(entry)}</ItemTitle>
+    <li className="plugin-flow-row plugin-flow-row-top">
+      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+        <Icon
+          className={cn(
+            'mt-0.5 size-3.5 shrink-0',
+            sensitive ? 'text-status-amber' : 'text-muted-foreground',
+          )}
+          aria-hidden="true"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-sm font-medium text-foreground">{labels.title(entry)}</span>
+            {!isReviewed(entry) ? (
+              <span className="text-xs text-status-blue">{t('consent.badges.new')}</span>
+            ) : null}
+            {control !== undefined && entry.kind === 'hook' ? (
+              <span className="plugin-text-subtle text-xs">· {t('consent.badges.hook')}</span>
+            ) : null}
+          </div>
           {description ? (
-            <ItemDescription className="whitespace-normal">{description}</ItemDescription>
+            <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
           ) : null}
-          <p className="font-mono text-xs break-all text-muted-foreground">
+          <p className="plugin-text-subtle mt-0.5 font-mono text-xs break-all">
             {labels.detail(entry)}
           </p>
-        </ItemContent>
-        <ItemActions>
-          {isReviewed(entry) ? null : (
-            <Badge variant="status" tone="blue">
-              {t('consent.badges.new')}
-            </Badge>
-          )}
-          {entry.kind === 'hook' ? (
-            <Badge variant="outline">{t('consent.badges.hook')}</Badge>
-          ) : null}
-          {control}
-        </ItemActions>
-      </li>
-    </Item>
-  );
-}
-
-/** A tier's title with its icon and row count, and what the tier means (App / Permission group). */
-function PermissionTierHeader({
-  id,
-  tier,
-  count,
-  labels,
-}: {
-  id: string;
-  tier: CapabilityTier;
-  count: number;
-  labels: PermissionLabels;
-}) {
-  const Icon = TIER_ICONS[tier];
-  return (
-    <div className="flex flex-col gap-0.5">
-      <h4 id={id} className="flex items-center gap-2 text-xs font-medium">
-        <Icon
-          aria-hidden="true"
-          className={tier === 'sensitive' ? 'size-3.5 text-status-amber' : 'size-3.5'}
-        />
-        {labels.tier(tier)}
-        <span className="font-normal text-muted-foreground">{count}</span>
-      </h4>
-      <p className="text-xs text-pretty text-muted-foreground">{labels.tierDescription(tier)}</p>
-    </div>
-  );
-}
-
-function TierGroup({
-  group,
-  labels,
-  control,
-}: {
-  group: PluginPermissionGroup;
-  labels: PermissionLabels;
-  control?: ((entry: PluginPermissionEntry) => ReactNode) | undefined;
-}) {
-  const id = useId();
-  return (
-    <section className="flex flex-col gap-2" aria-labelledby={id}>
-      <PermissionTierHeader
-        id={id}
-        tier={group.tier}
-        count={group.entries.length}
-        labels={labels}
-      />
-      <Card size="sm" className="settings-card">
-        <ItemGroup>
-          {group.entries.map((entry) => (
-            <PermissionRow
-              key={permissionKey(entry)}
-              entry={entry}
-              labels={labels}
-              control={control?.(entry)}
-            />
-          ))}
-        </ItemGroup>
-      </Card>
-    </section>
+        </div>
+      </div>
+      {control !== undefined ? (
+        <div className="shrink-0">{control}</div>
+      ) : trailingLabel ? (
+        <span
+          className={cn('shrink-0 text-xs', sensitive ? 'text-status-amber' : 'plugin-text-subtle')}
+        >
+          {trailingLabel}
+        </span>
+      ) : null}
+    </li>
   );
 }
 
 /**
- * Permissions grouped by tier, what needs the most care first. `control` adds a row's trailing
- * control; the groups shown are the caller's (the dialog shows only what it asks for).
+ * Calm Scheme A permission rows for `PluginConsentDialog`: flattens requested permissions into one
+ * hairline `.plugin-flow-group` ordered highest risk first, keeping trailing labels strictly for
+ * decision-relevant risk/consent signals (`Sensitive`, `Asked once`, `Hook`) or an inline control.
  */
 export function PermissionGroups({
   groups,
@@ -158,11 +101,21 @@ export function PermissionGroups({
   labels: PermissionLabels;
   control?: (entry: PluginPermissionEntry) => ReactNode;
 }) {
+  const rows = groups.flatMap((group) =>
+    group.entries.map((entry) => ({ tier: group.tier, entry })),
+  );
+  if (!rows.length) return null;
   return (
-    <div className="flex flex-col gap-4">
-      {groups.map((group) => (
-        <TierGroup key={group.tier} group={group} labels={labels} control={control} />
+    <ul className="plugin-flow-group m-0 list-none p-0">
+      {rows.map(({ tier, entry }) => (
+        <PermissionRow
+          key={`${tier}:${permissionKey(entry)}`}
+          tier={tier}
+          entry={entry}
+          labels={labels}
+          control={control?.(entry)}
+        />
       ))}
-    </div>
+    </ul>
   );
 }

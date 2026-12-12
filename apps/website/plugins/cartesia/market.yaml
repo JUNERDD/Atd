@@ -1,0 +1,57 @@
+category: design
+order: 623
+updated: 2026-12-08
+en:
+  title: Cartesia
+  tagline: Synthesize ultra-low-latency Sonic speech and voice agents.
+  summary: Sign in with Cartesia to synthesize fast Sonic speech, manage custom voices and pronunciations, and build voice agents with official skills.
+  overview: |-
+    Craft ultra-responsive speech and real-time voice experiences with Cartesia Sonic. Sign in with your Cartesia account to preview and clone voices, synthesize natural audio, manage domain pronunciation dictionaries, and inspect managed voice agents directly in Atd.
+
+    Bundled with official MIT-licensed Cartesia skills covering API integration, voice-agent prompting, multilingual flows, tool calls, and knowledge bases.
+  uses:
+    - title: Generate responsive Sonic speech
+      text: Synthesize low-latency voice tracks for prototypes, interactive demos, and customer workflows.
+    - title: Configure custom pronunciation rules
+      text: Teach brand names, technical acronyms, and product terms so every read sounds natural.
+    - title: Design managed voice agents
+      text: Follow official Cartesia agent skills for intake flows, multilingual calls, and tool debugging.
+  demo:
+    surface: panel
+    caption: Synthesize a prototype voice line in Cartesia with a custom pronunciation rule.
+    steps:
+      - user: Generate a concise welcome greeting in Cartesia and add a pronunciation rule for "Atd".
+      - tool:
+          name: cartesia:text_to_speech
+          input: model="sonic-2" voice="calm_assistant" text="Welcome to Atd."
+          output:
+            - Pronunciation rule saved for "Atd"
+            - Synthesized greeting.wav (3.1s, 92ms TTFA)
+      - agent: Your custom pronunciation rule is active and the 3.1-second Sonic greeting is ready to play back.
+zh:
+  title: Cartesia
+  tagline: 超低延迟 Sonic 语音合成、声音克隆与语音智能体编排。
+  summary: 一键登录 Cartesia 账号，合成低延迟自然语音、维护专有名词发音词典，并附带官方语音智能体技能。
+  overview: |-
+    为交互原型与实时通话场景带来超低延迟语音体验。登录你的 Cartesia 账号后，可在 Atd 中试听并管理音色、合成 Sonic 语音、配置专有名词发音词典，以及查看与调试托管语音智能体。
+
+    随包附带 Cartesia 官方 MIT 技能集，涵盖接口开发、多语种对话引导、工具调用与知识库接入规范。
+  uses:
+    - title: 合成超低延迟 Sonic 语音
+      text: 快速产出首字延迟极低的自然播报，适用于客服原型、语音助手与交互演示。
+    - title: 维护专有名词发音词典
+      text: 为品牌名、缩写和专业术语设定准确读音，避免播报生硬或误读。
+    - title: 规范搭建语音对话智能体
+      text: 借助官方技能设计多语种接待流程、工具回调与知识库检索策略。
+  demo:
+    surface: panel
+    caption: 在 Cartesia 配置专有名词发音规则并生成低延迟欢迎语音。
+    steps:
+      - user: 用 Cartesia 生成一段简短欢迎语音，并把“Atd”的发音规则加进词典。
+      - tool:
+          name: cartesia:text_to_speech
+          input: model="sonic-2" voice="calm_assistant" text="欢迎使用 Atd。"
+          output:
+            - 已保存“Atd”专属发音规则
+            - 已合成 greeting.wav（3.1 秒，首包 92ms）
+      - agent: “Atd”发音规则已生效，3.1 秒低延迟欢迎语音也已合成完成，可直接试听。

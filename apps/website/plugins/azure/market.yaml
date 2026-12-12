@@ -1,0 +1,61 @@
+category: developer
+order: 125
+updated: '2026-12-09'
+en:
+  title: Microsoft Azure
+  tagline: Manage Azure cloud, AKS, observability, AI Foundry, and FinOps.
+  summary: Microsoft’s official Azure MCP toolkit paired with 5 curated skill suites covering platform delivery, Advisor/FinOps, AKS, observability, and AI/Entra ID.
+  overview: |-
+    Inspect, deploy, and troubleshoot Microsoft Azure subscriptions directly from Atd. Powered by Microsoft’s official Azure MCP server, it authenticates through `DefaultAzureCredential`—reusing your existing `az login` or `azd auth login` session without static keys.
+
+    Bundled official Microsoft Azure skills and 49 deep reference playbooks guide the agent across Bicep/azd delivery, Azure Advisor and FinOps cost optimization, AKS cluster troubleshooting, Application Insights/KQL diagnostics, Microsoft Foundry, and Entra ID.
+  uses:
+    - title: Deliver and inspect Azure workloads
+      text: Prepare, validate, and deploy Container Apps, App Service, Storage, Messaging, and Resource Graph queries.
+    - title: Run Advisor and FinOps reviews
+      text: Audit reliability, compliance, idle resources, cost estimation, and SKU rightsizing with official playbooks.
+    - title: Troubleshoot AKS and observability
+      text: Diagnose AKS pods, networking, and upgrades alongside Application Insights, OpenTelemetry, and KQL logs.
+    - title: Build with AI Foundry and Entra ID
+      text: Configure Microsoft Foundry model deployments, AI Gateway policies, and Entra app or agent identities.
+  demo:
+    surface: panel
+    caption: Atd inspects Azure Container Apps and Advisor recommendations.
+    steps:
+      - user: List Container Apps in resource group rg-prod-eastus and flag any unhealthy revisions.
+      - tool:
+          name: azure:containerapps_list
+          input: resourceGroup="rg-prod-eastus"
+          output:
+            - ca-web-prod · Running · 3 replicas healthy
+            - ca-ingest-prod · Degraded · 1 revision failing probe
+      - agent: ca-web-prod is healthy, while ca-ingest-prod has a degraded revision failing its readiness probe. Want me to inspect its recent logs?
+zh:
+  title: Microsoft Azure
+  tagline: 管理 Azure 云资源、AKS、可观测性、AI Foundry 与 FinOps 成本优化。
+  summary: 复用本机 az login 接入微软官方 Azure MCP，内置 5 套官方技能与 49 份参考指南，覆盖部署、Advisor、AKS、诊断与 AI。
+  overview: |-
+    在 Atd 中直接巡检、部署并排查 Microsoft Azure 订阅。插件通过微软官方 Azure MCP 服务复用本机 `az login` 或 `azd auth login` 登录态，无需手动管理静态密钥。
+
+    内置微软官方开源技能体系与 49 份深度参考手册，完整覆盖应用准备与验证部署、Azure Advisor 与 FinOps 成本治理、AKS 故障排查、Application Insights/KQL 诊断、Microsoft Foundry 及 Entra ID 身份配置。
+  uses:
+    - title: 全生命周期交付 Azure 应用
+      text: 涵盖资源探查、IaC 校验、Container Apps、App Service、存储与消息服务的准备和部署。
+    - title: 执行 Advisor 与 FinOps 审查
+      text: 结合官方清单排查高可用隐患、合规基线、闲置资源浪费与规格优化方案。
+    - title: 排查 AKS 集群与可观测性
+      text: 运用官方排障手册定位 AKS 节点、网络和升级故障，并分析 App Insights 与 KQL 日志。
+    - title: 构建 AI Foundry 与 Entra 身份
+      text: 规范配置 Microsoft Foundry 模型部署、AI Gateway 策略及 Entra 应用与智能体身份。
+  demo:
+    surface: panel
+    caption: 智能体巡检 Azure 容器应用健康状态并定位异常修订版本。
+    steps:
+      - user: 帮我列出 rg-prod-eastus 资源组里的 Container Apps，看看有没有异常版本。
+      - tool:
+          name: azure:containerapps_list
+          input: resourceGroup="rg-prod-eastus"
+          output:
+            - ca-web-prod · 运行中 · 3 个副本健康
+            - ca-ingest-prod · 降级 · 1 个修订版本就绪探针失败
+      - agent: ca-web-prod 运行正常，但 ca-ingest-prod 有一个修订版本处于降级状态且就绪探针失败。需要我拉取它的容器日志排查吗？

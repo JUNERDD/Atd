@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["apiToken"],
+  "properties": {
+    "apiToken": {
+      "type": "string",
+      "title": "Koyeb API Token",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["koyeb_token_..."],
+      "helpUrl": "https://app.koyeb.com/user/settings/api"
+    }
+  }
+}

@@ -72,6 +72,13 @@ async function completePreview(
       `Catalog plugin "${fetched.source.id}" declared manifest name "${plugin.manifest.name}"; the manifest name must match the catalog id.`,
     );
   }
+  if (
+    fetched.source.kind === 'catalog' &&
+    context.fetch.signedCatalog &&
+    plugin.manifest.version !== fetched.resolved.version
+  ) {
+    throw invalidManifest('The manifest version differs from the signed plugin catalog.');
+  }
   const revision = await hashTree(staging.tree);
   const fingerprint = await computeFingerprint(plugin, staging.tree);
   const review = await buildReview(plugin, fs, fetched.source, fingerprint);

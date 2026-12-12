@@ -1,0 +1,55 @@
+category: developer
+order: 142
+updated: 2026-12-08
+en:
+  title: Fly.io Sprites
+  tagline: Run persistent cloud sandboxes with instant checkpoints and rollback.
+  summary: Connects Atd to Fly.io Sprites with one-click sign-in for isolated, persistent cloud environments you can snapshot and restore in seconds.
+  overview: |-
+    Give your agent clean, persistent cloud sandboxes without risking your local machine. Sign in once to Fly.io Sprites to spin up isolated Linux environments, install dependencies, run tests or experiments, and capture instant filesystem checkpoints.
+
+    If an experiment goes sideways, roll back to a clean checkpoint in seconds—with every action gated by Atd’s confirmation prompt.
+  uses:
+    - title: Run isolated cloud sandboxes
+      text: Execute builds, untrusted scripts, or dependency upgrades inside disposable persistent Linux boxes.
+    - title: Snapshot and roll back instantly
+      text: Create checkpoints before risky migrations and restore clean state in seconds if anything breaks.
+    - title: Zero local Docker overhead
+      text: Sign in with your account and launch cloud environments immediately with no local containers.
+  demo:
+    surface: panel
+    caption: Atd creates a checkpoint in a Fly.io Sprite before testing a migration.
+    steps:
+      - user: Create a checkpoint on sprite py-upgrade, then test upgrading to Python 3.13.
+      - tool:
+          name: fly-sprites:create_checkpoint
+          input: sprite="py-upgrade" label="before-py313"
+          output:
+            - Checkpoint chk_9a41 created (1.2s) · ready for rollback
+      - agent: Saved checkpoint before-py313 (chk_9a41). I’ll now run the Python 3.13 upgrade and test suite inside the sandbox so we can roll back cleanly if needed.
+zh:
+  title: Fly.io Sprites
+  tagline: 为智能体提供可创建检查点与即时回滚的持久化云端沙箱。
+  summary: 一键登录连接 Fly.io Sprites 官方远程沙箱，随时拉起隔离环境、打快照并秒级回滚。
+  overview: |-
+    无需污染本机环境，即可让智能体在持久化的云端 Linux 沙箱中执行实验与测试。一键登录 Fly.io Sprites 后，可快速创建隔离沙箱、安装依赖并运行构建。
+
+    高风险变更前支持一键创建文件系统检查点（Checkpoint），一旦出错即可秒级回滚至干净状态。
+  uses:
+    - title: 隔离运行高风险实验
+      text: 在持久化云端沙箱里测试依赖升级、运行陌生脚本或复现线上环境。
+    - title: 秒级快照与即时回滚
+      text: 变更前先打检查点，实验失败时几秒内还原到上一次稳定状态。
+    - title: 零本地资源占用
+      text: 免本地容器配置，登录账号即可随时启动云端算力环境。
+  demo:
+    surface: panel
+    caption: 智能体在 Fly.io Sprite 沙箱升级 Python 前先创建回滚检查点。
+    steps:
+      - user: 先给 py-upgrade 沙箱打个检查点，再测试升级到 Python 3.13。
+      - tool:
+          name: fly-sprites:create_checkpoint
+          input: sprite="py-upgrade" label="before-py313"
+          output:
+            - 已创建检查点 chk_9a41（耗时 1.2 秒）· 可随时回滚
+      - agent: 已保存检查点 before-py313（chk_9a41），接下来将在沙箱内执行 Python 3.13 升级与测试，如有异常可一键还原。

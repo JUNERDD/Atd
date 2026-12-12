@@ -1,0 +1,57 @@
+category: productivity
+order: 431
+updated: 2026-12-08
+en:
+  title: Fireflies.ai
+  tagline: Search Fireflies meeting transcripts, summaries, and action items.
+  summary: Connect your Fireflies.ai workspace to query recorded calls, pull AI summaries, and extract follow-up items across client and team meetings.
+  overview: |-
+    Unlock your team’s recorded meeting library right inside Atd. Connecting Fireflies.ai lets you search transcripts by keyword, participant, or date and retrieve structured summaries and action items.
+
+    Great for account handoffs, product research synthesis, and verifying exact customer requests without replaying hour-long recordings.
+  uses:
+    - title: Search across recorded calls
+      text: Find exact mentions of pricing, timelines, or feature requests across past transcripts.
+    - title: Pull instant call summaries
+      text: Get executive recaps, speaker highlights, and next steps from meetings you missed.
+    - title: Archive customer insights cleanly
+      text: Combine takeaways from multiple client calls into structured briefs or CRM notes.
+  demo:
+    surface: panel
+    caption: Search Fireflies.ai transcripts for customer timeline commitments from last week.
+    steps:
+      - user: Search my Fireflies.ai calls from last week for any commitments made to Globex Corp.
+      - tool:
+          name: fireflies:search_transcripts
+          input: query="Globex Corp" range="last_7_days"
+          output:
+            - 'Globex Architecture Sync (May 5) · Action: share SOC 2 report by Friday'
+            - 'Globex Pilot Kickoff (May 7) · Action: provision sandbox workspace'
+      - agent: 'Found 2 commitments across last week’s Globex calls: share the SOC 2 report by Friday and provision their sandbox workspace.'
+zh:
+  title: Fireflies.ai
+  tagline: 在 Atd 中检索 Fireflies 会议逐字稿、摘要与行动项。
+  summary: 连接 Fireflies.ai 账号，跨会议搜索录音逐字稿、读取 AI 摘要并提取客户访谈与项目复盘的待跟进事项。
+  overview: |-
+    无需反复回听数小时会议录音，即可在对话中随时调取团队会议资产。连接 Fireflies.ai 后，Atd 支持按关键词、参会人或时间检索逐字稿、重点摘要与行动项。
+
+    适用于客户交接、产品访谈复盘以及快速核实会议中承诺过的交付细节。
+  uses:
+    - title: 跨会议精准搜原话
+      text: 在历史逐字稿中迅速定位报价讨论、排期承诺或具体功能诉求。
+    - title: 速览错过的会议精华
+      text: 一键获取结构化会议摘要、发言要点与下一步行动清单。
+    - title: 高效归档客户沟通纪要
+      text: 将多场客户沟通提炼为统一复盘报告，便于团队共享与跟进。
+  demo:
+    surface: panel
+    caption: 检索上周 Fireflies.ai 会议逐字稿中对 Globex 客户的承诺事项。
+    steps:
+      - user: 查一下上周 Fireflies.ai 里和 Globex Corp 的通话记录，我们承诺了哪些跟进项？
+      - tool:
+          name: fireflies:search_transcripts
+          input: query="Globex Corp" range="last_7_days"
+          output:
+            - Globex 架构对齐会（5 月 5 日）· 周五前发送 SOC 2 报告
+            - Globex 试点启动会（5 月 7 日）· 开通沙箱测试环境
+      - agent: 上周两场 Globex 会议共有 2 项承诺：周五前提供 SOC 2 报告，以及为其开通沙箱测试工作区。

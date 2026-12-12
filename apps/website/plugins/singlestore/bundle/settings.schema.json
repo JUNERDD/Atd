@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["apiKey"],
+  "properties": {
+    "apiKey": {
+      "type": "string",
+      "title": "SingleStore API Key",
+      "description": "Management API key from the SingleStore Cloud Portal, stored in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["s2_..."],
+      "helpUrl": "https://portal.singlestore.com/organizations/api-keys"
+    }
+  }
+}

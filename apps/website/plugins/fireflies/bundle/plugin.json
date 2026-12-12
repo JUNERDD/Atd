@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fireflies",
+  "version": "1.0.0",
+  "description": "Connect Atd to Fireflies.ai to search meeting transcripts, AI summaries, speaker highlights, and action items.",
+  "homepage": "https://fireflies.ai",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["fireflies", "meetings", "transcripts", "summaries", "notes"]
+}

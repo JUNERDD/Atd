@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "chembl",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for live queries against the EMBL-EBI ChEMBL REST API for bioactivity data, targets, mechanisms, and similarity search.",
+  "homepage": "https://chembl.gitbook.io/chembl-interface-documentation/web-services",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["chembl", "embl-ebi", "bioactivity", "medicinal-chemistry", "ic50", "drug-discovery"]
+}

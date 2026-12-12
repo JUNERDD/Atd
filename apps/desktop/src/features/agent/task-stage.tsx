@@ -12,7 +12,7 @@ import type { useSideChat } from './side-chat/use-side-chat';
 import { CodeHighlightPool } from './transcript/code-highlight-pool';
 import { SubagentContext, type SubagentContextValue } from './transcript/subagent-context';
 import { Transcript } from './transcript/transcript';
-import { ConversationPlaceholder } from './transcript/transcript-placeholder';
+import { ChildConversationPlaceholder } from './transcript/transcript-placeholder';
 import type { useChildView } from './use-child-view';
 
 const childTranscriptView = lazyWithPreload(() =>
@@ -89,12 +89,7 @@ export function TaskStage({
         />
         {child.childKey && (
           <Suspense
-            fallback={
-              <ConversationPlaceholder
-                label={t('header.loadingConversation')}
-                className="child-conversation"
-              />
-            }
+            fallback={<ChildConversationPlaceholder label={t('header.loadingConversation')} />}
           >
             <ChildTranscriptView
               key={child.childKey}

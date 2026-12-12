@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "milvus",
+  "version": "1.0.0",
+  "description": "Connect Atd to Milvus and Zilliz Cloud to inspect large-scale vector collections, run hybrid searches with scalar filters, and check index health.",
+  "homepage": "https://github.com/zilliztech/mcp-server-milvus",
+  "repository": "https://github.com/zilliztech/mcp-server-milvus",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Zilliz",
+    "url": "https://zilliz.com"
+  },
+  "keywords": ["milvus", "zilliz", "vector", "hybrid-search", "rag", "database", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

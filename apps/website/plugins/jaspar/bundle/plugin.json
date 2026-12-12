@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "jaspar",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the public ELIXIR JASPAR REST API for transcription factor binding profiles (PFM/PWM), families, and motifs.",
+  "homepage": "https://jaspar.elixir.no/api/v1/docs/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["jaspar", "transcription-factors", "motifs", "pfm", "pwm", "elixir"]
+}

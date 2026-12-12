@@ -125,7 +125,7 @@ function slashViewBody(
     case 'error':
       return <ViewErrorNode node={node} onRetry={() => view.send({ type: 'refresh' })} />;
     case 'loading':
-      return <ViewLoading label={node.label} />;
+      return <ViewLoading label={node.label} search={false} />;
     // Rows show a list or grid, and a form opens over the panel.
     case 'list':
     case 'grid':

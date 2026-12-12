@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "shopify-dev",
+  "version": "1.1.0",
+  "description": "Official Shopify Dev MCP server paired with MIT Shopify AI Toolkit skills for Admin & Storefront GraphQL, Liquid themes, Hydrogen, Functions, Polaris extensions, and UCP.",
+  "homepage": "https://github.com/Shopify/Shopify-AI-Toolkit",
+  "repository": "https://github.com/Shopify/Shopify-AI-Toolkit",
+  "license": "MIT",
+  "author": {
+    "name": "Shopify",
+    "url": "https://shopify.dev"
+  },
+  "keywords": [
+    "shopify",
+    "ecommerce",
+    "graphql",
+    "liquid",
+    "hydrogen",
+    "polaris",
+    "shopify-functions",
+    "skills"
+  ]
+}

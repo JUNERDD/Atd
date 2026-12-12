@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "algolia",
+  "version": "1.0.0",
+  "description": "Connect Atd to Algolia official hosted service over OAuth to search indices, inspect relevance settings, synonyms, rules, and search analytics.",
+  "homepage": "https://www.algolia.com/doc/guides/model-context-protocol",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Algolia",
+    "url": "https://www.algolia.com"
+  },
+  "keywords": ["algolia", "search", "relevance", "analytics", "indices", "data"]
+}

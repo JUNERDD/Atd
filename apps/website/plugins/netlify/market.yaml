@@ -1,0 +1,62 @@
+category: developer
+order: 105
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Netlify
+  tagline: Deploy sites & build with official Netlify platform skills and rules.
+  summary: Connects Atd to Netlify with one-click sign-in and bundles all 16 official Netlify skills and 39 platform references for deploys, frameworks, compute, Postgres, Blobs, and AI Gateway.
+  overview: |-
+    Streamline static and full-stack web deployments on Netlify right from Atd. Sign in with your Netlify account—no manual tokens needed—to inspect sites, review deploy logs, manage environment variables, and check form submissions.
+
+    Bundles all 16 official Netlify skills and platform rules curated into 5 workflows: deploys and frameworks (Next.js, Astro, Nuxt, SvelteKit, Vite), Functions & Edge Functions, Netlify Database & Blobs, access control & Identity, and AI Gateway.
+  uses:
+    - title: Deploy and configure frameworks
+      text: Debug build logs, tune netlify.toml redirects/headers, and configure SSR adapters for major frameworks.
+    - title: Build Functions & Edge compute
+      text: Author Netlify Functions, Deno Edge Functions, Netlify Server backends, and hosted MCP servers.
+    - title: Wire Postgres, Blobs & Image CDN
+      text: Set up Netlify Database migrations, @netlify/blobs storage, cache tags, Forms, and image transforms.
+    - title: Secure sites and add AI Gateway
+      text: Implement site access control, @netlify/identity auth flows, AI Gateway calls, and Agent Runner tasks.
+  demo:
+    surface: panel
+    caption: Atd checks a Netlify site’s latest deploy status and environment settings.
+    steps:
+      - user: List recent deploys for docs-site on Netlify and check why the last one failed.
+      - tool:
+          name: netlify:get_deploy
+          input: site="docs-site" limit=3
+          output:
+            - Deploy 675a1 · error · Command exited with code 1
+            - 'Cause: Missing environment variable ALGOLIA_INDEX_NAME'
+      - agent: The latest deploy failed because ALGOLIA_INDEX_NAME is missing in the branch-deploy context. Want me to check how it is configured in production?
+zh:
+  title: Netlify
+  tagline: 一键接入 Netlify 平台，并内置全套官方部署与全栈开发技能。
+  summary: 一键登录连接 Netlify 平台，并整合官方 16 项技能与全套平台规范，覆盖部署配置、主流框架、云函数、数据库、Blobs 与 AI Gateway。
+  overview: |-
+    在 Atd 中一站式管理静态站点与全栈应用部署。通过 Netlify 账号一键登录，无需手动维护令牌，即可查看站点状态、分析构建报错日志、管理环境变量与表单提交。
+
+    插件将 Netlify 官方 16 项技能与平台规则精编为 5 组工作流，覆盖部署与框架适配（Next.js/Astro/Nuxt/SvelteKit/Vite）、Functions 与 Edge Functions、Netlify Database 与 Blobs 缓存、访问控制与 Identity，以及 AI Gateway。
+  uses:
+    - title: 排查构建与配置框架适配
+      text: 读取失败日志定位问题，按官方规范编写 netlify.toml 路由并配置主流框架 SSR 适配。
+    - title: 编写云函数与边缘计算逻辑
+      text: 开发 Netlify Functions、Deno Edge Functions、Netlify Server 后端与托管 MCP 服务。
+    - title: 接入数据库、Blobs 与图片 CDN
+      text: 配置 Netlify Database 迁移、@netlify/blobs 对象存储、CDN 缓存策略与按需图片优化。
+    - title: 配置鉴权与 AI Gateway
+      text: 实施双层访问控制与 @netlify/identity 登录认证，接入 AI Gateway 与 Agent Runner。
+  demo:
+    surface: panel
+    caption: 智能体检查 Netlify 站点最近部署记录并定位缺失变量。
+    steps:
+      - user: 帮我查一下 Netlify 上 docs-site 最近一次部署为什么报错。
+      - tool:
+          name: netlify:get_deploy
+          input: site="docs-site" limit=3
+          output:
+            - 部署 675a1 · 失败 · 构建命令退出码 1
+            - 原因：分支部署缺少环境变量 ALGOLIA_INDEX_NAME
+      - agent: 最近一次部署失败是因为分支预览上下文缺少 ALGOLIA_INDEX_NAME。需要我对比一下生产环境的变量配置吗？

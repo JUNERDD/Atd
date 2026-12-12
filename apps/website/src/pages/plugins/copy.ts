@@ -5,9 +5,13 @@ import type { Localized } from '../../i18n/routes.ts';
 /** The hub's shelves: every marketplace category, and All. */
 export const PLUGIN_SHELVES = [
   'all',
-  'safety',
+  'business',
+  'developer',
+  'data',
   'productivity',
-  'integrations',
+  'design',
+  'science',
+  'safety',
   'appearance',
 ] as const satisfies readonly ('all' | PluginCategory)[];
 export type PluginShelf = (typeof PLUGIN_SHELVES)[number];
@@ -65,7 +69,7 @@ interface PluginsCopy {
   categoryNames: Record<PluginCategory, string>;
   showing: (count: number, shelf: string | null) => string;
   emptyShelf: string;
-  showAll: string;
+  loadMore: string;
   noPlugins: string;
   featured: string;
   details: string;
@@ -83,6 +87,28 @@ interface PluginsCopy {
   install: PluginInstallCopy;
 }
 
+const enCategoryNames: Record<PluginCategory, string> = {
+  business: 'Business',
+  developer: 'Developer',
+  data: 'Data',
+  productivity: 'Productivity',
+  design: 'Design',
+  science: 'Science',
+  safety: 'Safety',
+  appearance: 'Appearance',
+};
+
+const zhCategoryNames: Record<PluginCategory, string> = {
+  business: '商业',
+  developer: '开发',
+  data: '数据',
+  productivity: '效率',
+  design: '设计',
+  science: '科研',
+  safety: '安全',
+  appearance: '外观',
+};
+
 export const pluginsCopy = {
   en: {
     title: 'Plugins',
@@ -94,25 +120,14 @@ export const pluginsCopy = {
     back: 'Back to all plugins',
     allPlugins: 'All plugins',
     shelvesLabel: 'Show plugins for',
-    shelves: {
-      all: 'All',
-      safety: 'Safety',
-      productivity: 'Productivity',
-      integrations: 'Integrations',
-      appearance: 'Appearance',
-    },
-    categoryNames: {
-      safety: 'Safety',
-      productivity: 'Productivity',
-      integrations: 'Integrations',
-      appearance: 'Appearance',
-    },
+    shelves: { all: 'All', ...enCategoryNames },
+    categoryNames: enCategoryNames,
     showing: (count, shelf) => {
       const plugins = count === 1 ? '1 plugin' : `${count} plugins`;
       return shelf ? `${plugins} in ${shelf}` : `All ${plugins}`;
     },
     emptyShelf: 'Nothing on this shelf yet.',
-    showAll: 'Show all plugins',
+    loadMore: 'Load more',
     noPlugins: 'The first plugins are on their way.',
     featured: 'Featured',
     details: 'See details',
@@ -204,22 +219,11 @@ export const pluginsCopy = {
     back: '返回全部插件',
     allPlugins: '全部插件',
     shelvesLabel: '按类别查看插件',
-    shelves: {
-      all: '全部',
-      safety: '安全',
-      productivity: '效率',
-      integrations: '集成',
-      appearance: '外观',
-    },
-    categoryNames: {
-      safety: '安全',
-      productivity: '效率',
-      integrations: '集成',
-      appearance: '外观',
-    },
+    shelves: { all: '全部', ...zhCategoryNames },
+    categoryNames: zhCategoryNames,
     showing: (count, shelf) => (shelf ? `${shelf}类共 ${count} 个插件` : `全部 ${count} 个插件`),
     emptyShelf: '这个类别还没有插件。',
-    showAll: '显示全部插件',
+    loadMore: '加载更多',
     noPlugins: '首批插件即将上线。',
     featured: '精选',
     details: '查看详情',

@@ -1,0 +1,60 @@
+name: Check catalog input
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate GitHub Actions workflows
+        shell: bash
+        run: |
+          download=$(mktemp -d "$RUNNER_TEMP/actionlint.XXXXXX")
+          cd "$download"
+          curl --fail --silent --show-error --location --max-time 20 --retry 2 --retry-max-time 45 \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            --output actionlint.tar.gz
+          echo '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz' | sha256sum --check
+          tar -xzf actionlint.tar.gz actionlint
+          cd "$GITHUB_WORKSPACE"
+          "$download/actionlint"
+      - name: Check that the publisher can read the primary origin
+        run: python3 production-transfer.py check-origin --root trust/root.json
+      - name: Validate approved archive inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          data="$RUNNER_TEMP/catalog-inputs"
+          mkdir -p "$data"
+          if [ -n "$BASE" ]; then
+            git diff --name-only --diff-filter=AM "$BASE" HEAD -- 'receipts/*.json' > "$data/changed"
+          else
+            git ls-files 'receipts/*.json' > "$data/changed"
+          fi
+          while IFS= read -r receipt; do
+            [[ "$receipt" =~ ^receipts/[a-z0-9][a-z0-9.-]{0,63}\.json$ ]]
+            tag=${receipt#receipts/}
+            tag=${tag%.json}
+            jq -e '(.source.commit | test("^[a-f0-9]{40}$")) and (.batches | length > 0)' "$receipt"
+            jq -c '.batches[]' "$receipt" > "$data/batches"
+            while IFS= read -r batch; do
+              tmp=$(mktemp -d "$data/batch.XXXXXX")
+              printf '%s\n' "$batch" > "$tmp/receipt.json"
+              asset=$(jq -er '.asset' "$tmp/receipt.json")
+              [[ "$asset" =~ ^batch-[1-9][0-9]*\.tar\.gz$ ]]
+              gh release download "$tag" --pattern "$asset" --dir "$tmp"
+              python3 production-transfer.py unpack --release "$tmp/release" \
+                --asset "$tmp/$asset" --receipt "$tmp/receipt.json"
+            done < "$data/batches"
+          done < "$data/changed"

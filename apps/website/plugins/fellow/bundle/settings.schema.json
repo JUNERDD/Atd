@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["clientId"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "%settings.clientId.title%",
+      "description": "%settings.clientId.desc%",
+      "examples": ["fellow-oauth-client-id"],
+      "helpUrl": "https://fellow.app/settings/integrations"
+    }
+  }
+}

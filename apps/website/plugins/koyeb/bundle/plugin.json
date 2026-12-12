@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "koyeb",
+  "version": "1.0.0",
+  "description": "Connect Atd to Koyeb’s official server and deployment skills to manage serverless containers, services, instances, and logs.",
+  "homepage": "https://www.koyeb.com/docs/build-and-deploy/mcp",
+  "repository": "https://github.com/koyeb/mcp-server-koyeb",
+  "license": "MIT",
+  "author": {
+    "name": "Koyeb",
+    "url": "https://www.koyeb.com"
+  },
+  "keywords": ["koyeb", "serverless", "containers", "edge", "deployments"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

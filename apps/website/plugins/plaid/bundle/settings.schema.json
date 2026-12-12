@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["accessToken"],
+  "properties": {
+    "accessToken": {
+      "type": "string",
+      "title": "Plaid Dashboard Access Token",
+      "description": "Bearer token issued with the mcp:dashboard scope, stored in Keychain.",
+      "writeOnly": true,
+      "examples": ["eyJhbGciOi..."],
+      "helpUrl": "https://plaid.com/docs/resources/mcp/"
+    }
+  }
+}

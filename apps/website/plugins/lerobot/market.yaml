@@ -1,0 +1,57 @@
+category: science
+order: 741
+updated: 2026-12-08
+en:
+  title: LeRobot
+  tagline: Record robot datasets, train imitation/VLA policies, and deploy.
+  summary: Guides Hugging Face’s Apache-2.0 LeRobot workflows for hardware calibration, teleoperation datasets, ACT/Diffusion/VLA training, and safe robot evaluation.
+  overview: |-
+    Go smoothly from teleoperation episodes to trained imitation-learning and VLA policies. This skill equips Atd with practical Hugging Face LeRobot workflows covering calibration checks, LeRobotDataset inspection, camera/FPS sanity checks, policy training configs, and real-hardware rollout safety.
+
+    Runs locally with PyTorch and LeRobot CLI; an optional Hugging Face token is only needed if you push datasets or fetch gated weights.
+  uses:
+    - title: Audit recorded robot datasets
+      text: Inspect episode counts, FPS consistency, camera keys, and action/state shapes before starting long GPU runs.
+    - title: Configure ACT, Diffusion & VLA training
+      text: Generate version-accurate LeRobot training commands matched to your installed CLI and hardware accelerator.
+    - title: Verify calibration and rollout safety
+      text: Check serial ports, camera streams, and zero-offset calibration with explicit physical safety checkpoints.
+  demo:
+    surface: panel
+    caption: Inspect a local LeRobotDataset and prepare an ACT policy training run.
+    steps:
+      - user: Inspect my local LeRobot dataset data/so101_pick_place and draft an ACT training command.
+      - tool:
+          name: bash
+          input: python3 -c "from lerobot.datasets.lerobot_dataset import LeRobotDataset; ..."
+          output:
+            - 50 episodes · 24,800 frames @ 30 FPS · state/action dim=6 · 2 RGB cameras verified
+            - 0 NaN frames · verified local lerobot-train CLI flags
+      - agent: Verified all 50 episodes (30 FPS, 6-DoF state/action, 2 camera streams, zero NaNs). Here is the ready-to-run ACT training command matched to your installed LeRobot CLI.
+zh:
+  title: LeRobot
+  tagline: 覆盖机器人数据采集回放、模仿学习/VLA 策略训练与真机部署。
+  summary: 基于 Hugging Face 开源 LeRobot 框架，编排真机标定、遥操作数据集体检、ACT/Diffusion/VLA 策略训练与安全部署流程。
+  overview: |-
+    打通从遥操作数据采集到模仿学习与 VLA 策略真机部署的完整链路。本技能围绕 Hugging Face 官方 Apache-2.0 LeRobot 框架，帮助智能体核查数据集帧率与相机流、匹配本机 CLI 版本参数配置训练任务，并在驱动实体机械臂前执行明确的安全检查。
+
+    本地训练与回放免登录；仅在推送数据集或拉取受限权重时需要可选的 Hugging Face 令牌。
+  uses:
+    - title: 训练前全面体检机器人数据集
+      text: 核查轨迹条数、FPS 一致性、双相机键名与动作维度，提前发现丢帧或 NaN 异常。
+    - title: 精准配置 ACT / Diffusion / VLA 训练
+      text: 按本机安装的 LeRobot CLI 版本核对参数，快速生成可复现训练与评测命令。
+    - title: 守住真机标定与推理安全红线
+      text: 串联串口、相机与零点标定核验，并在任何实体电机动作前提醒确认急停与工作区清空。
+  demo:
+    surface: panel
+    caption: 检查本地 LeRobot 数据集完整性并生成 ACT 策略训练命令。
+    steps:
+      - user: 帮我体检一下本地 LeRobot 数据集 data/so101_pick_place，并生成一份 ACT 训练命令。
+      - tool:
+          name: bash
+          input: python3 -c "from lerobot.datasets.lerobot_dataset import LeRobotDataset; ..."
+          output:
+            - 共 50 条轨迹 · 24,800 帧 @ 30 FPS · 6 自由度状态/动作 · 2 路 RGB 相机完整
+            - 0 条 NaN 异常帧 · 已核对本机 lerobot-train 参数
+      - agent: 已完成 50 条轨迹体检（30 FPS、6 自由度、双路相机完整且无 NaN）。下方是匹配你本机 LeRobot 版本的 ACT 训练命令，确认后即可启动。

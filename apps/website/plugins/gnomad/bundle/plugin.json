@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gnomad",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the Broad Institute gnomAD GraphQL API for population allele frequencies and gene constraint metrics (LOEUF, pLI).",
+  "homepage": "https://gnomad.broadinstitute.org/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["gnomad", "broad-institute", "allele-frequency", "loeuf", "pli", "genomics"]
+}

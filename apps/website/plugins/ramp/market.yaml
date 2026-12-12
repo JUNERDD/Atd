@@ -1,0 +1,59 @@
+category: business
+order: 505
+updated: 2026-12-08
+en:
+  title: Ramp
+  tagline: Review corporate card spend, vendor bills, and reimbursements.
+  summary: Sign in to your Ramp account to inspect card transactions, summarize SaaS vendor spend, check unpaid bills, and audit expense compliance.
+  overview: |-
+    Stay on top of company spend without digging through multiple finance tabs. Connect your Ramp account to search corporate card transactions, compare monthly vendor totals, track accounts payable bills, and spot missing receipts or out-of-policy expenses.
+
+    Every action respects your Ramp role permissions, and Atd asks for approval before making any changes.
+  uses:
+    - title: Summarize vendor spend
+      text: Group corporate card charges by vendor or department to spot duplicate tools and rising SaaS costs.
+    - title: Track bills and payables
+      text: Check upcoming vendor bills, approval bottlenecks, and scheduled payment dates.
+    - title: Audit expense compliance
+      text: Identify transactions missing receipts or memos ahead of month-end close.
+  demo:
+    surface: panel
+    caption: Summarize top software vendors on Ramp this month to spot spend increases.
+    steps:
+      - user: What were our top 3 software vendors on Ramp over the past 30 days?
+      - tool:
+          name: ramp:list_transactions
+          input: category="Software" days=30 group_by="vendor"
+          output:
+            - AWS · $14,280.00 (up 11% vs last month)
+            - Datadog · $6,450.00 (steady)
+            - Figma · $2,160.00 (+3 seats)
+      - agent: Your top 3 software vendors over the last 30 days are AWS ($14,280), Datadog ($6,450), and Figma ($2,160). Want a breakdown of transactions missing receipts?
+zh:
+  title: Ramp
+  tagline: 查看 Ramp 企业卡支出、供应商账单与报销合规情况。
+  summary: 一键登录 Ramp 账号，在对话中汇总公司卡消费流水、供应商应付账单与报销凭证缺漏。
+  overview: |-
+    无需在财务报表间反复筛选即可掌握团队支出动态。连接 Ramp 账号后，智能体可按部门或供应商汇总公司卡消费、排查重复 SaaS 订阅、跟踪待审批应付账单，并在月末结账前找出缺少票据的开销。
+
+    所有访问均遵循你的 Ramp 账号角色权限，任何写入或修改操作都会在执行前请求确认。
+  uses:
+    - title: 汇总供应商支出结构
+      text: 按供应商或部门统计近月消费变化，快速发现费用异常上涨或重复订阅。
+    - title: 跟进应付账单进度
+      text: 查看待审批和即将到期的供应商账单及计划付款日期。
+    - title: 排查月末报销缺漏
+      text: 一键筛选缺少发票或备注说明的公司卡消费记录。
+  demo:
+    surface: panel
+    caption: 汇总 Ramp 近 30 天支出最高的软件供应商及环比变化。
+    steps:
+      - user: 帮我统计过去 30 天 Ramp 上支出最高的前三家软件供应商。
+      - tool:
+          name: ramp:list_transactions
+          input: category="Software" days=30 group_by="vendor"
+          output:
+            - AWS · $14,280.00（环比上升 11%）
+            - Datadog · $6,450.00（基本持平）
+            - Figma · $2,160.00（新增 3 个席位）
+      - agent: 近 30 天软件支出前三名为 AWS（$14,280）、Datadog（$6,450）和 Figma（$2,160）。需要我顺便列出缺少票据的交易吗？

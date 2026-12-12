@@ -1,0 +1,58 @@
+category: developer
+order: 634
+updated: 2026-12-08
+authMode: optional-oauth
+en:
+  title: You.com
+  tagline: Live web, news, and cited research with clean page extraction.
+  summary: Connect You.com for real-time web and news search, cited research answers, and web or PDF extraction—with optional sign-in.
+  overview: |-
+    Stay current on breaking news, technical references, and market filings right inside Atd. You.com combines live web and news search with cited synthesis and clean web or PDF text extraction.
+
+    Sign in with your You.com account for full quota and research tools, or start exploring with free daily lookups.
+  uses:
+    - title: Track real-time news and events
+      text: Pull fresh reporting and announcements across tech, finance, and industry beats.
+    - title: Generate cited research summaries
+      text: Combine multi-source web facts with clear links for quick verification.
+    - title: Extract full text from web and PDFs
+      text: Read referenced articles, filings, and reports cleanly inside your current task.
+  demo:
+    surface: panel
+    caption: Run a live news and web search on You.com for recent industry developments.
+    steps:
+      - user: Use You.com to summarize this week’s major cloud pricing announcements with sources.
+      - tool:
+          name: you-com:you_search
+          input: query="cloud infrastructure pricing announcements this week" freshness="week"
+          output:
+            - Matched 7 recent news & official blog sources
+            - Highlighted egress fee cuts and GPU spot tier updates
+      - agent: Here is a concise brief of this week’s cloud pricing updates—covering egress fee reductions and new GPU spot tiers—with links to every official announcement.
+zh:
+  title: You.com
+  tagline: 实时网页与新闻检索、带引用研究以及网页 PDF 正文提取。
+  summary: 连接 You.com 获取实时新闻与网页搜索、带引用调研摘要及文档正文提取，支持按需一键登录。
+  overview: |-
+    在日常任务中随时追踪最新新闻、技术动态与市场公开报告。You.com 将实时网页/新闻检索、带引用研究问答与网页/PDF 正文提取融为一体，输出清晰简洁。
+
+    登录你的 You.com 账号即可使用完整配额与深度研究能力，也可按需先跳过登录快速体验。
+  uses:
+    - title: 实时追踪新闻与行业动态
+      text: 按时效检索科技、金融与行业最新报道，快速掌握本周核心事件。
+    - title: 输出带引用的研究摘要
+      text: 整合多来源网页事实并附上原文出处，方便二次核验与引用。
+    - title: 提取网页与 PDF 完整正文
+      text: 直接读取目标新闻链接、财报与公开 PDF 内容送入对话分析。
+  demo:
+    surface: panel
+    caption: 通过 You.com 检索本周云厂商定价变动并输出带出处简报。
+    steps:
+      - user: 用 You.com 汇总一下本周主流云厂商的定价调整公告，附上来源链接。
+      - tool:
+          name: you-com:you_search
+          input: query="cloud infrastructure pricing announcements this week" freshness="week"
+          output:
+            - 匹配 7 篇本周官博与权威科技媒体报道
+            - 已提炼流量出网降价与 GPU 竞价实例更新要点
+      - agent: 已整理本周云厂商定价变动简报，重点涵盖流量出网降费与新款 GPU 竞价档位，每条均附官方公告链接。

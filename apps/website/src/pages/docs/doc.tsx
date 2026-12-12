@@ -94,7 +94,7 @@ export function DocArticle({ slug, body }: { slug: string; body: DocBody }) {
   const sectionName = docSection(entry.section).title[lang];
   return (
     <>
-      <header className="post__hero doc__hero" data-reveal-group="">
+      <header className="post__hero doc__hero" data-reveal-group="" data-reveal-lead="">
         <p className="post__release readout" data-reveal="decode">
           {sectionName}
         </p>

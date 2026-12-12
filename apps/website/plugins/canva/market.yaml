@@ -1,0 +1,62 @@
+category: design
+order: 602
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Canva
+  tagline: Create, brand-check, autofill, and resize Canva designs in Atd.
+  summary: Connect Canva MCP with 5 curated official Canva skills covering campaign creation, brand compliance, comment feedback, Brand Template autofill, bulk creation, and Canva CLI.
+  overview: |-
+    Turn briefs, product data, and review threads into polished, on-brand Canva designs without leaving your workspace. Connect your Canva account to search templates, generate editable layouts, and export PNG, PDF, or PPTX files.
+
+    Five curated Apache-2.0 skills from `canva-sdks/canva-skills` guide MCP tool routing, flyers/ads/social campaigns, brand-kit checks, reviewer comment implementation, data-driven Brand Template autofill, social resizing, and `canva api` CLI workflows.
+  uses:
+    - title: Create flyers, ads & social campaigns
+      text: Generate editable Instagram posts, carousels, flyers, thumbnails, and coordinated multi-channel campaigns.
+    - title: Audit brand kits & apply feedback
+      text: Check designs for off-brand colors, fonts, or logos and implement reviewer comment threads directly.
+    - title: Autofill & bulk-create from data
+      text: Populate Brand Templates from structured fields or CSV rows and resize cleanly across social channels.
+    - title: Automate Connect APIs via Canva CLI
+      text: Use official `canva api` workflows for scripted exports, asset management, and template setup.
+  demo:
+    surface: panel
+    caption: Run a Canva brand check and resize an approved launch visual for social channels.
+    steps:
+      - user: Check our Q2 Launch Hero design against the Atd brand kit and resize it for LinkedIn and Instagram.
+      - tool:
+          name: canva:get_design
+          input: design="Q2 Launch Hero"
+          output:
+            - 'Brand check: 1 off-palette accent (#2563EB -> #111111)'
+            - Generated LinkedIn (1200x627) & Instagram (1080x1350) variants
+      - agent: Fixed the off-palette accent to match your brand kit and created editable LinkedIn and Instagram variants ready for export.
+zh:
+  title: Canva
+  tagline: 借助官方技能创作、品牌校验、批量填充并适配 Canva 设计。
+  summary: 连接 Canva MCP 并内置 5 项官方技能，涵盖多渠道社媒创作、品牌规范检查、评审意见落实、品牌模板批量填充与 Canva CLI 自动化。
+  overview: |-
+    在工作区直接把创意简报、商品数据与评审意见转化为符合品牌规范的可编辑 Canva 设计。连接 Canva 账号后可检索模板、生成演示与社媒视觉，并导出 PNG、PDF 或 PPTX 文件。
+
+    内置来自 `canva-sdks/canva-skills`（Apache-2.0）的 5 项精选技能，覆盖 MCP 工具调度、海报与社媒活动创作、品牌配色与字体审计、批量落实评论修改、模板数据填充、多平台尺寸适配及 `canva api` 命令行流程。
+  uses:
+    - title: 创作海报、广告与社媒矩阵
+      text: 一键生成可编辑的宣传单、商品广告、视频封面、轮播图与全渠道活动视觉。
+    - title: 品牌合规审查与批注落实
+      text: 对照品牌套件检查色板、字体与 Logo 规范，并自动消化评审评论修改设计。
+    - title: 模板数据填充与多尺寸适配
+      text: 基于表格批量生成品牌模板设计，并快速重排为各社媒平台尺寸。
+    - title: 通过 Canva CLI 自动化导出
+      text: 使用官方 `canva api` 指南驱动资产管理、模板配置与批量导出任务。
+  demo:
+    surface: panel
+    caption: 对照品牌规范审计 Canva 主视觉并批量生成社媒尺寸。
+    steps:
+      - user: 按品牌套件检查一下 Q2 Launch Hero 设计稿，再适配成 LinkedIn 和 Instagram 尺寸。
+      - tool:
+          name: canva:get_design
+          input: design="Q2 Launch Hero"
+          output:
+            - '品牌检查：发现 1 处非品牌色（#2563EB -> #111111）'
+            - 已生成 LinkedIn（1200x627）与 Instagram（1080x1350）变体
+      - agent: 已将偏离品牌色的点缀修正为规范色值，并生成可直接导出或微调的 LinkedIn 与 Instagram 版本。

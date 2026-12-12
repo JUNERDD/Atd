@@ -18,6 +18,7 @@ import { registerPluginThemeRoutes } from './plugins/themes.js';
 import { scheduleResourceSweeps } from './resources/gc.js';
 import { registerResourceUpload } from './resources/routes.js';
 import type { ServerDeps } from './server.js';
+import { effectiveLanguage } from './settings/language.js';
 import { registerSkillRoutes } from './skills/mount.js';
 import { registerTaskNotices } from './task-notices/routes.js';
 
@@ -76,6 +77,7 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
     agentDir: deps.config.paths.agentDir,
     log: deps.log,
     mcp: resolveMcp,
+    development: deps.development !== undefined,
   });
   registerPluginThemeRoutes(app, { dataDir: deps.config.paths.root, log: deps.log });
 
@@ -95,7 +97,7 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
  * would silently win.
  */
 export function mcpAuthorityDeps(
-  deps: Pick<ServerDeps, 'config' | 'events' | 'confirms' | 'resources' | 'log'>,
+  deps: Pick<ServerDeps, 'config' | 'events' | 'confirms' | 'resources' | 'settings' | 'log'>,
 ): McpAuthorityDeps {
   return {
     serviceId: deps.config.serviceId,
@@ -104,6 +106,7 @@ export function mcpAuthorityDeps(
     events: deps.events,
     confirms: deps.confirms,
     resources: deps.resources,
+    language: () => effectiveLanguage(deps.settings.current().settings.language),
     log: deps.log,
   };
 }

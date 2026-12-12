@@ -1,7 +1,12 @@
 import { AppWindow, Bot, MessageSquare, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { rankByQuery } from '@atd/ui/lib/fuzzy-match';
-import type { ApplicationReference, MemoryUnit } from '@atd/agent-contracts';
+import type {
+  ApplicationReference,
+  MarketplaceCatalogEntry,
+  MemoryUnit,
+  PluginSummary,
+} from '@atd/agent-contracts';
 import type { CommandDefinition } from '../../client/agent/command-schema';
 import type { AgentTask } from '../../client/agent/task-schema';
 import type { Chip } from '../composer-editor/draft';
@@ -14,6 +19,7 @@ import { orderGroups, type QuickGroup, type QuickOption, type QuickView } from '
 import { relativeTime } from './relative-time';
 import type { TriggerState } from './trigger';
 import { useFileGroups } from './use-file-groups';
+import { usePluginExtensionGroup } from './use-plugin-extension-group';
 import { useSavedGroups } from './use-saved-groups';
 import type { ServiceListView } from './use-service-lists';
 
@@ -41,6 +47,8 @@ export function useMentionView({
   attachmentCount,
   agents,
   mcp,
+  plugins = { status: 'unavailable' },
+  catalog = { status: 'unavailable' },
   commands,
   memories,
   applications = { status: 'unavailable' },
@@ -56,6 +64,8 @@ export function useMentionView({
   attachmentCount: number;
   agents: ServiceListView<ExtensionAgentRow>;
   mcp: ServiceListView<ExtensionMcpRow>;
+  plugins?: ServiceListView<PluginSummary>;
+  catalog?: ServiceListView<MarketplaceCatalogEntry>;
   /** Snapshot commands; none where the editor offers no command chips. */
   commands: readonly CommandDefinition[];
   memories: ServiceListView<MemoryUnit>;
@@ -78,6 +88,7 @@ export function useMentionView({
     attachmentCount,
   });
   const saved = useSavedGroups({ query, editor, commands, memories, accepts });
+  const extensions = usePluginExtensionGroup({ query, editor, plugins, catalog, mcp, accepts });
   // Plugin views open only where files are offered: the composer, whose panel hosts the view a
   // pick may open.
   const plugin = usePluginMentionGroups({ active: offerFiles && trigger !== null, query, editor });
@@ -129,7 +140,11 @@ export function useMentionView({
 
   const servers =
     mcp.status === 'ready'
-      ? mcp.rows.filter((row) => accepts({ kind: 'mcpServer', serverId: row.serverId }))
+      ? mcp.rows.filter(
+          (row) =>
+            !extensions.coveredPluginIds.has(row.pluginId) &&
+            accepts({ kind: 'mcpServer', serverId: row.serverId }),
+        )
       : [];
   const mcpGroup: QuickGroup = {
     id: 'mcp',
@@ -154,7 +169,7 @@ export function useMentionView({
 
   // Only enabled catalog subagents resolve as references; a disabled one would only be refused
   // at send.
-  const catalog =
+  const enabledAgents =
     agents.status === 'ready'
       ? agents.rows.filter((row) => row.enabled && accepts({ kind: 'agent', name: row.name }))
       : [];
@@ -162,7 +177,7 @@ export function useMentionView({
     id: 'agents',
     heading: t('quickPanel.groups.agents'),
     icon: <Bot />,
-    options: rankByQuery(catalog, query, (row) => ({
+    options: rankByQuery(enabledAgents, query, (row) => ({
       title: row.name,
       description: row.description,
     })).map(({ item: row, match }): QuickOption => ({
@@ -202,6 +217,7 @@ export function useMentionView({
   // A source still answering may yet match, so it is not reported as no match.
   const loading =
     files?.loading ||
+    extensions.loading ||
     mcp.status === 'loading' ||
     agents.status === 'loading' ||
     applications.status === 'loading' ||
@@ -210,6 +226,7 @@ export function useMentionView({
   const references = [
     applicationGroup,
     conversations,
+    extensions.group,
     mcpGroup,
     agentGroup,
     ...saved.groups,

@@ -1,0 +1,62 @@
+category: developer
+order: 102
+updated: '2026-12-09'
+authMode: none
+en:
+  title: Cloudflare Docs
+  tagline: Live Cloudflare docs search plus platform, Zero Trust & perf skills.
+  summary: Zero-login semantic search over live Cloudflare documentation bundled with official architecture, Zero Trust, Email Routing, Turnstile, and web performance skills.
+  overview: |-
+    Ground every Cloudflare architecture decision and configuration in live official documentation with zero account setup. Connects directly to Cloudflare's public docs search service so Atd verifies current syntax and limits instead of guessing.
+
+    Bundles 4 curated reference workflows from Cloudflare's official skills repo—covering the full product catalog and CLI, Cloudflare One Zero Trust/SASE, Email Routing & Turnstile, and web framework performance—distinct from Cloudflare Workers Suite.
+  uses:
+    - title: Search live Cloudflare documentation
+      text: Verify current API specs, compatibility flags, and product limits with zero login or API key.
+    - title: Architect across Cloudflare products
+      text: Compare KV, D1, R2, Queues, Basin, Artifacts, Flagship, and K2 with official decision references.
+    - title: Design Zero Trust and email flows
+      text: Follow official Cloudflare One, SASE migration, Email Routing, and Turnstile verification guides.
+    - title: Optimize web apps and frameworks
+      text: Audit Core Web Vitals and deploy Astro, Next.js, SvelteKit, or Nuxt apps cleanly on Cloudflare.
+  demo:
+    surface: panel
+    caption: Atd looks up current Workers Logs configuration from official Cloudflare docs.
+    steps:
+      - user: How do I enable both logs and traces in wrangler.jsonc?
+      - tool:
+          name: cloudflare-docs:search
+          input: query="wrangler observability logs traces enabled"
+          output:
+            - Workers Observability — wrangler.jsonc
+            - Set observability.enabled=true and observability.traces.enabled=true
+      - agent: 'In wrangler.jsonc, add an observability block with both enabled: true and traces: { enabled: true }—the top-level flag alone does not turn on traces.'
+zh:
+  title: Cloudflare Docs
+  tagline: 免登录检索 Cloudflare 实时文档，内置平台架构与零信任官方技能。
+  summary: 免登录直连 Cloudflare 官方文档检索，并内置平台选型、Cloudflare One 零信任、邮件路由、Turnstile 与前端性能优化技能。
+  overview: |-
+    无需登录账号或配置令牌，直接将每一次 Cloudflare 架构选型与配置查询锚定在最新官方文档上，避免依赖过时记忆。
+
+    插件内置由 Cloudflare 官方技能库精编的 4 组参考工作流，覆盖全产品架构目录与 cf CLI、Cloudflare One 零信任/SASE、邮件发送路由与 Turnstile 人机校验，以及 Web 框架与 Core Web Vitals 性能优化。
+  uses:
+    - title: 实时检索 Cloudflare 官方文档
+      text: 零配置查询最新绑定语法、兼容性标志与各产品配额限制。
+    - title: 全产品架构选型与对比
+      text: 依托官方产品目录对比 KV、D1、R2、Basin、Artifacts 与 K2 等服务方案。
+    - title: 配置零信任与邮件安全能力
+      text: 按官方指南实施 Cloudflare One 零信任迁移、Email Routing 与 Turnstile 校验。
+    - title: 优化 Web 框架与页面性能
+      text: 诊断 Core Web Vitals 瓶颈并部署 Next.js、Astro、Nuxt、SvelteKit 应用。
+  demo:
+    surface: panel
+    caption: 智能体免登录检索 Cloudflare 官方文档，确认日志与链路追踪配置。
+    steps:
+      - user: wrangler.jsonc 里怎么同时开启 Workers 日志和链路追踪？
+      - tool:
+          name: cloudflare-docs:search
+          input: query="wrangler observability logs traces enabled"
+          output:
+            - Workers Observability — wrangler.jsonc
+            - 需同时设置 observability.enabled=true 与 observability.traces.enabled=true
+      - agent: '需要在 wrangler.jsonc 的 observability 字段里同时开启 enabled: true 和 traces.enabled: true，只开顶层开关不会启用链路追踪。'

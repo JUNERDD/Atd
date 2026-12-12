@@ -1,0 +1,60 @@
+category: data
+order: 317
+updated: 2026-12-09
+authMode: none
+en:
+  title: PostgreSQL & Timescale Guide
+  tagline: Version-accurate Postgres, TimescaleDB, pgvector & PostGIS skills.
+  summary: Zero-auth TigerData documentation MCP plus four official Apache-2.0 skill packs for PostgreSQL schemas, TimescaleDB hypertables, pgvector/hybrid search, and PostGIS.
+  overview: |-
+    Eliminate outdated SQL syntax and guessed extension flags with zero setup. Maintained by TigerData, this public MCP server gives Atd instant access to version-specific PostgreSQL, TimescaleDB, and PostGIS documentation.
+
+    Bundled with four official Apache-2.0 skill packs and built-in Postgres best-practice instructions covering table/index design, zero-downtime migrations, hypertables & hyperfunctions, pgvector & BM25 hybrid search, and PostGIS spatial modeling.
+  uses:
+    - title: Design Postgres schemas & migrations
+      text: Choose optimal data types, constraints, and indexes, explore schemas, and run zero-downtime migrations.
+    - title: Architect TimescaleDB hypertables
+      text: Identify hypertable candidates, migrate tables, tune compression, and use time-series hyperfunctions.
+    - title: Build pgvector & hybrid search
+      text: Configure HNSW/IVFFlat vector indexes and combine BM25 keyword scoring with semantic retrieval.
+    - title: Model PostGIS geospatial tables
+      text: Verify geometry vs. geography types, SRIDs, GiST spatial indexes, and accurate spatial queries.
+  demo:
+    surface: panel
+    caption: Look up TimescaleDB continuous aggregate refresh syntax with zero sign-in.
+    steps:
+      - user: What is the recommended syntax for a real-time TimescaleDB continuous aggregate refresh policy?
+      - tool:
+          name: tigerdata-pg-aiguide:search_docs
+          input: query="add_continuous_aggregate_policy start_offset end_offset"
+          output:
+            - TimescaleDB Docs · add_continuous_aggregate_policy(continuous_aggregate, start_offset, end_offset, schedule_interval)
+      - agent: Use add_continuous_aggregate_policy with start_offset covering at least two buckets and end_offset set to one bucket before now() to avoid partial bucket churn.
+zh:
+  title: Postgres 与 Timescale 文档指南
+  tagline: 免登录直查 Postgres/Timescale 文档，内置全栈数据库设计技能。
+  summary: 由 TigerData 维护的免鉴权文档 MCP，并内置 PostgreSQL 表设计与迁移、TimescaleDB 超表、pgvector 混合检索与 PostGIS 4 大官方技能包。
+  overview: |-
+    无需账号或密钥，添加即用。由 TigerData 维护的公开 MCP 服务可实时检索精准到版本的 PostgreSQL、TimescaleDB 与 PostGIS 官方文档。
+
+    同时内置 4 组官方 Apache-2.0 技能包与常驻最佳实践指引，涵盖表结构与零停机迁移、TimescaleDB 超表与超函数、pgvector 与 BM25 混合检索以及 PostGIS 空间建模。
+  uses:
+    - title: 规范设计 Postgres 表与零停机迁移
+      text: 精准选用数据类型、约束与索引，安全探查库表并制定零停机迁移方案。
+    - title: 配置 TimescaleDB 超表与超函数
+      text: 识别超表候选表、迁移存量数据，优化分片压缩、连续聚合与时序分析函数。
+    - title: 搭建 pgvector 与混合文本检索
+      text: 调优 HNSW/IVFFlat 向量索引，并融合 BM25 关键词与语义相似度排序。
+    - title: 编写精准 PostGIS 空间表与查询
+      text: 核对 geometry/geography 类型、SRID 坐标系与 GiST 空间索引最佳实践。
+  demo:
+    surface: panel
+    caption: 免登录直查 TimescaleDB 连续聚合刷新策略的官方写法。
+    steps:
+      - user: TimescaleDB 连续聚合的自动刷新策略参数推荐怎么配？
+      - tool:
+          name: tigerdata-pg-aiguide:search_docs
+          input: query="add_continuous_aggregate_policy start_offset end_offset"
+          output:
+            - TimescaleDB 文档 · add_continuous_aggregate_policy(continuous_aggregate, start_offset, end_offset, schedule_interval)
+      - agent: 推荐调用 add_continuous_aggregate_policy，将 start_offset 设为至少覆盖两个时间桶，end_offset 留出一个桶的缓冲以避免未闭合分片频繁重算。

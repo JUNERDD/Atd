@@ -28,7 +28,19 @@ export function useNextStepPreview(card: RefObject<HTMLElement | null>) {
   const shown = target && target.stepId !== dismissed ? target : null;
 
   function onOpenChange(next: boolean) {
-    if (next) engaged.current = true;
+    if (next) {
+      engaged.current = true;
+    } else if (
+      !card.current ||
+      !card.current.isConnected ||
+      document.hidden ||
+      document.documentElement.dataset.windowVisible === 'false' ||
+      Boolean(card.current.closest('[inert], [hidden]'))
+    ) {
+      engaged.current = false;
+      setTarget(null);
+      setDismissed(null);
+    }
     setOpen(next);
   }
   /** Points the preview at `row`, or hides it over a row that has none (`stepId` null). */

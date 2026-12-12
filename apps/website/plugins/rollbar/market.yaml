@@ -1,0 +1,57 @@
+category: developer
+order: 217
+updated: 2026-12-08
+en:
+  title: Rollbar
+  tagline: Inspect Rollbar error items, stack traces, and deploy regressions.
+  summary: Connects Atd to Rollbar with an access token in your Keychain so the agent can pull top production errors, full stack frames, occurrence counts, and deploy context.
+  overview: |-
+    Debug live Rollbar exceptions right beside your source tree. Paste a Rollbar project or account access token into Atd (kept in your macOS Keychain) and ask the agent to pull top active items, occurrence details, and recent deploys.
+
+    Trace crashes directly back to local files and draft targeted fixes without copying stack traces by hand.
+  uses:
+    - title: Inspect active crash items
+      text: List top production errors ranked by occurrence count and affected environments.
+    - title: Read full stack traces and payloads
+      text: Pull exception frames, request context, and custom metadata straight into the conversation.
+    - title: Correlate errors with deploys
+      text: Check version history and recent deployments to see when an issue first appeared.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect the top active production error item in Rollbar.
+    steps:
+      - user: Show the top active production errors in Rollbar right now.
+      - tool:
+          name: rollbar:list-items
+          input: environment="production" status="active" limit=3
+          output:
+            - '#4821 · ZeroDivisionError in PricingCalculator#discount · 128 occurrences'
+            - '#4815 · TimeoutError contacting TaxClient · 24 occurrences'
+      - agent: 'Item #4821 (ZeroDivisionError in PricingCalculator#discount) leads production with 128 occurrences. Want me to pull its latest occurrence trace?'
+zh:
+  title: Rollbar
+  tagline: 在 Atd 中拉取 Rollbar 生产崩溃、调用栈与版本部署关联。
+  summary: 通过保存在钥匙串中的访问令牌连接 Rollbar，让智能体拉取高频线上异常、完整堆栈与发布记录，加速代码缺陷修复。
+  overview: |-
+    直接在源码旁边排查 Rollbar 生产异常。填入保存在 macOS 钥匙串中的项目或账号访问令牌后，智能体即可检索活跃崩溃 Item、异常出现频次与关联的部署版本。
+
+    免去手动复制堆栈的麻烦，直接定位出错文件并起草修复方案。
+  uses:
+    - title: 检索高频活跃崩溃
+      text: 按环境与发生频次列出生产环境最紧迫的异常 Item。
+    - title: 查看完整堆栈与上下文
+      text: 拉取异常调用栈、请求参数与自定义字段，精准还原触发条件。
+    - title: 关联版本部署历史
+      text: 核对异常首次出现的发布版本，快速排查回归引入点。
+  demo:
+    surface: panel
+    caption: 让 Atd 拉取 Rollbar 生产环境当前最活跃的崩溃项。
+    steps:
+      - user: 看看 Rollbar 生产环境现在最活跃的几个报错。
+      - tool:
+          name: rollbar:list-items
+          input: environment="production" status="active" limit=3
+          output:
+            - '#4821 · PricingCalculator#discount 抛出 ZeroDivisionError · 128 次'
+            - '#4815 · TaxClient 请求超时 TimeoutError · 24 次'
+      - agent: '生产环境频次最高的是 #4821（PricingCalculator#discount 的除零异常，共 128 次）。需要我拉取最近一次触发的详细堆栈吗？'

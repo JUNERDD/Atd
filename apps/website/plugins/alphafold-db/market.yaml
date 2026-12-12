@@ -1,0 +1,58 @@
+category: science
+order: 722
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: AlphaFold DB
+  tagline: Fetch AlphaFold 3D protein predictions, pLDDT scores, and PAE data.
+  summary: Queries the Google DeepMind & EMBL-EBI AlphaFold DB API by UniProt accession to download mmCIF/PDB models and evaluate pLDDT and PAE confidence.
+  overview: |-
+    Inspect predicted 3D protein structures across the proteome with built-in confidence rigor. This skill queries the official AlphaFold Protein Structure Database maintained by Google DeepMind and EMBL-EBI to pull model metadata, mmCIF/PDB files, pLDDT distributions, and inter-domain PAE matrices.
+
+    No login is needed, and every structural summary interprets pLDDT bands and PAE boundaries clearly under CC-BY-4.0 attribution.
+  uses:
+    - title: Download predicted mmCIF & PDB models
+      text: Resolve any UniProt accession directly to its latest AlphaFold model files and sequence coverage metadata.
+    - title: Audit per-residue pLDDT confidence
+      text: Identify high-confidence structured domains versus low-pLDDT disordered loops before docking or mutagenesis.
+    - title: Check inter-domain PAE packing
+      text: Inspect Predicted Aligned Error matrices to verify whether multi-domain relative positions are reliable.
+  demo:
+    surface: panel
+    caption: Retrieve AlphaFold DB confidence metrics and model links for a UniProt protein.
+    steps:
+      - user: Check AlphaFold DB prediction confidence and download links for human PCSK9 (Q8NBP7).
+      - tool:
+          name: bash
+          input: curl -s "https://alphafold.ebi.ac.uk/api/prediction/Q8NBP7"
+          output:
+            - 'AF-Q8NBP7-F1-v4 · 692 aa · mean pLDDT: 88.4'
+            - mmCIF & PAE JSON ready · N-terminal signal/prodomain low-pLDDT tail noted
+      - agent: AF-Q8NBP7-F1-v4 covers all 692 residues of human PCSK9 with mean pLDDT 88.4 (very high across catalytic and C-terminal domains, low in the flexible N-terminal tail). Want me to download the mmCIF and parse its PAE?
+zh:
+  title: AlphaFold DB
+  tagline: 按 UniProt 编号拉取 AlphaFold 3D 预测结构与 pLDDT/PAE 置信度。
+  summary: 调用 Google DeepMind 与 EMBL-EBI 官方 AlphaFold DB 接口，获取蛋白预测结构（mmCIF/PDB）、残基置信度与 PAE 误差矩阵。
+  overview: |-
+    在蛋白质结构分析与突变设计中严谨评估 AlphaFold 预测模型。本技能直连 Google DeepMind 与 EMBL-EBI 共同维护的官方 AlphaFold DB 接口，按 UniProt 登录号获取最新版模型文件、整体与残基级 pLDDT 分布以及结构域间 PAE 误差矩阵。
+
+    免登录即用，输出时清晰区分预测结构与实验晶体结构，并遵循 CC-BY-4.0 署名规范。
+  uses:
+    - title: 一键获取 mmCIF 与 PDB 预测模型
+      text: 输入 UniProt 登录号即可定位最新模型版本、序列覆盖范围与标准结构文件。
+    - title: 评估残基级 pLDDT 置信区间
+      text: 在分子对接或突变设计前准确区分高置信结构域与低置信无序环区。
+    - title: 校验多结构域 PAE 相对位置
+      text: 拉取 PAE 矩阵判断多结构域蛋白各模块间的相对排布是否可靠。
+  demo:
+    surface: panel
+    caption: 查询人源 PCSK9（Q8NBP7）的 AlphaFold DB 预测置信度与模型链接。
+    steps:
+      - user: 查一下人源 PCSK9（Q8NBP7）在 AlphaFold DB 里的结构预测置信度和模型文件。
+      - tool:
+          name: bash
+          input: curl -s "https://alphafold.ebi.ac.uk/api/prediction/Q8NBP7"
+          output:
+            - AF-Q8NBP7-F1-v4 · 692 aa · 平均 pLDDT：88.4
+            - 已获取 mmCIF 与 PAE JSON 链接 · N 端信号肽区呈低置信柔性尾
+      - agent: 人源 PCSK9 的 AlphaFold 模型（AF-Q8NBP7-F1-v4，692 aa）平均 pLDDT 为 88.4，催化域与 C 端结构域置信度极高，仅 N 端柔性尾较低。需要下载 mmCIF 并解析 PAE 矩阵吗？

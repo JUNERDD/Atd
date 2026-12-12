@@ -1,0 +1,57 @@
+category: productivity
+order: 439
+updated: 2026-12-08
+en:
+  title: Internal Comms
+  tagline: Draft 3P updates, leadership briefs, newsletters, and FAQs.
+  summary: An official Apache-2.0 communications skill from Anthropic with proven structures for 3P weekly updates, company newsletters, and team FAQs.
+  overview: |-
+    Write clear, executive-ready internal updates in minutes. This official Apache-2.0 skill bundles proven formatting guides for 3P updates (Progress, Plans, Problems), company newsletters, internal FAQs, and project announcements.
+
+    Runs completely locally with no external accounts needed—just share your raw bullet points and get a crisp, scannable draft tailored to your audience.
+  uses:
+    - title: Write crisp 3P weekly updates
+      text: Turn messy work logs into concise Progress, Plans, and Problems updates executives can scan in 60 seconds.
+    - title: Compose engaging newsletters
+      text: Organize company announcements, milestones, and team shout-outs into a readable digest.
+    - title: Draft clear internal FAQs
+      text: Anticipate employee questions around policy or product changes with direct, transparent answers.
+  demo:
+    surface: panel
+    caption: Turn raw engineering milestones into a scannable 3P weekly update.
+    steps:
+      - user: Turn these rough notes into a concise 3P weekly update for leadership.
+      - tool:
+          name: skill:internal-comms
+          input: format="3p-updates"
+          output:
+            - Loaded 3P Updates template (Progress / Plans / Problems)
+            - Formatted 3 concise scannable sections
+      - agent: Here is your 3P update organized into Progress (2 shipped milestones), Plans (next week’s beta launch), and Problems (one vendor approval delay with mitigation).
+zh:
+  title: 内部沟通模板
+  tagline: 快速撰写 3P 周报、管理层简报、内部通讯与常见问答。
+  summary: 源自 Anthropic 官方 Apache-2.0 技能，内置 3P 进展周报、公司通讯、项目通报与内部 FAQ 标准化模板，零配置即装即用。
+  overview: |-
+    几分钟内将零散工作记录整理为清晰易读的内部沟通文稿。本官方开源技能内置 3P 周报（进展 / 计划 / 问题）、全员通讯、项目进展通报与内部 FAQ 等成熟写作模板。
+
+    纯本地运行、无需任何账号配置，只需提供原始要点即可生成结构干练的成品草稿。
+  uses:
+    - title: 高效撰写 3P 进展周报
+      text: 把零碎事项提炼为 Progress、Plans、Problems 三段式简报，方便管理层一分钟速览。
+    - title: 编排团队与公司内部通讯
+      text: 将重要里程碑、产品动态与团队亮点组织为层次分明的周期简讯。
+    - title: 起草清晰透明的内部 FAQ
+      text: 围绕流程调整或项目变更预判常见问题，给出直截了当的解答。
+  demo:
+    surface: panel
+    caption: 把零散研发进展整理为面向管理层的 3P 周报。
+    steps:
+      - user: 把这几条零散笔记整理成发给管理层的 3P 周报。
+      - tool:
+          name: skill:internal-comms
+          input: format="3p-updates"
+          output:
+            - 已载入 3P 周报模板（进展 / 计划 / 问题）
+            - 已生成 3 节精炼可读的摘要结构
+      - agent: 3P 周报已整理完成：Progress 涵盖 2 项已交付里程碑，Plans 聚焦下周公测上线，Problems 列出 1 项外部审批延迟及应对方案。

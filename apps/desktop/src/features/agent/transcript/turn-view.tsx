@@ -11,6 +11,7 @@ import { BlockView } from './block-view';
 import { ComputerReviewNotices } from './computer-review-notices';
 import { lastAnswerText } from './final-answer';
 import { McpApprovalBanners } from './mcp-approval-banner';
+import { McpAuthBanners } from './mcp-auth-banner';
 import { promptRun } from './run-prompt';
 import { useTurnArrival, type TurnArrivalHistory } from './turn-arrival';
 import { TurnActions } from './turn-actions';
@@ -170,6 +171,7 @@ export const TurnView = memo(function TurnView({
           together above the actions instead of interrupting the stream; the approval only
           applies from the next message anyway. */}
       {settled && !pending && <McpApprovalBanners steps={activitySteps(turn.items)} />}
+      {settled && !pending && <McpAuthBanners steps={activitySteps(turn.items)} last={last} />}
       <NextStepsContext value={nextSteps}>
         {/* Held back only while this turn streams; earlier turns keep theirs during a run. */}
         {settled && !pending && copyable && (

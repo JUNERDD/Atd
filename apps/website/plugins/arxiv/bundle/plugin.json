@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "arxiv",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for searching arXiv preprints by category, author, and date via the official Atom API with built-in rate-limit compliance.",
+  "homepage": "https://info.arxiv.org/help/api/index.html",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["arxiv", "preprints", "physics", "computer-science", "mathematics", "bibtex"]
+}

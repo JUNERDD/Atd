@@ -88,13 +88,31 @@ export const cases = [
     },
   },
   {
+    id: 'atd-for-chrome',
+    group: 'in-place',
+    label: { en: 'Atd for Chrome', zh: 'Atd for Chrome' },
+    title: { en: 'Ask right on the page.', zh: '就在网页上提问。' },
+    description: {
+      en: 'Ask about the page you’re reading in Chrome and pick out the part you want Atd to see.',
+      zh: '在 Chrome 里直接提问，选中表格、段落等内容，让 Atd 知道你在问哪里。',
+    },
+    caption: {
+      en: ['Point to a table or paragraph ', 'and ask about it in Chrome.'],
+      zh: ['选中网页上的表格或段落，', '就在 Chrome 里问。'],
+    },
+    alt: {
+      en: 'Atd’s prompt on a Chrome travel page includes a selected itinerary table as an attachment.',
+      zh: 'Chrome 旅行攻略页面底部显示 Atd 的提问框，选中的行程表已作为附件添加。',
+    },
+  },
+  {
     id: 'main-panel',
     group: 'panel',
     label: { en: 'Main panel', zh: '主面板' },
     title: { en: 'One place to begin.', zh: '想到什么，从这里开始。' },
     description: {
-      en: 'Call up the floating panel with ⌘⇧Space, drop in files, mention an earlier conversation and ask.',
-      zh: '用 ⌘⇧Space 唤起浮动面板，拖入文件、提及以前的对话，直接提问。',
+      en: 'Open the panel with ⌘⇧Space to review active tasks or start a new one with a saved command.',
+      zh: '用 ⌘⇧Space 唤起面板，查看正在处理的任务，或用已保存的命令开启新任务。',
     },
     caption: {
       en: ['Tasks in progress and commands, ', 'one place to begin.'],
@@ -139,6 +157,24 @@ export const cases = [
     alt: {
       en: 'The Mini Panel’s active tasks popover shows one file-write approval request and two ongoing tasks beside the screen-edge rail.',
       zh: '屏幕边缘的迷你面板展开活跃任务，展示一个等待批准的文件写入请求和两个进行中的任务。',
+    },
+  },
+  {
+    id: 'plugin-marketplace',
+    group: 'extend',
+    label: { en: 'Plugin marketplace', zh: '插件市场' },
+    title: { en: 'Find plugins for the way you work.', zh: '找到工作用得上的插件。' },
+    description: {
+      en: 'Browse or search the marketplace in Extensions. Open a plugin to see what it adds and how to connect it.',
+      zh: '在扩展设置中搜索或按分类浏览插件。打开插件，就能查看它的用途和接入方式。',
+    },
+    caption: {
+      en: ['Discover plugins ', 'from Extensions in Settings.'],
+      zh: ['打开设置里的「扩展」，', '就能探索插件市场。'],
+    },
+    alt: {
+      en: 'The Explore tab in Extensions settings shows a search field, the Business and Developer categories, and plugins including Stripe and Intercom.',
+      zh: '扩展设置的「探索」标签页包含搜索框、商业和开发者分类，以及 Stripe、Intercom 等插件。',
     },
   },
   {

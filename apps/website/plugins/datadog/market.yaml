@@ -1,0 +1,62 @@
+category: developer
+order: 209
+updated: 2026-12-09
+shelfFeatured: true
+en:
+  title: Datadog
+  tagline: Query Datadog telemetry with APM, logs, audit, and LLM skills.
+  summary: Connects Atd to Datadog with official skills for APM tracing, logs, monitors, agent onboarding, Audit Trail forensics, and LLM observability.
+  overview: |-
+    Investigate production slowdowns, alerts, and AI traces without juggling five Datadog dashboards. Choose your regional Datadog site and sign in once to query monitors, logs, metrics, and APM traces from Atd.
+
+    Includes five curated official Datadog skill packs covering Single Step Instrumentation, log/monitor workflows, Kubernetes and cloud onboarding, Audit Trail security investigations, and LLM Observability evaluations.
+  uses:
+    - title: Correlate alerts, logs & traces
+      text: Inspect firing monitors, pull matching service logs, and trace APM bottlenecks in one loop.
+    - title: Deploy Agents & cloud integrations
+      text: Follow official playbooks for Kubernetes, Docker, ECS, AWS/Azure/GCP, and RDS Database Monitoring.
+    - title: Run Audit Trail & cost forensics
+      text: Investigate key compromise, config changes, SOC 2/PCI evidence, and usage cost spikes.
+    - title: Debug & evaluate LLM traces
+      text: Run root-cause analysis on production LLM traces, replay sessions, and bootstrap eval pipelines.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect firing Datadog monitors and correlate them with service logs.
+    steps:
+      - user: Are any checkout-service monitors alerting in Datadog right now?
+      - tool:
+          name: datadog:search_monitors
+          input: query="service:checkout-service status:Alert"
+          output:
+            - '[Alert] checkout-service p99 latency > 1.2s (triggered 14m ago)'
+            - 'Current value: 2.84s on us-east-1'
+      - agent: 'One monitor is alerting: checkout-service p99 latency hit 2.84s in us-east-1 14 minutes ago. Want me to check error logs and slow traces from that window?'
+zh:
+  title: Datadog
+  tagline: 联动排查 Datadog 监控、日志与链路，内置官方全栈可观测技能。
+  summary: 连接 Datadog 区域站点，并内置官方 APM、日志与告警、Agent 与云集成部署、审计取证与 LLM 可观测性 5 大技能包。
+  overview: |-
+    不必在多个监控看板与日志页间来回切换。选择 Datadog 区域站点并完成授权，即可在 Atd 中一站式查询 Monitors、Logs、Metrics 与 APM 链路。
+
+    同时内置 5 组官方精选技能包，覆盖 Single Step Instrumentation、日志与告警优化、Kubernetes 与多云接入、Audit Trail 安全取证以及 LLM 可观测评测。
+  uses:
+    - title: 告警、日志与链路联动排查
+      text: 查看触发中的 Monitor，在同一时间窗拉取服务错误日志并定位 APM 尾部延迟。
+    - title: 规范部署 Agent 与云集成
+      text: 按官方指南完成 Kubernetes、Docker、ECS、多云集成与 RDS 数据库监控接入。
+    - title: 审计日志安全取证与成本排查
+      text: 排查密钥泄露、敏感配置变更、合规取证与用量飙升根因。
+    - title: 诊断与评测生产 LLM 链路
+      text: 对线上 AI 应用链路做根因分析、会话回放并搭建评测流水线。
+  demo:
+    surface: panel
+    caption: 让 Atd 查询 Datadog 中 checkout-service 正在触发的告警。
+    steps:
+      - user: Datadog 里 checkout-service 现在有正在报警的 Monitor 吗？
+      - tool:
+          name: datadog:search_monitors
+          input: query="service:checkout-service status:Alert"
+          output:
+            - '[Alert] checkout-service p99 延迟 > 1.2s（14 分钟前触发）'
+            - 当前值：us-east-1 达到 2.84s
+      - agent: checkout-service 在 us-east-1 的 p99 延迟于 14 分钟前飙升至 2.84s 并触发告警。需要我继续拉取该时段的错误日志和慢链路吗？

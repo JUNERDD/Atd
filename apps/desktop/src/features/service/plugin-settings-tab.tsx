@@ -64,7 +64,7 @@ export function PluginSettingsTab({
   const key = `${plugin.id}\n${plugin.revision ?? ''}`;
   const surface = settingsSurfaceOf(detail);
   return (
-    <div ref={ref} className="flex flex-col gap-6">
+    <div ref={ref} className="flex flex-col gap-4">
       {detail.settings ? (
         <PluginSettingsForm
           key={key}

@@ -1,0 +1,59 @@
+category: productivity
+order: 414
+updated: '2026-12-09'
+en:
+  title: Airtable
+  tagline: Query Airtable bases and run marketing, product, and sales ops.
+  summary: Connect Airtable MCP with official Airtable skills for type-aware filters, clickable record links, Airtable CLI, and marketing, product, and sales ops workflows.
+  overview: |-
+    Bring operational tables straight into your Atd workflow. Connecting Airtable lets Atd inspect base schemas, filter records accurately, create or update rows, and always return direct clickable Airtable links.
+
+    Four curated official Airtable skills bring field-type-aware MCP filter construction, opt-in agent activity logs, CLI automation, and full playbooks for Marketing Ops, Product Ops, and Sales Ops.
+  uses:
+    - title: Build accurate MCP filter queries
+      text: Use official field-type filter rules and clickable deep links across every Airtable base.
+    - title: Run Marketing Ops campaigns
+      text: Manage creative intake, campaign calendars, asset production, and base migrations.
+    - title: Coordinate Product Ops roadmaps
+      text: Synthesize customer feedback, prioritize roadmap items, and track launch readiness.
+    - title: Operate Sales Ops & CRM pipelines
+      text: Track deals, accounts, renewals, and activity logs across structured Airtable tables.
+  demo:
+    surface: panel
+    caption: Filter an Airtable roadmap base and surface clickable record links.
+    steps:
+      - user: Show Q2 launches in our Product Ops base that are marked At Risk with their Airtable links.
+      - tool:
+          name: airtable:list_records
+          input: table="Launches" filter="Status = At Risk AND Quarter = Q2"
+          output:
+            - 3 records matched (API v2 GA, Billing Portal, EU Data Residency)
+      - agent: Found 3 At Risk Q2 launches with direct Airtable record links. Want me to log a follow-up summary in the Agent Activity Log table?
+zh:
+  title: Airtable
+  tagline: 检索 Airtable 多维表并运行官方市场、产品与销售运营流程。
+  summary: 连接 Airtable MCP 并内置官方技能，支持字段感知筛选查询、直达记录链接、Airtable CLI 以及市场、产品与销售运营工作流。
+  overview: |-
+    把团队常用的业务多维表直接接入 Atd。连接 Airtable 后，Atd 可查看 Base 与表结构、构造精准的字段筛选条件、维护记录，并在每次操作后附上可点击的 Airtable 直达链接。
+
+    内置 4 项 Airtable 官方技能，涵盖筛选器语法、Agent 活动日志表、CLI 自动化，以及完整的市场运营、产品运营与销售运营最佳实践。
+  uses:
+    - title: 精准筛选记录并附直达链接
+      text: 按字段类型构造可靠的 MCP 筛选查询，每次改动均返回可点击的记录链接。
+    - title: 驱动市场运营与活动排期
+      text: 规范需求收集、营销活动编排、素材制作与表结构迁移。
+    - title: 协同产品路线图与反馈汇总
+      text: 沉淀客户反馈、梳理产品路线图并跟踪版本发布节点。
+    - title: 管理销售漏斗与续约台账
+      text: 跟踪商机管道、重点客户健康度与续约跟进任务。
+  demo:
+    surface: panel
+    caption: 筛选 Airtable 产品发布表中的风险项并返回直达链接。
+    steps:
+      - user: 查一下 Product Ops 表里 Q2 状态为 At Risk 的发布项，并附上每条记录的链接。
+      - tool:
+          name: airtable:list_records
+          input: table="Launches" filter="Status = At Risk AND Quarter = Q2"
+          output:
+            - 匹配 3 条记录（API v2 GA、Billing Portal、EU Data Residency）
+      - agent: 已列出 3 个存在风险的 Q2 发布项及对应 Airtable 记录直达链接。需要同步记录到 Agent 活动日志表吗？

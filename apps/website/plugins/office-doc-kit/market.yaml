@@ -1,0 +1,67 @@
+category: productivity
+order: 881
+updated: '2026-12-09'
+en:
+  title: Office Document Kit
+  tagline: Open-source workflows for PDF, Word, Excel, and PowerPoint files.
+  summary: Four MIT skills (PDF, DOCX, XLSX, PPTX) plus /doc-convert that guide Atd through clean local document extraction, creation, formula-safe spreadsheets, and conversion with Python and Pandoc.
+  overview: |
+    Office Document Kit gives Atd practical, battle-tested playbooks for everyday business documents using open-source tools already available on macOS. Four focused skills—pdf-toolkit, docx-toolkit, xlsx-toolkit, and pptx-toolkit—teach the agent reliable patterns with pypdf, pdftotext, pandoc, python-docx, openpyxl, and python-pptx while avoiding broken formatting, overwritten formulas, or silently dropped tables.
+
+    Run /doc-convert from the slash menu whenever you need to turn Markdown, HTML, CSV, or Office files into clean deliverables, with automatic preflight checks for local Python packages and optional Pandoc or Poppler tools.
+  uses:
+    - title: Extract and assemble PDFs reliably
+      text: Pull clean text, tables, and page ranges with pdftotext, pypdf, or pdfplumber, and merge, split, or rotate pages without re-encoding artifacts.
+    - title: Edit Word docs without breaking styles
+      text: Build or update .docx reports with python-docx and pandoc while preserving heading hierarchies, tables, headers, and tracked revisions.
+    - title: Preserve Excel formulas and formatting
+      text: Inspect and generate .xlsx workbooks with openpyxl using explicit cell formulas, number formats, column widths, and verification checks.
+    - title: Build crisp PowerPoint decks programmatically
+      text: Generate or audit .pptx slides with python-pptx using clean grid layouts, typography scale, speaker notes, and overflow checks.
+  demo:
+    surface: panel
+    caption: Use /doc-convert to turn a Markdown brief and CSV metrics into a styled Word report and formula-backed Excel workbook.
+    steps:
+      - command:
+          title: /doc-convert
+          hint: Convert or assemble PDF, DOCX, XLSX, or PPTX deliverables
+      - user: Convert q4-brief.md to a styled .docx report and build an .xlsx summary sheet from metrics.csv with SUM formulas.
+      - tool:
+          name: bash
+          input: python3 -c "import docx, openpyxl; print('ready')" && pandoc q4-brief.md -o q4-brief.docx
+          output:
+            - ready
+            - 'Wrote q4-brief.docx (6 sections, 2 tables) and metrics-summary.xlsx (14 formulas verified).'
+      - agent: Both files are ready. q4-brief.docx preserves heading styles and table headers, and metrics-summary.xlsx uses live Excel SUM/AVERAGE formulas with zero hardcoded totals.
+zh:
+  title: 办公文档工具套件
+  tagline: 基于开源生态的 PDF、Word、Excel 与 PowerPoint 工程化处理工作流。
+  summary: 内含 PDF、DOCX、XLSX、PPTX 四项 MIT 开源文档技能与 /doc-convert 命令，指导 Atd 借助本地 Python 与 Pandoc 高质量完成文档解析、生成与格式转换。
+  overview: |
+    办公文档工具套件为 Atd 带来面向日常办公文件的开源工程手册。内置的 pdf-toolkit、docx-toolkit、xlsx-toolkit 与 pptx-toolkit 四项技能系统涵盖 pypdf、pdftotext、pandoc、python-docx、openpyxl 与 python-pptx 的可靠实践，帮助智能体避免排版错乱、公式被写死或表格丢失等常见问题。
+
+    通过 /doc-convert 命令即可快速将 Markdown、HTML、CSV 或各类办公文档转换为整洁成品，并在执行前自动核查本机 Python 依赖及可选的 Pandoc/Poppler 工具。
+  uses:
+    - title: 稳定解析与重组 PDF
+      text: 结合 pdftotext、pypdf 与 pdfplumber 精准提取文本和表格，安全完成拆分、合并、旋转与页码抽取。
+    - title: 无损生成与修改 Word 文档
+      text: 利用 python-docx 与 pandoc 维护标题层级、页眉页脚与表格样式，输出可直接交付的 .docx 报告。
+    - title: 保留 Excel 动态公式与格式
+      text: 基于 openpyxl 读写 .xlsx 工作簿时坚持写入真实公式、数字格式与合适列宽，并进行公式自检。
+    - title: 结构化构建与审校 PPT 演示文稿
+      text: 借助 python-pptx 以清晰网格、字号层级和演讲者备注生成 .pptx 幻灯片，排查文字溢出问题。
+  demo:
+    surface: panel
+    caption: 运行 /doc-convert 将 Markdown 方案与 CSV 指标转为规范 Word 报告及带动态公式的 Excel 工作簿。
+    steps:
+      - command:
+          title: /doc-convert
+          hint: 转换或生成 PDF、DOCX、XLSX、PPTX 办公文档
+      - user: 把 q4-brief.md 转成排版规范的 .docx 报告，并根据 metrics.csv 生成带 SUM 公式的 .xlsx 汇总表。
+      - tool:
+          name: bash
+          input: python3 -c "import docx, openpyxl; print('ready')" && pandoc q4-brief.md -o q4-brief.docx
+          output:
+            - ready
+            - '已生成 q4-brief.docx（6 节、2 张表）与 metrics-summary.xlsx（已校验 14 条公式）。'
+      - agent: 两份文档已就绪：q4-brief.docx 保留了完整标题层级与表头，metrics-summary.xlsx 全部采用动态 SUM/AVERAGE 公式而非硬编码数值。

@@ -1,0 +1,61 @@
+category: developer
+order: 627
+updated: 2026-12-09
+en:
+  title: Tavily
+  tagline: Real-time AI web search, deep research, and SDK skills via Tavily.
+  summary: Connects Atd to Tavily with OAuth, six official MIT skills for search, deep research, entity/list/monitor workflows, and SDK integration, plus web-access rules.
+  overview: |-
+    Give Atd fast, structured web research designed for AI workflows. Sign in with Tavily to run recency-filtered searches, extract clean content from URLs, map documentation trees, and crawl multi-page sources.
+
+    Includes all six official Tavily skills (search, deep research, entity profiling, structured lists, ongoing monitoring, and SDK authoring) plus lightweight web-access guidance.
+  uses:
+    - title: Search, extract & crawl live web
+      text: Filter real-time web results by domain or recency and extract clean content from target URLs.
+    - title: Run structured deep research
+      text: Synthesize multi-source answers, entity profiles, and verified comparison tables with citations.
+    - title: Monitor topics & releases
+      text: Track competitor updates, release notes, and evolving industry news across fresh web sources.
+    - title: Build production Tavily SDK apps
+      text: Follow official Python and TypeScript integration patterns for search, extract, and research APIs.
+  demo:
+    surface: panel
+    caption: Map a competitor site with Tavily and extract a structured feature comparison.
+    steps:
+      - user: Crawl the pricing and enterprise security pages of these two tools with Tavily and compare them.
+      - tool:
+          name: tavily:tavily_extract
+          input: urls=["https://example-a.com/pricing", "https://example-b.com/pricing"]
+          output:
+            - Extracted 2 pricing matrices + SOC 2 / SSO availability
+            - Normalized seat minimums, annual discounts, and audit-log tiers
+      - agent: Here is a side-by-side comparison of both pricing tables, highlighting seat minimums, SSO tier gating, and audit-log retention.
+zh:
+  title: Tavily
+  tagline: 面向 AI 的实时搜索与深度研究，内置 6 项官方 Tavily 技能。
+  summary: 一键登录 Tavily，内置实时搜索、深度研究、实体画像、结构化清单、动态监测与 SDK 开发 6 项官方 MIT 技能及联网指引。
+  overview: |-
+    为 Atd 提供专为 AI 打造的快速结构化联网能力。登录 Tavily 后即可按域名与时效精准检索、抽取目标链接干净正文、绘制站点目录并执行多页爬网。
+
+    完整收录 6 项官方 Tavily 技能（实时搜索、深度调研、实体研究、结构化对比清单、持续监测与 SDK 开发）以及轻量联网触发指引。
+  uses:
+    - title: 精准检索与多页正文抽取
+      text: 按权威站点与时间窗搜索实时资讯，并批量提取干净正文与站点目录。
+    - title: 生成带引用的深度研究报告
+      text: 整合多方信源输出实体档案、技术选型评估与结构化横向对比清单。
+    - title: 持续追踪竞品与版本动态
+      text: 按时效监测行业新闻、产品发布日志与关键主题变化。
+    - title: 规范集成 Tavily 官方 SDK
+      text: 遵循官方 Python/TypeScript 最佳实践构建生产级联网检索应用。
+  demo:
+    surface: panel
+    caption: 用 Tavily 抽取两款竞品定价页并生成结构化功能对比表。
+    steps:
+      - user: 用 Tavily 抓取这两款产品的定价页和安全合规页，给我整理一张对比表。
+      - tool:
+          name: tavily:tavily_extract
+          input: urls=["https://example-a.com/pricing", "https://example-b.com/pricing"]
+          output:
+            - 已提取 2 份定价矩阵与 SOC 2 / SSO 支持情况
+            - 已对齐席位门槛、年付折扣与审计日志档位
+      - agent: 两款产品的定价与安全特性已整理为横向对比表，重点标出了起购席位数、SSO 档位门槛与审计日志保留周期。

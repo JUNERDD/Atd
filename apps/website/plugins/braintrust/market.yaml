@@ -1,0 +1,57 @@
+category: developer
+order: 223
+updated: 2026-12-08
+en:
+  title: Braintrust
+  tagline: Compare AI eval experiments, inspect traces, and manage prompts.
+  summary: Connects Atd to Braintrust with one-click sign-in so the agent can inspect evaluation experiments, analyze failing traces, and review prompts and datasets.
+  overview: |-
+    Keep your AI evaluation loop tight without leaving your editor workflow. Sign in with Braintrust to compare experiment scores, inspect regressed examples, and review prompt versions straight from Atd.
+
+    Respects your workspace roles and SSO policies while keeping every edit behind approval.
+  uses:
+    - title: Compare eval experiments
+      text: Inspect score deltas between candidate models, prompts, or retrieval changes.
+    - title: Drill into regressed cases
+      text: Pull failing inputs, expected outputs, and trace spans to diagnose why a score dropped.
+    - title: Browse prompts and datasets
+      text: Review versioned prompts and dataset rows right alongside your implementation code.
+  demo:
+    surface: panel
+    caption: Ask Atd to compare two Braintrust evaluation experiments and highlight regressions.
+    steps:
+      - user: Compare the latest two Braintrust experiments in our sql-copilot project.
+      - tool:
+          name: braintrust:compare_experiments
+          input: project="sql-copilot" base="v14-baseline" candidate="v15-fewshot"
+          output:
+            - 'Exact match: 86% -> 91% (+5%)'
+            - 'Regressions: 2 window-function queries failed schema check'
+      - agent: v15-fewshot lifts exact match by 5% to 91%, with only 2 regressions on window-function queries. Want me to inspect those two cases?
+zh:
+  title: Braintrust
+  tagline: 对比 AI 评测实验、排查失败链路并管理提示词与数据集。
+  summary: 一键登录 Braintrust，让智能体读取并对比评测实验指标、定位回归样例、分析链路并查阅 Prompt 与数据集版本。
+  overview: |-
+    在日常开发流中直接闭环 AI 评测与迭代。登录 Braintrust 账号后，即可在 Atd 中对比不同实验得分、下钻回归样例并查看提示词版本历史。
+
+    严格继承工作区角色与 SSO 权限，修改操作均需确认。
+  uses:
+    - title: 直观对比评测实验
+      text: 快速对比不同模型、提示词或检索策略之间的评测指标变化。
+    - title: 定位指标下降样例
+      text: 拉取具体失败输入、期望输出与执行链路，找出回归根因。
+    - title: 查阅 Prompt 与数据集
+      text: 对照本地代码直接核对线上提示词版本与评测数据集内容。
+  demo:
+    surface: panel
+    caption: 让 Atd 对比 Braintrust 中 sql-copilot 项目的最近两次评测实验。
+    steps:
+      - user: 帮我对比 Braintrust 里 sql-copilot 项目最近两次实验的结果。
+      - tool:
+          name: braintrust:compare_experiments
+          input: project="sql-copilot" base="v14-baseline" candidate="v15-fewshot"
+          output:
+            - 精确匹配率：86% -> 91%（+5%）
+            - 回归项：2 条窗口函数查询未通过 Schema 校验
+      - agent: v15-fewshot 将精确匹配率提升了 5% 至 91%，仅在 2 条窗口函数查询上出现回归。需要我展开查看这两条样例吗？

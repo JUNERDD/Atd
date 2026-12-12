@@ -1,0 +1,6 @@
+{
+  "settings.clientId.title": "Asana App Client ID",
+  "settings.clientId.desc": "Client ID from your registered app in the Asana Developer Console.",
+  "settings.clientSecret.title": "Asana App Client Secret",
+  "settings.clientSecret.desc": "Client secret for your Asana app, stored securely in your macOS Keychain."
+}

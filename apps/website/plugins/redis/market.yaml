@@ -1,0 +1,59 @@
+category: data
+order: 322
+updated: '2026-12-09'
+en:
+  title: Redis
+  tagline: Model Redis keys, search vectors, tune clusters, and build AI agents.
+  summary: Connect Atd to Redis via Keychain URI, bundled with 6 MIT official skills and 40+ references covering data modeling, Redis Search, clustering, security, LangCache, and Iris AI agents.
+  overview: |-
+    Inspect keys, hashes, streams, JSON documents, and vector indexes directly from Atd while keeping your Redis connection URI encrypted in macOS Keychain.
+
+    Bundles all 14 MIT-licensed official Redis skills across six focused tracks with 40+ reference guides: core data structures, Redis Search/Vector/FT.AGGREGATE, connection pooling & clustering, observability & ACL/TLS security, LangCache semantic caching, and Redis Iris AI agent memory, playbooks, routing, and tracing.
+  uses:
+    - title: Model optimal Redis data structures
+      text: Choose Strings, Hashes, Streams, JSON, or Vector Sets with disciplined key naming.
+    - title: Build Redis Search & hybrid vector queries
+      text: Design FT.CREATE schemas, vector/hybrid queries, and FT.AGGREGATE pipelines.
+    - title: Tune connections, clusters & security
+      text: Configure pooling, pipelining, RESP3 caching, cluster hash tags, ACLs, TLS, and slowlog triage.
+    - title: Add LangCache & Iris AI agent tooling
+      text: Implement semantic LLM caching plus agent memory, playbooks, MCP gateway, intent routing, and Lens.
+  demo:
+    surface: panel
+    caption: Inspect Redis key memory usage and verify session TTL behavior.
+    steps:
+      - user: Check how many active session:* keys exist and inspect a sample TTL in Redis.
+      - tool:
+          name: redis:scan_keys
+          input: pattern="session:*" count=500
+          output:
+            - Matched 412 keys · sample session:u_9182 TTL = 3420s (Hash, 6 fields)
+      - agent: Found 412 active session:* keys. Sample key session:u_9182 is a 6-field Hash expiring in 57 minutes.
+zh:
+  title: Redis
+  tagline: 精通 Redis 建模、向量检索、集群与安全调优，并赋能 AI 智能体基础设施。
+  summary: 通过钥匙串 URI 安全连接 Redis，内置 6 组 MIT 官方技能与 40+ 参考文档，覆盖数据结构、Redis Search、集群与安全、LangCache 语义缓存及 Iris 智能体。
+  overview: |-
+    在 Atd 中直接查看 Redis 键值、哈希、消息流、JSON 文档与向量索引，连接串全程加密保存于 macOS 钥匙串。
+
+    将 Redis 官方 14 项 MIT 技能与 40 余篇参考手册系统整合为 6 大主题：核心数据结构建模、Redis Search 向量与聚合检索、连接池与集群分片、可观测性与 ACL/TLS 安全、LangCache 语义缓存，以及 Redis Iris 智能体记忆、剧本、网关与链路追踪。
+  uses:
+    - title: 精准选用 Redis 数据结构
+      text: 合理权衡 String、Hash、Stream、JSON 与 Vector Set，并落实规范键名设计。
+    - title: 构建 Redis Search 与混合向量检索
+      text: 完整覆盖 FT.CREATE 索引建模、向量/全文混合查询与 FT.AGGREGATE 聚合管线。
+    - title: 调优连接池、集群与安全加固
+      text: 掌握管道批处理、RESP3 客户端缓存、集群哈希标签、慢日志诊断及 ACL/TLS 策略。
+    - title: 落地语义缓存与 AI 智能体架构
+      text: 快速接入 LangCache LLM 语义缓存及 Iris 记忆、MCP 网关、意图路由与 Lens 追踪。
+  demo:
+    surface: panel
+    caption: 非阻塞扫描 Redis 中的 session:* 键分布并检查过期时间。
+    steps:
+      - user: 帮我看看 Redis 里现在有多少 session:* 键，顺便抽查一下 TTL。
+      - tool:
+          name: redis:scan_keys
+          input: pattern="session:*" count=500
+          output:
+            - 匹配 412 个键 · 样例 session:u_9182 TTL = 3420s（Hash，6 个字段）
+      - agent: 当前共有 412 个活跃 session:* 键；抽样 session:u_9182 为 6 字段 Hash，剩余过期时间约 57 分钟。

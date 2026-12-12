@@ -55,8 +55,10 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // bearer token and how to set it for the app.
   // Version 5 says that servers from installed plugins are unlisted and read-only: the user
   // turns one on or off with its plugin or duplicates it to Personal, and the agent adds none in
-  // its place.
-  skill('create-mcp', 5, [
+  // its place. Version 6 prefers official catalog integrations in Settings › Extensions › Explore
+  // via inline `<plugin-card id="<slug>" />`, keeping `configure_mcp` for custom Personal servers.
+  // Version 7 uses the current recommendation's card and explains the handoff to Settings.
+  skill('create-mcp', 7, [
     'a6b2db9e4c7a64c07d796c9a185485c3066891e5347cabca2c60e9493fe53a9a', // v0.1.0
     '0218f3a2554a829f7a8b88804ff7ed3b5735256d72b82cd9b1f79afe0d0f6917', // v0.2.0
     '077f36db740d59e1db3a53a8fd6a5e6edfd21a6d19b54c7d10bf136cc0c08588', // v0.3.0
@@ -335,6 +337,8 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // (external-skills/atd-plugin), which `atd plugin skill export` writes beside them, so they stay
   // true for both: the choice of layer moves to references/layers.md, each live lookup names the
   // `plugin` tool op and the `atd plugin` command, and a folder the user owns is developed with
-  // `atd plugin` and that skill or installed as built files.
-  skill('create-plugin', 2, []),
+  // `atd plugin` and that skill or installed as built files. Version 3 adds host API 1.1.0:
+  // `${settings.KEY}` in `mcp.json`, `helpUrl`, `mcpAuth`, `mcpPolicies` and `prerequisites`.
+  // Version 4 documents `contributes.agents` for declarative subagents in `best.atd`.
+  skill('create-plugin', 5, []),
 ];

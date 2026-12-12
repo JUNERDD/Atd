@@ -1,0 +1,57 @@
+category: science
+order: 716
+updated: 2026-12-08
+en:
+  title: SIRIUS
+  tagline: Run MS/MS formula, fragmentation tree, and structure workflows.
+  summary: Guides your locally installed SIRIUS 6 CLI or OpenAPI service for high-resolution MS/MS formula annotation, CSI:FingerID, and CANOPUS classification.
+  overview: |-
+    Automate de novo small-molecule identification from high-resolution tandem mass spectra using your own SIRIUS 6 installation. This thin MIT skill helps build reproducible CLI pipelines for molecular formula deduction, fragmentation trees, ZODIAC reranking, CSI:FingerID structure prediction, and CANOPUS compound classification.
+
+    Important licensing note: SIRIUS must be installed separately on your Mac. Local formula and fragmentation-tree calculations run offline, while CSI:FingerID and CANOPUS cloud services are free for academic research and require a commercial SIRIUS subscription for commercial use.
+  uses:
+    - title: Deduce molecular formulas offline
+      text: Configure instrument mass-accuracy profiles (Orbitrap, Q-TOF, FT-ICR) and compute local isotope and fragmentation trees.
+    - title: Orchestrate CSI:FingerID & CANOPUS
+      text: Run end-to-end structure and chemical-class prediction jobs with clear academic vs commercial license checks.
+    - title: Parse SIRIUS summary tables
+      text: Extract top-ranked formulas, confidence scores, and ClassyFire/NPClassifier annotations from exported TSV outputs.
+  demo:
+    surface: panel
+    caption: Run local SIRIUS formula and fragmentation-tree analysis on an Orbitrap MGF dataset.
+    steps:
+      - user: Run local SIRIUS formula annotation on extract_pos.mgf with Orbitrap 5 ppm tolerance.
+      - tool:
+          name: bash
+          input: sirius -i extract_pos.mgf -o results.sirius formulas -p orbitrap --ppm-max 5 write-summaries
+          output:
+            - Processed 48 MS/MS features · top formulas written to formula_identifications.tsv
+            - 'Top feature #12: C15H10O7 (SiriusScore 98.4, 0.4 ppm)'
+      - agent: Completed local SIRIUS formula and fragmentation-tree scoring for 48 features. Want to run CSI:FingerID and CANOPUS next (requires an academic or commercial SIRIUS cloud license)?
+zh:
+  title: SIRIUS
+  tagline: 调用本机 SIRIUS 开展高分辨 MS/MS 分子式推导与结构预测。
+  summary: 以宽松开源薄封装调用本机已安装的 SIRIUS 6 命令行或本地接口，编排分子式推导、碎片树、CSI:FingerID 与 CANOPUS 流程。
+  overview: |-
+    结合你本机已安装的 SIRIUS 6 软件，高效编排高分辨串联质谱从头鉴定流程。本技能不包含任何 SIRIUS 源码，仅引导构建可复现的命令行与本地接口任务，覆盖分子式推导、碎片树、ZODIAC、CSI:FingerID 结构预测与 CANOPUS 化合物分类。
+
+    许可说明：本机分子式与碎片树可离线运行；CSI:FingerID 与 CANOPUS 云端服务对非商业学术研究免费，商业用途须具备有效的 SIRIUS 商业订阅许可。
+  uses:
+    - title: 本地离线推导分子式与碎片树
+      text: 按 Orbitrap、Q-TOF 或 FT-ICR 仪器精度配置参数，在本地计算同位素与碎片树。
+    - title: 规范编排云端结构与分类预测
+      text: 在核验学术或商业许可前提下，串联执行 CSI:FingerID 与 CANOPUS 批量任务。
+    - title: 解析导出的 TSV 汇总结果
+      text: 快速提取高置信度候选分子式、打分与天然产物分类注释结果。
+  demo:
+    surface: panel
+    caption: 调用本机 SIRIUS 对 Orbitrap 质谱数据执行离线分子式与碎片树分析。
+    steps:
+      - user: 用本机 SIRIUS 对 extract_pos.mgf 按 Orbitrap 5 ppm 精度做本地分子式推导。
+      - tool:
+          name: bash
+          input: sirius -i extract_pos.mgf -o results.sirius formulas -p orbitrap --ppm-max 5 write-summaries
+          output:
+            - 已处理 48 个 MS/MS 特征峰 · 结果已输出至 formula_identifications.tsv
+            - '特征 #12 首选分子式：C15H10O7（SiriusScore 98.4，误差 0.4 ppm）'
+      - agent: 已完成 48 个特征峰的本地分子式与碎片树计算。如需继续调用 CSI:FingerID 与 CANOPUS 云端预测，请确认当前账号具备学术免费或商业订阅许可。

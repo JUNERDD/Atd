@@ -1,0 +1,62 @@
+category: design
+order: 912
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Anthropic Design Skills
+  tagline: Craft distinctive UIs, themes, posters, and generative p5.js art.
+  summary: Five Apache-2.0 visual craft skills from anthropics/skills covering frontend UI design, canvas art, theme presets, brand styling, and algorithmic art.
+  overview: |-
+    Elevate web interfaces, visual decks, and creative artifacts with Anthropic's open-source design skill suite. Each skill steers the agent away from generic templates toward deliberate typography, cohesive color systems, and crisp spatial hierarchy.
+
+    Works completely locally with zero accounts or servers—add it once to unlock frontend UI craft, ten ready-to-apply themes, canvas poster direction, brand guidelines, and seeded p5.js generative art templates.
+  uses:
+    - title: Build memorable web interfaces
+      text: Guide layout, typography, contrast, and motion so React and HTML pages feel intentionally designed rather than boilerplate.
+    - title: Apply curated color and font themes
+      text: Style reports, landing pages, and decks with ten built-in theme palettes or derive a bespoke theme on demand.
+    - title: Compose editorial posters and visuals
+      text: Translate a written visual philosophy into balanced high-resolution PNG or PDF compositions.
+    - title: Generate interactive p5.js art
+      text: Create reproducible, seeded generative artworks complete with interactive parameter sliders in standalone HTML.
+  demo:
+    surface: panel
+    caption: Use the frontend-design and theme-factory skills to craft an editorial launch page.
+    steps:
+      - user: Design a responsive launch page for an acoustic synthesizer using a warm desert palette.
+      - tool:
+          name: skill:frontend-design
+          input: brief="acoustic synthesizer launch page" theme="desert-rose"
+          output:
+            - Loaded typography, spacing, and motion direction from frontend-design
+            - Loaded Desert Rose palette and font pairing from theme-factory
+      - agent: I've built the launch page with an asymmetric hero grid, expressive serif headlines paired with crisp mono specs, and the Desert Rose color system.
+zh:
+  title: Anthropic 视觉设计技能集
+  tagline: 打造高辨识度前端界面、主题配色、海报构图与 p5.js 生成艺术。
+  summary: 源自 anthropics/skills 的五项 Apache-2.0 开源视觉技能，涵盖前端 UI 设计、海报构图、十套主题预设、品牌规范与算法艺术。
+  overview: |-
+    借助 Anthropic 开源的视觉设计技能套件，显著提升网页界面、展示文稿与创意作品的完成度。每项技能都会引导智能体跳出千篇一律的模板风格，落实克制而鲜明的排版、配色与空间层次。
+
+    纯本地运行、零账号依赖，添加后即可在对话中调用前端界面设计、十套主题工坊预设、平面海报构图、品牌规范及可复现的 p5.js 算法艺术模板。
+  uses:
+    - title: 打造富有辨识度的前端界面
+      text: 从排版、色彩对比、留白到微动效系统把关，让 React 与 HTML 页面告别千篇一律的模板感。
+    - title: 一键套用十套精选主题
+      text: 为报告、落地页与演示稿快速切换十套配色与字体搭配，或按需定制专属视觉主题。
+    - title: 构思杂志级平面与海报视觉
+      text: 先确立设计理念再落版，输出构图平衡、细节考究的 PNG 或 PDF 平面作品。
+    - title: 编写可交互 p5.js 生成艺术
+      text: 基于固定随机种子与内置 HTML 模板生成算法艺术作品，并附带实时参数调节控件。
+  demo:
+    surface: panel
+    caption: 结合 frontend-design 与 theme-factory 技能设计声学合成器发布页。
+    steps:
+      - user: 帮我给一款原声合成器设计一个响应式发布页，使用温暖的沙漠玫瑰配色。
+      - tool:
+          name: skill:frontend-design
+          input: brief="acoustic synthesizer launch page" theme="desert-rose"
+          output:
+            - 已载入 frontend-design 排版、空间层次与动效准则
+            - 已载入 theme-factory 沙漠玫瑰配色与字体方案
+      - agent: 发布页已完成：采用非对称首屏网格、衬线展示标题搭配等宽参数表，并完整应用了沙漠玫瑰主题色系。

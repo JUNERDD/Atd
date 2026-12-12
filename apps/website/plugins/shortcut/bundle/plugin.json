@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "shortcut",
+  "version": "1.0.0",
+  "description": "Connect Atd to Shortcut to query and update agile stories, epics, milestones, and iterations.",
+  "homepage": "https://www.shortcut.com",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["shortcut", "stories", "epics", "agile", "iterations"]
+}

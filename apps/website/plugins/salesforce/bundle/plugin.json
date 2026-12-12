@@ -1,0 +1,122 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "salesforce",
+  "version": "1.1.0",
+  "description": "Connect Atd to Salesforce MCP with curated Apache-2.0 sf-skills for Apex, SOQL, metadata, SFDX orgs, DevOps/LWC, Well-Architected audits, slash commands, and subagents.",
+  "homepage": "https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/mcp-overview.html",
+  "repository": "https://github.com/forcedotcom/sf-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": [
+    "salesforce",
+    "crm",
+    "apex",
+    "soql",
+    "lwc",
+    "sfdx",
+    "metadata",
+    "well-architected",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpAuth": {
+        "salesforce": {
+          "clientId": "${settings.clientId}"
+        }
+      },
+      "mcpPolicies": {
+        "salesforce": {
+          "allowedHostSuffixes": [".salesforce.com"]
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        },
+        "commands": [
+          {
+            "name": "setup",
+            "title": "Salesforce Setup Check",
+            "description": "Validate the local Salesforce development environment (SF CLI, Code Analyzer, Git, Node, MCP) and offer guided fixes.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/setup.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "status",
+            "title": "Salesforce Project Status",
+            "description": "Show the Salesforce project summary: connected org, edition, API version, metadata stats, and MCP status.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/status.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "org",
+            "title": "Connected Org Details",
+            "description": "Display the currently connected Salesforce org alias, edition, API version, instance URL, and username.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/org.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "project",
+            "title": "Local SFDX Project Stats",
+            "description": "Show local SFDX project metadata counts (Apex, triggers, LWC, objects, flows, permission sets) and git status.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/project.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "login",
+            "title": "Salesforce Org Login",
+            "description": "Authenticate to a Salesforce org via browser (`sf org login web`) and optionally set it as default.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/login.md"
+            },
+            "placements": ["slash"],
+            "argumentHint": "[--alias <name>] [--instance-url <url>] [--set-default]"
+          },
+          {
+            "name": "set-default",
+            "title": "Set Default Org",
+            "description": "Set the project's default target Salesforce org or pick from authenticated orgs.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/set-default.md"
+            },
+            "placements": ["slash"],
+            "argumentHint": "[alias-or-username] [--global]"
+          }
+        ],
+        "agents": [
+          {
+            "name": "salesforce-dev",
+            "description": "Salesforce developer specialist subagent following a skills-first workflow for Apex, SOQL, LWC, Flows, metadata deployments, and safe org operations.",
+            "file": "agents/salesforce-dev.md"
+          },
+          {
+            "name": "architecture-review",
+            "description": "Read-only Salesforce Well-Architected reviewer grading projects across Trusted, Easy, and Adaptable pillars with file:line evidence and governance checklists.",
+            "file": "agents/architecture-review.md"
+          }
+        ]
+      }
+    }
+  }
+}

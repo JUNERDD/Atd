@@ -1,0 +1,62 @@
+category: productivity
+order: 404
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Atlassian Rovo
+  tagline: Operate Jira, Confluence, and Bitbucket with official Rovo skills.
+  summary: Connect Atlassian Rovo MCP with 5 curated official skills for Jira triage, sprint dashboards, Teamwork Graph knowledge, release readiness, code explanation, and ADS.
+  overview: |-
+    Bring Jira, Confluence, Jira Service Management, Compass, Bitbucket, and Loom into one connected workflow. Atlassian Rovo inherits your exact Atlassian Cloud permissions so Atd only sees what you can access.
+
+    Bundled official Atlassian MCP skills guide bug triage, spec-to-backlog generation, meeting task capture, Teamwork Graph decision tracing, release readiness assessments, code explanation, and Atlassian Design System artifacts.
+  uses:
+    - title: Triage bugs and convert specs to Jira
+      text: Deduplicate Jira issues, turn Confluence specs into Epics, and capture meeting action items.
+    - title: Trace decisions and catch up fast
+      text: Query Teamwork Graph across Confluence and Jira for catch-up digests, prior art, and decision trails.
+    - title: Assess releases and dependency maps
+      text: Evaluate milestone readiness and map upstream or downstream cross-team dependencies.
+    - title: Explain code and build ADS artifacts
+      text: Search connected repositories to explain product behavior and style pages with Atlassian Design System tokens.
+  demo:
+    surface: panel
+    caption: Run a release readiness assessment across Jira issues and Confluence specs.
+    steps:
+      - user: Check if release 2.4 is ready to ship and flag any unresolved Jira blockers.
+      - tool:
+          name: atlassian:search
+          input: jql="fixVersion = 2.4 AND status != Done"
+          output:
+            - 3 open issues in 2.4 (1 High priority bug)
+            - 'Confluence Release 2.4 Checklist: 2 items pending'
+      - agent: Release 2.4 has 1 high-priority open bug (PLAT-812) and 2 unchecked QA sign-offs on the Confluence checklist. Want a full go/no-go summary?
+zh:
+  title: Atlassian Rovo
+  tagline: 结合官方 Rovo 技能协同操作 Jira、Confluence 与 Bitbucket。
+  summary: 一键连接 Atlassian Rovo MCP，内置 5 项官方技能，覆盖 Jira 缺陷分诊、需求拆解、Teamwork Graph 知识溯源、发布评估与代码解析。
+  overview: |-
+    将 Jira、Confluence、JSM、Compass、Bitbucket 与 Loom 汇入同一条协作工作流。Atlassian Rovo 严格继承你的 Atlassian Cloud 账号权限，确保只读取你可见的内容。
+
+    插件内置 Atlassian 官方 MCP 技能集，涵盖缺陷查重分诊、Confluence 方案转 Jira 任务、会议待办提取、团队知识与决策溯源、发布就绪评估、仓库代码原理解释以及 Atlassian Design System 规范。
+  uses:
+    - title: 缺陷分诊与方案拆解排期
+      text: 自动查重 Jira 缺陷、将 Confluence 方案拆解为 Epic 与子任务并输出迭代看板。
+    - title: 跨工具知识检索与决策溯源
+      text: 通过 Teamwork Graph 汇总请假回归动态、查找团队已有尝试并回溯历史决策。
+    - title: 发布就绪评估与依赖映射
+      text: 跨项目核查版本里程碑状态，梳理上下游团队与服务依赖关系。
+    - title: 代码行为解读与 ADS 设计规范
+      text: 检索关联代码库以通俗语言解释产品逻辑，并套用官方 Atlassian 设计系统令牌。
+  demo:
+    surface: panel
+    caption: 跨 Jira 与 Confluence 核查 2.4 版本发布就绪状态。
+    steps:
+      - user: 帮我评估一下 2.4 版本是否具备发布条件，列出未关闭的 Jira 阻塞缺陷。
+      - tool:
+          name: atlassian:search
+          input: jql="fixVersion = 2.4 AND status != Done"
+          output:
+            - 2.4 版本尚有 3 个未完成单（含 1 个高优缺陷）
+            - Confluence 2.4 发布清单：2 项待签核
+      - agent: 2.4 版本仍有 1 个高优缺陷（PLAT-812）及 2 项 QA 签核未完成，当前建议暂缓发布。需要我生成完整发布评估报告吗？

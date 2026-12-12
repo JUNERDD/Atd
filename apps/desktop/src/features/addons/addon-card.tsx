@@ -139,7 +139,9 @@ export function AddonCard({
     <>
       <ItemContextMenu menu={menu}>
         <Item asChild size="sm" className="settings-card-row">
-          <li aria-busy={state === 'working' || undefined}>
+          <li
+            aria-busy={state === 'working' || (state === 'loading' && !card.loadError) || undefined}
+          >
             <ItemContent className="min-w-[min(120px,100%)]">
               <ItemTitle className="whitespace-normal">{title}</ItemTitle>
               <ItemDescription className="whitespace-normal">{description}</ItemDescription>

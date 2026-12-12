@@ -1,0 +1,66 @@
+category: business
+order: 951
+updated: '2026-12-09'
+shelfFeatured: true
+en:
+  title: Anthropic Business Playbooks
+  tagline: PM, sales, marketing, legal, finance, and support workflows locally.
+  summary: Six Apache-2.0 business domain skills and four slash commands adapted from anthropics/knowledge-work-plugins—fully local with zero external connectors required.
+  overview: |-
+    Turn Atd into a structured cross-functional partner across Product, Sales, Marketing, Legal, Finance, and Customer Support. Adapted from Anthropic's open-source knowledge-work-plugins, every playbook runs completely standalone on your local files, briefs, spreadsheets, and notes—no SaaS MCP connections required.
+
+    Consolidates over 40 upstream playbooks into six focused domain skills plus four ready-to-run slash commands for brainstorming, contract review, ticket triage, and campaign planning.
+  uses:
+    - title: Draft specs, roadmaps, and campaign plans
+      text: Apply structured PM and marketing frameworks to write feature specs, competitive briefs, SEO audits, and launch plans.
+    - title: Review contracts and NDAs with redlines
+      text: Score commercial clauses Green/Yellow/Red and generate concrete fallback positions before legal escalation.
+    - title: Prepare sales calls and close plans
+      text: Structure account research, objection handling, deal reviews, and executive outreach from local notes.
+    - title: Streamline finance close and support triage
+      text: Run variance analysis, reconciliation checklists, P1–P4 ticket classification, and knowledge-base drafting.
+  demo:
+    surface: panel
+    caption: Review a vendor MSA clause-by-clause with severity flags and redline proposals.
+    steps:
+      - command:
+          title: /review-contract
+          hint: acme-vendor-msa.pdf — focus on liability and IP
+      - tool:
+          name: skill:legal-review
+          input: playbook="review-contract" file="acme-vendor-msa.pdf"
+          output:
+            - Loaded clause-by-clause risk rubric (Green / Yellow / Red)
+            - Flagged 2 Red clauses (uncapped indemnity, broad IP assignment) and 3 Yellow clauses
+      - agent: 'Contract triage ready: Section 9.2 (uncapped indemnity) and Section 11.1 (background IP) are flagged Red with proposed redlines and fallback wording attached.'
+zh:
+  title: Anthropic 商业职能工作流套件
+  tagline: 覆盖产品、销售、营销、法务、财务与客服的本地业务工作流。
+  summary: 改编自 anthropics/knowledge-work-plugins 的六大 Apache-2.0 业务领域技能与四条斜杠命令，无需外部 SaaS 连接器即可本地运行。
+  overview: |-
+    将 Atd 升级为横跨产品、销售、市场、法务、财务与客户支持的专业业务协作伙伴。本套件源自 Anthropic 开源的 knowledge-work-plugins，去除外部连接器依赖，可直接基于本地文档、表格与纪要独立运转。
+
+    将 40 余项上游业务方法论精炼整合为六大领域技能与四条高频斜杠命令，覆盖产品脑暴、合同风险审阅、工单分级与营销方案规划。
+  uses:
+    - title: 撰写产品规格、路线图与营销方案
+      text: 运用成熟的产品与市场框架，高效产出功能 PRD、竞品简报、SEO 巡检与发版传播计划。
+    - title: 逐条审阅合同与 NDA 风险
+      text: 按绿/黄/红三级标注商业条款风险，提前给出可落地的修改建议与谈判底线。
+    - title: 筹备销售拜访与成单计划
+      text: 基于本地客户资料完成客户背调、异议应对、商机复盘与高管触达邮件起草。
+    - title: 规范财务核对与客服工单分级
+      text: 执行预算差异分析、月结对账清单、P1–P4 工单分级回复以及帮助中心文档编写。
+  demo:
+    surface: panel
+    caption: 使用 /review-contract 逐条审查供应商主服务协议并生成红线修订建议。
+    steps:
+      - command:
+          title: /review-contract
+          hint: acme-vendor-msa.pdf 重点关注赔偿上限与知识产权
+      - tool:
+          name: skill:legal-review
+          input: playbook="review-contract" file="acme-vendor-msa.pdf"
+          output:
+            - 已载入合同条款风险分级手册（绿 / 黄 / 红）
+            - 标出 2 项红色高风险条款（无限赔偿责任、过宽知识产权归属）及 3 项黄色条款
+      - agent: 合同审阅已完成：第 9.2 条无限赔偿责任与第 11.1 条背景知识产权条款标为高风险，已附上逐条修订措辞与备选谈判口径。

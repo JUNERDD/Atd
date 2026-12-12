@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "granola",
+  "version": "1.0.0",
+  "description": "Connect Atd to Granola to search meeting notes, transcripts, and folders and extract decisions and action items.",
+  "homepage": "https://www.granola.ai",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["granola", "meeting-notes", "transcripts", "meetings", "summaries"]
+}

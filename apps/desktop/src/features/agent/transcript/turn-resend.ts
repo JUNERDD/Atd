@@ -79,6 +79,8 @@ function composerChip(chip: InputChip, files: readonly FileRef[]): Chip | null {
       return { kind: 'folder', folderId: chip.folderId, name: chip.name };
     case 'task':
       return { kind: 'task', taskId: chip.taskId, title: chip.title };
+    case 'plugin':
+      return { kind: 'plugin', pluginId: chip.pluginId, name: chip.name };
     case 'mcpServer':
       return { kind: 'mcpServer', serverId: chip.serverId };
     case 'agent':

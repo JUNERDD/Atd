@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "adyen",
+  "version": "1.0.0",
+  "description": "Connect Atd to Adyen using the official local server to inspect payments, checkout sessions, refunds, webhooks, and POS terminals.",
+  "homepage": "https://github.com/Adyen/adyen-mcp",
+  "repository": "https://github.com/Adyen/adyen-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Adyen",
+    "url": "https://www.adyen.com"
+  },
+  "keywords": ["adyen", "payments", "checkout", "webhooks", "pos", "acquiring"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

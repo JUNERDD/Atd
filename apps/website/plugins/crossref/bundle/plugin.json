@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "crossref",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for resolving DOIs, verifying publisher metadata, checking references, and querying funder records via the Crossref REST API.",
+  "homepage": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["crossref", "doi", "bibliography", "citations", "funder-registry", "metadata"]
+}

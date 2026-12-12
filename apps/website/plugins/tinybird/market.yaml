@@ -1,0 +1,57 @@
+category: data
+order: 305
+updated: 2026-12-08
+en:
+  title: Tinybird
+  tagline: Inspect real-time data sources, pipes, and API latency.
+  summary: Connects Atd to your Tinybird workspace using a Keychain-stored token so the agent can explore data sources, run pipe queries, and diagnose latency.
+  overview: |-
+    Keep real-time data APIs fast without digging through dashboards. Paste a Tinybird workspace token once—stored safely in your macOS Keychain—to inspect data sources, review SQL pipes, and check endpoint performance from chat.
+
+    Ask Atd to trace why an API endpoint slowed down, verify ingestion schemas, or draft optimized pipe queries for new product metrics.
+  uses:
+    - title: Explore streaming data sources
+      text: Inspect schemas, row counts, and quarantine errors across your Tinybird workspace.
+    - title: Debug SQL pipes and latency
+      text: Check endpoint response times and spot expensive transformations in real-time pipes.
+    - title: Prototype new analytics APIs
+      text: Draft and validate SQL queries against live workspace data before publishing endpoints.
+  demo:
+    surface: panel
+    caption: Check Tinybird endpoint latency and inspect the underlying SQL pipe.
+    steps:
+      - user: Which Tinybird endpoints had the highest p95 latency today?
+      - tool:
+          name: tinybird:list_pipes
+          input: sort="p95_ms" limit=3
+          output:
+            - top_products_api · p95 412ms · 18.4k reqs
+            - session_funnel_api · p95 148ms · 9.2k reqs
+      - agent: top_products_api has the highest p95 latency at 412ms across 18.4k requests. Want me to inspect its SQL nodes for unindexed filters?
+zh:
+  title: Tinybird
+  tagline: 探查实时数据源、SQL 管道与分析 API 延迟。
+  summary: 通过钥匙串保存的 Tinybird 令牌连接工作区，在对话中查看数据源结构、排查管道延迟并验证实时分析 SQL。
+  overview: |-
+    无需反复翻找控制台即可掌控实时数据接口性能。填入一次工作区令牌（自动加密存于 macOS 钥匙串），即可在 Atd 中检查数据源、审查 SQL 管道并追踪接口响应耗时。
+
+    当实时接口变慢或字段异常时，让智能体直接定位瓶颈并草拟优化查询。
+  uses:
+    - title: 查看实时数据源与隔离记录
+      text: 快速核对数据源字段定义、写入行数及异常隔离条数。
+    - title: 定位高延迟分析接口
+      text: 汇总各 API 端点的 p95 延迟，快速锁定耗时过高的管道节点。
+    - title: 快速验证新指标 SQL
+      text: 基于实时工作区数据编写并验证聚合语句，再发布为对外接口。
+  demo:
+    surface: panel
+    caption: 在任务面板排查 Tinybird 今日 p95 延迟最高的实时接口。
+    steps:
+      - user: 帮我看看今天 Tinybird 哪个接口的 p95 延迟最高。
+      - tool:
+          name: tinybird:list_pipes
+          input: sort="p95_ms" limit=3
+          output:
+            - top_products_api · p95 412ms · 18.4k 次请求
+            - session_funnel_api · p95 148ms · 9.2k 次请求
+      - agent: top_products_api 的 p95 延迟最高（412ms，共 1.84 万次请求）。需要我继续检查它的管道 SQL 是否缺少过滤条件吗？
