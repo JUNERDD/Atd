@@ -555,6 +555,17 @@
   align-items: center;
   justify-content: center;
 }
+/* The running shimmer hugs the text and uses the same gap as the settled row. Its gradient
+   paints both slots, so the target inherits the shimmer's ink even with glow disabled. */
+.activity-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: inherit;
+}
+.activity-heading > [data-slot='activity-row-meta'] {
+  color: inherit;
+}
 .activity-meta {
   min-width: 0;
   flex: 1;

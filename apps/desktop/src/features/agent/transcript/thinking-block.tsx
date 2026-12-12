@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Shimmer } from '@atd/ui/components/ai-elements/shimmer';
 import type { BlockOf } from '../../../client/agent/transcript-schema';
 import { ActivityRow } from './activity-row';
 import { formatElapsed } from './elapsed';
@@ -12,9 +11,8 @@ import { ThinkingTrace } from './thinking-trace';
  * Single-line reasoning row. Settled, it reads `Thought 5s` followed by a muted one-line excerpt
  * (the first section heading or sentence), so consecutive thoughts tell apart at a glance; live,
  * it streams `Thinking` through the shared shimmer, joined by the newest section heading when
- * the model writes headings, exactly like a running tool's `${title} ${meta}`. The tooltip and
- * accessible name stay the summary. Opening the row shows the full trace on the shared detail
- * surface, following the newest text while it streams.
+ * the model writes headings. The tooltip and accessible name stay the summary. Opening the row
+ * shows the full trace on the shared detail surface, following the newest text while it streams.
  */
 export function ThinkingBlock({ block }: { block: BlockOf<'thinking'> }) {
   const { t } = useTranslation('tasks');
@@ -52,23 +50,6 @@ export function ThinkingBlock({ block }: { block: BlockOf<'thinking'> }) {
       </ActivityRow.Root>
     );
   }
-  const heading = block.streaming ? (
-    <ActivityRow.Title className="thinking-line" title={summary}>
-      <Shimmer as="span">{meta ? `${summary} ${meta}` : summary}</Shimmer>
-    </ActivityRow.Title>
-  ) : meta ? (
-    <>
-      {/* The summary hugs its text; the excerpt fills the rest of the row and truncates first. */}
-      <ActivityRow.Title className="flex-initial" title={summary}>
-        {summary}
-      </ActivityRow.Title>
-      <ActivityRow.Meta className="activity-meta">{meta}</ActivityRow.Meta>
-    </>
-  ) : (
-    <ActivityRow.Title className="thinking-line" title={summary}>
-      {summary}
-    </ActivityRow.Title>
-  );
   return (
     <ActivityRow.Root
       open={open}
@@ -80,7 +61,7 @@ export function ThinkingBlock({ block }: { block: BlockOf<'thinking'> }) {
         aria-label={open ? t('thinking.title') : `${t('thinking.title')}: ${summary}`}
       >
         <ActivityRow.Icon>{icon}</ActivityRow.Icon>
-        {heading}
+        <ActivityRow.Heading title={summary} titleTooltip={summary} meta={meta} />
       </ActivityRow.Trigger>
       <ActivityRow.Content>
         <ActivityRow.Body className="thinking-full">

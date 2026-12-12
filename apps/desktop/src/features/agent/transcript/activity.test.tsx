@@ -54,7 +54,7 @@ describe('activity folding', () => {
     // Both steps already show in the peek window, so folding would change nothing.
     expect(screen.queryByRole('button', { name: /^Show 2 steps/ })).toBeNull();
     expect(screen.getByText('Thought once · Ran a tool')).toBeVisible();
-    expect(screen.getByText('Read file notes.txt')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Read file notes.txt' })).toBeVisible();
   });
 
   it('collapses a settled group behind the phase verb title', () => {
