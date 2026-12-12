@@ -88,11 +88,18 @@ export function renderPluginInstructions(
  * prompt, so every prompt sets it again, as the skill catalog does; Pi persists a system prompt
  * patch only when the text differs from what the context already has.
  */
-export function sessionPluginInstructions(text: () => string): ExtensionFactory {
+export function sessionPluginInstructions(
+  current: () => {
+    pluginInstructions: string;
+    pluginRecommendations: string;
+  },
+): ExtensionFactory {
   return (pi) => {
     pi.on('before_agent_start', (event) => {
-      const section = text();
-      if (section) event.systemPromptOptions.sections[PLUGIN_INSTRUCTIONS_SECTION] = section;
+      const { pluginInstructions, pluginRecommendations } = current();
+      const { sections } = event.systemPromptOptions;
+      if (pluginInstructions) sections[PLUGIN_INSTRUCTIONS_SECTION] = pluginInstructions;
+      if (pluginRecommendations) sections.recommended_plugins = pluginRecommendations;
     });
   };
 }

@@ -81,6 +81,8 @@ export interface RunMaterial {
    * (plugins/instructions-section.ts); empty when none apply.
    */
   pluginInstructions: string;
+  /** Marketplace suggestions apply only to this request and are dropped by keptMaterial. */
+  pluginRecommendations: string;
   /** The plugin rules frozen with the run, applied to its and its subagents' tool calls. */
   pluginRules: readonly FrozenRule[];
   /**
@@ -102,6 +104,7 @@ export const NO_RUN_MATERIAL: RunMaterial = {
   computer: false,
   viewInitiative: null,
   pluginInstructions: '',
+  pluginRecommendations: '',
   pluginRules: [],
   pluginAgent: NO_PLUGIN_AGENT_SET,
 };

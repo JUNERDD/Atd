@@ -1,4 +1,6 @@
-import type { TaskRun } from '@atd/agent-contracts';
+import { errorMessage, type TaskRun } from '@atd/agent-contracts';
+import { recommendedPlugins } from './plugins/recommendations.js';
+import { CONTEXT_BUDGET, taskInputSize } from './tasks/run-budget.js';
 import {
   resolveRunReferences,
   type ReferenceContext,
@@ -28,7 +30,7 @@ export async function freezeReferencesForRun(
   deps: RunFreezeDeps,
   run: TaskRun,
   frozen: FrozenReferenceInputs,
-): Promise<RunReferences> {
+): Promise<{ references: RunReferences; pluginRecommendations: string }> {
   const references = await takeTaskReferences(deps.ctx.paths.root, deps.taskId);
   const resolved = await resolveRunReferences(
     {
@@ -43,5 +45,30 @@ export async function freezeReferencesForRun(
     references,
   );
   for (const entry of resolved.audit) deps.audit({ taskId: deps.taskId, runId: run.id, ...entry });
-  return resolved;
+  // References include the quoted passages already counted by taskInputSize.
+  const { input, instructions } = run.snapshot;
+  const room =
+    CONTEXT_BUDGET -
+    taskInputSize({ ...input, chips: [] }) -
+    instructions.length -
+    frozen.skillChars -
+    frozen.memoryChars -
+    resolved.material.length;
+  let pluginRecommendations = '';
+  if (frozen.plugins) {
+    try {
+      pluginRecommendations = await recommendedPlugins(
+        deps.ctx.paths.root,
+        run.snapshot,
+        references,
+        frozen.plugins.view,
+        room,
+      );
+    } catch (error) {
+      deps.ctx.log.warn('Plugin recommendations unavailable for this run.', {
+        error: errorMessage(error),
+      });
+    }
+  }
+  return { references: resolved, pluginRecommendations };
 }

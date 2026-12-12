@@ -1,4 +1,3 @@
-import type { PluginSummary } from '@atd/agent-contracts';
 import { queryClient } from '../../lib/query-client';
 import { onWindowVisible } from '../../window-state';
 import { memoryQuery } from '../memory/use-memory-snapshot';
@@ -10,13 +9,7 @@ import {
 } from '../service/use-service';
 import { applicationListQuery } from './use-application-list';
 import { warmFileSearch } from './use-file-search';
-import {
-  isReferablePlugin,
-  pluginCatalogQuietQuery,
-  quietListKey,
-  quietListQuery,
-  readQuietMcp,
-} from './use-service-lists';
+import { pluginCatalogQuietQuery, quietListQuery, readQuietMcp } from './use-service-lists';
 
 /** Gap between background warm slices so IPC/service work never spikes together. */
 const SLICE_GAP_MS = 80;
@@ -68,6 +61,7 @@ async function runWarmSlices(): Promise<void> {
   // Slice 1: lightweight `@` service & memory lists (never touches the 280 KB marketplace catalog
   // or 59 KB slash skills list here).
   const slice1: Promise<unknown>[] = [];
+  let connected = false;
   if (window.desktop?.service && window.desktop.agent) {
     slice1.push(queryClient.prefetchQuery(memoryQuery(true)).catch(() => undefined));
   }
@@ -76,6 +70,7 @@ async function runWarmSlices(): Promise<void> {
       readServiceStatus()
         .then((status) => {
           if (status.state !== 'connected') return;
+          connected = true;
           return Promise.all([
             queryClient
               .prefetchQuery(quietListQuery(serviceListKeys.plugins, readPlugins, true))
@@ -101,11 +96,8 @@ async function runWarmSlices(): Promise<void> {
     await queryClient.prefetchQuery(applicationListQuery(true)).catch(() => undefined);
   }
 
-  // Slice 3: only fetch marketplace catalog enrichment if at least one referable plugin is installed.
-  const installed = queryClient.getQueryData<PluginSummary[]>(
-    quietListKey(serviceListKeys.plugins),
-  );
-  if (!window.desktop?.service || !installed?.some(isReferablePlugin)) return;
+  // Slice 3 also warms the service's local recommendation catalog before the first install.
+  if (!window.desktop?.service || !connected) return;
   await nextIdleSlice();
   await waitUntilVisible();
   await queryClient.prefetchQuery(pluginCatalogQuietQuery(true)).catch(() => undefined);

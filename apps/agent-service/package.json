@@ -53,6 +53,7 @@
     "https-proxy-agent": "catalog:",
     "jiti": "2.7.0",
     "mammoth": "1.13.0",
+    "minisearch": "catalog:",
     "openid-client": "catalog:",
     "pi-subagents": "0.90.0",
     "pi-web-access": "0.48.0",

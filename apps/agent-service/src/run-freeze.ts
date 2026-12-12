@@ -54,6 +54,7 @@ export interface RunFreezeDeps {
 /** What a run's freeze resolved for its material and session. */
 export interface FrozenSelections {
   references: RunReferences;
+  pluginRecommendations: string;
   skills: RunSkills;
   /** The skills the run's model is told about and may load (skills/skill-catalog.ts). */
   catalog: RunSkillCatalog;
@@ -116,7 +117,7 @@ export async function freezeRunSelections(
     permissions: agentPermissions,
     plugins: plugins.agents,
   });
-  const references = await freezeReferencesForRun(deps, run, {
+  const { references, pluginRecommendations } = await freezeReferencesForRun(deps, run, {
     toolCeiling,
     mcp,
     skillChars: chars,
@@ -129,6 +130,7 @@ export async function freezeRunSelections(
   const agents = catalogAgents.registered.map(({ agent }) => agent);
   return {
     references,
+    pluginRecommendations,
     skills,
     catalog,
     memory,

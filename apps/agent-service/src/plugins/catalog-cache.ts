@@ -30,6 +30,9 @@ interface StoredCatalogCache {
 }
 
 const inflightFetches = new Map<string, Promise<RawCatalogSnapshot>>();
+type Source = Awaited<ReturnType<typeof marketplaceSourceFor>>;
+// Keep only public metadata. Each run supplies its own frozen installation state.
+const localEntries = new WeakMap<Source, RawCatalogPlugin[]>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -180,6 +183,17 @@ async function fetchRawCatalog(
     options.development !== undefined ||
     options.devPluginsDir !== undefined;
   const source = await marketplaceSourceFor(dataDir, hasOverrides ? options : undefined);
+  const snapshot = await fetchSource(source, dataDir, log, options);
+  localEntries.set(source, snapshot.plugins);
+  return snapshot;
+}
+
+async function fetchSource(
+  source: Source,
+  dataDir: string,
+  log: Logger,
+  options: MarketplaceReadOptions,
+): Promise<RawCatalogSnapshot> {
   if (source.kind === 'signed') {
     try {
       const document = parseCatalogDocument(
@@ -298,26 +312,36 @@ export async function readMarketplaceCatalog(
   return enrichMarketplaceCatalog(await pending, input.view, input.mcp);
 }
 
+async function readLocalCatalog(dataDir: string, source: Source): Promise<CatalogDocument | null> {
+  if (source.kind === 'signed') return readCachedSignedCatalog(source.catalog);
+  if (source.kind === 'file') {
+    try {
+      return parseCatalogDocument(JSON.parse(await readFile(source.file, 'utf8')));
+    } catch {
+      return readStoredCache(dataDir);
+    }
+  }
+  const cached = await readStoredCache(dataDir);
+  return cached?.url === source.url ? cached : null;
+}
+
+/** No network or MCP status queries on the prompt path. A marketplace refresh replaces the list. */
+export async function localMarketplaceEntries(dataDir: string): Promise<RawCatalogPlugin[]> {
+  const source = await marketplaceSourceFor(dataDir);
+  const current = localEntries.get(source);
+  if (current) return current;
+  const disk = await readLocalCatalog(dataDir, source);
+  if (disk && !localEntries.has(source)) localEntries.set(source, disk.plugins);
+  return localEntries.get(source) ?? [];
+}
+
 /** Reads a marketplace plugin's localized display title from local disk only (never fetches). */
 export async function readCachedPluginTitle(
   dataDir: string,
   pluginId: string,
   language: AppLanguage,
 ): Promise<string | null> {
-  const source = await marketplaceSourceFor(dataDir);
-  let catalog: CatalogDocument | null = null;
-  if (source.kind === 'signed') {
-    catalog = await readCachedSignedCatalog(source.catalog);
-  } else if (source.kind === 'file') {
-    try {
-      catalog = parseCatalogDocument(JSON.parse(await readFile(source.file, 'utf8')));
-    } catch {
-      catalog = await readStoredCache(dataDir);
-    }
-  } else {
-    const cached = await readStoredCache(dataDir);
-    if (cached?.url === source.url) catalog = cached;
-  }
+  const catalog = await readLocalCatalog(dataDir, await marketplaceSourceFor(dataDir));
   const entry = catalog?.plugins.find((item) => item.id === pluginId);
   if (!entry) return null;
   return language === 'zh-CN' ? entry.title.zh : entry.title.en;

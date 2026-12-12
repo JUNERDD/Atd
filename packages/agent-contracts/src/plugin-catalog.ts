@@ -20,6 +20,10 @@ export const MARKETPLACE_CATEGORIES = [
 export const MarketplaceCategorySchema = Type.Enum(MARKETPLACE_CATEGORIES);
 export type MarketplaceCategory = Static<typeof MarketplaceCategorySchema>;
 
+/** A marketplace card in assistant Markdown accepts only a catalog slug, never a URL. */
+export const PLUGIN_CARD_TAG = 'plugin-card';
+export const PLUGIN_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
 export const PluginSetupKindSchema = Type.Union([
   Type.Literal('instant'),
   Type.Literal('oauth'),

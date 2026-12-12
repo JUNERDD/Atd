@@ -1,10 +1,7 @@
 import type { StreamdownProps } from 'streamdown';
+import { PLUGIN_CARD_TAG, PLUGIN_SLUG_PATTERN } from '@atd/agent-contracts';
 
-/** Custom HTML element name for inline official marketplace recommendations in markdown. */
-export const PLUGIN_CARD_TAG = 'plugin-card';
-
-/** Strict catalog plugin slug pattern: lowercase ASCII alphanumerics and hyphens, 1-64 chars. */
-export const PLUGIN_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
+export { PLUGIN_CARD_TAG, PLUGIN_SLUG_PATTERN };
 
 const DEFAULT_CLOBBER_PREFIX = 'user-content-';
 

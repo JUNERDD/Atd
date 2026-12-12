@@ -57,7 +57,8 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // turns one on or off with its plugin or duplicates it to Personal, and the agent adds none in
   // its place. Version 6 prefers official catalog integrations in Settings › Extensions › Explore
   // via inline `<plugin-card id="<slug>" />`, keeping `configure_mcp` for custom Personal servers.
-  skill('create-mcp', 6, [
+  // Version 7 uses the current recommendation's card and explains the handoff to Settings.
+  skill('create-mcp', 7, [
     'a6b2db9e4c7a64c07d796c9a185485c3066891e5347cabca2c60e9493fe53a9a', // v0.1.0
     '0218f3a2554a829f7a8b88804ff7ed3b5735256d72b82cd9b1f79afe0d0f6917', // v0.2.0
     '077f36db740d59e1db3a53a8fd6a5e6edfd21a6d19b54c7d10bf136cc0c08588', // v0.3.0

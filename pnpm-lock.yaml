@@ -401,6 +401,9 @@ importers:
       mammoth:
         specifier: 1.13.0
         version: 1.13.0
+      minisearch:
+        specifier: 'catalog:'
+        version: 7.2.0
       openid-client:
         specifier: 'catalog:'
         version: 6.9.1

@@ -79,6 +79,7 @@ export async function prepareRun(
       freezeViewInitiative(deps.ctx.paths),
     ),
     pluginInstructions: frozen.pluginInstructions,
+    pluginRecommendations: frozen.pluginRecommendations,
     pluginRules: frozen.pluginRules,
     pluginAgent: frozen.pluginAgent,
   };
