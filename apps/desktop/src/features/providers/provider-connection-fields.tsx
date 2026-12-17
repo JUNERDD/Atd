@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, TriangleAlert } from 'lucide-react';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
+import { TriangleAlert } from 'lucide-react';
 import { Button } from '@atd/ui/components/button';
 import { Input } from '@atd/ui/components/input';
 import { Label } from '@atd/ui/components/label';
@@ -170,10 +171,7 @@ export function ProviderConnectionFields({
       {!accountLogin && (custom || draft.provider === 'azure' || draft.baseUrl) && (
         <Collapsible defaultOpen={!draft.baseUrl}>
           <CollapsibleTrigger asChild>
-            <Button variant="outline" size="sm" className="provider-advanced-trigger">
-              {t('form.advanced')}
-              <ChevronDown />
-            </Button>
+            <SettingsDisclosure section>{t('form.advanced')}</SettingsDisclosure>
           </CollapsibleTrigger>
           {/* The gap above the field sits inside a bare wrapper: on the content itself it would
               hold the closing row open, then snap shut (agent.css). */}
