@@ -41,6 +41,10 @@ const MODEL_BATCH = 100;
 
 type RankedGroup = ReturnType<typeof rankConnections>[number];
 
+type ModelChoice =
+  | { defaultLabel: string; onSelect: (value: ModelReference | null) => void }
+  | { defaultLabel?: never; onSelect: (value: ModelReference) => void };
+
 /**
  * The first `count` model rows across the groups in rank order. The selected model stays in its
  * own group even beyond the window, so its checked mark never goes missing; a group with no row in
@@ -67,6 +71,7 @@ export function ModelList({
   connections,
   value,
   searchLabel,
+  defaultLabel,
   scoped = false,
   onSelect,
   onOpenProviders,
@@ -79,15 +84,15 @@ export function ModelList({
    * models stay choosable while it is disconnected.
    */
   scoped?: boolean;
-  onSelect: (value: ModelReference) => void;
   onOpenProviders?: (() => void) | undefined;
-}) {
+} & ModelChoice) {
   const { t } = useTranslation('providers');
   const search = useCompositionQuery();
   // Popover content mounts only while shown, so mounting is opening the list.
   useCatalogRefresh(true);
   const groups = rankConnections(connections, search.query, scoped);
   const total = groups.reduce((sum, group) => sum + group.models.length, 0);
+  const showDefault = defaultLabel !== undefined && !search.query.trim();
   // Catalogs hold up to thousands of models: mount a batch and the next as the end comes into view.
   const { count, sentinel, revealAll } = useRevealMore(total, MODEL_BATCH, search.query);
   const selectedValue =
@@ -142,11 +147,24 @@ export function ModelList({
               {scoped ? connection.catalogError : `${connection.name}: ${connection.catalogError}`}
             </output>
           ))}
-        <CommandEmpty>
-          {connections.some((connection) => connection.catalog.length)
-            ? t('models.noMatch')
-            : t('models.none')}
-        </CommandEmpty>
+        {showDefault ? (
+          <>
+            <CommandItem
+              value="default"
+              data-checked={value === null}
+              onSelect={() => onSelect(null)}
+            >
+              {defaultLabel}
+            </CommandItem>
+            {total === 0 && <output className="model-catalog-warning">{t('models.none')}</output>}
+          </>
+        ) : (
+          <CommandEmpty>
+            {connections.some((connection) => connection.catalog.length)
+              ? t('models.noMatch')
+              : t('models.none')}
+          </CommandEmpty>
+        )}
         {windowGroups(groups, count, value).map(({ connection, models, first }) => (
           <CommandGroup
             key={connection.connectionId}
