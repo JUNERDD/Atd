@@ -140,7 +140,7 @@ struct IslandRecordingMark: View, Equatable {
 
 /// The kept range's outline: yellow sides as wide as the handles and thinner top and bottom
 /// edges, the frames showing through the middle (filled even-odd).
-struct IslandTrimRange: Shape {
+nonisolated struct IslandTrimRange: Shape {
   func path(in rect: CGRect) -> Path {
     let outer = IslandMetrics.recordingFilmRadius
     let side = IslandMetrics.recordingHandleWidth

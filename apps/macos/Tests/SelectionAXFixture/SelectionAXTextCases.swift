@@ -165,26 +165,39 @@ enum SelectionAXTextCases {
   private static func waitWebArea() async throws {
     let pid = getpid()
     let deadline = ContinuousClock.now + .seconds(5)
+    var denied = false
     while ContinuousClock.now < deadline {
-      let ready = await Task.detached {
+      let result = await Task.detached {
         let app = AXUIElementCreateApplication(pid)
-        return Self.findElement(in: app, attribute: kAXRoleAttribute, matching: "AXWebArea") != nil
+        var denied = false
+        let area = Self.findElement(in: app, attribute: kAXRoleAttribute, matching: "AXWebArea") {
+          denied = true
+        }
+        return (ready: area != nil, denied: denied)
       }.value
-      if ready { return }
+      if result.ready { return }
+      denied = result.denied
       try await Task.sleep(for: .milliseconds(25))
     }
+    if denied { throw WebAccessibilityDenied() }
     throw FixtureTimeout.webAreaNotReady
+  }
+
+  private struct WebAccessibilityDenied: Error, CustomStringConvertible {
+    let description =
+      "Accessibility denied access to the WebKit process (kAXErrorAPIDisabled). "
+      + "Check Accessibility access for the test runner."
   }
 
   private nonisolated static func findElement(
     in root: AXUIElement, attribute targetAttribute: String, matching expected: String,
-    depth: Int = 0
+    depth: Int = 0, onDenied: () -> Void = {}
   ) -> AXUIElement? {
     guard depth <= 12 else { return nil }
     var valueRef: CFTypeRef?
-    if AXUIElementCopyAttributeValue(root, targetAttribute as CFString, &valueRef) == .success,
-      valueRef as? String == expected
-    {
+    let status = AXUIElementCopyAttributeValue(root, targetAttribute as CFString, &valueRef)
+    if status == .apiDisabled { onDenied() }
+    if status == .success, valueRef as? String == expected {
       return root
     }
     let attributes =
@@ -197,7 +210,8 @@ enum SelectionAXTextCases {
       else { continue }
       for child in children {
         if let match = findElement(
-          in: child, attribute: targetAttribute, matching: expected, depth: depth + 1)
+          in: child, attribute: targetAttribute, matching: expected, depth: depth + 1,
+          onDenied: onDenied)
         {
           return match
         }

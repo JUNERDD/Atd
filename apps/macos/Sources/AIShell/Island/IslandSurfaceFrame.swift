@@ -77,7 +77,7 @@ private struct IslandContentAnimationKey: EnvironmentKey {
 
 /// The outline uses the default canvas's coordinates. The extra canvas shift comes from its
 /// bounds, so reserving more drawing room does not alter the shape's animation coordinates.
-struct IslandGlassOutline: Shape {
+nonisolated struct IslandGlassOutline: Shape {
   var shape: MiniPanelGlassRect
 
   var animatableData: MiniPanelGlassRect {

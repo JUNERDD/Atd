@@ -11,7 +11,8 @@ export function runningAppPid(bundleId) {
   const asn = find.stdout.trim().split(/\s+/)[0];
   if (!asn) return null;
   const info = spawnSync('lsappinfo', ['info', '-only', 'pid', asn], { encoding: 'utf8' });
-  const pid = Number(/"pid"\s*=\s*(\d+)/i.exec(info.stdout ?? '')?.[1]);
+  // lsappinfo can return either a quoted property or an unquoted process summary.
+  const pid = Number(/(?:^|\s)"?pid"?\s*=\s*(\d+)\b/i.exec(info.stdout ?? '')?.[1]);
   if (!Number.isInteger(pid) || pid <= 0) throw new Error('Cannot identify the running Debug app.');
   try {
     process.kill(pid, 0);

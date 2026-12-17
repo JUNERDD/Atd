@@ -65,7 +65,7 @@ nonisolated struct MiniPanelGlassRect: VectorArithmetic {
 /// A glass shape's outline: a rounded rectangle at its animated frame in the lane, its corner at
 /// most half its shorter side so a squeezed shape stays a capsule; nothing while it has shrunk to
 /// nothing. The same value clips the content and draws the glass, so both are always one shape.
-struct MiniPanelGlassOutline: Shape {
+nonisolated struct MiniPanelGlassOutline: Shape {
   var shape: MiniPanelGlassRect
 
   var animatableData: MiniPanelGlassRect {

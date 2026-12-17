@@ -69,7 +69,7 @@ struct CaptureGeometryTests {
     #expect(CaptureCoordinates.snap(10.3, scale: 2) == 10.5)
     #expect(CaptureCoordinates.snap(10.2, scale: 2) == 10)
     #expect(CaptureCoordinates.snap(10.3, scale: 1) == 10)
-    #expect(CaptureCoordinates.snap(1, scale: 1.5) == 4.0 / 3.0)
+    #expect(CaptureCoordinates.snap(1, scale: 1.5) == CGFloat(4) / 3)
     #expect(
       CaptureCoordinates.snap(CGRect(x: 0.4, y: 0.6, width: 9.9, height: 3), scale: 1)
         == CGRect(x: 0, y: 1, width: 10, height: 3))
