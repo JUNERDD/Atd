@@ -103,8 +103,9 @@ final class IslandRecording {
 
   /// A check and `message` (saved, attached), or with `kind` ``StatusKind/failed`` a warning and
   /// why it could not be done, going by itself after ``statusDuration``.
-  func showStatus(_ message: String, kind: StatusKind = .done) {
-    guard present(.status, .recordingStatus(message: message, outcome: kind)) else { return }
+  @discardableResult
+  func showStatus(_ message: String, kind: StatusKind = .done) -> Bool {
+    guard present(.status, .recordingStatus(message: message, outcome: kind)) else { return false }
     statusToken += 1
     let token = statusToken
     Task { [weak self] in
@@ -112,6 +113,7 @@ final class IslandRecording {
       guard let self, token == statusToken, showing == .status else { return }
       release()
     }
+    return true
   }
 
   /// The result card of `source`. The same recording shown again keeps its trim and answers;

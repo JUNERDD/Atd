@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
 import { useTranslation } from 'react-i18next';
 import type { MemoryProposal, MemoryProposalKind, MemoryUnit } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
@@ -35,17 +36,13 @@ function ProposalText({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        type="button"
-        variant="link"
-        size="xs"
-        className="self-start px-0"
+      <SettingsDisclosure
         aria-expanded={open}
         aria-controls={regionId}
         onClick={() => setOpen(!open)}
       >
         {open ? t('memory.suggestions.hideText') : t('memory.suggestions.showText')}
-      </Button>
+      </SettingsDisclosure>
       <div id={regionId} hidden={!open}>
         {open ? (
           <ScrollArea scrollShadow className="max-h-40">

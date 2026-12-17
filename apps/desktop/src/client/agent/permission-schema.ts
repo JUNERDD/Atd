@@ -5,7 +5,10 @@ import {
   ConfirmReviewSchema,
   DEFAULT_PERMISSION_TIER,
   ForcedAskSchema,
+  MAX_ANSWER_CHARS,
   ShellAllowlistEntrySchema,
+  VoiceApprovalSchema,
+  VoiceDraftSchema,
 } from '@atd/agent-contracts';
 import { Identifier } from './command-schema';
 
@@ -127,7 +130,7 @@ export const QuestionRecordSchema = Type.Object(
     toolCallId: Type.String({ maxLength: 256 }),
     runId: Identifier,
     /** `null` when the user skipped the question. */
-    answer: Type.Union([Type.String({ maxLength: 10000 }), Type.Null()]),
+    answer: Type.Union([Type.String({ maxLength: MAX_ANSWER_CHARS }), Type.Null()]),
     at: Type.Number(),
   },
   { additionalProperties: false },
@@ -135,6 +138,7 @@ export const QuestionRecordSchema = Type.Object(
 export type QuestionRecord = Static<typeof QuestionRecordSchema>;
 
 const requestBase = {
+  revision: Type.Integer({ minimum: 1 }),
   id: Identifier,
   taskId: Identifier,
   runId: Identifier,
@@ -172,6 +176,7 @@ export const PermissionRequestSchema = Type.Union([
        * the card offers it once only, as for `forcedBy`.
        */
       askAlways: Type.Optional(Type.Literal(true)),
+      voiceApproval: Type.Optional(VoiceApprovalSchema),
     },
     { additionalProperties: false },
   ),
@@ -181,6 +186,7 @@ export const PermissionRequestSchema = Type.Union([
       kind: Type.Literal('input'),
       title: Type.String({ maxLength: 4000 }),
       options: Type.Array(Type.String({ maxLength: 500 }), { maxItems: 8 }),
+      voiceDraft: Type.Optional(VoiceDraftSchema),
     },
     { additionalProperties: false },
   ),
@@ -202,7 +208,10 @@ export const PermissionAnswerSchema = Type.Union([
     { additionalProperties: false },
   ),
   Type.Object(
-    { answer: Type.String({ minLength: 1, maxLength: 10000 }) },
+    {
+      answer: Type.String({ minLength: 1, maxLength: MAX_ANSWER_CHARS }),
+      reviewedDraft: Type.Optional(Type.Literal(true)),
+    },
     {
       additionalProperties: false,
     },

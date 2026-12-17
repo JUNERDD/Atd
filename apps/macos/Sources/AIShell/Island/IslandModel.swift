@@ -269,6 +269,8 @@ final class IslandModel {
   /// (``AnswerFocusWatch``); nil while that focus cannot take text.
   var answerOffer: AnswerWriteOffer?
   /// The compose card's text and attachments, kept while the card shows for one target.
+  @ObservationIgnored var dictate: () -> Void = {}
+  var voice: VoiceIsland?
   var compose = ComposeDraft()
   /// What the review card staged, kept while it shows for one target.
   var review = ReviewDraft()

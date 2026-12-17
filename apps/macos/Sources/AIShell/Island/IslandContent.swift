@@ -10,6 +10,7 @@ struct IslandAnswer: Equatable {
 /// What the command island shows.
 enum IslandContent: Equatable {
   /// A command shortcut is down: the command's name and the charge toward its options card.
+  case voice(carding: Bool)
   case press(command: String)
   /// The run is going, with the values it runs with when it has options to change.
   case working(command: String, summary: String?)
@@ -46,13 +47,15 @@ enum IslandContent: Equatable {
 
   /// Content of the same kind changes in place; another kind replaces it through a morph.
   enum Kind {
+    case voice, voiceCard
     case press, working, choose, writing, done, notice, answer, review, copied, compose
     case recording, recordingStatus, recordingDiscard, recordingResult, longScreenshotResult
 
     /// A card (the options card, the answer card, the review card, the compose card, the shell's
     /// result cards), with the card's corner rather than a capsule's.
     var isCard: Bool {
-      [.choose, .answer, .review, .compose, .recordingResult, .longScreenshotResult].contains(self)
+      [.voiceCard, .choose, .answer, .review, .compose, .recordingResult, .longScreenshotResult]
+        .contains(self)
     }
 
     /// The shell's own content (the recording's, the long screenshot's), which reserves its
@@ -80,6 +83,7 @@ enum IslandContent: Equatable {
 
   var kind: Kind {
     switch self {
+    case .voice(let card): card ? .voiceCard : .voice
     case .press: .press
     case .working: .working
     case .choose: .choose

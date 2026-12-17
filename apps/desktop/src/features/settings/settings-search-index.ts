@@ -19,6 +19,7 @@ export const SEARCH_NAMESPACES = [
   'memory',
   'automations',
   'diagnostics',
+  'voice',
 ] as const;
 export type SearchKey = ParseKeys<typeof SEARCH_NAMESPACES>;
 
@@ -45,6 +46,7 @@ export interface SettingsSearchEntry {
 /** Each section's own description, shown under its row in the results. */
 export const SECTION_DESCRIPTIONS = {
   general: 'general.description',
+  voice: 'voice:settings.description',
   agent: 'agent.description',
   providers: 'providers.overview.description',
   permissions: 'permissions.description',
@@ -59,6 +61,7 @@ export const SECTION_DESCRIPTIONS = {
 
 export const SECTION_KEYWORDS = {
   general: 'search.keywords.sectionGeneral',
+  voice: 'voice:settings.keywords',
   agent: 'search.keywords.sectionAgent',
   providers: 'search.keywords.sectionProviders',
   permissions: 'search.keywords.sectionPermissions',
@@ -170,6 +173,32 @@ export const settingsSearchEntries: readonly SettingsSearchEntry[] = [
   },
   ...conversationSearchEntries,
   ...providerSearchEntries,
+  ...(
+    [
+      ['connections', 'connectionsNote'],
+      ['commandBrief', 'briefNote'],
+      ['vocabulary', 'vocabularyNote'],
+      ['call', 'callSetup'],
+      ['input', 'inputNote'],
+      ['output', 'outputNote'],
+      ['resources', 'local'],
+      ['device', 'audio'],
+      ['language', 'customLanguage'],
+      ['rewrite', 'rewriteNote'],
+      ['share', 'shareNote'],
+      ['selection', 'selectionNote'],
+      ['release', 'releaseNote'],
+      ['feedback', 'feedbackNote'],
+      ['shortcuts', 'shortcutNote'],
+    ] as const
+  ).map(([key, keywords]): SettingsSearchEntry => ({
+    id: 'voice-' + key,
+    section: 'voice',
+    anchor: 'voice-' + key,
+    ...(key === 'device' || key === 'resources' ? { page: 'localAudio' } : {}),
+    label: `voice:settings.${key}`,
+    keywords: `voice:settings.${keywords}`,
+  })),
   {
     id: 'permission-manual',
     section: 'permissions',

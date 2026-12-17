@@ -107,6 +107,7 @@ export function mergeShortcuts(
       name: item.name ?? '',
       arguments: item.arguments ?? {},
       ...(item.output ? { output: item.output } : {}),
+      ...(previous?.voiceWhenEmpty ? { voiceWhenEmpty: true } : {}),
       ...(previous?.model ? { model: previous.model } : {}),
       ...(item.thinkingLevel ? { thinkingLevel: item.thinkingLevel } : {}),
     };

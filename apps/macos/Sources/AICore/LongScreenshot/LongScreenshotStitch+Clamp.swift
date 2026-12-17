@@ -3,7 +3,7 @@ import Foundation
 
 /// Bottom-clamp verification and idle caret-blink suppression for ``LongScreenshotStitch``.
 ///
-/// When the final downward step hits a sparse composer/footer margin (< 8 evidence rows) or a
+/// When the final downward step hits a sparse composer/footer margin or a
 /// blinking caret, the frame can fail translation matching even though the scroll view clamped at
 /// its physical bottom. Rather than declaring `lost = .down`, the stitch arms a probe on that
 /// unmatched frame, confirms stillness across a subsequent downward retest (`0.4s`), and converges
@@ -11,6 +11,7 @@ import Foundation
 extension LongScreenshotStitch {
   struct ClampState: Sendable {
     var probe: (signature: LongScreenshotSignature, since: Double, retested: Bool)?
+    var observedRetest = false
     var signature: LongScreenshotSignature?
     var lastUnmatched: LongScreenshotSignature?
     var atEnd = false
@@ -39,6 +40,7 @@ extension LongScreenshotStitch {
         auto || abs(points) >= LongScreenshotEdges.userDistance
       {
         probe.retested = true
+        clamp.observedRetest = false
         probe.since = time
         clamp.probe = probe
       }
@@ -59,8 +61,14 @@ extension LongScreenshotStitch {
       clamp.atEnd = false
     }
 
+    // An ambiguous translation or a seam conflict is evidence against the
+    // proposed location. It cannot become a page end, even on a later retest.
+    let eligible =
+      lastDecision?.rejection == .unmatched && frame.texture(excluding: applied) == .sparse
+    if !eligible { clamp.probe = nil }
     if var probe = clamp.probe {
       if LongScreenshotMatcher.isStill(frame, probe.signature, known: applied) {
+        observeClamp(at: time)
         probe.signature = frame
         clamp.probe = probe
         clamp.lastUnmatched = frame
@@ -82,8 +90,8 @@ extension LongScreenshotStitch {
       return
     }
 
-    if !isAtEnd, position >= high.position - movingRows.count,
-      frame.informative.contains(true),
+    if !isAtEnd, lost == nil, position >= high.position - resumeMargin,
+      eligible,
       let req = edges.recentRequest(at: time), req.direction == .down,
       req.auto || req.pendingPoints <= CGFloat(resumeMargin) / max(geometry.scale, 1)
     {
@@ -108,9 +116,24 @@ extension LongScreenshotStitch {
     edges.unmatched()
   }
 
+  mutating func observeClamp(at time: Double, idle: Bool = false) {
+    if let probe = clamp.probe, probe.retested, time >= probe.since,
+      idle || time - probe.since >= LongScreenshotEdges.bounceSettle
+    {
+      clamp.observedRetest = true
+    }
+  }
+
   mutating func checkClamp(at time: Double) -> Update? {
     guard let probe = clamp.probe else { return nil }
     if probe.retested {
+      guard clamp.observedRetest else {
+        if time - probe.since >= LongScreenshotEdges.memory {
+          clamp.probe = nil
+          lost = .down
+        }
+        return Update()
+      }
       guard time - probe.since >= Self.clampConfirmWait else {
         drift = nil
         return Update()

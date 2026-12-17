@@ -163,3 +163,56 @@ public struct ComputerChromeState: Codable, Equatable, Sendable {
     }
   }
 }
+
+public enum VoicePhase: String, Codable, Equatable, Sendable {
+  case preparing
+  case listening
+  case paused
+  case finalizing
+  case waiting
+  case speaking
+  case ready
+}
+
+public enum VoiceAction: String, Codable, Equatable, Sendable {
+  case previous
+  case next
+  case approve
+  case deny
+  case open
+  case expand
+  case collapse
+}
+
+public struct VoiceFrame: Codable, Equatable, Sendable {
+  public let id: String
+  public let jpegBase64: String
+  public let x: Double
+  public let y: Double
+  public let capturedAt: String
+
+  public init(id: String, jpegBase64: String, x: Double, y: Double, capturedAt: String) {
+    self.id = id
+    self.jpegBase64 = jpegBase64
+    self.x = x
+    self.y = y
+    self.capturedAt = capturedAt
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    id = try container.string(.id, minLength: 1, maxLength: 128)
+    jpegBase64 = try container.string(.jpegBase64, minLength: 1, maxLength: 1_398_104)
+    x = try container.number(.x, minimum: 0, maximum: 1)
+    y = try container.number(.y, minimum: 0, maximum: 1)
+    capturedAt = try container.string(.capturedAt, maxLength: 64)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case id
+    case jpegBase64
+    case x
+    case y
+    case capturedAt
+  }
+}

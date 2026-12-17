@@ -123,7 +123,7 @@ export function useTaskPanel() {
   const draft = drafts[draftKey] ?? EMPTY_DRAFT;
   const policyKey = inputStep ? `command-${inputStep.command.id}` : draftKey;
   const shortcuts = snapshot?.shortcuts ?? DEFAULT_SHORTCUTS;
-  const nextRun = useRunChoices(snapshot, policyKey, inputStep, boundRun);
+  const nextRun = useRunChoices(snapshot, policyKey, inputStep, bound?.task.runs);
   const { policy, model } = nextRun;
   const composerHidden =
     child.childKey !== null || sideStep !== null || side.child.childKey !== null;

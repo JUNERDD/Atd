@@ -9,12 +9,10 @@ import type { SpeechBridge } from '../../../client/contract';
 let reading: string | null = null;
 const listeners = new Set<() => void>();
 let following: SpeechBridge | null = null;
-/**
- * `speech.speak` calls not answered yet. The text being replaced can end just before the shell
- * takes the new one, and its `speaking: false` must not clear the turn that asked; the call is
- * answered once the new text is queued, before it can end.
- */
-let starting = 0;
+// A pending cloud consent or playback request rejects on stop or replacement.
+// An old rejection cannot clear another turn's control or raise a cancellation toast.
+let generation = 0;
+let starting = false;
 
 function setReading(next: string | null) {
   reading = next;
@@ -31,7 +29,7 @@ function follow(speech: SpeechBridge) {
   if (following === speech) return;
   following = speech;
   speech.onState((speaking) => {
-    if (!speaking && starting === 0) setReading(null);
+    if (!speaking && !starting) setReading(null);
   });
 }
 
@@ -48,20 +46,26 @@ export function useTurnSpeech(turnId: string, text: string) {
   if (!speech || !text.trim()) return null;
   return {
     reading: active,
-    async toggle() {
-      if (active) {
+    async toggle(options?: Parameters<SpeechBridge['speak']>[1]) {
+      const request = ++generation;
+      if (reading === turnId) {
+        starting = false;
+        setReading(null);
         await speech.stop();
         return;
       }
       setReading(turnId);
-      starting += 1;
+      starting = true;
       try {
-        await speech.speak(text);
+        if (options) await speech.speak(text, options);
+        else await speech.speak(text);
       } catch (error) {
-        setReading(null);
-        throw error;
+        if (request === generation) {
+          setReading(null);
+          throw error;
+        }
       } finally {
-        starting -= 1;
+        if (request === generation) starting = false;
       }
     },
   };

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type {
   McpCallResult,
   McpGetPromptResponse,
@@ -11,7 +10,7 @@ import type {
 } from '@atd/agent-contracts';
 import type { McpRequestOptions, ProgressNotification, Tool } from '@earendil-works/pi-mcp';
 import type { Logger } from '../logging.js';
-import { McpApprovalBroker } from './approval.js';
+import type { McpApprovalBroker } from './approval.js';
 import {
   listAllPrompts,
   listTemplatesOrNone,
@@ -23,7 +22,6 @@ import {
   withSignal,
 } from './catalog.js';
 import {
-  McpError,
   type MappingDeps,
   type McpStateSink,
   type McpUpdate,
@@ -217,7 +215,7 @@ export class McpFacade {
         ),
       }));
       const input = this.policy.validateToolInput(record, definition, args ?? {});
-      await this.approve(op, record, definition.name, input, signal);
+      await this.deps.approvals.approve(op, record, definition.name, input, signal);
       this.deps.onDispatch?.({ serverId, tool: definition.name });
       signal?.throwIfAborted();
       const options: McpRequestOptions = {
@@ -246,62 +244,6 @@ export class McpFacade {
   private livePrompts(connection: McpLiveConnection, signal?: AbortSignal): Promise<RawPrompt[]> {
     if (!connection.capabilities.prompts) return Promise.resolve([]);
     return connection.use((client) => listAllPrompts(client, withSignal(signal)));
-  }
-
-  /**
-   * The server policy's say on one call: tools it does not guard run; a guarded one runs when
-   * the task tier preapproves it, else the user confirms it (a decline throws `forbidden`), or in
-   * an unattended run the approval refuses it at once. A call a plugin marked for a confirm
-   * (`OperationContext.forcedBy`) is guarded whatever the policy says.
-   */
-  private async approve(
-    op: OperationContext,
-    record: McpServerConfig,
-    toolName: string,
-    input: Record<string, unknown>,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    const serverId = record.serverId;
-    if (
-      op.forcedBy === undefined &&
-      !McpApprovalBroker.approvalRequired(record.approveTools, toolName)
-    ) {
-      this.deps.audit({
-        ...this.base(op),
-        server: serverId,
-        tool: toolName,
-        decision: 'policy-allow',
-      });
-      return;
-    }
-    // The preapproval audits its own decision; a refused one hands its review to the confirm.
-    const preapproval = await op.preapprove?.(signal);
-    if (preapproval?.allowed) return;
-    const decision = await this.deps.approvals.decide(
-      {
-        taskId: op.taskId,
-        runId: op.runId,
-        executionId: op.executionId,
-        toolCallId: op.toolCallId ?? randomUUID(),
-        serverId,
-        connectionId: record.connectionId,
-        toolName,
-        origin: 'facade',
-        args: input,
-        ...(preapproval?.review ? { review: preapproval.review } : {}),
-        ...(preapproval?.unattended ? { unattended: true } : {}),
-        ...(op.forcedBy ? { forcedBy: op.forcedBy } : {}),
-        ...(op.setStatus ? { setStatus: op.setStatus } : {}),
-      },
-      signal,
-    );
-    if (decision === 'deny') {
-      throw new McpError(
-        'forbidden',
-        serverId,
-        `The user declined MCP tool ${toolName} on ${serverId}.`,
-      );
-    }
   }
 
   /**

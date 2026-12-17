@@ -50,12 +50,6 @@ final class LongScreenshotChrome: LongScreenshotChromeHosting {
     row.onDrag = move
   }
 
-  /// The strip's preview box in points (``LongScreenshotPreviewStrip/previewSize``), known once
-  /// the chrome is shown: the session asks the engine for the stitched image scaled to fit it at
-  /// the display's backing scale and passes that to ``update(_:message:preview:)``. It changes
-  /// only when the chrome is shown again.
-  var previewSize: CGSize { strip.previewSize }
-
   func show(
     in host: NSView, backdrop: NSView?, selection: CGRect,
     keepClear: AnnotationToolbarLayout.KeepClear
@@ -77,7 +71,8 @@ final class LongScreenshotChrome: LongScreenshotChromeHosting {
   }
 
   func update(
-    _ progress: LongScreenshotProgress, message: LongScreenshotMessage?, preview: CGImage?
+    _ progress: LongScreenshotProgress, message: LongScreenshotMessage?,
+    preview: LongScreenshotRender.Preview?
   ) {
     if ShellStrings.shared.language != language {
       readStrings()

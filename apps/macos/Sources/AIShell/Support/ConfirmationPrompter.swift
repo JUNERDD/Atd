@@ -34,11 +34,6 @@ final class ConfirmationPrompter {
 
   func ask<Choice>(_ prompt: ConfirmationPrompt<Choice>) async -> Choice? {
     guard !isShowing, !prompt.buttons.isEmpty, !Task.isCancelled else { return nil }
-    isShowing = true
-    defer {
-      isShowing = false
-      self.alert = nil
-    }
     let alert = NSAlert()
     alert.alertStyle = .warning
     alert.messageText = prompt.title
@@ -56,6 +51,20 @@ final class ConfirmationPrompter {
       Self.escapeMonitor(clicking: alert.buttons[index])
     }
     defer { if let escape { NSEvent.removeMonitor(escape) } }
+    guard let response = await runModal(alert) else { return nil }
+    let index = response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+    return prompt.buttons.indices.contains(index) ? prompt.buttons[index].choice : nil
+  }
+
+  /// Runs a preconfigured `NSAlert` app-modally under the prompter's single-dialog lock and task
+  /// cancellation handler; nil when another confirmation is already showing or the task cancelled.
+  func runModal(_ alert: NSAlert) async -> NSApplication.ModalResponse? {
+    guard !isShowing, !Task.isCancelled else { return nil }
+    isShowing = true
+    defer {
+      isShowing = false
+      self.alert = nil
+    }
     // A menu bar app is often not frontmost when the page asks.
     NSApp.activate()
     self.alert = alert
@@ -64,8 +73,7 @@ final class ConfirmationPrompter {
     } onCancel: {
       Task { @MainActor [weak self] in self?.abortAlert() }
     }
-    let index = response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
-    return prompt.buttons.indices.contains(index) ? prompt.buttons[index].choice : nil
+    return Task.isCancelled ? nil : response
   }
 
   /// Aborts the alert on screen, unanswered, from the main run loop so it reaches the alert's

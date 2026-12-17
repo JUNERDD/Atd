@@ -1,6 +1,6 @@
 import {
+  RunStatusDataSchema,
   TaskContextStateSchema,
-  TaskNextStepsSchema,
   type ServiceEvent,
 } from '@atd/agent-contracts';
 import type { CachedTask, TaskClient } from './service-tasks';
@@ -22,6 +22,44 @@ type EventChange =
 const NONE: EventChange = { kind: 'none' };
 const TASK: EventChange = { kind: 'task' };
 
+/** Validates and applies a `run.status` payload onto its cached task run. */
+function applyRunStatusPatch(task: CachedTask, event: ServiceEvent): EventChange {
+  if (!event.runId) return NONE;
+  const run = task.task.runs.find((item) => item.id === event.runId);
+  // A run another client just submitted is not in the cached task yet.
+  if (!run) return { kind: 'reload', scope: 'summary' };
+  const patch = parse(RunStatusDataSchema, event.data);
+  // A command can start while the previous run's terminal patch is in flight.
+  // Reload its frozen step rather than claiming an incompletely bound navigation.
+  if (
+    (patch.voiceOpen && (!run.voiceStep?.plugin || !run.voice)) ||
+    (patch.voiceReceipt && !run.voiceStep) ||
+    (patch.voiceHalt && !run.voiceStep && !run.voiceContinuation)
+  )
+    return { kind: 'reload', scope: 'summary' };
+  run.status = patch.status;
+  run.error = patch.error;
+  if (patch.status === 'running' && patch.voiceOpen) run.voiceOpen = patch.voiceOpen;
+  else delete run.voiceOpen;
+  if (run.voiceStep && patch.voiceReceipt)
+    run.voiceStep = { ...run.voiceStep, receipt: patch.voiceReceipt };
+  if (patch.voiceHalt) {
+    if (run.voiceContinuation)
+      run.voiceContinuation = { ...run.voiceContinuation, halt: patch.voiceHalt };
+    else if (run.voiceStep) run.voiceStep = { ...run.voiceStep, halt: patch.voiceHalt };
+  }
+  if (patch.voiceIntermediate) run.voiceIntermediate = true;
+  if (patch.voiceBrief?.trim()) run.voiceBrief = patch.voiceBrief;
+  // A completed run's suggestions marker arrives with its status, so the settled turn shows
+  // them loading from its first frame instead of after a later reload.
+  if (patch.nextSteps !== undefined) task.task.nextSteps = patch.nextSteps;
+  // So does its result: the opening of its answer and its unread mark (`RunStatusData`).
+  if (patch.answerPreview !== undefined) run.answerPreview = patch.answerPreview;
+  if (patch.unread) run.unread = true;
+  task.task.updatedAt = event.at;
+  return TASK;
+}
+
 /**
  * Applies the task state one event carries to `task`, a cached task or one a load is bringing up
  * to the stream (`TaskClient` replays the events a load answered before). Only the state changes
@@ -32,24 +70,8 @@ const TASK: EventChange = { kind: 'task' };
 export function applyEventState(task: CachedTask, event: ServiceEvent): EventChange {
   const data = event.data as Record<string, unknown>;
   switch (event.type) {
-    case 'run.status': {
-      if (!event.runId) return NONE;
-      const run = task.task.runs.find((item) => item.id === event.runId);
-      // A run another client just submitted is not in the cached task yet.
-      if (!run) return { kind: 'reload', scope: 'summary' };
-      const status = data['status'] as typeof run.status;
-      if (status) run.status = status;
-      if (typeof data['error'] === 'string') run.error = data['error'];
-      // A completed run's suggestions marker arrives with its status, so the settled turn shows
-      // them loading from its first frame instead of after a later reload.
-      if (data['nextSteps'] !== undefined)
-        task.task.nextSteps = parse(TaskNextStepsSchema, data['nextSteps']);
-      // So does its result: the opening of its answer and its unread mark (`RunStatusData`).
-      if (typeof data['answerPreview'] === 'string') run.answerPreview = data['answerPreview'];
-      if (data['unread'] === true) run.unread = true;
-      task.task.updatedAt = event.at;
-      return TASK;
-    }
+    case 'run.status':
+      return applyRunStatusPatch(task, event);
     case 'transcript.patch': {
       const transcript = task.transcript;
       if (!transcript) return NONE;

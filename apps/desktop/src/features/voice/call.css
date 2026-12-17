@@ -1,0 +1,213 @@
+.voice-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  transition: opacity 180ms ease-out;
+}
+.voice-panel[inert] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 120ms ease-in,
+    visibility 0s 120ms;
+}
+
+.voice-call {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) clamp(90px, 16vh, 142px) clamp(90px, 17vh, 148px);
+  overflow: hidden;
+  outline: none;
+  container-type: size;
+  background:
+    radial-gradient(ellipse 65% 49% at 50% 36%, #489cf04f, transparent 88%),
+    radial-gradient(ellipse 65% 58% at 70% 36%, #7754d639, transparent),
+    linear-gradient(150deg, #17243fba, #141827c2 52%, #0d101cf0);
+  color: var(--foreground);
+  animation: voice-panel-entry 180ms ease-out;
+}
+.voice-call .panel-header {
+  position: relative;
+  justify-content: flex-end;
+  border-bottom-color: transparent;
+}
+.voice-duration {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: absolute;
+  inset-inline: 0;
+  width: max-content;
+  margin-inline: auto;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.voice-duration::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6de4b2;
+  box-shadow: 0 0 10px #69eab080;
+}
+.voice-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+}
+.voice-call[data-detail='true'] .voice-stage {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 5fr);
+}
+.voice-light {
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.voice-call .call-light {
+  width: min(96cqw, 125cqh, 436px);
+  aspect-ratio: 5 / 4;
+  position: relative;
+  transition: filter 0.5s;
+}
+.voice-call .call-light canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.voice-call .call-light[data-muted='true'] {
+  filter: grayscale(0.92) opacity(0.54);
+}
+.voice-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  border-radius: var(--radius-xl);
+  align-self: end;
+  justify-self: center;
+  width: min(calc(100% - 24px), 560px);
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.voice-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  padding: 8px 8%;
+  gap: 6px;
+  text-align: center;
+}
+.voice-copy output {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 500;
+}
+.voice-captions {
+  min-height: 0;
+  width: min(440px, 100%);
+  text-align: left;
+  font-size: clamp(16px, 4.1cqw, 21px);
+  line-height: 1.56;
+  overflow-wrap: anywhere;
+  transition: opacity 140ms ease-out;
+}
+.voice-captions[aria-hidden='true'] {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 140ms ease-out,
+    visibility 0s linear 140ms;
+}
+.voice-call[data-approval='true'] .voice-detail {
+  animation: voice-panel-entry 180ms ease-out;
+}
+.voice-call-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 8cqw, 44px);
+  padding-bottom: clamp(8px, 3vh, 22px);
+}
+.voice-call-controls button {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+.voice-call-controls button.voice-hangup {
+  width: 64px;
+  height: 64px;
+  background: var(--destructive);
+  color: var(--color-white);
+}
+.voice-call-controls button svg {
+  width: 22px;
+  height: 22px;
+}
+.voice-call-controls button:active {
+  transform: scale(0.93);
+}
+@media (max-width: 364px) {
+  /* Opening a task adds the fourth action. Keep the clock at the window center
+     and preserve all four 28px hit targets at the panel's minimum width. */
+  .voice-call .panel-header:has(button:nth-of-type(4)) {
+    padding-right: 8px;
+    gap: 2px;
+  }
+}
+@media (max-height: 500px) {
+  .voice-call {
+    grid-template-rows: auto minmax(0, 1fr) 86px 66px;
+  }
+  .voice-copy {
+    padding: 4px 5%;
+    gap: 4px;
+  }
+  .voice-captions {
+    line-height: 1.4;
+  }
+  .voice-copy output {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .voice-call[data-detail='true'] .voice-stage {
+    grid-template-rows: 0 minmax(0, 1fr);
+  }
+  .voice-call-controls button {
+    width: 44px;
+    height: 44px;
+  }
+  .voice-call-controls button.voice-hangup {
+    width: 50px;
+    height: 50px;
+  }
+}
+@keyframes voice-panel-entry {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-call,
+  .voice-panel,
+  .voice-panel[inert],
+  .voice-captions,
+  .voice-captions[aria-hidden='true'],
+  .voice-call[data-approval='true'] .voice-detail,
+  .voice-call .call-light {
+    animation: none;
+    transition: none;
+  }
+  .voice-call-controls button:active {
+    transform: none;
+  }
+}

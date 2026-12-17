@@ -82,6 +82,7 @@ export function mcpProxyTool(
         toolCallId: id,
         configRevision: binding.revision,
         setStatus: host.setStatus,
+        ...(host.callApproval ? { callApproval: host.callApproval } : {}),
         ...forcedBy,
       };
       const input = args ?? {};

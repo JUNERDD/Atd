@@ -25,7 +25,7 @@ nonisolated struct LongScreenshotFiles: Sendable {
   @concurrent
   static func write(
     _ image: CGImage, capturedAt: Date,
-    describe: @Sendable (ScreenshotPixelSize) -> LongScreenshotContext
+    describe: (@Sendable (ScreenshotPixelSize) -> LongScreenshotContext)? = nil
   ) async throws(Failure) -> LongScreenshotFiles {
     let folder = URL.temporaryDirectory.appending(path: "long-screenshot-\(UUID().uuidString)")
     do {
@@ -45,7 +45,7 @@ nonisolated struct LongScreenshotFiles: Sendable {
       throw Failure(reason: .exportFailed)
     }
     var context: URL?
-    if let markdown = describe(stored.size).markdown {
+    if let describe, let markdown = describe(stored.size).markdown {
       let file = folder.appending(
         path: LongScreenshotExportRules.contextFileName(capturedAt: capturedAt))
       context = (try? Data(markdown.utf8).write(to: file)).map { file }

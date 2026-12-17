@@ -6,6 +6,7 @@ import {
   type AgentChannelValues,
 } from '../client/agent/bridge-client';
 import type { DesktopBridge } from '../client/contract';
+import type { TaskDetail } from '../client/agent/bridge';
 import type { NativeBridge } from '../native-bridge/client';
 import { nativePluginSurfaces } from './native-plugin-surfaces';
 import { preferencePusher } from './preference-push';
@@ -40,6 +41,7 @@ import { nativeLightCommand, type PageHolder } from './native-light-command';
 import { followShortcutState, nativeShortcuts, type GlobalShortcutState } from './native-shortcuts';
 import { nativeSocketTransport } from './socket-transport';
 import { windowMessages } from './window-messages';
+import { nativeVoice } from './native-voice';
 import { nativeSpeech } from './native-speech';
 import { nativeStatusItems } from './native-status-items';
 import { nativeToolbar } from './native-toolbar';
@@ -87,6 +89,10 @@ export async function installNativeHost(
     relay: true,
     transport: nativeSocketTransport(native),
   });
+  const voice =
+    surface === 'panel' || surface === 'settings'
+      ? nativeVoice(native, connection, surface)
+      : undefined;
   const messages = windowMessages();
   // Subscribes to `userApp.state` before the first await, like `update.state`.
   const apps = nativeApps(connection, native, messages, surface);
@@ -185,6 +191,7 @@ export async function installNativeHost(
   settings.bridge.onChange((next) => {
     latest = next;
     if (surface !== 'panel' || !settings.loaded()) return;
+    voice?.markReady();
     onboarding?.onSettings(next);
     shortcuts?.sync();
     toolbar?.sync();
@@ -248,6 +255,12 @@ export async function installNativeHost(
       }, listen),
       rememberArguments: (commandId, values, shortcutId) =>
         commands.remember(commandId, values, shortcutId),
+      holdTaskDetail: (holder, taskId) => requests.tasks.detail(taskId, `hold:${holder}`),
+      submitHeld: (holder, request) =>
+        requests.handle({ action: 'submit', ...request }, `hold:${holder}`) as Promise<TaskDetail>,
+      releaseTaskHold: (holder) => requests.tasks.release(`hold:${holder}`),
+      voiceNavigation: (taskId, runId, receipt) =>
+        requests.tasks.http().voiceNavigation(taskId, runId, receipt),
       ...(surface === 'panel' ? { light: nativeLightCommand(native, requests) } : {}),
       ...(focusWrite ? { focusWrite } : {}),
     },
@@ -271,6 +284,7 @@ export async function installNativeHost(
     },
     share: async (text, anchor) => void (await native.call('share.text', { text, anchor })),
     speech: nativeSpeech(native),
+    ...(voice ? { voice: voice.bridge } : {}),
     onEditCommand: (listener) => native.on('edit.command', ({ command }) => listener(command)),
     ...(captureEvents
       ? { capture: nativeCapture(native, commands, (l) => emit('launch', l), captureEvents) }

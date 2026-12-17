@@ -18,6 +18,7 @@ export type OpenPluginView = {
   key: string;
   /** The command's title (or the action's, for a pushed view). */
   title: string;
+  presentation?: PluginPresentation;
 } & (
   | { kind: 'view'; target: PluginViewTarget }
   | { kind: 'surface'; target: OverlaySurfaceTarget }
@@ -29,7 +30,9 @@ let stack: readonly OpenPluginView[] = [];
 const listeners = new Set<Listener>();
 
 function set(next: readonly OpenPluginView[]) {
+  const covered = stack.at(-1);
   stack = next;
+  if (covered && covered.key !== next.at(-1)?.key) covered.presentation?.settle('closed');
   for (const listener of listeners) listener();
 }
 
@@ -74,4 +77,42 @@ const subscribe = (listener: Listener) => {
 /** What is open in the panel overlay, bottom first; only the last one is interactive. */
 export function usePluginViewStack(): readonly OpenPluginView[] {
   return useSyncExternalStore(subscribe, () => stack);
+}
+
+export type PresentationState = 'shown' | 'closed' | 'failed';
+
+export interface PluginPresentation {
+  taskId: string;
+  expectedRevision: string;
+  pending: () => boolean;
+  settle: (state: PresentationState) => void;
+}
+
+/** The top pane owns a single presentation receipt. Removing or covering it before
+ * its document is visible ends the request, even if React never mounted the pane. */
+export function presentPluginPane(
+  pane:
+    | { kind: 'view'; target: PluginViewTarget }
+    | { kind: 'surface'; target: OverlaySurfaceTarget },
+  title: string,
+  taskId: string,
+  expectedRevision: string,
+  signal: AbortSignal,
+): Promise<PresentationState> {
+  if (signal.aborted) return Promise.resolve('closed');
+  return new Promise((resolve) => {
+    const key = crypto.randomUUID();
+    let pending = true;
+    const settle = (state: PresentationState) => {
+      if (!pending) return;
+      pending = false;
+      signal.removeEventListener('abort', close);
+      if (state === 'failed') closePluginView(key);
+      resolve(state);
+    };
+    const close = () => closePluginView(key);
+    signal.addEventListener('abort', close, { once: true });
+    const presentation = { taskId, expectedRevision, pending: () => pending, settle };
+    set([{ ...pane, key, title, presentation }]);
+  });
 }

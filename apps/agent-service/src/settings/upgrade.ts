@@ -1,5 +1,6 @@
 import {
   DEFAULT_COMMAND_TYPING,
+  DEFAULT_VOICE_SETTINGS,
   DEFAULT_GLOW_EFFECTS,
   DEFAULT_HOME_EMPTY_SETTING,
   DEFAULT_LAYOUT_SETTING,
@@ -25,18 +26,20 @@ import {
  * stores every field.
  */
 export function upgradeSettingsFile(raw: unknown): unknown {
-  return withAddedHomeEmpty(
-    withAddedLayout(
-      withAddedTheme(
-        withAddedScreenshotPreferences(
-          withAddedResultMarkdown(
-            withAddedPanelBackground(
-              withAddedTaskPreferences(
-                withAddedVisionModel(
-                  withAddedAppearance(
-                    withAddedCommandTypingAnimation(
-                      withAddedCommandTyping(
-                        withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+  return withAddedVoice(
+    withAddedHomeEmpty(
+      withAddedLayout(
+        withAddedTheme(
+          withAddedScreenshotPreferences(
+            withAddedResultMarkdown(
+              withAddedPanelBackground(
+                withAddedTaskPreferences(
+                  withAddedVisionModel(
+                    withAddedAppearance(
+                      withAddedCommandTypingAnimation(
+                        withAddedCommandTyping(
+                          withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+                        ),
                       ),
                     ),
                   ),
@@ -48,6 +51,21 @@ export function upgradeSettingsFile(raw: unknown): unknown {
       ),
     ),
   );
+}
+
+function withAddedVoice(file: unknown): unknown {
+  if (!file || typeof file !== 'object' || !('settings' in file)) return file;
+  const { settings } = file;
+  if (!settings || typeof settings !== 'object') return file;
+  if (!('voice' in settings))
+    return { ...file, settings: { ...settings, voice: structuredClone(DEFAULT_VOICE_SETTINGS) } };
+  const { voice } = settings;
+  if (!voice || typeof voice !== 'object' || !('rewrite' in voice) || 'rewriteEnabled' in voice)
+    return file;
+  return {
+    ...file,
+    settings: { ...settings, voice: { ...voice, rewriteEnabled: voice.rewrite !== null } },
+  };
 }
 
 /** A file written before plugins could fill the empty home screen shows the welcome block. */

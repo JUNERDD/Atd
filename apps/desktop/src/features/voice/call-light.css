@@ -1,0 +1,95 @@
+.voice-orb {
+  position: relative;
+  border-radius: 50%;
+}
+.voice-orb > svg {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+  will-change: transform, opacity, filter;
+}
+.voice-orb[aria-pressed='true'] > svg {
+  opacity: 0;
+  transform: scale(0.5);
+  filter: blur(4px);
+}
+.voice-orb .call-light {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  inset: -1px;
+  color: var(--ata-syntax-variable);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, currentColor 52%, transparent),
+    transparent
+  );
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.5);
+  filter: blur(4px);
+  will-change: transform, opacity, filter;
+}
+.voice-orb .call-light[data-visible='true'] {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0px);
+}
+.voice-orb canvas {
+  width: 44px;
+  max-width: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .voice-orb {
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .voice-orb:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  /* Exit -> Enter sequenced swap (animations.dev style): outgoing dissolves cleanly before incoming materializes. */
+  .voice-orb > svg {
+    transition:
+      opacity 150ms ease-out 105ms,
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1) 105ms,
+      filter 160ms cubic-bezier(0.22, 1, 0.36, 1) 105ms;
+  }
+  .voice-orb[aria-pressed='true'] > svg {
+    transition:
+      opacity 110ms ease-out 0ms,
+      transform 120ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+      filter 120ms cubic-bezier(0.22, 1, 0.36, 1) 0ms;
+  }
+  .voice-orb .call-light {
+    transition:
+      opacity 130ms ease-out 0ms,
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+      filter 140ms cubic-bezier(0.22, 1, 0.36, 1) 0ms;
+  }
+  .voice-orb .call-light[data-visible='true'] {
+    transition:
+      opacity 150ms ease-out 85ms,
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1) 85ms,
+      filter 160ms cubic-bezier(0.22, 1, 0.36, 1) 85ms;
+  }
+  @starting-style {
+    .voice-orb .call-light[data-visible='true'] {
+      opacity: 0;
+      transform: scale(0.5);
+      filter: blur(4px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-orb > svg,
+  .voice-orb[aria-pressed='true'] > svg,
+  .voice-orb .call-light,
+  .voice-orb .call-light[data-visible='true'] {
+    transform: none;
+    filter: none;
+  }
+}

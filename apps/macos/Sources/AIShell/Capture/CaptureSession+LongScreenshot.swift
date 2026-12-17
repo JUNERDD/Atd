@@ -40,9 +40,16 @@ extension CaptureSession {
     keepAnnotations(of: rect)
     let chrome = LongScreenshotChrome()
     let backdrops = overlays.compactMap(LongScreenshotBackdrop.init(overlay:))
+    let diagnostics = LongScreenshotDiagnostics(
+      writer: options.longScreenshotLog,
+      probe: options.onLiveProbeCapture.map { callback in
+        { @MainActor code in callback(code) }
+      })
     let live = CaptureLongScreenshot.Live(
       selection: part,
-      capture: LongScreenshotCapture(target: longScreenshotTarget(for: rect, part, on: primary)),
+      capture: LongScreenshotCapture(
+        target: longScreenshotTarget(for: rect, part, on: primary),
+        diagnostics: diagnostics),
       chrome: chrome,
       backdrops: backdrops)
     longScreenshot.begin(live)
@@ -50,28 +57,47 @@ extension CaptureSession {
     confirmDoubleClick.disarm()
     phase = .longScreenshot(rect)
     unhost()
+    for overlay in overlays {
+      overlay.annotationHost.scroll = { [weak self] event in
+        self?.overlayScrolledInLongScreenshot(event) ?? false
+      }
+    }
+    revealLongScreenshot(live, in: rect, owner: owner, display: primary.id)
+    let original = desktop.display(primary.id)?.image
+    let filter = longScreenshot.freezer?.streamFilter(for: primary.id)
+    live.capture.onStop = { [weak self, weak live] _ in
+      guard let self, let live else { return }
+      longScreenshotStopped(live)
+    }
+    Task { [weak self, weak live] in
+      guard let self, let live, longScreenshot.live === live else { return }
+      do {
+        try await live.capture.start(original: original, prepared: filter)
+      } catch {
+        live.capture.diagnostics.event("start_failed")
+        longScreenshotStopped(live)
+      }
+    }
+  }
+
+  private func revealLongScreenshot(
+    _ live: CaptureLongScreenshot.Live, in rect: CGRect, owner: CaptureOverlayView,
+    display: CGDirectDisplayID
+  ) {
     // The selection's open hand goes; the app under it sets its own once the pointer moves.
     NSCursor.arrow.set()
     for overlay in overlays {
       overlay.showsFrozenScreen = false
       overlay.chrome.isHidden = true
     }
-    let label = longScreenshotLabel(height: part.height, of: live)
+    let label = longScreenshotLabel(height: live.selection.height, of: live)
     show(rect, handles: false, label: label)
-    live.updateBackdrops(area: rect, label: label, primaryID: primary.id)
+    live.updateBackdrops(area: rect, label: label, primaryID: display)
     refreshBars()
-    hostChrome(of: live, on: owner, primaryID: primary.id, keepClear: keepClear(for: rect))
-    live.previewSize = chrome.previewSize
+    hostChrome(of: live, on: owner, primaryID: display, keepClear: keepClear(for: rect))
     if hasKeyboard { owner.window?.makeKey() }
     owner.window?.makeFirstResponder(owner)
     longScreenshotChanged(live.capture.progress, in: live)
-    Task { [weak self] in
-      do {
-        try await live.capture.start()
-      } catch {
-        self?.longScreenshotStopped(live)
-      }
-    }
   }
 
   /// The live phase's keys (``CaptureSession+Idle.swift``), the pair hidden: the screenshot
@@ -151,6 +177,11 @@ extension CaptureSession {
       let shot = await live.capture.finish()
       guard let self, longScreenshot.live === live, !isFinished else { return }
       guard let shot else {
+        if !live.capture.ended, trigger != .system {
+          live.finishing = false
+          live.chrome.update(live.capture.progress, message: .lost, preview: live.capture.preview)
+          return
+        }
         NSSound.beep()
         return leaveLongScreenshot()
       }
@@ -214,11 +245,6 @@ extension CaptureSession {
     owner.annotationHost.passThrough = { [weak live] point in
       !(live?.chrome.frames.contains { $0.contains(point) } ?? false)
     }
-    for overlay in overlays {
-      overlay.annotationHost.scroll = { [weak self] event in
-        self?.overlayScrolledInLongScreenshot(event) ?? false
-      }
-    }
     live.capture.scrollLocation = { [weak self, weak live] in
       guard let self, let live else { return nil }
       return self.scrollTargetLocation(in: live)
@@ -226,10 +252,6 @@ extension CaptureSession {
     live.capture.onChange = { [weak self, weak live] progress in
       guard let self, let live else { return }
       longScreenshotChanged(progress, in: live)
-    }
-    live.capture.onStop = { [weak self, weak live] _ in
-      guard let self, let live else { return }
-      longScreenshotStopped(live)
     }
     live.passThrough.onClickThrough = { [weak self] in self?.retakeKeyboard() }
     live.passThrough.onScroll = { [weak self] in self?.userScrolled($0) }
@@ -241,15 +263,21 @@ extension CaptureSession {
     _ progress: LongScreenshotProgress, in live: CaptureLongScreenshot.Live
   ) {
     guard longScreenshot.live === live, case .longScreenshot(let rect) = phase else { return }
-    let label = longScreenshotLabel(height: progress.height, of: live)
-    show(rect, handles: false, label: label)
-    if let primaryID = desktop.geometry.primary(for: rect)?.id {
-      live.updateBackdrops(area: rect, label: label, primaryID: primaryID)
+    let localized = live.language != ShellStrings.shared.language
+    if localized || live.displayed.height != progress.height, let owner = primaryOverlay(for: rect)
+    {
+      let label = longScreenshotLabel(height: progress.height, of: live)
+      // Keep the hidden overlay's label frame for scroll targeting. Only the
+      // primary backdrop actually draws it.
+      owner.chrome.update(area: rect, handles: false, label: label)
+      live.backdrops.first { $0.displayID == owner.display.displayID }?
+        .update(area: rect, label: label)
     }
-    refreshBars()
+    if localized || live.displayed.autoScrolling != progress.autoScrolling { refreshBars() }
+    live.language = ShellStrings.shared.language
+    live.displayed = progress
     live.chrome.update(
-      progress, message: message(for: progress),
-      preview: live.capture.preview(fitting: live.previewSize))
+      progress, message: message(for: progress), preview: live.capture.preview)
   }
 
   /// What the status row says: a gap first, then a refused auto-scroll until one starts, then
@@ -296,28 +324,4 @@ extension CaptureSession {
     window.makeFirstResponder(owner)
   }
 
-  /// What the engine captures: `part` (the selection `rect` on `primary`) in that display's
-  /// points, the scroll area found under `rect` there, and the app and window it lies over.
-  private func longScreenshotTarget(
-    for rect: CGRect, _ part: CGRect, on primary: CaptureDesktop.Display
-  ) -> LongScreenshotCapture.Target {
-    let geometry = desktop.geometry
-    let display = geometry.frame(of: primary)
-    let origin = primary.quartzFrame.origin
-    let quartz = geometry.quartzRect(part)
-    let center = CGPoint(x: quartz.midX, y: quartz.midY)
-    let area = longScreenshot.answer(for: rect)?.probe.area
-    let band = area.map { $0.frame.intersection(quartz) }
-    let aimRect = band.flatMap { $0.isNull || $0.isEmpty ? nil : $0 } ?? quartz
-    let aim = CGPoint(x: aimRect.midX, y: aimRect.midY)
-    let snapshot = longScreenshot.snapshot
-    let window = snapshot.window(at: aim) ?? snapshot.window(at: center)
-    let described = snapshot.describe(at: center)
-    return LongScreenshotCapture.Target(
-      displayID: primary.id, displayFrame: primary.quartzFrame,
-      selection: part.offsetBy(dx: -display.minX, dy: -display.minY),
-      scrollArea: area.map { $0.frame.offsetBy(dx: -origin.x, dy: -origin.y) },
-      scrollValue: area?.verticalValue, pid: window?.pid ?? snapshot.pid(at: center),
-      windowID: window?.windowID, appName: described.app, windowTitle: described.window)
-  }
 }

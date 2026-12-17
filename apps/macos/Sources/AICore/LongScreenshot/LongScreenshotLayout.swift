@@ -91,8 +91,11 @@ extension LongScreenshotStitch {
     let hi = self.hi
     let firstRows = headerEnd..<(band.lowerBound + moving.upperBound)
     let firstTop = top + moving.lowerBound - lo
-    add(.strips, lo..<hi, at: top, columns: live)
+    // Only request the intervals owned by the strips. A hole in either
+    // interval is missing content, never a transparent part of the output.
+    add(.strips, lo..<moving.lowerBound, at: top, columns: live)
     add(.first, firstRows, at: firstTop, columns: live)
+    add(.strips, moving.upperBound..<hi, at: firstTop + firstRows.count, columns: live)
     for columns in outside(live) {
       add(.first, firstRows, at: firstTop, columns: columns)
       add(.first, firstRows.prefix(1), at: top, height: firstTop - top, columns: columns)
@@ -120,15 +123,13 @@ extension LongScreenshotStitch {
       bottom += max(0, selection.upperBound - footerStart)
     }
 
-    // Where the selection's top would sit if the latest frame were laid on the image: its first
-    // moving row is document row `viewPosition + moving.lowerBound`, anchored at the reached edge
-    // while lost or clamped so recovery never jumps the preview backwards.
-    let viewPosition: Int =
-      switch lost {
-      case .down: max(position, hi - moving.upperBound)
-      case .up: min(position, lo - moving.lowerBound)
-      case nil: clamp.atEnd ? max(position, hi - moving.upperBound) : position
-      }
+    // Loss reports the direction to recover, never a measured position. In
+    // particular a reversal at the bottom must not send the viewport to row
+    // zero. Preserve the end pin on a downward overshoot only if the last
+    // measured viewport still overlaps that final screen.
+    let end = hi - moving.upperBound
+    let atBottom = clamp.atEnd || (lost == .down && end - position < moving.count)
+    let viewPosition = atBottom ? max(position, end) : position
     let viewTop =
       top + viewPosition + moving.lowerBound - lo - (headerEnd - selection.lowerBound)
     let viewRows = selection.count

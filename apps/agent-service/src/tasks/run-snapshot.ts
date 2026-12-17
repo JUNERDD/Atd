@@ -1,4 +1,5 @@
 import {
+  canonicalJson,
   DEFAULT_RUN_TOOLS,
   isCaptureInput,
   resolveAliasDefaults,
@@ -22,6 +23,7 @@ import {
   selectRunModel,
   type RunCatalog,
 } from './run-selection.js';
+import { submissionDefaults } from './spoken-acceptance.js';
 import { isBackgroundOrigin, type InternalSubmitOptions } from './submit-options.js';
 
 /**
@@ -76,12 +78,17 @@ export function freezeRunSnapshot(
   const fromCapture =
     !trigger &&
     (internal.fromCapture === true || captureOutput !== undefined || isCaptureInput(request.input));
-  const last = task?.runs.at(-1);
+  const last = submissionDefaults(task ?? undefined, request);
   const { selection, alias } = selectRunDefaults(connections, {
     requested: request.model ?? null,
     last: last?.snapshot.model ?? null,
   });
   const model = resolveRunModel(connections, selection);
+  if (
+    internal.expectedVoiceModel &&
+    canonicalJson(internal.expectedVoiceModel) !== canonicalJson(model)
+  )
+    throw new Error('The model connection changed. Review the command again.');
   const aliasDefaults = resolveAliasDefaults(alias);
   const thinkingLevel = resolveRunThinkingLevel(
     connections,

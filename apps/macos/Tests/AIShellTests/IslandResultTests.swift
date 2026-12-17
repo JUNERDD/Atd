@@ -85,7 +85,8 @@ struct IslandResultTests {
     #expect(try #require(controller.size?.width) > initialWidth)
     #expect(controller.model.layers.last?.scales == true)
     #expect(controller.model.layers.last?.answerOffer == offer)
-    try await Task.sleep(for: .milliseconds(40))
+    try await waitUntil { controller.model.layers.last?.presence.shown == true }
+    try #require(controller.model.layers.last?.presence.shown == true)
     #expect(controller.model.shape.animation != nil)
 
     controller.show(
@@ -94,6 +95,8 @@ struct IslandResultTests {
     #expect(controller.model.layers.last?.scales == false)
     let rest = controller.model.shape.frame
     controller.model.answerOffer = nil
+    // The workspace can refresh Reduce Motion while the test awaits the entrance.
+    controller.model.reduceMotion = false
     controller.exit()
     #expect(controller.model.layers.last?.scales == true)
     #expect(controller.model.layers.last?.answerOffer == offer)

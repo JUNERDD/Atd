@@ -12,6 +12,7 @@ extension ShellController {
       panelHost: panelHost, systemPanels: systemPanels,
       showPanel: { [weak self] in self?.showPanel() })
     installedLongScreenshots = controller
+    screenshots.longScreenshotLog = services.shellLog
     screenshots.longScreenshots = controller
     // The full-screen preview offers the screenshot's text commands and runs them through the
     // same runner as the capture editor.

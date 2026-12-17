@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
 import { CheckCircle2, CircleAlert, ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
@@ -237,15 +238,13 @@ export function BrowserWaitingStep({
       </div>
       {c.authMode === 'manual-redirect' ? (
         <>
-          <button
-            type="button"
-            className="self-start rounded-sm text-xs text-muted-foreground underline-offset-2 transition-colors outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          <SettingsDisclosure
             aria-expanded={manualOpen}
             aria-controls={manualFormId}
             onClick={() => setManualOpen((open) => !open)}
           >
             {manualOpen ? t('connect.browser.manualHide') : t('connect.browser.manualToggle')}
-          </button>
+          </SettingsDisclosure>
           {manualOpen ? (
             <form
               id={manualFormId}

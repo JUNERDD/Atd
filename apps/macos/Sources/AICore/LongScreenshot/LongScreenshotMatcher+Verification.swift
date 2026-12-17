@@ -1,139 +1,215 @@
 import Foundation
 
-/// Overlap verification and stillness detection for ``LongScreenshotMatcher``.
+/// Independent checks on a proposed translation. The registration peaks are
+/// nominated by individual cells, but an icon or label can repeat on every
+/// card. The other fields on the same rows must agree on which card it is.
 extension LongScreenshotMatcher {
-  /// Whether `offset` explains the moving part's overlap across `movingSegs`: enough agreeing
-  /// cells overall, enough agreeing non-invariant informative cells, and enough rows with
-  /// informative movement evidence without discarding the sole moving column.
-  static func verifies(
-    _ frame: LongScreenshotSignature, _ reference: LongScreenshotSignature, offset: Int,
-    region: Range<Int>, movingSegs: Range<Int>
+  /// Strictly compare all active cells, including unchanged text and empty margins.
+  /// This can disambiguate independently proposed offsets, but never prove motion.
+  static func coincides(
+    _ frame: LongScreenshotSignature, _ reference: LongScreenshotSignature,
+    offset: Int, known: Static
   ) -> Bool {
+    guard frame.rows == reference.rows, frame.segments == reference.segments,
+      frame.columns.count == reference.columns.count, frame.segments > 0
+    else { return false }
+    let region = movingRegion(rows: frame.rows, known: known)
     let overlap = region.clamped(to: (region.lowerBound - offset)..<(region.upperBound - offset))
-    guard overlap.count >= minimumOverlap, frame.segments > 0, !movingSegs.isEmpty else {
-      return false
-    }
-    let segments = frame.segments
-    let segLo = movingSegs.lowerBound
-    let segHi = movingSegs.upperBound
-    var agree = [Int](repeating: 0, count: segments)
-    var mismatch = [Int](repeating: 0, count: segments)
-    var stayed = [Int](repeating: 0, count: segments)
-    var moved = [Int](repeating: 0, count: segments)
-    var infoAgree = [Int](repeating: 0, count: segments)
-    var infoMismatch = [Int](repeating: 0, count: segments)
-    frame.cells.withUnsafeBufferPointer { fcBuf in
-      frame.informative.withUnsafeBufferPointer { fiBuf in
-        reference.cells.withUnsafeBufferPointer { rcBuf in
-          reference.informative.withUnsafeBufferPointer { riBuf in
-            let fCells = fcBuf.baseAddress!
-            let fInfo = fiBuf.baseAddress!
-            let rCells = rcBuf.baseAddress!
-            let rInfo = riBuf.baseAddress!
-            var row = overlap.lowerBound
-            while row < overlap.upperBound {
-              let base = row &* segments
-              let shiftBase = (row &+ offset) &* segments
-              var seg = segLo
-              while seg < segHi {
-                let idx = base &+ seg
-                let shiftIdx = shiftBase &+ seg
-                let cell = fCells[idx]
-                let sameInPlace = cell == rCells[idx]
-                let sameAtOffset = cell == rCells[shiftIdx]
-                let anyInfo = fInfo[idx] || rInfo[shiftIdx]
-                if fInfo[idx], sameInPlace { stayed[seg] &+= 1 }
-                if sameAtOffset {
-                  agree[seg] &+= 1
-                  if fInfo[idx], !sameInPlace { moved[seg] &+= 1 }
-                  if anyInfo, !sameInPlace { infoAgree[seg] &+= 1 }
-                } else if !sameInPlace {
-                  let occluded = fInfo[shiftIdx] && fCells[shiftIdx] == rCells[shiftIdx]
-                  if !occluded {
-                    mismatch[seg] &+= 1
-                    if anyInfo { infoMismatch[seg] &+= 1 }
-                  }
-                }
-                seg &+= 1
-              }
-              row &+= 1
-            }
-          }
+    guard overlap.count >= minimumEvidenceRows else { return false }
+    let segments = movingSegments(
+      segments: frame.segments, columns: frame.columns.count, known: known)
+    if segments.count == frame.segments {
+      let first = overlap.lowerBound * frame.segments
+      let shifted = (overlap.lowerBound + offset) * frame.segments
+      let bytes = overlap.count * frame.segments * MemoryLayout<UInt64>.stride
+      return frame.cells.withUnsafeBufferPointer { a in
+        reference.cells.withUnsafeBufferPointer { b in
+          memcmp(a.baseAddress! + first, b.baseAddress! + shifted, bytes) == 0
         }
       }
     }
-    var staticSegs: [Int] = []
-    for seg in movingSegs where stayed[seg] >= 2 && stayed[seg] > moved[seg] * 2 {
-      staticSegs.append(seg)
-    }
-    staticSegs.sort { stayed[$0] - mismatch[$0] > stayed[$1] - mismatch[$1] }
-    let staticSet = Set(staticSegs.prefix(max(0, movingSegs.count - 1)))
-    var movingPool: [Int] = []
-    for seg in movingSegs where !staticSet.contains(seg) {
-      movingPool.append(seg)
-    }
-    var pool = movingPool.isEmpty ? Array(movingSegs) : movingPool
-    func badness(_ s: Int) -> Int {
-      (infoMismatch[s] * 4 + mismatch[s]) - (infoAgree[s] * 4 + agree[s])
-    }
-    pool.sort { badness($0) < badness($1) }
-    var nonStayingSpare = movingPool.count >= 4 && pool.count > 1 ? 1 : 0
-    if nonStayingSpare == 1, let candidateDrop = pool.last, moved[candidateDrop] > 0 {
-      let othersMoved = pool.dropLast().contains { moved[$0] > 0 }
-      if !othersMoved { nonStayingSpare = 0 }
-    }
-    let active = nonStayingSpare > 0 ? Array(pool.dropLast(nonStayingSpare)) : pool
-    var evidenceRows = 0
-    var informativeRows = 0
-    frame.cells.withUnsafeBufferPointer { fcBuf in
-      frame.informative.withUnsafeBufferPointer { fiBuf in
-        reference.cells.withUnsafeBufferPointer { rcBuf in
-          let fCells = fcBuf.baseAddress!
-          let fInfo = fiBuf.baseAddress!
-          let rCells = rcBuf.baseAddress!
-          var row = overlap.lowerBound
-          while row < overlap.upperBound {
-            let base = row &* segments
-            let shiftBase = (row &+ offset) &* segments
-            var evidence = false
-            var informative = false
-            for seg in active where fInfo[base &+ seg] {
-              let cell = fCells[base &+ seg]
-              let sameInPlace = cell == rCells[base &+ seg]
-              let sameAtOffset = cell == rCells[shiftBase &+ seg]
-              if sameAtOffset, !sameInPlace { evidence = true }
-              if !(sameInPlace && sameAtOffset) { informative = true }
-            }
-            if evidence { evidenceRows &+= 1 }
-            if informative { informativeRows &+= 1 }
-            row &+= 1
-          }
-        }
+    for row in overlap {
+      for segment in segments
+      where frame.cell(row, segment) != reference.cell(row + offset, segment) {
+        return false
       }
     }
-    let agreeing = active.reduce(0) { $0 + agree[$1] }
-    let checked = agreeing + active.reduce(0) { $0 + mismatch[$1] }
-    let keptInfoAgree = active.reduce(0) { $0 + infoAgree[$1] }
-    let keptInfoTotal = keptInfoAgree + active.reduce(0) { $0 + infoMismatch[$1] }
-    let needed = max(
-      minimumEvidenceRows, Int((Double(informativeRows) * minimumEvidenceShare).rounded(.up)))
-    return checked > 0 && Double(agreeing) / Double(checked) >= minimumScore
-      && keptInfoTotal > 0
-      && Double(keptInfoAgree) / Double(keptInfoTotal) >= minimumInformativeScore
-      && evidenceRows >= needed
+    return true
   }
 
-  /// Whether `frame` shows `reference` in place across the active moving segments: most
-  /// informative cells unchanged without any moving column scrolling independently, a narrow
-  /// localized caret blink on a sparse region, or every cell unchanged when none is informative.
+  enum Proof {
+    case exact, consistent, conflict, insufficient
+    var valid: Bool { self == .exact || self == .consistent }
+  }
+
+  /// An overlay affects one compact span of columns across the disputed
+  /// rows. It cannot explain separate changed fields on opposite sides.
+  /// Both callers visit the cells in row order.
+  private struct Disputes {
+    private var left = Int.max
+    private var right = -1
+    private var cells = 0
+    private var lastRow = -1
+    private(set) var rows = 0
+
+    mutating func record(_ row: Int, _ column: Int) {
+      if row != lastRow {
+        rows += 1
+        lastRow = row
+      }
+      left = min(left, column)
+      right = max(right, column)
+      cells += 1
+    }
+
+    func localized(in columns: Range<Int>) -> Bool {
+      guard rows > 0 else { return false }
+      let width = right - left + 1
+      return width * 2 < columns.count && Double(cells) >= Double(width * rows) * minimumScore
+    }
+  }
+
+  /// Only even rows can nominate a displacement. Inspect every other row at
+  /// the proposed alignment without dropping the worst columns or a patch.
+  static func proof(
+    _ frame: LongScreenshotSignature, _ reference: LongScreenshotSignature, offset: Int,
+    known: Static
+  ) -> Proof {
+    guard frame.rows == reference.rows, frame.segments == reference.segments,
+      frame.columns.count == reference.columns.count
+    else { return .insufficient }
+    let region = movingRegion(rows: frame.rows, known: known)
+    let overlap = region.clamped(to: (region.lowerBound - offset)..<(region.upperBound - offset))
+    guard overlap.count >= minimumEvidenceRows else { return .insufficient }
+    let columns = movingSegments(
+      segments: frame.segments, columns: frame.columns.count, known: known)
+    let identical = coincides(frame, reference, offset: offset, known: known)
+
+    // If the overlap is too short for the profile, the independent rows
+    // must supply the full minimum on their own.
+    let needed = overlap.count < minimumOverlap ? minimumEvidenceRows : minimumEvidenceRows / 2
+    var independent = false
+    var anchors = 0
+    var disputes = Disputes()
+    var checked = 0
+    var firstAnchor = Int.max
+    var lastAnchor = -1
+    var lastVote = -1
+    for entry in frame.votesSample where entry.row & 1 != 0 {
+      let row = Int(entry.row)
+      let col = Int(entry.segment)
+      guard overlap.contains(row), columns.contains(col),
+        frame.cell(row, col) != reference.cell(row, col)
+      else { continue }
+      if identical {
+        if lastAnchor != row {
+          lastAnchor = row
+          anchors += 1
+        }
+        // Repeated pixels verify continuity but cannot identify a card.
+        if !independent { independent = reference.location(of: entry) == .unique(row + offset) }
+        if anchors >= needed && independent { return .exact }
+        continue
+      }
+      let location = reference.location(of: entry)
+      if location == .repeated { continue }
+      if lastVote != row {
+        checked += 1
+        lastVote = row
+      }
+      if location == .unique(row + offset) {
+        if lastAnchor != row {
+          firstAnchor = min(firstAnchor, row)
+          lastAnchor = row
+          anchors += 1
+        }
+      } else {
+        disputes.record(row, col)
+      }
+    }
+    if identical { return .insufficient }
+    guard overlap.count >= minimumOverlap, anchors >= needed else {
+      return disputes.rows > 0 ? .conflict : .insufficient
+    }
+    if Double(checked - disputes.rows) >= Double(checked) * minimumInformativeScore {
+      return .consistent
+    }
+    return lastAnchor - firstAnchor >= 2 * minimumOverlap && disputes.localized(in: columns)
+      ? .consistent : .conflict
+  }
+
+  /// A coordinate is already proposed. Check for displaced text on either
+  /// side of the join, including text replaced by a uniform cell. A cursor,
+  /// hover or video can only explain a localized column span.
+  static func agrees(
+    _ frame: LongScreenshotSignature, _ reference: LongScreenshotSignature, offset: Int,
+    known: Static
+  ) -> Bool {
+    if offset == 0 {
+      if coincides(frame, reference, offset: 0, known: known)
+        || isStill(frame, reference, known: known)
+      {
+        return true
+      }
+    } else if proof(frame, reference, offset: offset, known: known) != .conflict {
+      return true
+    }
+    let region = movingRegion(rows: frame.rows, known: known)
+    let overlap = region.clamped(to: (region.lowerBound - offset)..<(region.upperBound - offset))
+    let columns = movingSegments(
+      segments: frame.segments, columns: frame.columns.count, known: known)
+    var changes = Disputes()
+    for row in overlap {
+      for col in columns where frame.cell(row, col) != reference.cell(row + offset, col) {
+        changes.record(row, col)
+      }
+    }
+    return changes.localized(in: columns)
+      || (offset != 0 && hasCommonRun(frame, reference, offset: offset, known: known))
+  }
+
+  /// A single repeated heading can produce a perfect overlap. Resolve competing
+  /// peaks and possible gaps using identifying features at separate heights or
+  /// in nonadjacent columns.
+  static func spansDetails(
+    _ frame: LongScreenshotSignature, _ prior: LongScreenshotSignature, offset: Int,
+    known: Static, acrossRows: Bool = false
+  ) -> Bool {
+    if acrossRows, !coincides(frame, prior, offset: offset, known: known) { return false }
+    let region = movingRegion(rows: frame.rows, known: known)
+    let overlap = region.clamped(to: (region.lowerBound - offset)..<(region.upperBound - offset))
+    let columns = movingSegments(
+      segments: frame.segments, columns: frame.columns.count, known: known)
+    var first = Int.max
+    var left = columns.upperBound
+    var right = columns.lowerBound - 1
+    for entry in frame.votesSample where entry.row & 1 != 0 {
+      let row = Int(entry.row)
+      let column = Int(entry.segment)
+      guard overlap.contains(row), columns.contains(column),
+        prior.location(of: entry) == .unique(row + offset)
+      else { continue }
+      first = min(first, row)
+      left = min(left, column)
+      right = max(right, column)
+      if row - first >= minimumOverlap || (!acrossRows && right - left > 1) { return true }
+    }
+    return false
+  }
+
+  /// Stillness requires agreement across moving columns, allowing localized changes
+  /// such as a caret blink. A featureless band cannot establish stillness.
   static func isStill(
     _ frame: LongScreenshotSignature, _ reference: LongScreenshotSignature,
     known: Static = .none, minimumInformativeCells: Int = 0
   ) -> Bool {
     guard frame.rows == reference.rows, frame.segments == reference.segments else { return false }
-    let rows = frame.rows
+    // The pinned header may be the only text on screen. It says nothing about
+    // whether the empty rows beneath it actually moved.
+    let region = movingRegion(rows: frame.rows, known: known)
+    let rows = region.count
     let segments = frame.segments
-    guard rows > 0, segments > 0 else { return minimumInformativeCells <= 0 }
+    guard rows > 0, segments > 0 else { return false }
     let movingSegs = movingSegments(
       segments: segments, columns: frame.columns.count, known: known)
     let segLo = movingSegs.lowerBound
@@ -158,8 +234,8 @@ extension LongScreenshotMatcher {
             let fInfo = fiBuf.baseAddress!
             let rCells = rcBuf.baseAddress!
             let rInfo = riBuf.baseAddress!
-            var row = 0
-            while row < rows {
+            var row = region.lowerBound
+            while row < region.upperBound {
               let rowBase = row &* segments
               var seg = segLo
               var rowChanges = 0
@@ -200,7 +276,7 @@ extension LongScreenshotMatcher {
       }
     }
     if aborted || informative < minimumInformativeCells { return false }
-    guard informative > 0 else { return changedCells == 0 }
+    guard informative > 0 else { return false }
     for seg in movingSegs {
       if segFrameInfo[seg] >= 8, segRefInfo[seg] >= 8, segSame[seg] * 2 < segUnionInfo[seg] {
         return false

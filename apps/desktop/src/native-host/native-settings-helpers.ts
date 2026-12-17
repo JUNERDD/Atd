@@ -101,6 +101,7 @@ export function buildSettingsSnapshot(
       settings?.screenshotConfirmInComposer ?? DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER,
     longScreenshotConfirmAction:
       settings?.longScreenshotConfirmAction ?? DEFAULT_LONG_SCREENSHOT_CONFIRM_ACTION,
+    ...(settings?.voice ? { voice: settings.voice } : {}),
     commandTyping: settings?.commandTyping ?? DEFAULT_COMMAND_TYPING,
     commandTypingAnimation: settings?.commandTypingAnimation ?? DEFAULT_COMMAND_TYPING_ANIMATION,
     viewInitiative: settings?.viewInitiative ?? DEFAULT_VIEW_INITIATIVE,

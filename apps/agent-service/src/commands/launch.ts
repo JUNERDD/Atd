@@ -68,7 +68,7 @@ export class CommandFingerprintMismatch extends Error {
 export interface LaunchCommandDeps {
   paths: ServicePaths;
   ledger: Ledger;
-  manager: RunnerManager;
+  manager: Pick<RunnerManager, 'submit'>;
 }
 
 export interface LaunchCommandRequest {
@@ -112,6 +112,7 @@ export interface LaunchCommandRequest {
    * moved on since is refused (`CommandFingerprintMismatch`) before anything is staged.
    */
   expectedFingerprint?: string;
+  expectedRevision?: number;
   /** Registered computer targets an attended run may act on (`SubmitTaskRequest.computer`). */
   computer?: ComputerRunRequest;
   /**
@@ -160,6 +161,8 @@ export async function launchCommand(
   const known = deps.ledger.operation(request.operationId);
   if (known) return { taskId: known.taskId, runId: known.runId, duplicate: true };
   const saved = await savedCommand(deps.paths.root, request.commandId);
+  if (request.expectedRevision !== undefined && request.expectedRevision !== saved.revision)
+    throw new CommandFingerprintMismatch();
   const expected = request.expectedFingerprint;
   if (expected !== undefined && commandFingerprint(saved) !== expected)
     throw new CommandFingerprintMismatch();
@@ -218,7 +221,9 @@ export async function launchCommand(
     runInputSize({ ...snapshot, input: submit.input, instructions }) > CONTEXT_BUDGET
   )
     throw new CommandLaunchError('invalidInput', 'The framed command exceeds the input budget.');
-  if (taskId) await stageTokens(deps.paths, taskId, skills, references);
+  // A call carries its template tokens on its own step. Even a rejected or
+  // cancelled handoff must not alter the task's next interactive submission.
+  if (taskId && !internal.voiceStep) await stageTokens(deps.paths, taskId, skills, references);
   const joined = request.taskId
     ? deps.ledger.data.tasks.find((item) => item.id === request.taskId)
     : undefined;

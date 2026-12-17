@@ -249,7 +249,10 @@ export function PluginMcpServerRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-sm font-medium text-foreground">{serverTitle}</span>
-            <span className="plugin-text-subtle font-mono text-xs">{mcpRow.serverId}</span>
+            <span className="plugin-text-subtle font-mono text-xs wrap-anywhere">
+              {mcpRow.serverId}
+            </span>
+            {canExpandTools && <McpToolsLabel open={showToolsPanel} />}
           </div>
           {serverSubtitle ? (
             <p
@@ -266,7 +269,7 @@ export function PluginMcpServerRow({
             </p>
           ) : null}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 empty:hidden">
           {showRow2Connect ? (
             <div data-slot="item-actions" className="inline-flex items-center">
               <Button
@@ -281,26 +284,12 @@ export function PluginMcpServerRow({
               </Button>
             </div>
           ) : null}
-          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-            {canExpandTools ? (
-              <>
-                <span>
-                  {showToolsPanel
-                    ? t('extensions.plugins.page.singleMcp.hideTools')
-                    : t('extensions.plugins.page.singleMcp.tools')}
-                </span>
-                <ChevronDown
-                  className={cn('size-3.5 transition-transform', showToolsPanel && 'rotate-180')}
-                  aria-hidden="true"
-                />
-              </>
-            ) : (
-              <>
-                <span>{t('extensions.plugins.page.singleMcp.serverDetails')}</span>
-                <ChevronRight className="size-3.5" aria-hidden="true" />
-              </>
-            )}
-          </span>
+          {!canExpandTools && (
+            <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+              <span>{t('extensions.plugins.page.singleMcp.serverDetails')}</span>
+              <ChevronRight className="size-3.5" aria-hidden="true" />
+            </span>
+          )}
         </div>
       </div>
 
@@ -308,5 +297,23 @@ export function PluginMcpServerRow({
         <McpToolsPanelBody id={toolsPanelId} state={prefetchedTools} toolCount={mcpRow.toolCount} />
       ) : null}
     </>
+  );
+}
+
+/** The row's overlay button handles input, leaving the server actions independent. */
+export function McpToolsLabel({ open }: { open: boolean }) {
+  const { t } = useTranslation('settings');
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
+      aria-hidden
+    >
+      {open
+        ? t('extensions.plugins.page.singleMcp.hideTools')
+        : t('extensions.plugins.page.singleMcp.tools')}
+      <ChevronDown
+        className={cn('size-3.5 motion-safe:transition-transform', open && 'rotate-180')}
+      />
+    </span>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
 import { Input } from '@atd/ui/components/input';
@@ -69,9 +70,7 @@ export function ProviderSignIn({
       {state?.status === 'error' && state.diagnostic && (
         <Collapsible>
           <CollapsibleTrigger asChild>
-            <Button size="xs" variant="ghost">
-              {t('login.errorDetails')}
-            </Button>
+            <SettingsDisclosure>{t('login.errorDetails')}</SettingsDisclosure>
           </CollapsibleTrigger>
           <CollapsibleContent className="text-xs text-muted-foreground">
             <p>{t(`login.stages.${state.diagnostic.stage}`)}</p>
@@ -112,9 +111,7 @@ export function ProviderSignIn({
         >
           {state.prompt.type === 'manual_code' && (
             <CollapsibleTrigger asChild>
-              <Button size="xs" variant="ghost">
-                {t('login.manualFallback')}
-              </Button>
+              <SettingsDisclosure>{t('login.manualFallback')}</SettingsDisclosure>
             </CollapsibleTrigger>
           )}
           <CollapsibleContent>

@@ -52,6 +52,7 @@ export function resolveSettingsPlaceholderHint(
       return undefined;
     case 'general':
     case 'agent':
+    case 'voice':
     case 'permissions':
     case 'computer':
     case 'diagnostics':

@@ -5,6 +5,21 @@ import { Identifier } from './identifiers.js';
 import { ForcedAskSchema } from './plugin-rules.js';
 import { ShellAllowlistEntrySchema } from './shell.js';
 
+/** A pending voice request stays click-only on every surface, even after hangup. */
+export const VoiceApprovalSchema = Type.Enum(['action', 'pluginCommand', 'pluginTransfer']);
+export type VoiceApproval = Static<typeof VoiceApprovalSchema>;
+export const CONFIRM_DETAIL_CHARS = 200000;
+
+/** A proposal for the person to edit in the task. Reviewing it never grants tool access. */
+export const VoiceDraftSchema = Type.Object(
+  {
+    kind: Type.Enum(['mail', 'calendar', 'reminder']),
+    target: Type.String({ minLength: 1, maxLength: 500 }),
+    body: Type.String({ minLength: 1, maxLength: 10000 }),
+  },
+  { additionalProperties: false },
+);
+
 /**
  * Per-task approval tier. `manual` prompts for every guarded action; `auto` has a model review
  * each guarded action against the user's request and prompts only when the review flags it
@@ -156,7 +171,8 @@ export const PermissionRequestSchema = Type.Union([
       kind: Type.Literal('confirmation'),
       scope: GrantScopeSchema,
       title: Type.String({ maxLength: 500 }),
-      detail: Type.String({ maxLength: 200000 }),
+      detail: Type.String({ maxLength: CONFIRM_DETAIL_CHARS }),
+      voiceApproval: Type.Optional(VoiceApprovalSchema),
       allowlistEntry: Type.Optional(ShellAllowlistEntrySchema),
       review: Type.Optional(ConfirmReviewSchema),
       forcedBy: Type.Optional(ForcedAskSchema),
@@ -176,6 +192,7 @@ export const PermissionRequestSchema = Type.Union([
       kind: Type.Literal('input'),
       title: Type.String({ maxLength: 4000 }),
       options: Type.Array(Type.String({ maxLength: 500 }), { maxItems: 8 }),
+      voiceDraft: Type.Optional(VoiceDraftSchema),
       createdAt: Type.String(),
     },
     { additionalProperties: false },
@@ -188,6 +205,9 @@ export type PermissionRequest = Static<typeof PermissionRequestSchema>;
  * `confirmation` takes a decision (a bash confirm's add-to-allowlist choice adds the entry through
  * the desktop settings first, then answers `once`); `input` takes an answer or a skip.
  */
+/** Maximum length of a user answer to an `input` request (`PermissionAnswer`). */
+export const MAX_ANSWER_CHARS = 10000;
+
 export const PermissionAnswerSchema = Type.Union([
   Type.Object(
     {
@@ -200,7 +220,10 @@ export const PermissionAnswerSchema = Type.Union([
     { additionalProperties: false },
   ),
   Type.Object(
-    { answer: Type.String({ minLength: 1, maxLength: 10000 }) },
+    {
+      answer: Type.String({ minLength: 1, maxLength: MAX_ANSWER_CHARS }),
+      reviewedDraft: Type.Optional(Type.Literal(true)),
+    },
     {
       additionalProperties: false,
     },

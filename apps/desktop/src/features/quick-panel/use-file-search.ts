@@ -3,14 +3,7 @@ import { matchFields } from '@atd/ui/lib/fuzzy-match';
 import type { FileSearchReply, FileSearchResult } from '@atd/agent-contracts';
 import type { FileSearchBridge } from '../../client/contract';
 import type { FileRef } from '../../client/agent/task-schema';
-import { onWindowVisible } from '../../window-state';
-
-function isWindowVisible(): boolean {
-  return (
-    document.documentElement.dataset.windowVisible !== 'false' &&
-    document.visibilityState !== 'hidden'
-  );
-}
+import { isWindowVisible, onPageVisibilityChange } from '../../window-state';
 
 const DEBOUNCE_MS = 120;
 /** Recent files for an empty query, search matches otherwise (plan 1.9). */
@@ -138,15 +131,7 @@ function settling(settled: Settled): boolean {
 export function useFileSearch(live: boolean, query: string): FileSearchState {
   const bridge = window.desktop?.files;
   const [visible, setVisible] = useState(isWindowVisible);
-  useEffect(() => {
-    const sync = () => setVisible(isWindowVisible());
-    const unlisten = onWindowVisible(sync);
-    document.addEventListener('visibilitychange', sync);
-    return () => {
-      unlisten();
-      document.removeEventListener('visibilitychange', sync);
-    };
-  }, []);
+  useEffect(() => onPageVisibilityChange(() => setVisible(isWindowVisible())), []);
   const warm = useSyncExternalStore(subscribeWarm, getWarmSnapshot, getWarmSnapshot);
   const [latest, setSettled] = useState<Settled | null>(null);
   const latestRef = useRef<Settled | null>(null);

@@ -48,7 +48,8 @@ public struct MiniPanelLayout: Equatable, Sendable {
   ///     (``MiniPanelMetrics/pillWidth(backingScale:)``); Retina's unless given.
   public init(
     placement: MiniPanelPlacement, workArea: ScreenRect, displayFrame: ScreenRect,
-    commands: Int, flyoutWidth: Double, backingScale: Double = 2, activityAttached: Bool = false
+    commands: Int, flyoutWidth: Double, backingScale: Double = 2, activityAttached: Bool = false,
+    voice: Bool = false
   ) {
     typealias Metrics = MiniPanelMetrics
     let right = placement.edge == .right
@@ -69,11 +70,11 @@ public struct MiniPanelLayout: Equatable, Sendable {
       right
       ? workArea.maxX - Metrics.capsuleInset - Metrics.capsuleWidth
       : workArea.x + Metrics.capsuleInset
-    let height = Metrics.capsuleHeight(hasCommands: commands > 0)
+    let height = Metrics.capsuleHeight(hasCommands: commands > 0, voice: voice)
     capsule = ScreenRect(
       x: column, y: Self.origin(centeredOn: pillCenter, length: height, in: workArea),
       width: Metrics.capsuleWidth, height: height)
-    (buttons, hairline) = Self.controls(in: capsule, hasCommands: commands > 0)
+    (buttons, hairline) = Self.controls(in: capsule, hasCommands: commands > 0, voice: voice)
     flyout = Self.flyout(
       beside: capsule, commandsButton: commands > 0 ? buttons.last : nil, rows: commands,
       width: flyoutWidth, right: right, in: workArea)
@@ -96,12 +97,13 @@ public struct MiniPanelLayout: Equatable, Sendable {
       columnCenter: column + Metrics.capsuleWidth / 2, pillCenter: pillCenter,
       workArea: workArea, displayFrame: displayFrame, activityAttached: activityAttached)
     // The tallest capsule and the largest card, so the region holds whatever the list becomes.
-    let full = Metrics.capsuleHeight(hasCommands: true)
+    let full = Metrics.capsuleHeight(hasCommands: true, voice: voice)
     let tallest = ScreenRect(
       x: column, y: Self.origin(centeredOn: pillCenter, length: full, in: workArea),
       width: Metrics.capsuleWidth, height: full)
     let largest = Self.flyout(
-      beside: tallest, commandsButton: Self.controls(in: tallest, hasCommands: true).0.last,
+      beside: tallest,
+      commandsButton: Self.controls(in: tallest, hasCommands: true, voice: voice).0.last,
       rows: Metrics.maxVisibleRows, width: Metrics.flyoutMaxWidth, right: right, in: workArea)
     glassRegion = Self.glassRegion(
       edge: placement.edge,
@@ -234,7 +236,7 @@ public struct MiniPanelLayout: Equatable, Sendable {
   }
 
   /// The controls from the top of `capsule`, and the hairline under the mark.
-  private static func controls(in capsule: ScreenRect, hasCommands: Bool)
+  private static func controls(in capsule: ScreenRect, hasCommands: Bool, voice: Bool)
     -> ([ScreenRect], ScreenRect)
   {
     typealias Metrics = MiniPanelMetrics
@@ -250,7 +252,9 @@ public struct MiniPanelLayout: Equatable, Sendable {
       x: capsule.x + Metrics.hairlineInset, y: top - Metrics.hairlineMargin - Metrics.hairline,
       width: capsule.width - Metrics.hairlineInset * 2, height: Metrics.hairline)
     buttons.append(next(gap: Metrics.hairlineMargin * 2 + Metrics.hairline))
-    for _ in 0..<(hasCommands ? 3 : 2) { buttons.append(next(gap: Metrics.buttonGap)) }
+    for _ in 0..<((hasCommands ? 3 : 2) + (voice ? 1 : 0)) {
+      buttons.append(next(gap: Metrics.buttonGap))
+    }
     return (buttons, hairline)
   }
 

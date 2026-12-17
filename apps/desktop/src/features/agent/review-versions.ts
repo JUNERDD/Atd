@@ -1,3 +1,4 @@
+import { finalAnswerText } from '@atd/agent-contracts';
 import type { TaskDetail } from '../../client/agent/bridge';
 import { isActive, type RunStatus } from '../../client/agent/task-schema';
 import { MAX_REVIEW_VERSIONS } from '../../native-bridge/command-review';
@@ -13,7 +14,6 @@ import type {
   ReviewedRun,
 } from './review-model';
 import { streamThrottle } from './stream-throttle';
-import { lastAnswerText } from './transcript/final-answer';
 
 export type { Review, ReviewHost, ReviewPress, ReviewVersion, ReviewedRun };
 
@@ -167,7 +167,7 @@ async function submitVersion<R extends ReviewedRun>(
       run,
       started.id,
       started.status,
-      host.readAnswer?.(run, detail, started.id) ?? lastAnswerText(detail.blocks, started.id),
+      host.readAnswer?.(run, detail, started.id) ?? finalAnswerText(detail.blocks, started.id),
     );
 }
 

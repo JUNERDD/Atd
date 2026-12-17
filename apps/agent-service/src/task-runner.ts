@@ -1,8 +1,5 @@
 import path from 'node:path';
-import { withInferencePurpose } from './providers/chatgpt-usage.js';
-import { inferenceError } from './providers/inference-result.js';
 import {
-  errorMessage,
   isTerminalStatus,
   rootExecutionId,
   type PermissionTier,
@@ -10,52 +7,38 @@ import {
   type RunStatus,
   type TaskRun,
 } from '@atd/agent-contracts';
+import { AuditWriter } from './audit.js';
+import type { CapabilityLayer } from './capabilities/index.js';
+import type { PluginNotices } from './capabilities/modules/notifications.js';
+import type { ShellHost } from './capabilities/shell-host.js';
+import type { SpokenTurnStore } from './commands/spoken-turn.js';
 import {
-  createCompactionState,
   compactRefused,
+  createCompactionState,
   NOTHING_TO_COMPACT,
   startManualCompaction,
 } from './compaction/manual.js';
-import { AuthRequired } from './credentials.js';
-import type { EventLog } from './event-log.js';
-import { Ledger } from './ledger.js';
-import type { Logger } from './logging.js';
-import type { ServicePaths } from './storage.js';
-import type { CapabilityLayer } from './capabilities/index.js';
-import type { ShellHost } from './capabilities/shell-host.js';
 import type { ComputerRuntime } from './computer/runtime.js';
 import type { ConfirmStore } from './confirms.js';
-import { AuditWriter } from './audit.js';
-import { finalAnswer } from './automations/outcome.js';
+import type { EventLog } from './event-log.js';
 import type { RunFolders } from './folders/material.js';
 import { createReviewer } from './harness/auto-review.js';
-import type { RunAttachment, SessionFactoryDeps } from './pi-session.js';
-import { keptMaterial, NO_RUN_MATERIAL, type RunMaterial } from './run-material.js';
-import { runPromptOptions, runPromptText } from './run-prompt.js';
-import { releaseRunSelections } from './run-freeze.js';
+import type { CallReviewStore } from './harness/call-review.js';
+import type { Ledger } from './ledger.js';
 import type { LiveState } from './live-state.js';
-import { lastAssistant } from './task-view.js';
-import {
-  abortSubagentsForTask,
-  disposeSubagentsForTask,
-  rebindSubagentsForRun,
-} from './subagents/index.js';
-import { LiveSlot } from './session-release.js';
-import type { PluginNotices } from './capabilities/modules/notifications.js';
+import type { Logger } from './logging.js';
+import type { RunAttachment, SessionFactoryDeps } from './pi-session.js';
 import { compactInstructions } from './plugins/hooks/compact-before.js';
-import { fireRunEnd } from './plugins/hooks/run-end.js';
 import type { PluginRuntimes } from './plugins/runtime/index.js';
+import { executeTaskRun } from './run-execute.js';
+import { NO_RUN_MATERIAL, type RunMaterial } from './run-material.js';
+import { LiveSlot } from './session-release.js';
+import type { ServicePaths } from './storage.js';
+import { abortSubagentsForTask, disposeSubagentsForTask } from './subagents/index.js';
+import type { RunAcceptance } from './tasks/accept-run.js';
 import type { NextStepJobs } from './tasks/next-steps.js';
 import { writeRunStatus } from './tasks/run-status.js';
-import { isBackgroundOrigin } from './tasks/submit-options.js';
 import { TaskQueue } from './tasks/task-queue.js';
-import {
-  finishRunPreparation,
-  promptWithPreparation,
-  recordPreparationQueue,
-  timePreparation,
-  withRunPreparation,
-} from './run-preparation-timing.js';
 
 export interface RunnerContext {
   ledger: Ledger;
@@ -74,12 +57,16 @@ export interface RunnerContext {
   runtimes: PluginRuntimes;
   /** Plugin notices; the service queues one when it pauses a plugin's hooks (plugins/hooks). */
   notices: Pick<PluginNotices, 'hooksPaused'>;
+  /** Service-scoped voice-call draft review and click-approval tracker. */
+  callReviews: CallReviewStore;
+  /** Service-scoped live spoken-call turn, sequence, and navigation coordinator. */
+  spoken: SpokenTurnStore;
 }
 
 /**
- * One Node runner per parent task. Owns run lifecycle, ledger status and
- * audit; a run's material and session are prepared in run-prepare.ts, and Pi
- * session assembly lives in pi-session.ts and lite-session.ts.
+ * One Node runner per parent task. Owns per-task session lifecycle, ledger status,
+ * compaction, abort, and audit; active run execution lives in run-execute.ts, material
+ * and session preparation in run-prepare.ts, and Pi session assembly in pi-session.ts.
  */
 export class TaskRunner {
   /** The live session; a release serializes against reopening it (session-release.ts). */
@@ -98,15 +85,10 @@ export class TaskRunner {
   /** What the user queued for the active run, until a run delivers it (tasks/task-queue.ts). */
   readonly pending: TaskQueue;
 
-  /**
-   * `beforeCompleted` runs once a run's prompt ended without an error or a Stop, before the run
-   * reports completed: the runner manager accepts the task's next run from its held messages then
-   * (runner-manager.ts `startHeld`), so the task is never seen idle while messages wait.
-   */
   constructor(
     private readonly ctx: RunnerContext,
     readonly taskId: string,
-    private readonly beforeCompleted: (runId: string) => Promise<void>,
+    private readonly acceptance: RunAcceptance,
   ) {
     this.session = {
       ctx,
@@ -136,6 +118,7 @@ export class TaskRunner {
       deleted: () => this.deleted,
     };
     this.pending = new TaskQueue({
+      task: () => ctx.ledger.task(taskId),
       live: () => this.slot.live,
       stopped: () => this.runAbort.signal.aborted,
       interject: (undelivered) => ctx.confirms.interject(taskId, undelivered),
@@ -200,111 +183,52 @@ export class TaskRunner {
   }
 
   /** Executes one accepted run to a terminal ledger state; a failed folder read fails it. */
-  async execute(run: TaskRun, attachments: RunAttachment[], folders: RunFolders): Promise<void> {
-    const task = this.ctx.ledger.task(this.taskId);
-    // Older queued app runs have only their task origin. Only the first run came from the app
-    // or plugin; subsequent user messages must not inherit that background purpose.
-    const background =
-      run.snapshot.background ??
-      (run.snapshot.trigger !== undefined ||
-        (isBackgroundOrigin(task.origin) && task.runs[0]?.id === run.id));
-    return withInferencePurpose(background, () =>
-      withRunPreparation(this.taskId, run.id, this.session.audit, () =>
-        this.executeRun(run, attachments, folders),
-      ),
+  execute(run: TaskRun, attachments: RunAttachment[], folders: RunFolders): Promise<void> {
+    return executeTaskRun(
+      {
+        ctx: this.ctx,
+        acceptance: this.acceptance,
+        taskId: this.taskId,
+        slot: this.slot,
+        session: this.session,
+        pending: this.pending,
+        getMaterial: () => this.material,
+        setMaterial: (material) => {
+          this.material = material;
+        },
+        beginRun: (runId, audit) => {
+          this.currentRunId = runId;
+          this.runAbort = new AbortController();
+          this.audit = audit;
+          return this.runAbort.signal;
+        },
+        flushAudit: async () => {
+          await this.audit?.flush();
+        },
+        isStopping: (runId) => this.isStopping(runId),
+        setStatus: (runId, status, error, answer) => this.setStatus(runId, status, error, answer),
+      },
+      run,
+      attachments,
+      folders,
     );
-  }
-
-  private async executeRun(
-    run: TaskRun,
-    attachments: RunAttachment[],
-    folders: RunFolders,
-  ): Promise<void> {
-    this.currentRunId = run.id;
-    const startedAt = Date.now();
-    this.runAbort = new AbortController();
-    // A lite session answers only its own prompt; what is queued meanwhile waits (held-queue.ts).
-    if (run.snapshot.lite) this.pending.held.start();
-    this.audit = new AuditWriter(
-      path.join(this.ctx.paths.auditDir, `${run.id}.jsonl`),
-      this.ctx.log,
-    );
-    recordPreparationQueue(run.createdAt);
-    try {
-      await timePreparation('running_status', () => this.setStatus(run.id, 'running', ''));
-      // Load the session and tool graph only for an executing run; failures settle this run below.
-      const { openRunSession, prepareRun } = await timePreparation(
-        'session_modules',
-        () => import('./run-prepare.js'),
-      );
-      if (this.isStopping(run.id)) {
-        await this.setStatus(run.id, 'stopped', '');
-        return;
-      }
-      if (!run.snapshot.lite) this.ctx.runtimes.onRun(run.id);
-      const prepared = await timePreparation('prepare_run', () =>
-        prepareRun(this.session, run, attachments, folders),
-      );
-      if (prepared.blocked !== null) {
-        await this.setStatus(run.id, 'failed', prepared.blocked);
-        return;
-      }
-      this.material = prepared.material;
-      const live = await openRunSession(
-        { session: this.session, slot: this.slot, stopped: () => this.runAbort.signal.aborted },
-        run,
-        prepared.agents,
-      );
-      if (!run.snapshot.lite) await this.pending.held.handOver(live);
-      rebindSubagentsForRun(this.taskId, run);
-      // Nothing in the text expands: `/skill:` markers reach the model as written,
-      // and the skills themselves arrive in a hidden message (skills/session-skills.ts).
-      await promptWithPreparation(live.session, () =>
-        live.session.prompt(runPromptText(run), runPromptOptions(attachments)),
-      );
-      const last = lastAssistant(live.manager.getBranch());
-      const error = last ? (inferenceError(last) ?? '') : '';
-      if (!error && !this.isStopping(run.id)) await this.beforeCompleted(run.id);
-      if (this.isStopping(run.id)) await this.setStatus(run.id, 'stopped', '');
-      else if (error) await this.setStatus(run.id, 'failed', error);
-      else {
-        const answer = finalAnswer(live.transcript.snapshot().blocks, run.id);
-        await this.setStatus(run.id, 'completed', '', answer);
-      }
-    } catch (error) {
-      if (error instanceof AuthRequired) {
-        await this.setStatus(run.id, 'failed', `auth_required: ${error.message}`);
-        return;
-      }
-      const state = this.statusOf(run.id);
-      if (this.isStopping(run.id)) await this.setStatus(run.id, 'stopped', '');
-      else if (state !== 'cancelled' && state !== 'interrupted')
-        await this.setStatus(run.id, 'failed', errorMessage(error));
-    } finally {
-      finishRunPreparation(this.isStopping(run.id) ? 'stopped' : 'error');
-      // Before its runtimes are let go below; it never delays the run's end.
-      fireRunEnd(this.session, run, this.slot.live, startedAt);
-      this.material = keptMaterial(this.material);
-      // A lite run froze nothing (run-prepare.ts).
-      if (!run.snapshot.lite) await releaseRunSelections(this.session, run.id);
-      this.ctx.runtimes.endRun(run.id);
-      // Release per-run host state on normal exit; aborted runs already notified via `abort`.
-      if (!this.runAbort.signal.aborted)
-        await this.ctx.computer.cancelRun(this.taskId, run.id, 'finished').catch(() => undefined);
-      await this.audit?.flush();
-    }
   }
 
   /** Stops the run and returns the queued messages it withdrew, undelivered. */
   async abort(runId: string): Promise<QueueState> {
-    this.runAbort.abort();
-    const unsent = this.pending.withdraw();
-    await abortSubagentsForTask(this.taskId);
+    let unsent: QueueState = { steering: [], followUp: [] };
+    if (this.currentRunId === runId) {
+      this.runAbort.abort();
+      unsent = this.pending.withdraw();
+      await abortSubagentsForTask(this.taskId);
+    }
+    // Run-scoped requests can outlive the task's live session.
     await this.ctx.confirms.cancelRun(this.taskId, runId);
     // Before the session's abort: the host is told to stop first, so the computer call that the
     // abort unblocks waits for the host's terminal reply instead of guessing.
     await this.ctx.computer.cancelRun(this.taskId, runId, 'stopped');
-    await this.slot.live?.session.abort();
+    // The next run can reuse this session while the previous host clean-up is still pending.
+    if (this.currentRunId === runId) await this.slot.live?.session.abort();
     return unsent;
   }
 
@@ -330,13 +254,9 @@ export class TaskRunner {
     await this.dispose();
   }
 
-  private statusOf(runId: string): RunStatus {
-    return this.ctx.ledger.run(this.taskId, runId).status;
-  }
-
   /** Stop was requested for the run. */
   private isStopping(runId: string): boolean {
-    const status = this.statusOf(runId);
+    const { status } = this.ctx.ledger.run(this.taskId, runId);
     return status === 'stopping' || status === 'cancelled' || this.runAbort.signal.aborted;
   }
 

@@ -103,12 +103,14 @@ export async function freezeRunMcp(
   dataDir: string,
   taskId: string,
   runId: string,
+  inherited?: McpToolSelection[] | null,
 ): Promise<McpRunSelection | null> {
-  const staging = await takeTaskMcpStaging(dataDir, taskId);
-  if (!staging) return null;
+  const tools =
+    inherited === undefined ? (await takeTaskMcpStaging(dataDir, taskId))?.tools : inherited;
+  if (!tools) return null;
   const selection: McpRunSelection = {
     runId,
-    tools: staging.tools,
+    tools,
     frozenAt: new Date().toISOString(),
   };
   await atomicWrite(runFile(dataDir, runId), selection);

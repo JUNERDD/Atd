@@ -32,6 +32,8 @@ extension ShellController {
     computer.progress.send = { [weak control] in control?.sendComputerProgress($0) }
     computer.onStateChange = { [weak self] in self?.broadcastComputerState() }
     panelHost.onDocumentUnload = { [weak self] in
+      self?.userApps.cancelSurfaceOpens(.task)
+      self?.voice.unload(self?.panelHost)
       self?.shownComputerTaskId = nil
       self?.installedScreenRecording?.pageDidUnload()
       self?.installedLongScreenshots?.pageDidUnload()

@@ -4,6 +4,7 @@ import {
   Brain,
   Command,
   Info,
+  Mic,
   MousePointerClick,
   Plug,
   Settings,
@@ -11,6 +12,7 @@ import {
   Stethoscope,
   Zap,
 } from 'lucide-react';
+import { strokeTrace } from '@atd/ui/lib/icon-motions/stroke-trace';
 import { blocksMotion } from '@atd/ui/lib/icon-motions/blocks';
 import { botMotion } from '@atd/ui/lib/icon-motions/bot';
 import { brainMotion } from '@atd/ui/lib/icon-motions/brain';
@@ -28,6 +30,7 @@ export const settingsListedSections = [
   { id: 'general', labelKey: 'nav.general', icon: Settings, motion: settingsMotion },
   { id: 'agent', labelKey: 'nav.agent', icon: Bot, motion: botMotion },
   { id: 'providers', labelKey: 'nav.providers', icon: Plug, motion: plugMotion },
+  { id: 'voice', labelKey: 'nav.voice', icon: Mic, motion: [strokeTrace('rect, path')] },
   { id: 'permissions', labelKey: 'nav.permissions', icon: Shield, motion: shieldMotion },
   {
     id: 'computer',

@@ -82,6 +82,12 @@ export class Ledger {
     return operation;
   }
 
+  /** Wait for already scheduled changes before reading the committed state. Tool callbacks
+   * publish their statuses without blocking the model on the ledger's atomic write. */
+  pendingWrites(): Promise<void> {
+    return this.chain;
+  }
+
   /** Runs `listener` after each change lands, with `data` already updated; failures are isolated. */
   onChanged(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -160,11 +166,13 @@ function currentRuns(task: Record<string, unknown>): Record<string, unknown> {
   if (!Array.isArray(runs)) return task;
   return {
     ...task,
-    runs: runs.map((run: unknown) =>
-      isRecord(run) && 'snapshot' in run
-        ? { ...run, snapshot: currentRunSnapshot(run.snapshot) }
-        : run,
-    ),
+    runs: runs.map((run: unknown) => {
+      if (!isRecord(run) || !('snapshot' in run)) return run;
+      // Navigation belongs to the live renderer and its in-process waiter. A previous service's
+      // request, including a legacy unversioned one, must never reopen on a fresh connection.
+      const { voiceOpen: _expired, ...rest } = run;
+      return { ...rest, snapshot: currentRunSnapshot(run.snapshot) };
+    }),
   };
 }
 

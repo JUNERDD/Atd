@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
 import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@atd/ui/components/badge';
-import { Button } from '@atd/ui/components/button';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { Skeleton } from '@atd/ui/components/skeleton';
 import { BarAction } from '../../components/bar-action';
@@ -118,16 +118,13 @@ export function ExtensionPage({
         </div>
       ) : null}
       {clamped || expanded ? (
-        <Button
-          type="button"
-          variant="link"
-          size="xs"
+        <SettingsDisclosure
           className="extension-page-more"
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
           {expanded ? t('extensions.descriptionLess') : t('extensions.descriptionMore')}
-        </Button>
+        </SettingsDisclosure>
       ) : null}
       <ScrollArea
         className="settings-page-scroll"

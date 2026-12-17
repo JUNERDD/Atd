@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
+import { answerRequest } from '../../../client/agent/bridge-client';
 import type { InputRequest } from '../../../client/agent/permission-schema';
 import { messageOf } from '../../../lib/errors';
 import { isTextEntryFocused } from '../../../lib/text-entry';
@@ -37,7 +38,7 @@ export function ViewRequestControls({
     setPending(true);
     setError('');
     try {
-      await agentApi().answer(request.taskId, request.runId, request.id, { skipped: true });
+      await answerRequest(agentApi(), request, { skipped: true });
     } catch (cause) {
       setError(messageOf(cause));
     }

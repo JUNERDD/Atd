@@ -5,17 +5,28 @@ import Speech
 @available(macOS 26, *)
 nonisolated extension RecordingTranscriber {
   /// The locale SpeechAnalyzer's transcriber hears `locale` in: the closest one it supports
-  /// (``RecordingSpeechLocale``), else the system's own equivalent. Its model is installed
-  /// first when the system does not have it yet (a shared download the system manages).
-  static func analyzerLocale(for locale: Locale) async throws(Failure) -> Locale {
-    guard SpeechTranscriber.isAvailable else { throw .unavailable }
+  /// (``RecordingSpeechLocale``), else the system's own equivalent. Inspection must not
+  /// request a download: live dictation only uses models the user has installed.
+  static func supportedAnalyzerLocale(for locale: Locale) async -> Locale? {
+    guard SpeechTranscriber.isAvailable else { return nil }
     var supported = RecordingSpeechLocale.match(
       locale, among: await SpeechTranscriber.supportedLocales)
     if supported == nil {
       supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale)
     }
-    guard let supported else { throw .unavailable }
-    let transcriber = SpeechTranscriber(locale: supported, preset: .transcription)
+    return supported
+  }
+
+  static func analyzerLocale(for locale: Locale) async throws(Failure) -> Locale {
+    guard let supported = await supportedAnalyzerLocale(for: locale) else { throw .unavailable }
+    try await installAnalyzer(for: supported, preset: .transcription)
+    return supported
+  }
+
+  static func installAnalyzer(for supported: Locale, preset: SpeechTranscriber.Preset)
+    async throws(Failure)
+  {
+    let transcriber = SpeechTranscriber(locale: supported, preset: preset)
     do {
       if let install = try await AssetInventory.assetInstallationRequest(supporting: [transcriber])
       {
@@ -24,7 +35,6 @@ nonisolated extension RecordingTranscriber {
     } catch {
       throw .unavailable
     }
-    return supported
   }
 
   /// SpeechAnalyzer's transcriber over one file, on device, in `locale` (one

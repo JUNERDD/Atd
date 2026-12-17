@@ -87,7 +87,8 @@ export class ConfirmStore {
     const created: PermissionRequest =
       draft.kind === 'confirmation' ? { ...draft, ...stamp } : { ...draft, ...stamp };
     // Marked before it is listed, so no sweep ever sees it unmarked.
-    if (options.ownAnswerOnly) this.ownAnswerOnly.add(created.id);
+    if (options.ownAnswerOnly || (created.kind === 'confirmation' && created.voiceApproval))
+      this.ownAnswerOnly.add(created.id);
     try {
       await this.ledger.change((data) => {
         data.pendingConfirms.push(created);
@@ -138,8 +139,21 @@ export class ConfirmStore {
       throw new ConflictError('The request changed. Refresh and answer the latest version.');
     if (live.kind === 'confirmation' && !('decision' in answer))
       throw new TypeError('Invalid data: this confirmation needs a decision.');
+    if (
+      live.kind === 'confirmation' &&
+      live.voiceApproval &&
+      'decision' in answer &&
+      answer.decision === 'session'
+    )
+      throw new ConflictError('This action can only be approved once.');
     if (live.kind === 'input' && !('answer' in answer) && !('skipped' in answer))
       throw new TypeError('Invalid data: this question needs a text answer.');
+    if (
+      live.kind === 'input' &&
+      'answer' in answer &&
+      (!!live.voiceDraft !== !!answer.reviewedDraft || (live.voiceDraft && !answer.answer.trim()))
+    )
+      throw new ConflictError('Review this draft in the task before continuing.');
     return this.settle(live, answer);
   }
 
@@ -177,17 +191,28 @@ export class ConfirmStore {
     return false;
   }
 
-  private async settle(live: PermissionRequest, answer: PermissionAnswer): Promise<boolean> {
-    await this.ledger.change((data) => {
-      data.pendingConfirms = data.pendingConfirms.filter((item) => item.id !== live.id);
+  /** Only the transaction removing the original revision can publish its outcome. A second
+   * surface can reply or withdraw while the first one's ledger write is still pending. */
+  private removePending(request: PermissionRequest): Promise<boolean> {
+    return this.ledger.change((data) => {
+      const index = data.pendingConfirms.findIndex(
+        (item) => item.id === request.id && item.revision === request.revision,
+      );
+      if (index < 0) return false;
+      data.pendingConfirms.splice(index, 1);
+      return true;
     });
+  }
+
+  private async settle(live: PermissionRequest, answer: PermissionAnswer): Promise<boolean> {
+    if (!(await this.removePending(live))) return false;
     const waiter = this.takeWaiter(live.id);
     this.events.publish({
       taskId: live.taskId,
       runId: live.runId,
       executionId: live.executionId,
       type: 'confirm.resolved',
-      data: { requestId: live.id, outcome: outcomeOf(answer) },
+      data: { requestId: live.id, outcome: waiter ? outcomeOf(answer) : 'cancelled' },
     });
     waiter?.resolve(answer);
     return waiter !== undefined;
@@ -197,9 +222,7 @@ export class ConfirmStore {
   private async withdraw(request: PermissionRequest): Promise<void> {
     if (!this.ledger.data.pendingConfirms.some((item) => item.id === request.id)) return;
     try {
-      await this.ledger.change((data) => {
-        data.pendingConfirms = data.pendingConfirms.filter((item) => item.id !== request.id);
-      });
+      if (!(await this.removePending(request))) return;
     } catch (error) {
       this.log.warn('Confirm cancel write failed.', {
         error: error instanceof Error ? error.message : String(error),
@@ -271,16 +294,14 @@ export class ConfirmStore {
   }
 
   private async expire(requestId: string): Promise<void> {
-    const waiter = this.takeWaiter(requestId);
     const live = this.ledger.data.pendingConfirms.find((item) => item.id === requestId);
     if (!live) return;
     try {
-      await this.ledger.change((data) => {
-        data.pendingConfirms = data.pendingConfirms.filter((item) => item.id !== requestId);
-      });
+      if (!(await this.removePending(live))) return;
     } catch (error) {
       this.log.warn('Confirm expiry write failed.', { error: errorMessage(error) });
     }
+    const waiter = this.takeWaiter(requestId);
     this.events.publish({
       taskId: live.taskId,
       runId: live.runId,

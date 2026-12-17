@@ -231,7 +231,7 @@ struct CaptureExtrasTests {
     #expect(event.question == "Summarize")
     #expect(event.arguments?.output == .replaceSelection)
 
-    let review = CaptureTextProgressParams.Review(
+    let review = CommandReview(
       source: nil, changes: nil, version: 1, count: 1, options: [], summary: nil, adjustments: [],
       pending: nil)
     let update = CaptureTextProgressParams(

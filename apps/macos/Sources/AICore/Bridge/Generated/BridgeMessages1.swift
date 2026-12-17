@@ -89,6 +89,7 @@ public enum NativeCall: Equatable, Sendable {
   case notificationsOpenSystemSettings(NotificationsOpenSystemSettingsParams)
   case statusItemsSet(StatusItemsSetParams)
   case pluginSurfaceOpen(PluginSurfaceOpenParams)
+  case pluginSurfaceCancelOpening(PluginSurfaceCancelOpeningParams)
   case pluginSurfaceClose(PluginSurfaceCloseParams)
   case computerApplicationIcon(ComputerApplicationIconParams)
   case computerListApplications(ComputerListApplicationsParams)
@@ -120,6 +121,16 @@ public enum NativeCall: Equatable, Sendable {
   case diagnosticsPreviewBundle(DiagnosticsPreviewBundleParams)
   case diagnosticsExportBundle(DiagnosticsExportBundleParams)
   case diagnosticsRestartService(DiagnosticsRestartServiceParams)
+  case voiceStart(VoiceStartParams)
+  case voiceControl(VoiceControlParams)
+  case voiceCapabilities(VoiceCapabilitiesParams)
+  case voiceInstall(VoiceInstallParams)
+  case voiceTransform(VoiceTransformParams)
+  case voiceRevoke(VoiceRevokeParams)
+  case voiceBrief(VoiceBriefParams)
+  case voiceStopBrief(VoiceStopBriefParams)
+  case voiceConfirmFrame(VoiceConfirmFrameParams)
+  case voiceDiscardFrame(VoiceDiscardFrameParams)
 
   /// The contract name.
   public var name: String {
@@ -177,6 +188,7 @@ public enum NativeCall: Equatable, Sendable {
     case .notificationsOpenSystemSettings: "notifications.openSystemSettings"
     case .statusItemsSet: "statusItems.set"
     case .pluginSurfaceOpen: "pluginSurface.open"
+    case .pluginSurfaceCancelOpening: "pluginSurface.cancelOpening"
     case .pluginSurfaceClose: "pluginSurface.close"
     case .computerApplicationIcon: "computer.applicationIcon"
     case .computerListApplications: "computer.listApplications"
@@ -208,58 +220,16 @@ public enum NativeCall: Equatable, Sendable {
     case .diagnosticsPreviewBundle: "diagnostics.previewBundle"
     case .diagnosticsExportBundle: "diagnostics.exportBundle"
     case .diagnosticsRestartService: "diagnostics.restartService"
-    }
-  }
-}
-
-/// A page → Swift one-way post with its typed params.
-public enum NativePost: Equatable, Sendable {
-  case bridgeReady(BridgeReadyPost)
-  case languageSet(LanguageSetPost)
-  case appearanceSet(AppearanceSetPost)
-  case glowEffectsSet(GlowEffectsSetPost)
-  case resultMarkdownSet(ResultMarkdownSetPost)
-  case screenshotPreferencesSet(ScreenshotPreferencesSetPost)
-  case panelBackgroundSet(PanelBackgroundSetPost)
-  case pluginThemeSet(PluginThemeSetPost)
-  case typingSet(TypingSetPost)
-  case windowDragRegions(WindowDragRegionsPost)
-  case onboardingSurface(OnboardingSurfacePost)
-  case onboardingSelection(OnboardingSelectionPost)
-  case socketOpen(SocketOpenPost)
-  case socketSend(SocketSendPost)
-  case updateCheck(UpdateCheckPost)
-  case updateInstall(UpdateInstallPost)
-  case updateReleaseNotesShown(UpdateReleaseNotesShownPost)
-  case updateDismissReleaseNotes(UpdateDismissReleaseNotesPost)
-  case taskShown(TaskShownPost)
-  case socketClose(SocketClosePost)
-  case userAppPinDrag(UserAppPinDragPost)
-
-  /// The contract name.
-  public var name: String {
-    switch self {
-    case .bridgeReady: "bridge.ready"
-    case .languageSet: "language.set"
-    case .appearanceSet: "appearance.set"
-    case .glowEffectsSet: "glowEffects.set"
-    case .resultMarkdownSet: "resultMarkdown.set"
-    case .screenshotPreferencesSet: "screenshotPreferences.set"
-    case .panelBackgroundSet: "panelBackground.set"
-    case .pluginThemeSet: "pluginTheme.set"
-    case .typingSet: "typing.set"
-    case .windowDragRegions: "window.dragRegions"
-    case .onboardingSurface: "onboarding.surface"
-    case .onboardingSelection: "onboarding.selection"
-    case .socketOpen: "socket.open"
-    case .socketSend: "socket.send"
-    case .updateCheck: "update.check"
-    case .updateInstall: "update.install"
-    case .updateReleaseNotesShown: "update.releaseNotesShown"
-    case .updateDismissReleaseNotes: "update.dismissReleaseNotes"
-    case .taskShown: "task.shown"
-    case .socketClose: "socket.close"
-    case .userAppPinDrag: "userApp.pinDrag"
+    case .voiceStart: "voice.start"
+    case .voiceControl: "voice.control"
+    case .voiceCapabilities: "voice.capabilities"
+    case .voiceInstall: "voice.install"
+    case .voiceTransform: "voice.transform"
+    case .voiceRevoke: "voice.revoke"
+    case .voiceBrief: "voice.brief"
+    case .voiceStopBrief: "voice.stopBrief"
+    case .voiceConfirmFrame: "voice.confirmFrame"
+    case .voiceDiscardFrame: "voice.discardFrame"
     }
   }
 }

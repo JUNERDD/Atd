@@ -67,7 +67,16 @@ extension ShellController {
       installScreenRecording()
       installLongScreenshots()
     }
-    return try await screenshots.capture(request, writeTargets: summoner.writeTargets)
+    let outcome = try await screenshots.capture(request, writeTargets: summoner.writeTargets)
+    if case .attached(let shot) = outcome, shot.launch == .voice {
+      // Only the final, annotated pixels. Never include selection, ambient context or write targets.
+      guard voice.session == nil, panelHost.isPageReady, !voice.locked else {
+        throw BridgeError(ShellStrings.shared.voice(.busy))
+      }
+      voice.incoming(files: [shot.file])
+      return .cancelled
+    }
+    return outcome
   }
 
   /// `screenshot.edit`, under the same conditions as a capture.

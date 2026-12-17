@@ -41,9 +41,10 @@ export type {
 export type PluginHandler<Input = never> = (input: Input, atd: PluginContext) => unknown;
 
 /**
- * What a `runtime`-handler command's function receives. Its result is not shown anywhere: running
- * the command opens no task, so the function reports through its capabilities (a notification,
- * its status item, a view refresh).
+ * A direct command reports via its capabilities (notification, status item or view refresh).
+ * In an approved voice task, returning a string or just { text: string } shares up to 100,000
+ * characters with the task and a requested next step. Return nothing for an action without
+ * text. A throw stops the sequence. Never return credentials or private runtime state.
  */
 export interface PluginCommandInput {
   /** The text typed after the command. */

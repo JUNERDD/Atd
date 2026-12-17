@@ -31,23 +31,14 @@ final class LongScreenshotPreviewStrip: NSView {
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-  /// The box the stitched image is drawn into, in points: the strip inside its padding, less the
-  /// caption. The image the strip is given is drawn aspect-fit and top-aligned in it, so one
-  /// rendered to fit this size at the display's backing scale shows at its own pixels.
-  var previewSize: CGSize { LongScreenshotPreviewContent.previewBox(in: contentFrame.size).size }
-
   /// Reads the copy in the current shell language.
   func applyStrings() {
     setAccessibilityLabel(LongScreenshotChromeCopy.text(.strip))
-    content.needsDisplay = true
+    content.applyStrings()
   }
 
-  /// Shows `progress` over `preview`, the stitched image scaled for the strip (nil before the
-  /// first frame, which leaves the box empty).
-  func show(_ progress: LongScreenshotProgress, preview: CGImage?) {
-    let caption = LongScreenshotChromeCopy.caption(progress)
-    content.show(progress, preview: preview, caption: caption)
-    setAccessibilityHelp(caption)
+  func show(_ progress: LongScreenshotProgress, preview: LongScreenshotRender.Preview?) {
+    if let caption = content.show(progress, preview: preview) { setAccessibilityHelp(caption) }
   }
 
   /// Drops the preview image.
@@ -84,21 +75,36 @@ final class LongScreenshotPreviewStrip: NSView {
   }
 }
 
-/// What the strip shows inside its padding, flipped (y down): the stitched image, aspect-fit to
-/// the box over the caption and top-aligned with corners of ``imageRadius``, an accent box around
-/// the part the selection shows now (``LongScreenshotProgress/view``), a dashed line in the
-/// attention colour along the side where stitching lost the page
-/// (``LongScreenshotProgress/lost``), and the caption: screens and height, or that stitching
-/// waits.
+/// The picture updates through Core Animation. Only the caption uses AppKit
+/// drawing, and a viewport-only change invalidates neither.
 final class LongScreenshotPreviewContent: NSView {
   static let captionGap: CGFloat = 4
   static let captionHeight: CGFloat = 18
-  static let imageRadius: CGFloat = 4
   private static let captionFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
 
   private var progress = LongScreenshotProgress(height: 0, screens: 0)
-  private var preview: CGImage?
+  private let picture = LongScreenshotPreviewPicture()
   private var caption = ""
+
+  override init(frame: NSRect) {
+    super.init(frame: frame)
+    wantsLayer = true
+    picture.setAccessibilityElement(false)
+    addSubview(picture)
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+  override func setFrameSize(_ newSize: NSSize) {
+    super.setFrameSize(newSize)
+    needsLayout = true
+  }
+
+  override func layout() {
+    super.layout()
+    picture.frame = Self.previewBox(in: bounds.size)
+  }
 
   override var isFlipped: Bool { true }
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -110,26 +116,38 @@ final class LongScreenshotPreviewContent: NSView {
       height: max(0, size.height - captionGap - captionHeight))
   }
 
-  func show(_ progress: LongScreenshotProgress, preview: CGImage?, caption: String) {
-    guard progress != self.progress || preview !== self.preview || caption != self.caption
-    else { return }
-    self.progress = progress
-    self.preview = preview
-    self.caption = caption
-    needsDisplay = true
+  func applyStrings() {
+    caption = ""
+  }
+
+  /// Only reformat and announce a caption when its displayed values change.
+  func show(_ next: LongScreenshotProgress, preview: LongScreenshotRender.Preview?) -> String? {
+    picture.show(next, preview: preview)
+    let changed =
+      caption.isEmpty || progress.height != next.height
+      || progress.screens != next.screens || progress.lost != next.lost
+    progress = next
+    guard changed else { return nil }
+    let value = LongScreenshotChromeCopy.caption(next)
+    guard value != caption else { return nil }
+    caption = value
+    invalidateCaption()
+    return caption
   }
 
   func clear() {
-    preview = nil
-    needsDisplay = true
+    picture.show(progress, preview: nil)
+    caption = ""
+    invalidateCaption()
+  }
+
+  private func invalidateCaption() {
+    setNeedsDisplay(
+      CGRect(
+        x: 0, y: bounds.maxY - Self.captionHeight, width: bounds.width, height: Self.captionHeight))
   }
 
   override func draw(_ dirtyRect: NSRect) {
-    if let preview, let drawn = Self.fit(preview, in: Self.previewBox(in: bounds.size)) {
-      drawImage(preview, in: drawn)
-      drawView(in: drawn)
-      drawLost(in: drawn)
-    }
     let paragraph = NSMutableParagraphStyle()
     paragraph.alignment = .center
     paragraph.lineBreakMode = .byTruncatingTail
@@ -144,54 +162,5 @@ final class LongScreenshotPreviewContent: NSView {
       string: caption,
       attributes: [.font: font, .foregroundColor: color, .paragraphStyle: paragraph]
     ).draw(in: line)
-  }
-
-  /// `image` aspect-fit in `box`, centred across it and at its top; nil for an empty image or box.
-  private static func fit(_ image: CGImage, in box: CGRect) -> CGRect? {
-    let width = CGFloat(image.width)
-    let height = CGFloat(image.height)
-    guard width > 0, height > 0, box.width > 0, box.height > 0 else { return nil }
-    let scale = min(box.width / width, box.height / height)
-    let size = CGSize(width: width * scale, height: height * scale)
-    return CGRect(
-      origin: CGPoint(x: box.minX + (box.width - size.width) / 2, y: box.minY), size: size)
-  }
-
-  private func drawImage(_ image: CGImage, in rect: CGRect) {
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current?.imageInterpolation = .high
-    NSBezierPath(roundedRect: rect, xRadius: Self.imageRadius, yRadius: Self.imageRadius).addClip()
-    NSImage(cgImage: image, size: rect.size).draw(
-      in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
-      hints: nil)
-    NSGraphicsContext.restoreGraphicsState()
-  }
-
-  /// The accent box around the rows the selection shows, mapped from image points to the drawn
-  /// image and kept on it; at least 4 pt tall, so it stays visible on a very long image.
-  private func drawView(in rect: CGRect) {
-    guard let view = progress.view, progress.height > 0 else { return }
-    let scale = rect.height / progress.height
-    let height = min(rect.height, max(4, (view.upperBound - view.lowerBound) * scale))
-    let top = min(max(rect.minY, rect.minY + view.lowerBound * scale), rect.maxY - height)
-    let box = NSBezierPath(
-      rect: CGRect(x: rect.minX, y: top, width: rect.width, height: height)
-        .insetBy(dx: 0.75, dy: 0.75))
-    box.lineWidth = 1.5
-    NSColor.controlAccentColor.setStroke()
-    box.stroke()
-  }
-
-  /// The dashed line along the image's bottom or top edge, where stitching waits.
-  private func drawLost(in rect: CGRect) {
-    guard let lost = progress.lost else { return }
-    let y = lost == .down ? rect.maxY - 1 : rect.minY + 1
-    let line = NSBezierPath()
-    line.move(to: CGPoint(x: rect.minX, y: y))
-    line.line(to: CGPoint(x: rect.maxX, y: y))
-    line.lineWidth = 2
-    line.setLineDash([3, 2], count: 2, phase: 0)
-    LongScreenshotChromeCopy.attention.setStroke()
-    line.stroke()
   }
 }

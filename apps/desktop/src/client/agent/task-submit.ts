@@ -1,16 +1,43 @@
 import { runCommand, type AgentClientOptions } from '@atd/agent-client';
-import { snapshotToolsFor, type ScreenshotTextFollowUp } from '@atd/agent-contracts';
+import {
+  snapshotToolsFor,
+  type QueueGuard,
+  type ScreenshotTextFollowUp,
+} from '@atd/agent-contracts';
 import type { AgentRequest, SubmitRequest, TaskDetail } from './bridge';
 import type { CommandDefinition } from './command-schema';
 import { stageRunChoices } from './run-staging';
 import { notConnected } from './service-manage';
 import type { TaskClient } from './service-tasks';
-import { isActive } from './task-schema';
+import { isActive, type AgentTask } from './task-schema';
 
 /** What submitting needs beyond the task cache: the connection and the command list. */
 export interface SubmitContext {
   options: () => AgentClientOptions | null;
   findCommand: (id: string) => CommandDefinition;
+}
+
+/**
+ * Verifies spoken-turn submit/queue preconditions against cached task state and returns the
+ * queue guard when queuing a spoken follow-up or steer onto an active run.
+ */
+function validateVoiceSubmit(
+  request: SubmitRequest,
+  previous: AgentTask | null,
+  busy: boolean,
+): QueueGuard | undefined {
+  const { voice, voiceQueue } = request;
+  const latest = previous?.runs.at(-1) ?? null;
+  if (voice && (latest?.id ?? null) !== voice.expectedRunId)
+    throw new Error('The conversation changed. Review the transcript before sending.');
+  if (!busy || !voice) {
+    if (voiceQueue) throw new Error('The active run changed.');
+    return undefined;
+  }
+  if (!voiceQueue || request.input.chips?.length || latest?.snapshot.lite)
+    throw new Error('Review the spoken message before queuing.');
+  if (!voice.expectedRunId) throw new Error('The active run changed.');
+  return { operationId: request.invocationId, expectedRunId: voice.expectedRunId };
 }
 
 /**
@@ -31,7 +58,9 @@ export async function submitTask<S>(
   if (request.commandId)
     return runSavedCommand(tasks, context, request, context.findCommand(request.commandId), holder);
   const previous = request.taskId ? (tasks.entries.get(request.taskId)?.task ?? null) : null;
+  const { voice, voiceQueue } = request;
   const busy = previous?.runs.some((run) => isActive(run.status)) ?? false;
+  const voiceGuard = validateVoiceSubmit(request, previous, busy);
   // A replacement prompt branches the session, which only an idle task can do; queuing it as a
   // follow-up would append instead of replacing. (The service refuses one without `taskId`.)
   if (request.branchBefore && busy)
@@ -48,7 +77,13 @@ export async function submitTask<S>(
       throw new Error('Send mentions and skills after this run finishes.');
     const text = request.input.text.trim();
     if (!text) throw new Error('Enter a follow-up.');
-    await http.queue(previous.id, { text, mode: 'followUp' });
+    if (voice && previous.runs.at(-1)?.status !== 'running')
+      throw new Error('Review the pending request in Atd.');
+    await http.queue(previous.id, {
+      text,
+      mode: voiceQueue ?? 'followUp',
+      ...(voiceGuard ? { guard: voiceGuard } : {}),
+    });
     return tasks.changedDetail(previous.id, holder);
   }
   const { text } = request.input;
@@ -61,6 +96,7 @@ export async function submitTask<S>(
   const { policy } = request;
   const submitted = await http.submit({
     operationId: request.invocationId,
+    ...(voice ? { voice } : {}),
     ...(taskId ? { taskId } : {}),
     // Chip ranges index the submitted text. The array is always sent: without it the transcript
     // treats the run as sent before chips were recorded and shows a leading `/skill:` token as a
