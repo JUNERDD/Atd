@@ -14,8 +14,8 @@ import {
   withoutSelectionNotice,
 } from '../../client/agent/command-prepare';
 import { outputOption, withOutputAction } from '../../client/agent/run-output';
-import { startLightRun, type LightHost } from './light-command';
-import { isLightLaunch, type LightLaunch } from './light-command-run';
+import { startLightRun } from './light-command';
+import { isLightLaunch, type LightHost, type LightLaunch } from './light-command-run';
 import { composeLightRun } from './light-command-compose';
 import { clearIsland, replaceIsland } from './island-owner';
 

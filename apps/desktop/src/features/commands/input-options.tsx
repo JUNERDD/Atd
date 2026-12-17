@@ -38,9 +38,9 @@ export function InputOptions({
   return (
     <Popover open={open ?? internalOpen} onOpenChange={onOpenChange ?? setInternalOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="xs">
+        <Button variant="picker" size="xs">
           {t('input.options')}
-          <ChevronDown />
+          <ChevronDown className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent

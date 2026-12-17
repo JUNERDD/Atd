@@ -34,7 +34,9 @@ public enum ComputerPrimeCaptureConsentResult: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case state
   }
+}
 
+extension ComputerPrimeCaptureConsentResult {
   public struct Prepared: Codable, Equatable, Sendable {
     public let primedAt: String
 
@@ -59,7 +61,9 @@ public enum ComputerPrimeCaptureConsentResult: Codable, Equatable, Sendable {
       case primedAt
     }
   }
+}
 
+extension ComputerPrimeCaptureConsentResult {
   public struct Denied: Codable, Equatable, Sendable {
     public init() {}
 
@@ -77,7 +81,9 @@ public enum ComputerPrimeCaptureConsentResult: Codable, Equatable, Sendable {
       case state
     }
   }
+}
 
+extension ComputerPrimeCaptureConsentResult {
   public struct Unavailable: Codable, Equatable, Sendable {
     public init() {}
 

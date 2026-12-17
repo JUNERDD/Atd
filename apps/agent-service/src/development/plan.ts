@@ -58,9 +58,23 @@ export async function planDevelopmentSync(
     backupDir: null,
   };
   const stored = await readStoredSettings(source.dataDir);
+  // Connections, rewrite models and permissions are local to the receiving profile.
+  const { input, output, call, rewriteEnabled, rewrite, shareVocabulary } =
+    settings.current().settings.voice;
   const nextSettings = stored
     ? {
-        settings: stored.settings,
+        settings: {
+          ...stored.settings,
+          voice: {
+            ...stored.settings.voice,
+            input,
+            output,
+            call,
+            rewriteEnabled,
+            rewrite,
+            shareVocabulary,
+          },
+        },
         initialized: stored.initialized,
         revision: settings.current().revision + 1,
       }

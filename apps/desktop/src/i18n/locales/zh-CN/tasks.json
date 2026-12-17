@@ -153,6 +153,8 @@
       },
       "bash": "运行终端命令",
       "command": "保存或更新命令",
+      "sharePluginResult": "将插件结果交给模型处理",
+      "runPluginCommand": "运行插件命令",
       "mcp": "使用 MCP 工具或保存 MCP 服务器",
       "web": "访问网络",
       "app": "构建或运行此任务的应用",

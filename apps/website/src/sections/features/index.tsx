@@ -1,16 +1,21 @@
+import { ArrowUpRight } from 'lucide-react';
 import type { PointerEvent } from 'react';
-import { useCopy } from '../../i18n/lang';
+import { Link } from 'react-router';
+import { useCopy, useLang } from '../../i18n/lang';
+import { pagePath, type Page } from '../../i18n/routes';
 import { Section } from '../../ui/section';
-import computer from './art/computer.webp';
-import extensions from './art/extensions.webp';
-import local from './art/local.webp';
-import memory from './art/memory.webp';
-import permissions from './art/permissions.webp';
-import providers from './art/providers.webp';
-import { FEATURE_IDS, featuresCopy } from './copy';
+import { FeatureArtwork } from './artwork';
+import { FEATURE_IDS, featuresCopy, type FeatureId } from './copy';
 import './features.css';
 
-const artwork = { computer, providers, extensions, memory, permissions, local };
+const destinations = {
+  computer: 'features/computer-use',
+  providers: 'features/models',
+  extensions: 'plugins',
+  memory: 'docs/memory',
+  permissions: 'features/privacy#approvals',
+  local: 'features/privacy#no-account',
+} satisfies Record<FeatureId, Page>;
 
 function moveBorderGlint(event: PointerEvent<HTMLUListElement>) {
   if (event.pointerType === 'touch') return;
@@ -35,6 +40,7 @@ function clearBorderGlint(event: PointerEvent<HTMLUListElement>) {
 
 export function FeaturesSection() {
   const t = useCopy(featuresCopy);
+  const lang = useLang();
 
   return (
     <Section id="features" title={t.title}>
@@ -46,12 +52,17 @@ export function FeaturesSection() {
         onPointerCancel={clearBorderGlint}
       >
         {FEATURE_IDS.map((id) => (
-          <li key={id} className="feat__item" data-capability={id} data-reveal="rise">
+          <li key={id} className="card feat__item" data-capability={id} data-reveal="rise">
             <div className="feat__copy">
-              <h3 className="feat__name">{t.items[id].title}</h3>
+              <h3 className="feat__name">
+                <Link className="card__link" to={pagePath(lang, destinations[id])}>
+                  {t.items[id].title}
+                  <ArrowUpRight className="feat__arrow" aria-hidden="true" />
+                </Link>
+              </h3>
               <p className="feat__line">{t.items[id].body}</p>
             </div>
-            <img className="feat__art" src={artwork[id]} alt="" loading="lazy" decoding="async" />
+            <FeatureArtwork id={id} />
           </li>
         ))}
       </ul>

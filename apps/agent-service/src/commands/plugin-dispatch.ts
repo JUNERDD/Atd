@@ -95,12 +95,29 @@ export function userCommandRunning(dataDir: string, pluginId: string): boolean {
  */
 export async function dispatchPluginCommand(
   dataDir: string,
-  { item, value: command }: Mapped<ServiceCommandFull>,
+  mapped: Mapped<ServiceCommandFull>,
   input: TaskInput,
   subject?: SlotSubject,
 ): Promise<{ dispatched: true }> {
+  await runPluginHandler(dataDir, mapped, input, subject);
+  return { dispatched: true };
+}
+
+/** In-process callers may consume the function's actual return. The public run route never does. */
+export async function runPluginHandler(
+  dataDir: string,
+  { item, value: command }: Mapped<ServiceCommandFull>,
+  input: TaskInput,
+  subject: SlotSubject | undefined,
+  guard?: { revision: string; revalidate: () => Promise<void>; signal: AbortSignal },
+): Promise<unknown> {
   if (!command.enabled) throw new ConflictError('This command is disabled. Enable it first.');
   const view = await (await PluginHost.for(dataDir)).view();
+  if (
+    guard &&
+    view.installed.find((plugin) => plugin.id === item.pluginId)?.revision !== guard.revision
+  )
+    throw new ConflictError('The plugin version changed.');
   const dispatch =
     item.kind === 'trigger'
       ? hotkeyDispatch(view, item)
@@ -108,13 +125,15 @@ export async function dispatchPluginCommand(
   const key = runningKey(dataDir, dispatch.pluginId);
   running.set(key, (running.get(key) ?? 0) + 1);
   try {
-    await PluginDispatcher.for(dataDir).run(dispatch);
+    return await PluginDispatcher.for(dataDir).run({
+      ...dispatch,
+      ...(guard ? { approval: guard, signal: guard.signal } : {}),
+    });
   } finally {
     const left = (running.get(key) ?? 1) - 1;
     if (left > 0) running.set(key, left);
     else running.delete(key);
   }
-  return { dispatched: true };
 }
 
 /**

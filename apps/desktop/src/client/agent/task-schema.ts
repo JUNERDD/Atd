@@ -1,6 +1,10 @@
 import { Type, type Static } from 'typebox';
 import {
   ANSWER_PREVIEW_CHARS,
+  SpokenOpenSchema,
+  SpokenTurnSchema,
+  SpokenCommandStepSchema,
+  SpokenContinuationSchema,
   CaptureAnswerActionSchema,
   ComputerRunBrowserSchema,
   InputChipRangeSchema,
@@ -9,6 +13,7 @@ import {
   MAX_INPUT_CHIPS,
   TaskNextStepsSchema,
   TaskOriginSchema,
+  VoiceBriefSchema,
 } from '@atd/agent-contracts';
 import { ArgumentValuesSchema, CommandSchema, Identifier, ToolIdSchema } from './command-schema';
 import {
@@ -106,6 +111,7 @@ export const RunSnapshotSchema = Type.Object(
     tools: Type.Array(ToolIdSchema),
     memory: Type.Boolean(),
     /** The run's prompt came from a saved command, including a replacement of that prompt. */
+    lite: Type.Optional(Type.Literal(true)),
     fromCommand: Type.Optional(Type.Literal(true)),
     fromCapture: Type.Optional(Type.Literal(true)),
     captureOutput: Type.Optional(CaptureAnswerActionSchema),
@@ -130,6 +136,12 @@ export const RunSchema = Type.Object(
     invocationId: Identifier,
     createdAt: Type.String(),
     status: RunStatusSchema,
+    voice: Type.Optional(SpokenTurnSchema),
+    voiceStep: Type.Optional(SpokenCommandStepSchema),
+    voiceContinuation: Type.Optional(SpokenContinuationSchema),
+    voiceIntermediate: Type.Optional(Type.Literal(true)),
+    voiceOpen: Type.Optional(SpokenOpenSchema),
+    voiceBrief: Type.Optional(VoiceBriefSchema),
     error: Type.String(),
     snapshot: RunSnapshotSchema,
     /** What the request for the run's suggested next steps used, once it answered. */

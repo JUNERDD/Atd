@@ -1,5 +1,8 @@
 import type { GrantScope } from '@atd/agent-contracts';
-import type { PermissionOutcome } from '../../../client/agent/permission-schema';
+import type {
+  PermissionOutcome,
+  ConfirmationRequest,
+} from '../../../client/agent/permission-schema';
 
 /**
  * Labels of permission decisions: the scope a confirm asks about (the approval title, the HITL
@@ -23,6 +26,8 @@ export type ScopeKey =
   | 'permission.scope.edit.outside'
   | 'permission.scope.bash'
   | 'permission.scope.command'
+  | 'permission.scope.runPluginCommand'
+  | 'permission.scope.sharePluginResult'
   | 'permission.scope.mcp'
   | 'permission.scope.web'
   | 'permission.scope.app'
@@ -67,7 +72,7 @@ export function scopeValues(scope: GrantScope): { plugin?: string } {
     : {};
 }
 
-export function scopeKey(scope: GrantScope): ScopeKey {
+export function scopeKey({ scope, voiceApproval }: ConfirmationRequest): ScopeKey {
   switch (scope.tool) {
     case 'read':
     case 'write':
@@ -76,7 +81,10 @@ export function scopeKey(scope: GrantScope): ScopeKey {
     case 'bash':
       return 'permission.scope.bash';
     case 'command':
-      return 'permission.scope.command';
+      if (voiceApproval === 'pluginTransfer') return 'permission.scope.sharePluginResult';
+      return voiceApproval === 'pluginCommand'
+        ? 'permission.scope.runPluginCommand'
+        : 'permission.scope.command';
     case 'mcp':
       return 'permission.scope.mcp';
     case 'web':

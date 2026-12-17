@@ -7,7 +7,7 @@ import { promptText } from './turn-resend';
  * A user message the message dial lists: the turn it opens, that turn's place in the transcript's
  * turns (where the window has to reach to mount it), and the line that names it.
  */
-export type PromptEntry = { turnId: string; turnIndex: number; label: string };
+export type PromptEntry = { runId?: string; turnId: string; turnIndex: number; label: string };
 
 /** The first line with text, its whitespace collapsed. */
 function firstLine(text: string): string {
@@ -33,7 +33,7 @@ export function promptEntries(
     const run = promptRun(runs, turn.user);
     const files = run?.snapshot.input.files.map((file) => file.name).join(', ');
     const label = firstLine(promptText(turn.user, run)) || files || fallback;
-    return [{ turnId: turn.id, turnIndex, label }];
+    return [{ runId: turn.user.runId, turnId: turn.id, turnIndex, label }];
   });
 }
 
@@ -46,6 +46,7 @@ export function samePrompts(a: readonly PromptEntry[], b: readonly PromptEntry[]
       return (
         entry.turnId === other?.turnId &&
         entry.turnIndex === other.turnIndex &&
+        entry.runId === other.runId &&
         entry.label === other.label
       );
     })

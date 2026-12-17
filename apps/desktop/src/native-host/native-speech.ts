@@ -14,7 +14,7 @@ export function nativeSpeech(native: NativeBridge): SpeechBridge {
     for (const listener of listeners) listener(speaking);
   });
   return {
-    speak: async (text) => void (await native.call('speech.speak', { text })),
+    speak: async (text, options) => void (await native.call('speech.speak', { text, ...options })),
     stop: async () => void (await native.call('speech.stop', {})),
     onState(listener) {
       listeners.add(listener);

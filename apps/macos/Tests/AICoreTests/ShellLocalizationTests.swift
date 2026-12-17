@@ -56,6 +56,7 @@ struct ShellLocalizationTests {
       + TaskActivityStringKey.allCases.map(\.rawValue)
       + RecordingOptionsStringKey.allCases.map(\.rawValue)
       + RecordingIslandStringKey.allCases.map(\.rawValue)
+      + VoiceStringKey.allCases.map(\.rawValue)
       + RecordingEngineStringKey.allCases.map(\.rawValue)
       + RecordingOrchestrationStringKey.allCases.map(\.rawValue)
       + LongScreenshotCaptureStringKey.allCases.map(\.rawValue)

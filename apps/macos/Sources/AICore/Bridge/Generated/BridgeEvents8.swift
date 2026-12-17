@@ -196,3 +196,35 @@ public struct CaptureTextActionEvent: Codable, Equatable, Sendable {
 
 /// Payload of the `panelModal.open` event.
 public typealias PanelModalOpenEvent = NativeEmpty
+
+/// Payload of the `diagnostics.liveProbe.event` event.
+public enum DiagnosticsLiveProbeEventEvent: Codable, Equatable, Sendable {
+  case selection(Selection)
+  case hotkey(Hotkey)
+  case capture(Capture)
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: Discriminator.self)
+    switch try container.decode(String.self, forKey: .kind) {
+    case "selection": self = try .selection(Selection(from: decoder))
+    case "hotkey": self = try .hotkey(Hotkey(from: decoder))
+    case "capture": self = try .capture(Capture(from: decoder))
+    default:
+      throw DecodingError.dataCorruptedError(
+        forKey: .kind, in: container,
+        debugDescription: "Unknown DiagnosticsLiveProbeEventEvent kind.")
+    }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .selection(let value): try value.encode(to: encoder)
+    case .hotkey(let value): try value.encode(to: encoder)
+    case .capture(let value): try value.encode(to: encoder)
+    }
+  }
+
+  private enum Discriminator: String, CodingKey {
+    case kind
+  }
+}

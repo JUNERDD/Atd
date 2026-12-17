@@ -1,8 +1,9 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { AssistantMessage, ToolResultMessage } from '@earendil-works/pi-ai';
-import type { ServiceBlock } from '@atd/agent-contracts';
+import { SPOKEN_AGENT_NAME, spokenAgentMarkerId, type ServiceBlock } from '@atd/agent-contracts';
 import type { Logger } from './logging.js';
 import type { ServiceBranchItem } from './transcript-branch.js';
+import { invocationBlock, pluginResultBlock } from './commands/spoken-receipt.js';
 import { verifiedCompletionBlock } from './computer/completion-message.js';
 
 export { fromServiceBranch, type ServiceBranchItem } from './transcript-branch.js';
@@ -149,6 +150,7 @@ export function projectServiceBlocks(input: ProjectServiceBlocksInput): ServiceB
   // user messages are queued steers and follow-ups. The branch's first user message is the first
   // run's prompt even without a marker.
   let awaitingPrompt = true;
+  let continuationPrompt = false;
   const blocks: ServiceBlock[] = [];
   for (const item of branch) {
     if (item.type === 'custom') {
@@ -157,8 +159,33 @@ export function projectServiceBlocks(input: ProjectServiceBlocksInput): ServiceB
         if (next) {
           runId = next;
           awaitingPrompt = true;
+          continuationPrompt = false;
+          const { data } = item;
+          if (
+            data &&
+            typeof data === 'object' &&
+            'source' in data &&
+            data.source === 'command' &&
+            'voiceContinuationAt' in data &&
+            typeof data.voiceContinuationAt === 'number' &&
+            Number.isSafeInteger(data.voiceContinuationAt) &&
+            data.voiceContinuationAt > 0
+          ) {
+            const at = data.voiceContinuationAt;
+            continuationPrompt = true;
+            blocks.push({
+              kind: 'user',
+              id: spokenAgentMarkerId(runId),
+              runId,
+              timestamp: at,
+              endedAt: at,
+              text: SPOKEN_AGENT_NAME,
+            });
+          }
         }
       }
+      const action = invocationBlock(item, runId) ?? pluginResultBlock(item, runId);
+      if (action) blocks.push(action);
       const record = readCompactionRecord(item.customType, item.data);
       if (record?.status === 'failed') {
         const id = `cmp:failed:${record.at}:${stampSequence(compactionCounts, record.at)}`;
@@ -210,6 +237,12 @@ export function projectServiceBlocks(input: ProjectServiceBlocksInput): ServiceB
         break;
       }
       case 'user':
+        // The command result is already visible in its own step. The user can
+        // still edit subsequent follow-ups, never this machine-created input.
+        if (awaitingPrompt && continuationPrompt) {
+          awaitingPrompt = false;
+          break;
+        }
         blocks.push({
           kind: 'user',
           id: `u:${item.message.timestamp}:${stampSequence(userCounts, item.message.timestamp)}`,

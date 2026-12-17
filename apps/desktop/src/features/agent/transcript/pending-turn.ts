@@ -1,7 +1,8 @@
+import { SPOKEN_AGENT_NAME, spokenAgentMarkerId } from '@atd/agent-contracts';
 import type { TaskRun } from '../../../client/agent/task-schema';
 import type { OutgoingMessage } from '../outgoing-messages';
-import { modelNameForRun, type AdaptedTurn } from './adapter';
-import { inputMessageText, pendingMessageText } from './run-prompt';
+import type { AdaptedTurn } from './adapter';
+import { inputMessageText, modelNameForRun, pendingMessageText } from './run-prompt';
 import { measureTurn } from './token-rate';
 import type { TurnWaitingKind } from './turn-header';
 
@@ -14,9 +15,10 @@ export function pendingTurn(run: TaskRun, waiting: TurnWaitingKind): AdaptedTurn
   return promptTurn(
     run.id,
     Date.parse(run.createdAt),
-    pendingMessageText(run.snapshot),
+    run.voiceContinuation ? SPOKEN_AGENT_NAME : pendingMessageText(run.snapshot),
     modelNameForRun(run),
     waiting,
+    run.voiceContinuation ? spokenAgentMarkerId(run.id) : undefined,
   );
 }
 
@@ -38,11 +40,20 @@ function promptTurn(
   text: string,
   modelName: string,
   waiting: TurnWaitingKind,
+  markerId?: string,
 ): AdaptedTurn {
-  const id = `pending:${runId}`;
+  const id = markerId ?? `pending:${runId}`;
   return {
     id,
-    user: { kind: 'user', id, runId, timestamp, endedAt: timestamp, text, prompt: true },
+    user: {
+      kind: 'user',
+      id,
+      runId,
+      timestamp,
+      endedAt: timestamp,
+      text,
+      ...(markerId ? {} : { prompt: true }),
+    },
     items: [],
     view: [],
     startedAt: timestamp,

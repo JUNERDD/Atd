@@ -139,13 +139,14 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // also that such a command may open the plugin's view, and that its plugin decides where it is offered.
   // It sends a command that needs its own code, a view or a place only plugins offer to
   // create-plugin.
-  skill('create-command', 15, [
+  skill('create-command', 16, [
     '5ca2e75cb515fcae3111580bb88925f2213f731916d8b671a787b178f8020b00', // v0.4.0
     '10d86caf2cef8420067ecb3258e5a462fd09c2785723ba03789e6b42a9c22122', // v0.8.0
     '810ed01dbd7273ddaf6d2b0f9a3fa1f63d8b72daa01106f366759592cceb4503', // v0.9.1
     '42c6c0fbf5744db29f638249ecdde4e939dedb3612a098b83cd01989e00d89c8', // v0.10.0
     '63edff2ac25f051a01be354bd2e65b2fbe026e0db1ea61ebfd839366578c7c39', // v0.10.5
     '5e3c24b1fc57ef2751b65ef8af704673a997cd854f06d6a38c2e96d2583684b5', // v0.11.0
+    'cd13190cd6b9410de4d21cd5bdaaf9ee43069dea07e4061589f95ee27dc94147', // v0.13.0
   ]),
   // Version 2 covers command reasoning defaults and the user's separate ChatGPT background consent,
   // asks through ask_user only when an automation runs, what each run produces and, for work that
@@ -163,10 +164,11 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // Version 7 covers automations from plugins: read-only name, trigger and action, set up through
   // an update before they can run, never deleted, and copied to change more. It also names the
   // Models page, formerly Providers, as where background use is allowed.
-  skill('create-automation', 7, [
+  skill('create-automation', 8, [
     'f390806f5e7adad1ce065e0c01c93ce4aaab1422bd7b776ffe6e05e1213f2fc1', // v0.7.0
     'fedcfc22a10b6877f5deef0aa01cc31d31e6b12ae2b230463aead37f8264a0ea', // v0.8.0
     'a00c31ca75d36fdce649564ceff17e711803c02b96c57bec2d401d10705d4c96', // v0.10.0
+    'c7a06b9ada81e204543aed15508b188b9572ff2d67c675d52f45d6facf65b97a', // v0.13.0
   ]),
   // Version 2 requires ChatGPT background consent for both model calls and app-started agents, and
   // asks at most three questions, one per ask_user call, never about the app's look, name or layout.
@@ -340,5 +342,8 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // `atd plugin` and that skill or installed as built files. Version 3 adds host API 1.1.0:
   // `${settings.KEY}` in `mcp.json`, `helpUrl`, `mcpAuth`, `mcpPolicies` and `prerequisites`.
   // Version 4 documents `contributes.agents` for declarative subagents in `best.atd`.
-  skill('create-plugin', 5, []),
+  // Version 6 documents approved text handoffs in voice tasks.
+  skill('create-plugin', 6, [
+    'a3de6b9107f785b2c5f4b1800af51147db0d2ffb8e97b9c6732b9fc2b7cc9525', // v0.13.1
+  ]),
 ];

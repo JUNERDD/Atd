@@ -18,9 +18,9 @@ extension CaptureSession {
   /// Observes scroll-wheel events passing through to the app beneath and notifies the engine when
   /// the pointer lies over the scrollable region.
   func userScrolled(_ event: NSEvent) {
-    guard case .longScreenshot(let rect) = phase, let live = longScreenshot.live,
-      !live.finishing, let owner = primaryOverlay(for: rect), let window = owner.window
-    else { return }
+    guard case .longScreenshot(let rect) = phase, let live = longScreenshot.live else { return }
+    guard !live.finishing else { return }
+    guard let owner = primaryOverlay(for: rect), let window = owner.window else { return }
     let point = owner.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
     guard scrollableRegion(for: rect, in: live, on: owner).contains(point) else { return }
     live.capture.directUserScrolled(event, deltaY: scrollDeltaY(of: event))

@@ -10,10 +10,26 @@ import type {
   PreparedCommand,
   WriteTarget,
 } from '../../client/agent/bridge';
+import type { VoiceBridge } from '../../client/voice-contract';
 import type { CardStream } from './card-stream';
 import type { Review } from './review-versions';
 import { islandHoldKey, isCurrentIsland } from './island-owner';
 import { agentApi } from './use-agent';
+
+/** What a light run asks of the panel when it needs it after all. */
+export interface LightHost {
+  /** Shows the task, as choosing it from the history does. */
+  openTask: (taskId: string) => void;
+  /** Shows the command's input step, where a run that could not start is reviewed. */
+  showInput: (prepared: PreparedCommand) => void;
+  /** Reveals the panel with what it now shows. */
+  reveal: () => void;
+  /**
+   * Runs a launch in the panel, as a launch that runs as-is does: one whose options the card
+   * changed so that it no longer runs light (its answer now goes to the conversation, say).
+   */
+  run: (prepared: PreparedCommand) => void;
+}
 
 /**
  * A launch that runs without the panel: it runs as-is and its answer lands where it ran from
@@ -53,6 +69,7 @@ export function landsOnCard({ target, output }: LightLaunch): boolean {
 /** One light launch, from its first run to its end (or its review's end). */
 export interface LightRun {
   launch: LightLaunch;
+  voice: VoiceBridge | undefined;
   taskId: string | null;
   /** The run the HUD follows: the launch's own run, then the review's newest run. */
   runId: string | null;
@@ -78,10 +95,17 @@ export function lightBridge(): LightCommandBridge | undefined {
   return window.desktop?.agent?.light;
 }
 
-export function showHud(run: LightRun, state: CommandProgressState): void {
-  lightBridge()
-    ?.show(run.launch.target.id, state)
-    .catch((error: unknown) => console.error('The progress HUD did not show:', error));
+/** Shows the progress HUD for `run`; resolves true once shown, false if unavailable or rejected. */
+export function showHud(run: LightRun, state: CommandProgressState): Promise<boolean> {
+  const light = lightBridge();
+  if (!light) return Promise.resolve(false);
+  return light.show(run.launch.target.id, state).then(
+    () => true,
+    (error: unknown) => {
+      console.error('The progress HUD did not show:', error);
+      return false;
+    },
+  );
 }
 
 export function hideHud(run: LightRun): Promise<void> {

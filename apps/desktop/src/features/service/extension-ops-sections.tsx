@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
 import { useTranslation } from 'react-i18next';
 import { MARKETPLACE_CATEGORIES, type PluginSummary } from '@atd/agent-contracts';
 import type { InstalledFilterState } from './extension-filter-model';
@@ -183,24 +183,17 @@ export function ExtensionOpsSections({
             <InstalledSubgroup title={disabledTitle}>{renderRows(disabled)}</InstalledSubgroup>
           ) : (
             <div className="settings-extension-group">
-              <h4 className="m-0">
-                <button
-                  type="button"
+              <h4 className="m-0 px-1">
+                <SettingsDisclosure
                   aria-expanded={!collapsed}
-                  className="inline-flex items-center gap-1 rounded-lg px-1 py-0.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
                   onClick={() =>
                     onFilterChange({
                       disabledCollapsed: { ...filter.disabledCollapsed, [kind]: !collapsed },
                     })
                   }
                 >
-                  {collapsed ? (
-                    <ChevronRight className="size-3.5 shrink-0" aria-hidden />
-                  ) : (
-                    <ChevronDown className="size-3.5 shrink-0" aria-hidden />
-                  )}
-                  <span>{disabledTitle}</span>
-                </button>
+                  {disabledTitle}
+                </SettingsDisclosure>
               </h4>
               {!collapsed && renderRows(disabled)}
             </div>

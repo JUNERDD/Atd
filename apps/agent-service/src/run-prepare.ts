@@ -1,4 +1,12 @@
 import type { TaskRun } from '@atd/agent-contracts';
+import {
+  CALL_DIRECT_INSTRUCTIONS,
+  CALL_INSTRUCTIONS,
+  CONTINUE_INSTRUCTIONS,
+  STEP_INSTRUCTIONS,
+  voiceCallToolMode,
+} from './commands/spoken-tool.js';
+import { isRestrictedComputerRun } from './computer/tool-set.js';
 import type { RunFolders } from './folders/material.js';
 import { createLiteState } from './lite-session.js';
 import type { LiveState } from './live-state.js';
@@ -13,12 +21,12 @@ import {
 } from './pi-session.js';
 import { prepareRunBinding } from './run-binding.js';
 import { freezeMemory, freezeRunSelections } from './run-freeze.js';
+import { timePreparation } from './run-preparation-timing.js';
 import type { LiveSlot } from './session-release.js';
 import { runSkillsError } from './skills/run-skills.js';
 import type { RuntimeAgent } from './subagents/agents.js';
 import { CONTEXT_BUDGET, runInputSize } from './tasks/run-budget.js';
 import { freezeViewInitiative } from './views/initiative.js';
-import { timePreparation } from './run-preparation-timing.js';
 
 /**
  * What a run executes with before it prompts (task-runner.ts): its material and the session it
@@ -32,6 +40,18 @@ export type PreparedRun =
   | { blocked: string }
   | { blocked: null; material: RunMaterial; agents: RuntimeAgent[] };
 
+function runInstructions(run: TaskRun, canPlanCommands: boolean): string {
+  if (run.voice?.kind !== 'call') return run.snapshot.instructions;
+  const callPrompt = run.voiceStep
+    ? STEP_INSTRUCTIONS
+    : run.voiceContinuation
+      ? CONTINUE_INSTRUCTIONS
+      : canPlanCommands
+        ? CALL_INSTRUCTIONS
+        : CALL_DIRECT_INSTRUCTIONS;
+  return [run.snapshot.instructions, callPrompt].filter(Boolean).join('\n');
+}
+
 /**
  * Freezes the run's selections and view level and reads its folders into its material. A run whose
  * selected skills cannot load is `blocked`; a folder or the settings file that cannot be read
@@ -43,7 +63,6 @@ export async function prepareRun(
   attachments: RunAttachment[],
   folders: RunFolders,
 ): Promise<PreparedRun> {
-  const { instructions } = run.snapshot;
   if (run.snapshot.lite) {
     deps.audit({ taskId: deps.taskId, runId: run.id, lite: true });
     // A lite run shows only its core memory, within what its input leaves of the context budget.
@@ -53,7 +72,7 @@ export async function prepareRun(
     );
     const material = {
       ...NO_RUN_MATERIAL,
-      instructions,
+      instructions: runInstructions(run, false),
       attachments,
       folders: await folders(),
       memory,
@@ -65,11 +84,15 @@ export async function prepareRun(
   const frozen = await timePreparation('freeze_selections', () => freezeRunSelections(deps, run));
   const blocked = runSkillsError(run, frozen.skills.loaded, frozen.catalog);
   if (blocked) return { blocked };
+  const canPlanCommands =
+    voiceCallToolMode(run, frozen.toolCeiling, isRestrictedComputerRun(run.snapshot)) ===
+    'commands';
   const material: RunMaterial = {
-    instructions,
+    instructions: runInstructions(run, canPlanCommands),
     attachments,
     folders: await timePreparation('folders', folders),
     references: frozen.references.material,
+    stagedReferences: frozen.references.staged,
     skills: frozen.skills.loaded,
     catalog: frozen.catalog,
     memory: frozen.memory,

@@ -183,7 +183,8 @@ extension MiniPanelController {
     let shifted = CGPoint(
       x: point.x - (content.minX - layout.capsule.x),
       y: point.y - (content.minY - layout.capsule.y))
-    let buttons = MiniPanelControl.buttons(hasCommands: !commands.isEmpty)
+    let buttons = MiniPanelControl.buttons(
+      hasCommands: !commands.isEmpty, voice: model.voiceEnabled)
     guard let index = layout.button(at: shifted), buttons.indices.contains(index) else {
       return nil
     }
@@ -307,6 +308,7 @@ extension MiniPanelController {
     case .newTask: actions.newTask()
     case .ask: actions.ask()
     case .screenshot: actions.screenshot()
+    case .voice: if model.voiceEnabled { actions.voice() }
     case .commands:
       if model.flyoutOpen {
         closeFlyout(trigger: "commands")

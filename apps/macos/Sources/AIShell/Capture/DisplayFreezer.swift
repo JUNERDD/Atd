@@ -54,12 +54,25 @@ struct DisplayFreezer {
         + targets.filter { $0.display.displayID != cursorID })
   }
 
+  /// Reuse the display and the app exclusion from this selection's freeze.
+  /// A menu-bar app may have had no visible windows then. In that case
+  /// resolve the exclusion again once the overlays are on screen.
+  func streamFilter(for id: CGDirectDisplayID) -> SCContentFilter? {
+    guard !excluded.isEmpty, let target = targets.first(where: { $0.display.displayID == id })
+    else { return nil }
+    return filter(for: target)
+  }
+
+  private func filter(for target: Target) -> SCContentFilter {
+    SCContentFilter(
+      display: target.display, excludingApplications: excluded, exceptingWindows: pins)
+  }
+
   /// The display's pixels at its native scale, without the cursor, in the display's own
   /// colour space (SDR), which is also what the crop exports. Nil when ScreenCaptureKit returns
   /// no SDR image; the caller skips that display.
   func freeze(_ target: Target) async throws -> FrozenDisplay? {
-    let filter = SCContentFilter(
-      display: target.display, excludingApplications: excluded, exceptingWindows: pins)
+    let filter = filter(for: target)
     let scale = CGFloat(filter.pointPixelScale)
     let width = Int((filter.contentRect.width * scale).rounded())
     let height = Int((filter.contentRect.height * scale).rounded())

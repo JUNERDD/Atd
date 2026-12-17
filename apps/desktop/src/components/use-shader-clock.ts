@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, type RefObject } from 'react';
 import type { PaperShaderElement } from '@paper-design/shaders-react';
-import { onWindowVisible } from '../window-state';
+import { isWindowVisible, onPageVisibilityChange } from '../window-state';
 
 /** The longest step the clock takes, so a light resumes where it paused after a hidden spell. */
 const MAX_STEP_MS = 50;
@@ -25,14 +25,25 @@ export function useShaderClock(
   fullRateMs = 0,
   draw?: (element: PaperShaderElement, milliseconds: number) => boolean | void,
 ) {
-  const paint = useEffectEvent((element: PaperShaderElement, milliseconds: number) => {
-    if (draw) return draw(element, milliseconds) === true;
-    element.paperShaderMount?.setFrame(milliseconds);
-    return false;
-  });
+  useVisibleFrameClock(ref, start, run, frameMs, fullRateMs, draw ?? drawPaper);
+}
+
+function drawPaper(element: PaperShaderElement, milliseconds: number) {
+  element.paperShaderMount?.setFrame(milliseconds);
+}
+
+/** Shared by native-window canvas effects and Paper shaders. Stopping restores the first frame. */
+export function useVisibleFrameClock<T extends HTMLElement>(
+  ref: RefObject<T | null>,
+  start: number,
+  run: boolean,
+  frameMs: number,
+  fullRateMs: number,
+  draw: (element: T, milliseconds: number) => boolean | void,
+) {
+  const paint = useEffectEvent(draw);
   useEffect(() => {
     if (!run) return;
-    // The shader's element for this run; Paper attaches its mount to it once set up.
     const element = ref.current;
     let frame = 0;
     let clock = start;
@@ -40,27 +51,29 @@ export function useShaderClock(
     let fullRate = false;
     function tick(now: number) {
       frame = requestAnimationFrame(tick);
+      const elapsed = now - last;
+      if (elapsed <= 0) {
+        last = now;
+        return;
+      }
       // Two milliseconds of slack, so a display's own frames at the target rate are never skipped.
-      if (!fullRate && clock - start >= fullRateMs && now - last < frameMs - 2) return;
-      clock += Math.min(now - last, MAX_STEP_MS);
+      if (!fullRate && frameMs > 0 && clock - start >= fullRateMs && elapsed < frameMs - 2) return;
+      clock += Math.min(elapsed, MAX_STEP_MS);
       last = now;
-      // Paper sets the mount up once it has processed the uniforms, just after the first render.
-      if (element) fullRate = paint(element, clock);
+      if (element) fullRate = paint(element, clock) === true;
     }
     const syncVisibility = () => {
       cancelAnimationFrame(frame);
       last = performance.now();
-      if (!document.hidden && document.documentElement.dataset.windowVisible !== 'false') {
+      if (isWindowVisible()) {
         frame = requestAnimationFrame(tick);
       }
     };
     if (element) paint(element, start);
-    const unsubscribe = onWindowVisible(syncVisibility);
-    document.addEventListener('visibilitychange', syncVisibility);
+    const unsubscribe = onPageVisibilityChange(syncVisibility);
     syncVisibility();
     return () => {
       unsubscribe();
-      document.removeEventListener('visibilitychange', syncVisibility);
       cancelAnimationFrame(frame);
       if (element) paint(element, start);
     };

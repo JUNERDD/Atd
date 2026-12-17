@@ -1,4 +1,5 @@
 import { useRef, useState, type FocusEvent, type RefObject } from 'react';
+import { isWindowVisible } from '../../../window-state';
 
 /**
  * The follow-up row the card's prompt preview points at, and how far that row sits from the card's
@@ -33,8 +34,7 @@ export function useNextStepPreview(card: RefObject<HTMLElement | null>) {
     } else if (
       !card.current ||
       !card.current.isConnected ||
-      document.hidden ||
-      document.documentElement.dataset.windowVisible === 'false' ||
+      !isWindowVisible() ||
       Boolean(card.current.closest('[inert], [hidden]'))
     ) {
       engaged.current = false;

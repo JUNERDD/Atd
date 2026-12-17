@@ -49,7 +49,7 @@ const island: versions.ReviewHost<LightRun> = {
     if (!shown || !card) return;
     const original = source(run);
     const answerChanges = making ? undefined : changes(run, shown);
-    showHud(run, {
+    void showHud(run, {
       phase: 'answer',
       command: command.name,
       answer: making ? making.text : shown.answer,

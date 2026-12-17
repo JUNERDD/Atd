@@ -5,11 +5,21 @@ import type {
   TaskDetail,
   WriteTarget,
 } from '../../client/agent/bridge';
+import type { VoiceBridge } from '../../client/voice-contract';
 import { isActive, type RunStatus } from '../../client/agent/task-schema';
+import type { CallParams } from '../../native-bridge/client';
+import { readSettingsSnapshot } from '../settings/use-settings';
 import { RunAnswer } from './run-answer';
 
 /** Command runs remembered at once, in this page only; the oldest is forgotten first. */
 const MAX_RUNS = 32;
+
+type BriefDestination = CallParams<'voice.brief'>['kind'];
+export interface ShortcutBriefReceipt {
+  taskId: string | null;
+  runId: string | null;
+  voiceSessionId?: string;
+}
 
 /**
  * A command run whose answer goes somewhere besides the conversation: the command's output and,
@@ -20,6 +30,7 @@ export interface CommandRun {
   taskId: string;
   runId: string;
   output: CommandOutput;
+  voiceSessionId?: string;
   target: WriteTarget | null;
 }
 /**
@@ -52,6 +63,51 @@ interface Tracked {
 const runs = new Map<string, Tracked>();
 const listeners = new Set<() => void>();
 
+// The shell owns one shortcut brief receipt. Match its original handoff before stopping it
+// so late task or island callbacks cannot stop a newer shortcut.
+let shortcutBriefOwner: { sessionId: string; taskId: string | null } | null = null;
+
+export function acceptShortcutBrief(sessionId: string): void {
+  shortcutBriefOwner = { sessionId, taskId: null };
+}
+
+export function bindShortcutTask(sessionId: string | undefined, taskId: string): void {
+  if (shortcutBriefOwner && shortcutBriefOwner.sessionId === sessionId)
+    shortcutBriefOwner.taskId = taskId;
+}
+
+export function stopShortcutBrief(
+  sessionId: string | undefined,
+  voice: VoiceBridge | undefined,
+): void {
+  if (!shortcutBriefOwner || shortcutBriefOwner.sessionId !== sessionId) return;
+  shortcutBriefOwner = null;
+  void voice?.stopBrief().catch((error: unknown) => {
+    console.warn('The shortcut voice brief did not stop:', error);
+  });
+}
+
+export function leaveShortcutTask(taskId: string | null, voice: VoiceBridge | undefined): void {
+  if (taskId && taskId === shortcutBriefOwner?.taskId)
+    stopShortcutBrief(shortcutBriefOwner.sessionId, voice);
+}
+
+/** Never send the answer to speech. The shell verifies the original shortcut session and owns playback. */
+export async function deliverShortcutBrief(
+  voice: VoiceBridge | undefined,
+  { taskId, runId, voiceSessionId: sessionId }: ShortcutBriefReceipt,
+  kind: BriefDestination,
+  owns: () => boolean,
+): Promise<void> {
+  if (!voice || !sessionId || !taskId || !runId) return;
+  const snapshot = await readSettingsSnapshot().catch(() => null);
+  if (snapshot?.voice?.commandBrief && shortcutBriefOwner?.sessionId === sessionId && owns()) {
+    await voice.brief({ sessionId, taskId, runId, kind }).catch((error: unknown) => {
+      console.warn('The shortcut voice brief did not play:', error);
+    });
+  }
+}
+
 function changed() {
   for (const listener of listeners) listener();
 }
@@ -73,12 +129,19 @@ export function trackCommandRun(
 ): void {
   const { output } = prepared;
   const target = answersInPlace(output.action) ? (prepared.target ?? null) : null;
-  if (output.action !== 'copy' && !target) return;
+  if (!prepared.voiceSessionId && output.action !== 'copy' && !target) return;
   const run = detail.task.runs.at(-1);
   if (!run || runs.has(run.id)) return;
+  if (!light) bindShortcutTask(prepared.voiceSessionId, detail.task.id);
   const pending = (output.action === 'copy' || !output.review || light) && isActive(run.status);
   runs.set(run.id, {
-    run: { taskId: detail.task.id, runId: run.id, output, target },
+    run: {
+      taskId: detail.task.id,
+      runId: run.id,
+      output,
+      target,
+      ...(prepared.voiceSessionId ? { voiceSessionId: prepared.voiceSessionId } : {}),
+    },
     pending,
     answer: pending ? new RunAnswer(detail, run.id) : null,
     onText,

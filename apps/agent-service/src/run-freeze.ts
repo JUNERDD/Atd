@@ -5,6 +5,7 @@ import {
   type CatalogAgentSources,
   type RunCatalogAgents,
 } from './atd-agents/run-agents.js';
+import { assertFrozenSpokenPlugin } from './commands/spoken-catalog.js';
 import { McpAuthority } from './mcp/index.js';
 import { freezeRunMcp, releaseRunMcp } from './mcp/staging.js';
 import type { MemoryRuntimeStore } from './memory/engine-types.js';
@@ -26,12 +27,12 @@ import {
 } from './plugins/run-content.js';
 import { freezeRunPlugins, releaseRunPlugins } from './plugins/run-snapshot.js';
 import type { PluginSkillSet } from './plugins/skill-set.js';
-import type { ReferenceContext, RunReferences } from './references/material.js';
+import type { ReferenceContext } from './references/material.js';
 import type { PluginReferenceSource } from './references/plugin.js';
 import { computerToolFor } from './computer/tool-set.js';
 import { recordRunPrepDegradation } from './diagnostics/run-prep-ring.js';
 import { ResourceStore } from './resources.js';
-import { freezeReferencesForRun } from './run-freeze-references.js';
+import { freezeReferencesForRun, type FrozenReferences } from './run-freeze-references.js';
 import { freezeSkillsForRun } from './run-freeze-skills.js';
 import { skillProfilePaths } from './skills/profile.js';
 import { skillChars, type RunSkills } from './skills/run-skills.js';
@@ -53,8 +54,9 @@ export interface RunFreezeDeps {
 
 /** What a run's freeze resolved for its material and session. */
 export interface FrozenSelections {
-  references: RunReferences;
+  references: FrozenReferences;
   pluginRecommendations: string;
+  toolCeiling: string[];
   skills: RunSkills;
   /** The skills the run's model is told about and may load (skills/skill-catalog.ts). */
   catalog: RunSkillCatalog;
@@ -131,6 +133,7 @@ export async function freezeRunSelections(
   return {
     references,
     pluginRecommendations,
+    toolCeiling,
     skills,
     catalog,
     memory,
@@ -228,8 +231,8 @@ export async function releaseRunSelections(deps: RunFreezeDeps, runId: string): 
 /**
  * Freezes the run's plugin snapshot (plugins/run-snapshot.ts) and answers what skills, agent
  * references, instructions and rules read from it; instructions and rules by content
- * (plugins/run-content.ts). A plugin failure never fails the run: it runs as before plugins, with
- * host skills only and no plugin agents, servers, instructions or rules, and the audit says so.
+ * (plugins/run-content.ts). Ordinary runs can proceed with host skills only after a plugin
+ * failure. A step bound to an installed command needs its full plugin snapshot.
  */
 async function freezePlugins(
   deps: RunFreezeDeps,
@@ -242,7 +245,14 @@ async function freezePlugins(
 }> {
   try {
     const plugins = await freezeRunPlugins(deps.ctx.paths.root, run.id);
-    const components = await mapPluginComponents(plugins.host, plugins.view, new Set(['agent']));
+    const step = run.voiceStep;
+    const components = await mapPluginComponents(
+      plugins.host,
+      plugins.view,
+      new Set(step?.plugin ? ['agent', 'command'] : ['agent']),
+    );
+    if (step?.plugin)
+      assertFrozenSpokenPlugin(plugins.snapshot, plugins.view, components.commands, step);
     const agents = new Map<string, PluginAgent>(
       components.agents
         .filter(({ item }) => inSnapshot(plugins.snapshot, item))
@@ -250,6 +260,8 @@ async function freezePlugins(
     );
     const language = await pluginTextLanguage(deps.ctx.paths.root, deps.ctx.log);
     const content = freezePluginContent(plugins.view, plugins.snapshot, language);
+    if (step?.plugin && content.missing.length)
+      throw new Error('The plugin content required for the command is unavailable.');
     if (content.missing.length)
       deps.ctx.log.warn('Plugin content this run froze earlier is gone; the run goes without it.', {
         taskId: deps.taskId,
@@ -275,6 +287,7 @@ async function freezePlugins(
       source: { view: plugins.view, snapshot: plugins.snapshot },
     };
   } catch (error) {
+    if (run.voiceStep?.plugin) throw error;
     recordRunPrepDegradation(run.id, 'freeze_plugins', 'plugins_degraded');
     deps.ctx.log.warn('Plugin freeze degraded: plugins are unavailable to this run.', {
       taskId: deps.taskId,
@@ -316,7 +329,12 @@ async function freezeMcp(
     log: ctx.log,
   });
   const snapshot = authority.snapshot();
-  const staged = await freezeRunMcp(ctx.paths.root, deps.taskId, run.id);
+  const staged = await freezeRunMcp(
+    ctx.paths.root,
+    deps.taskId,
+    run.id,
+    (run.voiceStep ?? run.voiceContinuation)?.scope.mcpTools,
+  );
   deps.audit({
     taskId: deps.taskId,
     runId: run.id,

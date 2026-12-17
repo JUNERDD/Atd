@@ -4,8 +4,8 @@ import { definePlugin } from '@atd/app-kit/plugin';
  * The plugin's runtime. `plugin.json` names the built file, `runtime/index.mjs`, as
  * `best.atd.runtime.entry`, and the service starts it when something of the plugin needs it.
  * Every function here must be declared in `plugin.json`: `sayHello` serves the `say-hello`
- * command (`handler: { kind: 'runtime', fn: 'sayHello' }`). A runtime command opens no task and
- * its result is shown nowhere, so it reports through a capability, here a notification that
+ * command (`handler: { kind: 'runtime', fn: 'sayHello' }`). Direct commands have no result card.
+ * This one reports through a notification that
  * `permissions.capabilities` declares with its purpose.
  */
 export default definePlugin({

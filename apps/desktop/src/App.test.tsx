@@ -190,6 +190,7 @@ describe('task panel', () => {
         {
           kind: 'input',
           id: 'req-1',
+          revision: 1,
           taskId: 'test-task',
           runId: 'test-run',
           toolCallId: 'call-1',
@@ -207,9 +208,15 @@ describe('task panel', () => {
     await waitFor(() => expect(api.submit).toHaveBeenCalledOnce());
     await user.type(screen.getByRole('textbox', { name: 'Task prompt' }), 'Ada{Enter}');
     await waitFor(() =>
-      expect(api.answer).toHaveBeenCalledWith(submittedTaskId(api), 'test-run', 'req-1', {
-        answer: 'Ada',
-      }),
+      expect(api.answer).toHaveBeenCalledWith(
+        'test-task',
+        'test-run',
+        'req-1',
+        {
+          answer: 'Ada',
+        },
+        1,
+      ),
     );
   });
 

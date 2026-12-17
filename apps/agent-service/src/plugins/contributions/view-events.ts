@@ -44,15 +44,34 @@ export async function sendViewEvent(
   request: HostViewEventRequest,
   signal: AbortSignal,
 ): Promise<HostViewEventResponse> {
-  const catalog = await (await PluginHost.for(deps.dataDir)).view();
+  const host = await PluginHost.for(deps.dataDir);
+  const catalog = await host.view();
   const found = componentsOfKind(catalog, 'view').find(
     ({ plugin, component }) => plugin.id === target.pluginId && component.name === target.view,
   );
   if (!found) throw new LedgerNotFound('View', target.view);
   if (!found.item.enabled) throw new ConflictError('This view is turned off. Turn it on first.');
-  const lease = await deps.runtimes.acquire({ pluginId: target.pluginId });
+  const { expectedRevision, ...event } = request;
+  if (expectedRevision && expectedRevision !== found.plugin.revision)
+    throw new ConflictError('The plugin was replaced. Open the current view again.');
+  const lease = await deps.runtimes.acquire({
+    pluginId: target.pluginId,
+    ...(expectedRevision ? { revision: expectedRevision } : {}),
+  });
   try {
-    const output = await lease.call({ kind: 'view', name: target.view }, request, {
+    if (expectedRevision) {
+      const current = componentsOfKind(await host.view(), 'view').some(
+        ({ plugin, component, item }) =>
+          plugin.id === target.pluginId &&
+          plugin.revision === expectedRevision &&
+          component.name === target.view &&
+          item.enabled,
+      );
+      if (!current || lease.revision !== expectedRevision)
+        throw new ConflictError('The approved view is no longer available.');
+      signal.throwIfAborted();
+    }
+    const output = await lease.call({ kind: 'view', name: target.view }, event, {
       signal,
       timeoutMs: VIEW_EVENT_TIMEOUT_MS,
     });

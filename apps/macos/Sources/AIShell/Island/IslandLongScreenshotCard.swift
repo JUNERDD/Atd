@@ -95,8 +95,9 @@ private struct IslandLongScreenshotTitle: View {
       restore: card.state.canRestore
         ? IslandShellTitle.Restore(label: labels.restore, tooltip: labels.restoreTooltip) {
           card.restore()
-        } : nil
-    ) { card.onEvent(.close) }
+        } : nil,
+      startCall: { model.voice?.owner.startLongScreenshotCall(card) },
+      close: { card.onEvent(.close) })
   }
 }
 

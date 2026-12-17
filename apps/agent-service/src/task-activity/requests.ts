@@ -30,10 +30,14 @@ export function activityRequests(
   viewCalls: ReadonlySet<string>,
   label: TargetLabel,
 ): TaskActivityRequest[] {
-  const owned = pending.filter((request) =>
-    request.taskId === task.id
-      ? request.runId === run.id
-      : tasks.get(request.taskId)?.rootTaskId === task.id,
+  // Draft text and the decision to use it stay in the full editor. A one-line activity
+  // reply cannot carry a review and must never replace the proposed content.
+  const owned = pending.filter(
+    (request) =>
+      !(request.kind === 'input' && request.voiceDraft) &&
+      (request.taskId === task.id
+        ? request.runId === run.id
+        : tasks.get(request.taskId)?.rootTaskId === task.id),
   );
   // ISO timestamps order lexicographically; the sort is stable, so equal stamps keep ledger order.
   owned.sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));

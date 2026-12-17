@@ -58,7 +58,7 @@ const pascal = (name) =>
 function section(emitter, defs, title, entries) {
   return {
     title,
-    blocks: entries.map(([name, doc]) => emitter.definition(name, defs[name], doc)),
+    blocks: entries.flatMap(([name, doc]) => emitter.definition(name, defs[name], doc)),
   };
 }
 
@@ -72,6 +72,7 @@ function rendererSections(schema) {
     'ShortcutRegistration',
     'ShortcutResult',
     'SocketFrame',
+    'CommandReview',
     'CommandOption',
     'CommandArguments',
     'CommandOutputAction',
@@ -82,8 +83,11 @@ function rendererSections(schema) {
     'RendererBreadcrumbsPayload',
     'BundlePreviewFile',
     'ComputerChromeState',
+    'VoicePhase',
+    'VoiceAction',
+    'VoiceFrame',
   ];
-  const emitter = createEmitter({ defs, shared });
+  const emitter = createEmitter({ defs, shared, splitUnions: true });
   return [
     section(
       emitter,

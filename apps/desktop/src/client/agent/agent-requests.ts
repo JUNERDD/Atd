@@ -318,9 +318,11 @@ export class AgentRequests<S> {
     const live = this.tasks.revisions.get(request.requestId);
     if (!live || live.taskId !== request.taskId || live.runId !== request.runId)
       throw new Error('This request expired. Review the current task.');
+    if (request.expectedRevision !== live.revision)
+      throw new Error('The request changed. Refresh and answer the latest version.');
     await confirmLiveRequest(this.tasks.http(), {
       requestId: request.requestId,
-      revision: live.revision,
+      revision: request.expectedRevision,
       answer: request.answer,
     });
     return null;

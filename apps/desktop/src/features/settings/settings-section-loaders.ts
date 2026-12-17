@@ -9,6 +9,9 @@ const agent = lazyWithPreload(() =>
 const providers = lazyWithPreload(() =>
   import('./provider-settings').then((module) => module.ProviderSettingsForm),
 );
+const voice = lazyWithPreload(() =>
+  import('../voice/settings/voice-settings').then((module) => module.VoiceSettingsPage),
+);
 const permissions = lazyWithPreload(() =>
   Promise.all([import('./permission-settings'), import('./shell-allowlist-settings')]).then(
     ([{ PermissionSettings }, { ShellAllowlistSettings }]) => {
@@ -48,6 +51,7 @@ const about = lazyWithPreload(() =>
 
 export const AgentSettings = agent.Component;
 export const ProviderSettingsForm = providers.Component;
+export const VoiceSettingsPage = voice.Component;
 export const PermissionsSettings = permissions.Component;
 export const ComputerSettings = computer.Component;
 export const CommandSettings = commands.Component;
@@ -60,6 +64,7 @@ export const AboutSettings = about.Component;
 const sectionPreloaders: Partial<Record<SettingsSectionId, () => Promise<unknown>>> = {
   agent: agent.preload,
   providers: providers.preload,
+  voice: voice.preload,
   permissions: permissions.preload,
   computer: computer.preload,
   commands: commands.preload,

@@ -229,18 +229,33 @@ public typealias ShareTextResult = NativeEmpty
 /// Params of the `speech.speak` call.
 public struct SpeechSpeakParams: Codable, Equatable, Sendable {
   public let text: String
+  public let generatedSpeech: Bool?
+  public let local: Bool?
 
-  public init(text: String) {
+  public init(text: String, generatedSpeech: Bool?, local: Bool?) {
     self.text = text
+    self.generatedSpeech = generatedSpeech
+    self.local = local
   }
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
     text = try container.string(.text, minLength: 1, maxLength: 1_000_000)
+    generatedSpeech = try container.optional(.generatedSpeech) { try container.boolean($0) }
+    local = try container.optional(.local) { try container.boolean($0) }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(text, forKey: .text)
+    try container.encodeIfPresent(generatedSpeech, forKey: .generatedSpeech)
+    try container.encodeIfPresent(local, forKey: .local)
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
     case text
+    case generatedSpeech
+    case local
   }
 }
 

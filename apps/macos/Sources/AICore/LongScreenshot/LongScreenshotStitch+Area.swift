@@ -1,6 +1,6 @@
 import Foundation
 
-/// Extended scroll-area matching, direct-offset direction gating, boundary stillness
+/// Extended scroll-area matching, boundary stillness
 /// re-anchoring, and statics projection for ``LongScreenshotStitch``.
 ///
 /// ScreenCaptureKit streams the vertical union of the selection and the scroll area, so frames hold
@@ -11,14 +11,6 @@ import Foundation
 /// a band over empty space follows the content beside it, while keeping the stitched document
 /// bounds strictly equal to what passed through the selection box.
 extension LongScreenshotStitch {
-  struct FrameMatch {
-    let outcome: LongScreenshotMatcher.Outcome
-    let reference: Reference
-    let usedFallback: Bool
-    let matchedArea: Bool
-    var reanchoredStill = false
-  }
-
   /// The static parts in use across ``LongScreenshotGeometry/areaRows``, side columns counted in
   /// the scroll area signature's own columns.
   var areaApplied: LongScreenshotMatcher.Static {
@@ -49,91 +41,9 @@ extension LongScreenshotStitch {
     current.area != nil ? max(movingRows.count, areaMovingInBand.count) : movingRows.count
   }
 
-  /// Rejects large opposite-direction jumps on direct `current` matches during an active scroll
-  /// burst while still permitting genuine elastic rubber-band spring-back (`<= maxBounce`).
-  func allowsDirectOffset(_ offset: Int, at time: Double) -> Bool {
-    guard lost == nil, drift == nil, let req = edges.recentRequest(at: time), req.age < 0.35
-    else { return true }
-    let maxBounce = max(
-      LongScreenshotMatcher.minimumOverlap, Int((36 * geometry.scale).rounded(.up)))
-    if !req.auto, max(req.pendingPoints, req.burstPoints) >= LongScreenshotEdges.userDistance {
-      switch req.direction {
-      case .up where offset > maxBounce: return false
-      case .down where offset < -maxBounce: return false
-      default: break
-      }
-    }
-    if req.auto, req.direction == .down, offset < -maxBounce {
-      return false
-    }
-    return true
-  }
-
-  /// Matches `area` first against `current.area` when available (falling back to small in-band
-  /// matches only if `area` returned `.unmatched`), re-anchors `.still` frames at `low` or `high`
-  /// when returning to a stitched boundary, and otherwise tries `fallbackMatch`.
-  func matchFrame(
-    _ frame: LongScreenshotSignature, area: LongScreenshotSignature?, at time: Double
-  ) -> FrameMatch {
-    if let area, let currentArea = current.area {
-      let directArea = LongScreenshotMatcher.match(area, to: currentArea, known: areaApplied)
-      switch directArea {
-      case .moved(let offset, _) where allowsDirectOffset(offset, at: time):
-        return FrameMatch(
-          outcome: directArea, reference: current, usedFallback: false, matchedArea: true)
-      case .still:
-        if let reanchored = reanchorBoundaryIfStill(frame: frame, area: area, at: time) {
-          return reanchored
-        }
-        return FrameMatch(
-          outcome: .still, reference: current, usedFallback: false, matchedArea: true)
-      case .unmatched:
-        let directBand = LongScreenshotMatcher.match(frame, to: current.signature, known: applied)
-        switch directBand {
-        case .still:
-          if let reanchored = reanchorBoundaryIfStill(frame: frame, area: area, at: time) {
-            return reanchored
-          }
-          return FrameMatch(
-            outcome: .still, reference: current, usedFallback: false, matchedArea: false)
-        case .moved(let offset, _)
-        where abs(offset) <= movingRows.count / 2 && allowsDirectOffset(offset, at: time):
-          return FrameMatch(
-            outcome: directBand, reference: current, usedFallback: false, matchedArea: false)
-        default:
-          break
-        }
-      default:
-        break
-      }
-    } else {
-      let direct = LongScreenshotMatcher.match(frame, to: current.signature, known: applied)
-      switch direct {
-      case .moved(let offset, _) where allowsDirectOffset(offset, at: time):
-        return FrameMatch(
-          outcome: direct, reference: current, usedFallback: false, matchedArea: false)
-      case .still:
-        if let reanchored = reanchorBoundaryIfStill(frame: frame, area: area, at: time) {
-          return reanchored
-        }
-        return FrameMatch(
-          outcome: .still, reference: current, usedFallback: false, matchedArea: false)
-      default:
-        break
-      }
-    }
-    if let fallback = fallbackMatch(for: frame, area: area, at: time) {
-      return FrameMatch(
-        outcome: fallback.outcome, reference: fallback.reference, usedFallback: true,
-        matchedArea: fallback.matchedArea)
-    }
-    return FrameMatch(
-      outcome: .unmatched, reference: current, usedFallback: false, matchedArea: false)
-  }
-
   /// Snaps residual drift back to `low` or `high` when `current` is `.still` and the screen has
   /// returned to a stitched boundary with sufficient moving-segment informative evidence.
-  private func reanchorBoundaryIfStill(
+  func reanchorBoundaryIfStill(
     frame: LongScreenshotSignature, area: LongScreenshotSignature?, at time: Double
   ) -> FrameMatch? {
     guard let dir = edges.recentRequest(at: time)?.direction else { return nil }
@@ -143,14 +53,18 @@ extension LongScreenshotStitch {
       case .down where current.position < high.position: high
       default: nil
       }
-    guard let boundary else { return nil }
+    // A distant page can repeat the same sparse header. A stationary frame
+    // may correct local drift, but it cannot prove a jump across the document.
+    guard let boundary, abs(current.position - boundary.position) < matchWindowRows else {
+      return nil
+    }
     if let area, let boundaryArea = boundary.area {
       guard
         LongScreenshotMatcher.isStill(
           area, boundaryArea, known: areaApplied, minimumInformativeCells: 16)
       else { return nil }
       return FrameMatch(
-        outcome: .still, reference: boundary, usedFallback: true, matchedArea: true,
+        outcome: .still, reference: boundary, source: .area,
         reanchoredStill: true)
     }
     guard
@@ -158,7 +72,7 @@ extension LongScreenshotStitch {
         frame, boundary.signature, known: applied, minimumInformativeCells: 16)
     else { return nil }
     return FrameMatch(
-      outcome: .still, reference: boundary, usedFallback: true, matchedArea: false,
+      outcome: .still, reference: boundary, source: .band,
       reanchoredStill: true)
   }
 
@@ -229,8 +143,13 @@ extension LongScreenshotStitch {
     position = frame.position
     previous = current
     current = frame
-    if frame.position <= low.position { low = frame }
-    if frame.position >= high.position { high = frame }
+    // A tentative elastic excursion is useful for tracking, but cannot vouch
+    // for the edge of pixels that have never been written.
+    guard frame.position + movingRows.upperBound <= hi,
+      frame.position + movingRows.lowerBound >= lo
+    else { return }
+    if frame.position < low.position { low = frame }
+    if frame.position > high.position { high = frame }
     recordWaypoint(frame)
   }
 }

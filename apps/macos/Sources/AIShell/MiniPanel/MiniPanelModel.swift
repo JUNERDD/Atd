@@ -33,14 +33,15 @@ nonisolated enum MiniPanelControl: Hashable, Sendable {
   case mark
   case newTask
   case ask
-  case screenshot
+  case screenshot, voice
   case commands
   /// A row of the commands card, by its index in the pushed list.
   case row(Int)
 
   /// The capsule's buttons from the top, as ``MiniPanelLayout/buttons`` lays them out.
-  static func buttons(hasCommands: Bool) -> [MiniPanelControl] {
-    [.mark, .newTask, .ask, .screenshot] + (hasCommands ? [.commands] : [])
+  static func buttons(hasCommands: Bool, voice: Bool = false) -> [MiniPanelControl] {
+    [.mark, .newTask, .ask, .screenshot] + (voice ? [.voice] : [])
+      + (hasCommands ? [.commands] : [])
   }
 
   /// The stable accessibility identifier, which runtime checks read; never shown.
@@ -50,6 +51,7 @@ nonisolated enum MiniPanelControl: Hashable, Sendable {
     case .newTask: "miniPanel.action.newTask"
     case .ask: "miniPanel.action.ask"
     case .screenshot: "miniPanel.action.screenshot"
+    case .voice: "miniPanel.action.voice"
     case .commands: "miniPanel.action.commands"
     case .row(let index): "miniPanel.flyout.row.\(index)"
     }
@@ -211,6 +213,7 @@ final class MiniPanelModel {
   var card: MiniPanelCardShape { popover.shape }
   /// Where the card is drawn: its open frame and every body shape it closes into.
   var cardLane = CGRect.zero
+  var voiceEnabled = false
   var commands: [MiniPanelSetCommandsParams.Command] = []
   var scroller = MiniPanelScrollerState.idle
   /// Where a drag on the card's scrollbar, or a press on its track, scrolls the rows to; nil

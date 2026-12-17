@@ -1,4 +1,5 @@
 import { memo, useState, type ReactNode } from 'react';
+import { finalAnswerText, finalRunAnswer } from '@atd/agent-contracts';
 import { useTranslation } from 'react-i18next';
 import type { Artifact, FileRef, TaskRun } from '../../../client/agent/task-schema';
 import { NextStepsCard } from '../next-steps/next-steps-card';
@@ -9,10 +10,10 @@ import { ActivityGroup } from './activity-group';
 import { ArtifactCards } from './artifact-cards';
 import { BlockView } from './block-view';
 import { ComputerReviewNotices } from './computer-review-notices';
-import { lastAnswerText } from './final-answer';
 import { McpApprovalBanners } from './mcp-approval-banner';
 import { McpAuthBanners } from './mcp-auth-banner';
-import { promptRun } from './run-prompt';
+import { commandReceipt } from './spoken-command';
+import { isVoiceAgentMarker, resolveTurnRun } from './run-prompt';
 import { useTurnArrival, type TurnArrivalHistory } from './turn-arrival';
 import { TurnActions } from './turn-actions';
 import { TurnHeader } from './turn-header';
@@ -22,6 +23,14 @@ import { UserMessage } from './user-message';
 /** Every step of the turn's activity groups, in order. */
 function activitySteps(items: AdaptedTurn['items']) {
   return items.flatMap((item) => (item.type === 'activity' ? item.view : []));
+}
+
+/** A continuation's actions use the full final message, just like its call card. */
+function turnAnswer(turn: AdaptedTurn) {
+  const blocks = turn.view.map((item) => item.source);
+  if (turn.user && isVoiceAgentMarker(turn.user))
+    return finalRunAnswer(blocks, turn.user.runId)?.text ?? '';
+  return finalAnswerText(blocks);
 }
 
 /**
@@ -95,7 +104,8 @@ export const TurnView = memo(function TurnView({
   const openId = settled ? null : openActivityId(turn.items);
   const liveFooter = live && last;
   const sectionClass = `transcript-turn${liveFooter ? ' transcript-turn-live' : ''}`;
-  const run = turn.user ? promptRun(runs, turn.user) : undefined;
+  const { continuation, run, receiptRun } = resolveTurnRun(turn.user, runs);
+  const receipt = commandReceipt(receiptRun);
   const pendingFiles = pending ? artifacts.filter((file) => file.runId === run?.id) : [];
   const section = useTurnArrival({
     history: arrivalHistory,
@@ -106,7 +116,9 @@ export const TurnView = memo(function TurnView({
   });
   return (
     <section ref={section} className={sectionClass} data-turn-id={turn.id}>
-      {turn.user && <UserMessage user={turn.user} run={run} last={last} copyable={copyable} />}
+      {!continuation && turn.user && (
+        <UserMessage user={turn.user} run={run} last={last} copyable={copyable} />
+      )}
       {(liveFooter || settled) && (
         <TurnHeader
           startedAt={turn.startedAt}
@@ -160,6 +172,7 @@ export const TurnView = memo(function TurnView({
         );
       })}
       {pendingFiles.length > 0 && <TaskFiles files={pendingFiles} onAttach={onAttach} />}
+      {receipt && <output className="text-sm text-muted-foreground">{receipt}</output>}
       {status}
       {settled && !pending && <ComputerReviewNotices steps={turn.view} runs={runs} />}
       {/* What the turn saved, as cards that open each item, once it settled: the items exist once
@@ -175,14 +188,7 @@ export const TurnView = memo(function TurnView({
       <NextStepsContext value={nextSteps}>
         {/* Held back only while this turn streams; earlier turns keep theirs during a run. */}
         {settled && !pending && copyable && (
-          <TurnActions
-            turn={turn}
-            run={run}
-            answer={lastAnswerText(
-              turn.items.flatMap((item) => (item.type === 'block' ? [item.block] : [])),
-            )}
-            last={last}
-          />
+          <TurnActions turn={turn} run={run} answer={turnAnswer(turn)} last={last} />
         )}
         {/* The suggestions saved for the last turn's completed run, under its actions. */}
         {settled && !pending && copyable && last && <NextStepsCard run={run} last={last} />}

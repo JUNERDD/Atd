@@ -45,7 +45,10 @@ public struct LongScreenshotGeometry: Equatable, Sendable {
   public let measuredColumns: Range<Int>
   /// The selection's rows.
   public let selectionRows: Range<Int>
-  /// The scroll area's visible rows, the selection's when no scroll area is known.
+  /// Whether extra rows come from a visible window without a confirmed
+  /// scroll area. They never become optional head or tail content.
+  public let usesWindowColumn: Bool
+  /// Rows available for registration, including any verified window column.
   public let areaRows: Range<Int>
   /// The band's rows: the selection's over the scroll area.
   public let bandRows: Range<Int>
@@ -69,7 +72,8 @@ public struct LongScreenshotGeometry: Equatable, Sendable {
   /// less than two pixels of the display either way. A scroll area that overlaps the selection by
   /// less than ``minimumBand`` either way is ignored.
   public static func make(
-    selection: CGRect, scrollArea: CGRect?, displaySize: CGSize, scale: CGFloat
+    selection: CGRect, scrollArea: CGRect?, displaySize: CGSize, scale: CGFloat,
+    windowColumn: CGRect? = nil
   ) -> LongScreenshotGeometry? {
     let display = CGRect(origin: .zero, size: displaySize)
     let picked = selection.standardized.intersection(display)
@@ -79,8 +83,12 @@ public struct LongScreenshotGeometry: Equatable, Sendable {
       return overlap.isNull || overlap.width < minimumBand || overlap.height < minimumBand
         ? nil : area
     }
-    let top = min(picked.minY, area?.minY ?? picked.minY)
-    let bottom = max(picked.maxY, area?.maxY ?? picked.maxY)
+    // A window is weaker evidence than an Accessibility scroll area. It
+    // cannot alter the selection, scrollbar handling or screen count.
+    let column = windowColumn?.intersection(display)
+    let observation = area ?? (column?.contains(picked) == true ? column : nil)
+    let top = min(picked.minY, observation?.minY ?? picked.minY)
+    let bottom = max(picked.maxY, observation?.maxY ?? picked.maxY)
     let measured = area.map { measuredSpan(of: $0, around: picked) }
     let left = min(picked.minX, measured?.lowerBound ?? picked.minX)
     let right = max(picked.maxX, measured?.upperBound ?? picked.maxX)
@@ -93,7 +101,7 @@ public struct LongScreenshotGeometry: Equatable, Sendable {
     let imageColumns = grid.columns(picked.minX, picked.maxX)
     let image = imageColumns.lowerBound
     let selectionRows = grid.rows(picked.minY, picked.maxY)
-    let areaRows = area.map { grid.rows($0.minY, $0.maxY) } ?? selectionRows
+    let areaRows = observation.map { grid.rows($0.minY, $0.maxY) } ?? selectionRows
     let bandRows = selectionRows.clamped(to: areaRows)
     let bandColumns =
       area.map { grid.columns(max(picked.minX, $0.minX), min(picked.maxX, $0.maxX)) }
@@ -116,10 +124,12 @@ public struct LongScreenshotGeometry: Equatable, Sendable {
         height: pixels.height / scale),
       scale: scale, width: imageColumns.count, streamWidth: grid.width, height: grid.height,
       imageColumns: imageColumns, measuredColumns: measuredLower..<measuredUpper,
-      selectionRows: selectionRows, areaRows: areaRows, bandRows: bandRows,
+      selectionRows: selectionRows, usesWindowColumn: area == nil && areaRows != selectionRows,
+      areaRows: areaRows, bandRows: bandRows,
       bandColumns: bandColumns, matchedColumns: matched,
       liveColumns: laneInside ? matched : bandColumns,
-      screenRows: max(1, areaRows.count), maxRows: maximumRows(width: imageColumns.count))
+      screenRows: area == nil ? selectionRows.count : areaRows.count,
+      maxRows: maximumRows(width: imageColumns.count))
   }
 
   /// The stretch of `area` (points) the scroll is measured on for a selection `picked`: up to

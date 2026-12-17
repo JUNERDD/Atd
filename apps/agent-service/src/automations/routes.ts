@@ -20,6 +20,7 @@ import {
 } from '@atd/agent-contracts';
 import { invalidateOffRoute } from '../invalidate.js';
 import { RENDERER_ROUTE, SHELL_ROUTE } from '../relay-routes.js';
+import type { ServicePaths } from '../storage.js';
 import { registerComputerAutomationRoutes } from './computer-routes.js';
 import {
   ackNotices,
@@ -57,7 +58,11 @@ function limitOf(query: unknown): number {
  * service announces every change itself (routes, tool and engine alike), so these routes have no
  * prefix in invalidate.ts and the frame is sent once, coalesced.
  */
-export function registerAutomationRoutes(app: FastifyInstance, service: AutomationService): void {
+export function registerAutomationRoutes(
+  app: FastifyInstance,
+  service: AutomationService,
+  paths: ServicePaths,
+): void {
   const stop = service.onChanged(() =>
     invalidateOffRoute(app, { type: 'invalidate', scope: 'automations' }),
   );
@@ -71,6 +76,11 @@ export function registerAutomationRoutes(app: FastifyInstance, service: Automati
     const draft = parse(AutomationDraftSchema, request.body);
     const automation = await createAutomation(service.edits(), draft, 'user');
     return reply.code(201).send(await service.item(automation.id));
+  });
+
+  app.post('/v1/automations/from-recording', RENDERER_ROUTE, async (request) => {
+    const { recordingDraft } = await import('./recording-draft.js');
+    return recordingDraft(paths, request.body);
   });
 
   app.post(

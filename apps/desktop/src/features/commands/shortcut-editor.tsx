@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, Trash2 } from 'lucide-react';
-import { isBlankShortcut, type CommandShortcut } from '@atd/agent-contracts';
+import { isBlankShortcut, readsSelection, type CommandShortcut } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
 import { Card } from '@atd/ui/components/card';
 import { Input } from '@atd/ui/components/input';
@@ -9,6 +9,7 @@ import { ItemGroup } from '@atd/ui/components/item';
 import { Label } from '@atd/ui/components/label';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import type { CommandDefinition } from '../../client/agent/command-schema';
+import { SettingsSwitchRow } from '../settings/settings-switch-row';
 import { shortcutProblem } from '../../client/agent/shortcut-validation';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import { BarAction } from '../../components/bar-action';
@@ -52,6 +53,8 @@ export function ShortcutEditor({
 }) {
   const { t } = useTranslation('commands');
   const { t: tSettings } = useTranslation('settings');
+  const { t: voice } = useTranslation('voice');
+  const consumesSelection = readsSelection(command.input);
   const names = useShortcutNames();
   const context = useShortcutContext(settings);
   const registrationError = useRegistrationError(command);
@@ -121,6 +124,15 @@ export function ShortcutEditor({
                     : undefined
                 }
               />
+              {consumesSelection && (
+                <SettingsSwitchRow
+                  id="shortcut-voice"
+                  title={voice('shortcut')}
+                  description={voice('shortcutNote')}
+                  checked={draft.voiceWhenEmpty === true}
+                  onCheckedChange={(voiceWhenEmpty) => setDraft({ ...draft, voiceWhenEmpty })}
+                />
+              )}
             </ItemGroup>
           </Card>
           <div className="settings-field">

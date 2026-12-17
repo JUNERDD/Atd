@@ -3,7 +3,7 @@ import { useReducedMotion } from 'motion/react';
 import type { ComputerShellState } from '../../client/computer-contract';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import { readPersistedRecord, usePersistRecord } from '../../lib/persisted-record';
-import { onWindowVisible } from '../../window-state';
+import { isWindowVisible, onPageVisibilityChange } from '../../window-state';
 import type { PanelView } from '../agent/use-task-panel';
 import { useComputerShellState } from '../computer/use-computer';
 import {
@@ -47,13 +47,6 @@ export interface ActivePanelModalItem {
   resolved: boolean;
 }
 
-function readWindowVisible(): boolean {
-  return (
-    document.documentElement.dataset.windowVisible !== 'false' &&
-    document.visibilityState !== 'hidden'
-  );
-}
-
 function readEnvironment(
   windowVisible: boolean,
   now: number,
@@ -82,7 +75,7 @@ export function usePanelModals(
 ) {
   const reducedMotion = useReducedMotion() ?? false;
   const computer = useComputerShellState();
-  const [windowVisible, setWindowVisible] = useState(readWindowVisible);
+  const [windowVisible, setWindowVisible] = useState(isWindowVisible);
   const [evaluatedAt, setEvaluatedAt] = useState(() => Date.now());
   const [states, setStates] = useState<Record<string, PanelModalState>>(() =>
     readPersistedRecord(PANEL_MODAL_STORAGE_PREFIX, PanelModalStateSchema, READ_STATE_OPTIONS),
@@ -94,16 +87,10 @@ export function usePanelModals(
   usePersistRecord(PANEL_MODAL_STORAGE_PREFIX, states, PERSIST_STATE_OPTIONS);
 
   useEffect(() => {
-    const syncVisibility = () => {
-      setWindowVisible(readWindowVisible());
+    return onPageVisibilityChange(() => {
+      setWindowVisible(isWindowVisible());
       setEvaluatedAt(Date.now());
-    };
-    const unlistenVisible = onWindowVisible(syncVisibility);
-    document.addEventListener('visibilitychange', syncVisibility);
-    return () => {
-      unlistenVisible();
-      document.removeEventListener('visibilitychange', syncVisibility);
-    };
+    });
   }, []);
 
   useEffect(() => {

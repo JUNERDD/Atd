@@ -10,7 +10,8 @@ struct MiniPanelCapsule: View {
   let model: MiniPanelModel
 
   var body: some View {
-    let controls = MiniPanelControl.buttons(hasCommands: !model.commands.isEmpty)
+    let controls = MiniPanelControl.buttons(
+      hasCommands: !model.commands.isEmpty, voice: model.voiceEnabled)
     VStack(spacing: 0) {
       ForEach(Array(controls.enumerated()), id: \.element) { index, control in
         if index == 1 {
@@ -40,6 +41,7 @@ struct MiniPanelCapsule: View {
     case .newTask: model.labels.newTask
     case .ask: model.labels.ask
     case .screenshot: model.labels.screenshot
+    case .voice: ShellStrings.shared.voice(.call)
     case .commands, .row: model.labels.commands
     }
   }

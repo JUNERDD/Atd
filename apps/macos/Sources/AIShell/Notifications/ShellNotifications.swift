@@ -10,6 +10,7 @@ import OSLog
 /// (``NotificationPreferences``) and the task the panel's page shows (`task.shown`), whose
 /// delivered notifications it clears.
 final class ShellNotifications {
+  weak var voice: VoiceCoordinator?
   private let services: ShellServices
   private let defaults: UserDefaults
   private let center = SystemNotificationCenter { ShellStrings.shared.catalog }
@@ -57,6 +58,7 @@ final class ShellNotifications {
 
   /// Every feed, for notices made while the shell was away from the service.
   func pull() {
+    voice?.feedback.reset()
     automations.pull()
     tasks.pull()
     plugins.pull()
@@ -73,11 +75,26 @@ final class ShellNotifications {
   /// every notice either way.
   private func post(_ notice: TaskNotice) async {
     if notice.kind == .resolved, let request = notice.request {
+      if let voice { voice.feedback.resolve(notice, owner: voice) }
       return await center.withdraw(request, taskId: notice.taskId)
     }
-    let looking = panelFocused() && shownTaskId == notice.taskId
+    let looking = lookingAtTask(notice.taskId)
     guard preferences.posts(notice.kind, looking: looking) else { return }
     await notifier.post(notice)
+    if let voice, !looking { voice.feedback.announce(notice, owner: voice) }
+  }
+
+  func allowsVoice(_ notice: TaskNotice) -> Bool {
+    preferences.sound && !lookingAtTask(notice.taskId)
+      && preferences.posts(notice.kind, looking: false)
+  }
+
+  /// A visible call owns its task even while the panel is hidden or on another task.
+  /// Apply the normal foreground policy, including the explicit Always preference.
+  private func lookingAtTask(_ id: String) -> Bool {
+    if panelFocused(), shownTaskId == id { return true }
+    guard let call = voice?.session, call.isCall, call.taskId == id else { return false }
+    return call.current && call.visible
   }
 
   /// Posts a plugin's message, or a permission it asks for, unless the preferences leave it out.
@@ -99,6 +116,7 @@ final class ShellNotifications {
 
   private func clearShownTask() {
     guard let taskId = shownTaskId else { return }
+    if let voice { voice.feedback.recheck(owner: voice, notifications: self) }
     Task { [center] in await center.removeDelivered(taskId: taskId) }
   }
 
@@ -119,6 +137,7 @@ final class ShellNotifications {
     let previous = preferences
     preferences = previous.applying(changes)
     preferences.save(to: defaults)
+    if let voice { voice.feedback.recheck(owner: voice, notifications: self) }
     if previous.turnsOn(preferences) { await notifier.askForPermission(again: true) }
     let state = await state()
     return NotificationsSetResult(state)

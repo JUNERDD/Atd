@@ -14,34 +14,8 @@ import AppKit
 /// it; after either, nothing of it stays.
 @MainActor
 final class LongScreenshotCapture {
-  struct Target {
-    let displayID: CGDirectDisplayID
-    /// The display's Quartz frame.
-    let displayFrame: CGRect
-    /// Display-local view points, origin top-left.
-    let selection: CGRect
-    /// The scroll area's visible frame, display-local view points.
-    let scrollArea: CGRect?
-    /// The scroll area's vertical scroll value when Accessibility reported one.
-    let scrollValue: Double?
-    /// The app under the selection (auto-scroll's target).
-    let pid: pid_t?
-    /// The target window under the selection (auto-scroll's window-routed target).
-    let windowID: CGWindowID?
-    let appName: String?
-    let windowTitle: String?
-  }
-
-  /// Why ``start()`` could not start.
-  enum StartError: Error, Equatable {
-    /// The Screen Recording grant is missing or no longer matches this build.
-    case screenRecordingDenied
-    /// The display went, or the selection leaves nothing of it.
-    case displayUnavailable
-    case failed(String)
-  }
-
   let target: Target
+  let diagnostics: LongScreenshotDiagnostics
   /// Called on the main actor whenever ``progress`` changes.
   var onChange: ((LongScreenshotProgress) -> Void)?
   /// The stream stopped on its own (permission revoked, display gone); the session ends the
@@ -49,14 +23,16 @@ final class LongScreenshotCapture {
   var onStop: (((any Error)?) -> Void)?
   private(set) var progress: LongScreenshotProgress
 
-  private(set) var engine: LongScreenshotEngine?
+  private var engine: LongScreenshotEngine? { output?.engine }
   private var stream: SCStream?
-  private var output: LongScreenshotStream?
+  private(set) var output: LongScreenshotStream?
   /// ``start()`` ran, once.
   private var started = false
   /// ``finish()`` or ``cancel()`` ran: nothing more is captured.
   private(set) var ended = false
   var autoScroll: Task<Void, Never>?
+  private(set) var finishing = false
+  var autoScrollWait: Task<Void, any Error>?
   var edgeCheck: Task<Void, Never>?
   let autoScroller = LongScreenshotAutoScroller()
   /// Unobstructed Quartz point inside the scrollable band; falls back to the band's geometric
@@ -64,11 +40,15 @@ final class LongScreenshotCapture {
   var scrollLocation: (() -> CGPoint?)?
   /// True once a direct (non-momentum) user scroll occurred in the current manual window.
   var acceptsUserMomentum = false
-  private var previewCache: (key: PreviewKey, image: CGImage)?
+  var startupScrolls: [LongScreenshotEngine.StartupScroll] = []
+  private(set) var preview: LongScreenshotRender.Preview?
+  private var preparingPreview = false
+  private var previewTiming = LongScreenshotDiagnostics.PreviewTiming()
   private let startedAt = Date()
 
-  init(target: Target) {
+  init(target: Target, diagnostics: LongScreenshotDiagnostics) {
     self.target = target
+    self.diagnostics = diagnostics
     let screen = target.scrollArea?.height ?? target.selection.height
     progress = LongScreenshotProgress(
       height: target.selection.height, screens: Double(target.selection.height / max(1, screen)))
@@ -78,74 +58,75 @@ final class LongScreenshotCapture {
   /// (``LongScreenshotProgress/tail``), or takes it out again.
   func includeTail(_ included: Bool) {
     guard !ended else { return }
-    engine?.includeTail(included)
+    output?.enqueue { $0.includeTail(included) }
   }
 
-  /// Starts the stream. Throws ``StartError``: `.screenRecordingDenied` when ScreenCaptureKit
-  /// refuses for want of the grant (as ``DisplayFreezer/isPermissionError(_:)`` reads it).
-  func start() async throws {
+  /// The live selection already passes input to the app. The frozen
+  /// frame anchors any movement during stream startup.
+  func start(original: CGImage?, prepared: SCContentFilter?) async throws {
     guard !started, !ended else { return }
     started = true
-    let content: SCShareableContent
-    do {
-      content = try await SCShareableContent.excludingDesktopWindows(
-        false, onScreenWindowsOnly: true)
-    } catch {
-      throw Self.refusal(error)
+    diagnostics.event(
+      "begin",
+      "area=\(target.scrollArea != nil) window=\(target.windowID != nil) hint=\(target.scrollValue != nil)"
+        + " prepared=\(prepared != nil) input=passive")
+    let filter: SCContentFilter
+    if let prepared {
+      filter = prepared
+    } else {
+      filter = try await discoverDisplay()
+      guard !ended else { return }
     }
-    guard !ended else { return }
-    guard let display = content.displays.first(where: { $0.displayID == target.displayID })
-    else { throw StartError.displayUnavailable }
-    let filter = RecordingStreamSettings.filter(display: display, content: content, keeping: [])
     guard
       let geometry = LongScreenshotGeometry.make(
         selection: target.selection, scrollArea: target.scrollArea,
-        displaySize: target.displayFrame.size, scale: CGFloat(filter.pointPixelScale))
+        displaySize: target.displayFrame.size, scale: CGFloat(filter.pointPixelScale),
+        windowColumn: target.windowColumn)
     else { throw StartError.displayUnavailable }
     let engine = LongScreenshotEngine(
       geometry: geometry, scrollValue: target.scrollValue,
+      diagnostics: diagnostics,
+      original: original.flatMap { image in
+        let scale = geometry.scale
+        let width = Int((target.displayFrame.width * scale).rounded())
+        let height = Int((target.displayFrame.height * scale).rounded())
+        return image.width == width && image.height == height ? image : nil
+      },
+      startupScrolls: startupScrolls,
       changed: { [weak self] in self?.deliver() })
+    startupScrolls.removeAll()
     let output = LongScreenshotStream(
       engine: engine, onStop: { [weak self] error in self?.streamStopped(error) })
-    let stream = SCStream(
-      filter: filter, configuration: LongScreenshotStream.configuration(for: geometry),
-      delegate: output)
+    let configuration = LongScreenshotStream.configuration(for: geometry)
+    diagnostics.event(
+      "stream",
+      "rate=native depth=\(configuration.queueDepth) width=\(geometry.streamWidth) height=\(geometry.height)"
+        + " windowContext=\(geometry.usesWindowColumn)",
+      live: false)
+    let stream = SCStream(filter: filter, configuration: configuration, delegate: output)
     do {
       try stream.addStreamOutput(output, type: .screen, sampleHandlerQueue: output.queue)
     } catch {
       throw Self.refusal(error)
     }
-    self.engine = engine
     self.stream = stream
     self.output = output
+    output.enqueue { $0.prepareSelection() }
     do {
       try await stream.startCapture()
+      if !ended { diagnostics.event("ready", live: false) }
     } catch {
-      if self.stream === stream { drop() }
+      if self.stream === stream {
+        output.discard()
+        drop()
+      }
       throw Self.refusal(error)
     }
     // Cancelled while the stream started: cancel() already dropped it; stop what it began.
-    if ended { try? await stream.stopCapture() }
-  }
-
-  /// The stitched image scaled to fit `size` points, at the display's backing scale, for the
-  /// preview strip; nil before the first frame. Drawn from thumbnails, and again only when the
-  /// image or the size changed.
-  func preview(fitting size: CGSize) -> CGImage? {
-    guard let engine, let sources = engine.previewSources() else { return nil }
-    let key = PreviewKey(
-      revision: sources.revision, pieces: sources.layout.pieces, height: sources.layout.height,
-      size: size)
-    if let previewCache, previewCache.key == key { return previewCache.image }
-    let thumbnails = sources.thumbnails
-    let image = LongScreenshotRender.preview(
-      sources.layout,
-      from: LongScreenshotRender.Sources(
-        scale: thumbnails.scale, first: sources.first, head: sources.head, tail: sources.tail,
-        strips: sources.strips.map { strip in (strip.range, { strip.thumbnail }) }),
-      fitting: size, backing: engine.geometry.scale, space: thumbnails.space)
-    previewCache = image.map { (key, $0) }
-    return image
+    if ended {
+      try? await stream.stopCapture()
+      return
+    }
   }
 
   /// Stops capturing and composes the image: the display's own pixels, scaled down uniformly to
@@ -153,19 +134,40 @@ final class LongScreenshotCapture {
   /// when nothing was captured, or when its memory cannot be had (it is bounded:
   /// ``LongScreenshotGeometry/maxRows``).
   func finish() async -> LongScreenshotImage? {
-    guard !ended else { return nil }
-    let parts = engine?.take()
+    guard !ended, !finishing else { return nil }
+    let began = ProcessInfo.processInfo.systemUptime
+    finishing = true
     let geometry = engine?.geometry
     let stream = self.stream
     let output = self.output
-    end()
-    if let stream {
-      try? await stream.stopCapture()
-      withExtendedLifetime(output) {}
+    stopAutoScroll()
+    let handoff = await output?.finish() ?? .sealed(nil)
+    guard !ended else { return nil }
+    guard case .sealed(let parts) = handoff else {
+      finishing = false
+      return nil
     }
-    guard let parts, let geometry,
-      let composed = await LongScreenshotRender.compose(parts, pointScale: geometry.scale)
-    else { return nil }
+    end()
+    // The engine has transferred its pixels to the compositor. Detach
+    // the only consumer before publishing, so WindowServer can finish
+    // tearing down this session independently of the next screenshot.
+    let drained = ProcessInfo.processInfo.systemUptime
+    let detached = output?.detach(from: stream) ?? false
+    let rendering = ProcessInfo.processInfo.systemUptime
+    close(stream, keeping: output)
+    guard let parts, let geometry else {
+      diagnostics.event("no_image")
+      return nil
+    }
+    let image = await LongScreenshotRender.compose(parts, pointScale: geometry.scale)
+    let rendered = ProcessInfo.processInfo.systemUptime
+    diagnostics.completion(
+      began: began, drained: drained,
+      rendering: rendering, rendered: rendered, detached: detached)
+    guard let composed = image else {
+      diagnostics.event("no_image")
+      return nil
+    }
     return LongScreenshotImage(
       image: composed.image, scale: composed.scale, appName: target.appName,
       windowTitle: target.windowTitle, capturedAt: startedAt,
@@ -175,24 +177,25 @@ final class LongScreenshotCapture {
   /// Stops and drops every frame and strip (idempotent).
   func cancel() {
     guard !ended else { return }
-    engine?.discard()
+    if output == nil { diagnostics.event("cancel_before_stream") }
+    output?.discard()
     let stream = self.stream
     let output = self.output
     end()
-    guard let stream else { return }
-    Task {
-      try? await stream.stopCapture()
-      withExtendedLifetime(output) {}
-    }
+    close(stream, keeping: output)
   }
 
   // MARK: Private
 
-  private struct PreviewKey: Equatable {
-    let revision: Int
-    let pieces: [LongScreenshotLayout.Piece]
-    let height: Int
-    let size: CGSize
+  private func close(_ stream: SCStream?, keeping output: LongScreenshotStream?) {
+    Task { [diagnostics] in
+      guard let stream else { return }
+      let start = ProcessInfo.processInfo.systemUptime
+      let success = (try? await stream.stopCapture()) != nil
+      withExtendedLifetime(output) {}
+      let elapsed = Int((ProcessInfo.processInfo.systemUptime - start) * 1000)
+      diagnostics.event("stream_stop", "stopMs=\(elapsed) success=\(success)", live: false)
+    }
   }
 
   /// Ends the phase on this side: no more frames, scrolling or callbacks into the engine.
@@ -208,34 +211,59 @@ final class LongScreenshotCapture {
   }
 
   private func drop() {
-    engine?.discard()
-    engine = nil
     stream = nil
     output = nil
-    previewCache = nil
+    preview = nil
+    previewTiming.summary(diagnostics)
   }
 
-  /// The engine published progress; Atd's own scrolling is this side's to say.
+  /// Prepare one snapshot at a time. During a slow draw, the worker
+  /// keeps registering every source frame and replaces only the pending
+  /// presentation. The viewport and pixels always share one revision.
   private func deliver() {
-    guard !ended, var next = engine?.takeProgress() else { return }
-    next.autoScrolling = autoScroll != nil
-    publish(next)
+    guard !ended, !preparingPreview, let update = engine?.takeProgress() else { return }
+    autoScrollWait?.cancel()
+    guard preview !== update.preview else {
+      present(update, raster: 0)
+      return
+    }
+    preparingPreview = true
+    Task { [weak self] in
+      let start = ProcessInfo.processInfo.systemUptime
+      let ready = await update.preview.prepare()
+      guard let self, !ended else { return }
+      preparingPreview = false
+      if ready {
+        present(update, raster: ProcessInfo.processInfo.systemUptime - start)
+      } else {
+        diagnostics.event("preview_unavailable")
+      }
+      deliver()
+    }
   }
 
-  func publish(_ next: LongScreenshotProgress) {
-    guard next != progress else { return }
+  private func present(_ update: LongScreenshotEngine.Publication, raster: Double) {
+    let start = ProcessInfo.processInfo.systemUptime
+    var next = update.progress
+    next.autoScrolling = autoScroll != nil
+    let changed = preview !== update.preview
+    preview = update.preview
+    publish(next, previewChanged: changed)
+    previewTiming.record(
+      queued: start - update.publishedAt - raster, raster: raster, coalesced: update.coalesced,
+      work: ProcessInfo.processInfo.systemUptime - start, changed: changed)
+  }
+
+  func publish(_ next: LongScreenshotProgress, previewChanged: Bool = false) {
+    guard previewChanged || next != progress else { return }
     progress = next
     onChange?(next)
   }
 
   private func streamStopped(_ error: any Error) {
     guard !ended else { return }
+    diagnostics.event("stream_stopped")
     stopAutoScroll()
     onStop?(error)
-  }
-
-  private static func refusal(_ error: any Error) -> StartError {
-    DisplayFreezer.isPermissionError(error)
-      ? .screenRecordingDenied : .failed(error.localizedDescription)
   }
 }

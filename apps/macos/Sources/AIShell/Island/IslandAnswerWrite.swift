@@ -79,7 +79,10 @@ extension CommandProgressController {
       arbiter.writeClipboard(answer)
     else { return }
     present(target: target, phase: .copied)
-    if reviewing { send(CommandProgressState.closing(target: target)) }
+    if reviewing {
+      island.model.voice?.owner.reviewed(target, kind: .copied)
+      send(CommandProgressState.closing(target: target))
+    }
   }
 
   /// Insert (``AnswerWriteOffer/insert``) or Replace (`selection`), while the card offers it.
@@ -193,7 +196,10 @@ extension CommandProgressController {
     switch outcome.result {
     case .ok:
       present(target: context.target, phase: .done)
-      if context.review != nil { send(CommandProgressState.closing(target: context.target)) }
+      if context.review != nil {
+        island.model.voice?.owner.reviewed(context.target, kind: .written)
+        send(CommandProgressState.closing(target: context.target))
+      }
     case .notOk(let refusal) where refusal.reason == .interrupted:
       // Another write holding the clipboard leaves the answer only on the card.
       guard arbiter.writeClipboard(context.answer) else { return unwritten(refusal.reason) }

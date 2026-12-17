@@ -149,9 +149,20 @@ grayscale on a dark surface. Vite fingerprints the WebP assets, and browsers loa
 section. The shared Figma sources are `Website / Capability bento` (`5512:41129`) and
 `Website / Capability artwork` (`5513:35449`).
 
+Each title link covers its whole card. The destinations are the localized Computer use and Models
+pages, plugin catalog, memory guide, and the approval and provider sections of Privacy and control.
+The cards use the existing artwork as layers. SVG details share the source images’ coordinate
+systems, so update their positions and the CSS crops together if replacing a WebP. The whole scene
+stays grayscale. Only the card under a hovering fine pointer plays its 3.2–4 second loop.
+As in the desktop brand loader, the layers move out of phase so the whole scene never rests.
+Leaving the card restores the original still and cancels the cycle. The next hover starts it
+again. Touch, keyboard focus alone and reduced motion keep the still illustration. Keyboard
+focus highlights the arrow and outlines the whole card.
+
 On hover with a fine pointer, one subdued highlight follows the pointer across the grid and lights
 the nearby card borders, including when the pointer is in a gap. Reduced motion uses a steady
-outline on the hovered card. The Figma border states are in `5518:34196`.
+outline on the hovered card. The Figma border states are in `5518:34196`. The shared card set
+(`5512:41028`) has Default, Hover and Focus variants, reviewed in `5567:34886`.
 
 ## Blog
 

@@ -15,8 +15,10 @@ import { fileURLToPath } from 'node:url';
 import * as calls from '../src/native-bridge/calls.ts';
 import * as chrome from '../src/native-bridge/chrome-calls.ts';
 import * as commandOptions from '../src/native-bridge/command-options.ts';
+import { CommandReviewSchema } from '../src/native-bridge/command-review.ts';
 import * as contract from '../src/native-bridge/contract.ts';
 import * as userApp from '../src/native-bridge/user-app-contract.ts';
+import * as voice from '../src/native-bridge/voice-calls.ts';
 
 const schemaFile = (name) =>
   fileURLToPath(new URL(`../src/native-bridge/${name}`, import.meta.url));
@@ -38,6 +40,7 @@ function schemaDocument() {
     FileRef: json(calls.NativeFileRefSchema),
     ShortcutRegistration: json(calls.ShortcutRegistrationSchema),
     ShortcutResult: json(calls.ShortcutResultSchema),
+    CommandReview: json(CommandReviewSchema),
     CommandOption: json(commandOptions.CommandOptionSchema),
     CommandArguments: json(commandOptions.CommandArgumentsSchema),
     CommandOutputAction: json(commandOptions.CommandOutputActionSchema),
@@ -49,6 +52,9 @@ function schemaDocument() {
     RendererBreadcrumbsPayload: json(calls.RendererBreadcrumbsPayloadSchema),
     BundlePreviewFile: json(calls.BundlePreviewFileSchema),
     ComputerChromeState: json(chrome.ComputerChromeStateSchema),
+    VoicePhase: json(voice.VoicePhaseSchema),
+    VoiceAction: json(voice.VoiceActionSchema),
+    VoiceFrame: json(voice.VoiceFrameSchema),
   };
   for (const [method, { params, result }] of Object.entries(calls.NativeCalls)) {
     definitions[`${pascal(method)}Params`] = json(params);

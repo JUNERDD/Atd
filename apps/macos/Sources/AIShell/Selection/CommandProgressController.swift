@@ -94,6 +94,7 @@ final class CommandProgressController: NSObject {
     wireCard()
     wireAnswerCard()
     wireComposeCard()
+    island.model.dictate = { [weak self] in self?.dictate() }
     wireReviewCard()
     DispatchQueue.main.async { [weak self] in
       guard let self, !NSScreen.screens.isEmpty else { return }
@@ -108,6 +109,18 @@ final class CommandProgressController: NSObject {
       throw BridgeError("The progress has nothing to show.")
     }
     if isStale(phase, target: params.target) { return }
+    if let voice = island.model.voice {
+      voice.dismiss()
+      if let session = voice.session, session.command {
+        if session.matches(params) { return }
+        session.close()
+      }
+    }
+    if startVoice(params, phase: phase) {
+      pressing = false
+      timer += 1
+      return
+    }
     present(target: params.target, phase: phase)
   }
 
@@ -115,6 +128,7 @@ final class CommandProgressController: NSObject {
   func hide(target: String) {
     let keyboard = state.takesKeyboard
     guard state.hide(target: target) else { return }
+    if let session = island.model.voice?.session, session.command { session.close() }
     sync(leavingCard: keyboard ? target : nil)
     if !pressing, state.drawsProgress { exitIsland() }
   }
@@ -178,7 +192,8 @@ final class CommandProgressController: NSObject {
   /// card in place, as the stream itself does, without taking the keyboard back from where the
   /// person put it meanwhile.
   func present(
-    target: String, phase: CommandProgressState.Phase, returningFocus: Bool = true
+    target: String, phase: CommandProgressState.Phase, returningFocus: Bool = true,
+    composeNote: ComposeDraft.Note? = nil
   ) {
     let leaving = state.takesKeyboard ? state.shown?.target : nil
     let streamed = state.answerStreams
@@ -193,6 +208,7 @@ final class CommandProgressController: NSObject {
     if case .compose = phase, !state.isComposing || state.shown?.target != target {
       island.model.compose = ComposeDraft()
     }
+    if let composeNote { island.model.compose.note = composeNote }
     prepareReview(phase, target: target)
     pressing = false
     state.show(target: target, phase: phase)
@@ -297,6 +313,7 @@ final class CommandProgressController: NSObject {
     _ action: CommandProgressActionEvent.Action, arguments: CommandArguments? = nil,
     compose: CommandProgressActionEvent.Compose? = nil, returning: Bool = true
   ) {
+    if island.model.voice?.manualDraft == true { island.model.voice?.session?.close() }
     let choosing = state.takesKeyboard ? state.shown?.target : nil
     guard let event = state.press(action, arguments: arguments, compose: compose) else { return }
     timer += 1

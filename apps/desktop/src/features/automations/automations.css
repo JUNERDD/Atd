@@ -129,12 +129,7 @@
   width: 100%;
   justify-content: space-between;
   padding: 4px 10px 4px 12px;
-  background: color-mix(in oklab, var(--input) 50%, transparent);
   font-weight: 400;
-}
-.automation-field-trigger[data-slot='button']:hover,
-.automation-field-trigger[data-slot='button'][aria-expanded='true'] {
-  background: var(--input);
 }
 /* The watched folder: its name, then Choose or Change. */
 .automation-folder-choice {

@@ -24,6 +24,8 @@ export function nativePluginSurfaces(
   return {
     pluginSurfaces: {
       open: async (request) => void (await native.call('pluginSurface.open', request)),
+      cancelOpening: async (request) =>
+        void (await native.call('pluginSurface.cancelOpening', request)),
     },
   };
 }

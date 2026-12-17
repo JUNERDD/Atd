@@ -15,12 +15,25 @@ extension MiniPanelController {
     return screens.first { saved != nil && $0.displayUUID == saved } ?? screens.first
   }
 
+  func configureVoice(_ enabled: Bool) {
+    guard model.voiceEnabled != enabled else { return }
+    model.voiceEnabled = enabled
+    layout = makeLayout()
+    applyLayout()
+    if model.phase == .expanded {
+      morphBody(
+        to: .capsule, motion: MiniPanelChoreography.shape(.expand, reduceMotion: model.reduceMotion)
+      )
+    }
+  }
+
   func makeLayout(on screen: NSScreen? = nil) -> MiniPanelLayout? {
     guard let screen = screen ?? self.screen() else { return nil }
     return MiniPanelLayout(
       placement: placement, workArea: ScreenRect(screen.visibleFrame),
       displayFrame: ScreenRect(screen.frame), commands: commands.count, flyoutWidth: flyoutWidth,
-      backingScale: Double(screen.backingScaleFactor), activityAttached: model.activity != nil)
+      backingScale: Double(screen.backingScaleFactor), activityAttached: model.activity != nil,
+      voice: model.voiceEnabled)
   }
 
   /// Lays the panel out on its display at once: the window, the glass container, the body in the

@@ -235,6 +235,7 @@ enum CaptureTextHandoff: Equatable {
 /// the screenshot toolbar, run on the screenshot with the values its menu picked (none: the
 /// remembered ones), or a question about it.
 enum CaptureLaunch: Equatable {
+  case voice
   case command(CommandLaunch)
   case ask(String)
 }

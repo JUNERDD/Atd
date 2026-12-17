@@ -4,30 +4,7 @@
 
 import Foundation
 
-/// Result of the `screenshot.capture` call.
-public enum ScreenshotCaptureResult: Codable, Equatable, Sendable {
-  case ok(Ok)
-  case notOk(NotOk)
-
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: Discriminator.self)
-    switch try container.decode(Bool.self, forKey: .ok) {
-    case true: self = try .ok(Ok(from: decoder))
-    case false: self = try .notOk(NotOk(from: decoder))
-    }
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    switch self {
-    case .ok(let value): try value.encode(to: encoder)
-    case .notOk(let value): try value.encode(to: encoder)
-    }
-  }
-
-  private enum Discriminator: String, CodingKey {
-    case ok
-  }
-
+extension ScreenshotCaptureResult {
   public struct Ok: Codable, Equatable, Sendable {
     public let file: FileRef
     public let context: FileRef?
@@ -228,7 +205,9 @@ public enum ScreenshotCaptureResult: Codable, Equatable, Sendable {
       }
     }
   }
+}
 
+extension ScreenshotCaptureResult {
   public struct NotOk: Codable, Equatable, Sendable {
     public let reason: Reason
 
@@ -259,5 +238,24 @@ public enum ScreenshotCaptureResult: Codable, Equatable, Sendable {
       case recording
       case longScreenshot
     }
+  }
+}
+
+/// Params of the `screenshot.edit` call.
+public struct ScreenshotEditParams: Codable, Equatable, Sendable {
+  public let resourceId: String
+
+  public init(resourceId: String) {
+    self.resourceId = resourceId
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    resourceId = try container.string(
+      .resourceId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case resourceId
   }
 }

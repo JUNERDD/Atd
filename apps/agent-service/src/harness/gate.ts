@@ -1,15 +1,18 @@
 import type { SessionManager } from '@earendil-works/pi-coding-agent';
 import {
+  CONFIRM_DETAIL_CHARS,
   grantKey,
   tierAllows,
   type ConfirmReview,
   type GrantScope,
   type PermissionOutcome,
   type PermissionTier,
+  type VoiceApproval,
 } from '@atd/agent-contracts';
 import type { ConfirmStore } from '../confirms.js';
 import { auditUnattended, UNATTENDED_DECLINED } from '../unattended.js';
 import { confirmReview, type Reviewer } from './auto-review.js';
+import type { CallReviewStore } from './call-review.js';
 import { takeForcedAsk } from './forced-ask.js';
 
 /** What the approval gate needs from the task runner; `ServiceToolHost` satisfies it. */
@@ -22,6 +25,8 @@ export interface GateHost {
   grants: Set<string>;
   sessions: SessionManager;
   confirms: ConfirmStore;
+  /** Active voice-call review tracker for click-approval and decline recording. */
+  callReviews?: CallReviewStore;
   /** The `auto` tier's review (auto-review.ts); consulted only under that tier. */
   review: Reviewer;
   /**
@@ -55,12 +60,13 @@ export interface GateRequest {
    * For writes that later runs load as instructions (atd-agents/catalog-writes.ts).
    */
   askAlways?: boolean;
+  /** Service-owned handoffs have no Pi tool arguments to identify the approval. */
+  voiceApproval?: VoiceApproval;
   /** Error thrown (and returned to the model) when the user declines. */
   declinedMessage?: string;
 }
 
-/** The longest detail a confirm carries (`PermissionRequest.detail`); a longer one is cut. */
-export const CONFIRM_DETAIL_CHARS = 200000;
+export { CONFIRM_DETAIL_CHARS };
 
 /** How an allowed call was allowed; a decline throws instead. */
 export type GateOutcome = Exclude<PermissionOutcome, 'declined'>;
@@ -86,6 +92,8 @@ const DECLINED = 'The user declined this action.';
  */
 export function createGate(host: GateHost): Gate {
   function record(toolCallId: string, scope: GrantScope, outcome: PermissionOutcome): void {
+    const call = host.callReviews?.get(host.runId());
+    if (call && outcome === 'declined') call.declined = true;
     host.sessions.appendCustomEntry('app-permission', {
       toolCallId,
       runId: host.runId(),
@@ -98,7 +106,11 @@ export function createGate(host: GateHost): Gate {
   return async (request) => {
     const { toolCallId, scope } = request;
     const key = grantKey(scope);
-    const askAlways = request.askAlways ?? false;
+    const call = host.callReviews?.get(host.runId());
+    const reviewed = call?.requiresClick(scope);
+    const askAlways = reviewed || request.askAlways === true;
+    if (call && request.detail.length > CONFIRM_DETAIL_CHARS)
+      throw new Error('The full target and changes cannot be shown. Review a smaller change.');
     const sessionGrant = !askAlways && (request.sessionGrant ?? true);
     const executionId = host.executionId();
     // Taken whether or not it decides this call, so no later call with the same id inherits it.
@@ -119,7 +131,7 @@ export function createGate(host: GateHost): Gate {
     // Past the session grant a forced ask asks like `askAlways`: neither the tier nor the review
     // lets the call through, and the answer never becomes a session grant.
     const asks = askAlways || forced !== null;
-    const caches = sessionGrant && forced === null;
+    const caches = sessionGrant && forced === null && !call;
     if (!asks && tierAllows(host.tier, scope)) {
       host.audit({ ...base, decision: 'tier' });
       return 'tier';
@@ -151,6 +163,7 @@ export function createGate(host: GateHost): Gate {
           executionId: base.executionId,
           toolCallId,
           kind: 'confirmation',
+          ...(call && { voiceApproval: request.voiceApproval ?? 'action' }),
           scope,
           title: request.title,
           detail: request.detail.slice(0, CONFIRM_DETAIL_CHARS),
