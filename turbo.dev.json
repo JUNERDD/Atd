@@ -5,6 +5,7 @@
     "watchUsingTaskInputs": true
   },
   "globalDependencies": [".node-version", ".oxlintrc.json", "pnpm-workspace.yaml"],
+  "globalEnv": ["DEVELOPER_DIR"],
   "globalPassThroughEnv": [
     "AI_AGENT_DATA_DIR",
     "AI_AGENT_FORCE_RESTART",

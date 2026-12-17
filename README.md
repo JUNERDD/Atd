@@ -162,6 +162,43 @@ _Models: see the remaining plan allowance or prepaid balance for providers that 
 - **Plugins.** When a plugin requires review, Atd shows its contents and requested access before installation. New plugins that go through review start switched off and ask for their permissions when enabled. Some marketplace plugins can be used after their connection steps. An update gains additional access after you accept it. Plugin code runs in a sandbox and reaches only declared hosts, unless you choose **Trust this plugin** for a plugin you installed from your Mac or built in Atd.
 - **Lifecycle and diagnostics.** Atd starts its local agent service when you open the app and stops it when you quit. To troubleshoot permissions, toolchains, or network issues, open **Diagnostics** beside **About** in Settings to run the 7-layer Doctor, test live probes without recording text or pixels, or preview and export a redacted support bundle (it includes a redacted tail of Atd for Chrome's log); **Export Diagnostics…** and **Show Service Logs** are also available from the menu bar menu.
 
+## Local development on macOS
+
+Use one Xcode that runs on your Mac. The build and formatting baseline is Xcode 26.3
+(`.xcode-version`). Xcode 27.3 is the compatibility target. Open Xcode once to install its
+components. With multiple copies installed, set `DEVELOPER_DIR` for the current shell before
+running any commands, for example `export DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer`.
+Use the actual app path on your Mac. This leaves the system default unchanged.
+
+Install Node.js (`.node-version`), the pnpm version in `package.json` (or enable Corepack),
+Rust via rustup, and XcodeGen. SwiftLint is needed for the full Swift checks. Run these commands
+from the repository root.
+
+```sh
+rustup toolchain install
+pnpm install --frozen-lockfile
+pnpm run doctor
+pnpm dev
+```
+
+For a read-only check before installing dependencies, run `node scripts/doctor.mjs`. Missing
+workspace packages are expected at that stage. After installation, `pnpm run doctor` checks
+the active toolchain, Rust target for your Node architecture, and key workspace dependencies.
+Plain `pnpm doctor` runs pnpm's own diagnostics.
+
+`pnpm dev` starts the service and renderer and opens Atd Dev. Use the native app for the UI.
+Stop the development session with Control-C. The first build uses a local development
+certificate and keeps its data separate from the installed app.
+
+### Toolchain checks
+
+CI runs `pnpm check:swift` on the baseline and runs the same Swift tests and Debug build
+on the [Xcode 27 runner](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md).
+While that image lacks 27.3, automatic runs use 27.2 with a warning and record the selected
+version in the job summary. To require both exact versions, run the CI workflow manually with
+`require_exact_xcode` enabled. Keep formatting and generated Swift changes on the baseline.
+The WebKit selection test requires Accessibility access for the process running the tests.
+
 ## Contributing
 
 Read the [contributor guidelines](AGENTS.md) before making changes, and submit a pull request targeting `main`. Include reproduction steps and the expected result when [reporting an issue](https://github.com/JUNERDD/Atd/issues).

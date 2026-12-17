@@ -4,6 +4,7 @@
   "license": "MIT",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || exit 0",
+    "doctor": "node scripts/doctor.mjs",
     "dev": "node scripts/dev.mjs",
     "dev:headless": "node scripts/dev.mjs --headless",
     "dev:renderer": "turbo run dev:renderer --filter=@atd/desktop",

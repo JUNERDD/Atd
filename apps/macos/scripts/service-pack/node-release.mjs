@@ -28,7 +28,7 @@ function compareTriples(left, right) {
  * Whether `version` satisfies an `engines.node` range made of `^x.y.z` and `>=x.y.z` clauses joined
  * by `||`, the only forms the service declares. Any other clause fails the pack.
  */
-function nodeSatisfiesEngines(version, range) {
+export function nodeSatisfiesEngines(version, range) {
   const found = nodeTriple(version);
   return range.split('||').some((clause) => {
     const [, operator, min] = /^\s*(\^|>=)(\d+\.\d+\.\d+)\s*$/.exec(clause) ?? [];

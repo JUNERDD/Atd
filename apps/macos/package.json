@@ -2,7 +2,7 @@
   "name": "@atd/macos",
   "version": "0.13.1",
   "private": true,
-  "description": "Native macOS shell (Swift/AppKit). Requires Xcode 26, XcodeGen and SwiftLint.",
+  "description": "Native macOS shell (Swift/AppKit). Uses Xcode 26.3 or 27.3 and XcodeGen. SwiftLint is required for lint checks.",
   "scripts": {
     "build": "node scripts/build.mjs --configuration Debug",
     "dev": "node scripts/dev-open.mjs",
