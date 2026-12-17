@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AutomationDraft, AutomationItem } from '@atd/agent-contracts';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import { LoadingPlaceholder } from '../../components/loading-placeholder';
-import { showToast } from '../../components/toast-store';
+import { showErrorToast, showToast } from '../../components/toast-store';
 import { useAgent } from '../agent/use-agent';
 import type { SettingsAutomationTarget } from '../settings/settings-navigation';
 import { SettingsHeadingPlaceholder } from '../settings/settings-page-placeholder';
 import { useSettingsPageHistory } from '../settings/use-settings-page-history';
+import { systemTimeZone } from './automation-time';
 import { copyDraft, draftFromCommand, draftOf, newDraft } from './automation-draft';
 import { AutomationEditor } from './automation-editor';
 import { authorizeComputer } from './computer-authorize';
@@ -59,6 +60,40 @@ export function AutomationSettings({
   });
   const openDraft = (draft: AutomationDraft) =>
     history.open({ page: 'draft', key: crypto.randomUUID(), draft });
+  const ready = useEffectEvent(() => {
+    if (history.route.page === 'list') return true;
+    showErrorToast(t('list.recordingBusy'));
+    return false;
+  });
+  const fromRecording = useEffectEvent((draft: AutomationDraft) => {
+    if (!ready()) return;
+    const timezone = systemTimeZone();
+    openDraft({
+      ...draft,
+      enabled: false,
+      trigger: { kind: 'schedule', timezone, schedule: { kind: 'once', at: '' } },
+    });
+  });
+  useEffect(() => {
+    const bridge = window.desktop?.voice;
+    if (!bridge) return;
+    const controller = new AbortController();
+    const off = bridge.automation(({ steps }) => {
+      if (!ready()) return;
+      void bridge
+        .createDraft(steps, controller.signal)
+        .then((draft) => {
+          if (!controller.signal.aborted) fromRecording(draft);
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) showErrorToast(error);
+        });
+    });
+    return () => {
+      controller.abort();
+      off();
+    };
+  }, []);
   /** A new automation's editor that runs one command, as "Automate…" on its row opens it. */
   const openCommandDraft = (commandId: string) => {
     const command = commands.find(({ id }) => id === commandId);

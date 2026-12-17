@@ -23,7 +23,7 @@ import Foundation
 public struct CommandProgressState: Equatable, Sendable {
   /// What the review card shows besides the answer: the original, the answer's changes, the
   /// versions, the version's options, the command's adjustments and a pending version.
-  public typealias Review = CommandProgressShowParams.State.Answer.Review
+  public typealias Review = CommandReview
 
   public enum Phase: Equatable, Sendable {
     /// The run is going: the command's name, and the values it runs with when it has options
@@ -293,7 +293,8 @@ public struct CommandProgressState: Equatable, Sendable {
     adjust: CommandProgressActionEvent.Adjust? = nil, version: Int? = nil
   ) -> CommandProgressActionEvent {
     CommandProgressActionEvent(
-      target: target, action: action, arguments: arguments, compose: compose, adjust: adjust,
+      target: target, action: action, arguments: arguments, compose: compose, voiceSessionId: nil,
+      adjust: adjust,
       version: version)
   }
 

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { PaperShaderElement } from '@paper-design/shaders-react';
+import { isWindowVisible } from '../../../window-state';
 
 /**
  * Keep the drawing buffer at the band's largest height during a visible wait. A composer shrink
@@ -30,7 +31,7 @@ export function useGlowViewport(
       const next = pinned ? height / allocated : 1;
       if (next !== ratio.current) {
         ratio.current = next;
-        if (!document.hidden && document.documentElement.dataset.windowVisible !== 'false') {
+        if (isWindowVisible()) {
           canvas.paperShaderMount?.setUniforms({ u_bandRatio: next });
         }
       }

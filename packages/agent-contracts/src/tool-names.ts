@@ -51,6 +51,13 @@ export const LOAD_SKILL_TOOL = 'load_skill';
 export const CAPTURE_ANSWER_TOOL = 'mark_screenshot';
 
 /**
+ * Orchestrates a live voice-call turn: proposes a spoken takeaway (`brief`) and, when the run
+ * permits commands, discovers, inspects and plans saved or plugin commands (`discover`, `describe`,
+ * `plan`). Parent-only and model-only; registered only for live voice-call runs.
+ */
+export const VOICE_CALL_TOOL = 'voice_call';
+
+/**
  * The memory engine's read tools (docs/plans/2026-10-04-skill-shaped-memory.md): child runs get
  * these and nothing else, and learning pause never blocks them.
  */

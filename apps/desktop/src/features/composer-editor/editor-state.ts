@@ -2,6 +2,7 @@ import { Compartment, EditorSelection, EditorState, type Extension } from '@code
 import { drawSelection, EditorView, type ViewUpdate } from '@codemirror/view';
 import type { CommandIds } from '../quick-panel/trigger';
 import type { ComposerDraft } from './draft';
+import { dictatedWords } from './dictation';
 import { chipDecorations } from './chip-decorations';
 import { chipIntegrity } from './chip-integrity';
 import { chipTable, draftDocument } from './chip-state';
@@ -89,6 +90,7 @@ export function createComposerState(
     extensions: [
       chipTable.init(() => new Map(entries.map(({ id, chip }) => [id, chip]))),
       chipDecorations,
+      dictatedWords,
       chipIntegrity,
       inputFilters,
       pasteAsFile(host),

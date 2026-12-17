@@ -64,7 +64,7 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
     log: deps.log,
   });
   registerFolderRoutes(app, { ledger: deps.ledger, folders: deps.folders });
-  registerAutomationRoutes(app, deps.automations);
+  registerAutomationRoutes(app, deps.automations, deps.config.paths);
   registerComputerRoutes(app, deps.computer);
   registerAddonRoutes(app, {
     dataDir: deps.config.paths.root,

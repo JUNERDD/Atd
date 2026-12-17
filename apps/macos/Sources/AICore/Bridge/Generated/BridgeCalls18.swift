@@ -4,6 +4,15 @@
 
 import Foundation
 
+/// Result of the `accessibility.request` call.
+public typealias AccessibilityRequestResult = NativeEmpty
+
+/// Params of the `screenRecording.request` call.
+public typealias ScreenRecordingRequestParams = NativeEmpty
+
+/// Result of the `screenRecording.request` call.
+public typealias ScreenRecordingRequestResult = NativeEmpty
+
 /// Params of the `apps.pick` call.
 public typealias AppsPickParams = NativeEmpty
 
@@ -116,3 +125,126 @@ public struct RecordingAnswerParams: Codable, Equatable, Sendable {
 
 /// Result of the `recording.answer` call.
 public typealias RecordingAnswerResult = NativeEmpty
+
+/// Params of the `captureText.progress` call.
+public struct CaptureTextProgressParams: Codable, Equatable, Sendable {
+  public let runId: String
+  public let state: State
+  public let output: CommandOutputAction
+  public let text: String
+  public let result: CaptureTextResult?
+  public let awaitsApply: Bool
+  public let review: CommandReview?
+  public let draft: Draft?
+
+  public init(
+    runId: String, state: State, output: CommandOutputAction, text: String,
+    result: CaptureTextResult?, awaitsApply: Bool, review: CommandReview?, draft: Draft?
+  ) {
+    self.runId = runId
+    self.state = state
+    self.output = output
+    self.text = text
+    self.result = result
+    self.awaitsApply = awaitsApply
+    self.review = review
+    self.draft = draft
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    runId = try container.string(.runId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
+    state = try container.value(.state, State.self)
+    output = try container.value(.output, CommandOutputAction.self)
+    text = try container.string(.text, maxLength: 1_000_000)
+    result = try container.optional(.result) { try container.value($0, CaptureTextResult.self) }
+    awaitsApply = try container.boolean(.awaitsApply)
+    review = try container.optional(.review) { try container.value($0, CommandReview.self) }
+    draft = try container.optional(.draft) { try container.value($0, Draft.self) }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(runId, forKey: .runId)
+    try container.encode(state, forKey: .state)
+    try container.encode(output, forKey: .output)
+    try container.encode(text, forKey: .text)
+    try container.encodeIfPresent(result, forKey: .result)
+    try container.encode(awaitsApply, forKey: .awaitsApply)
+    try container.encodeIfPresent(review, forKey: .review)
+    try container.encodeIfPresent(draft, forKey: .draft)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case runId
+    case state
+    case output
+    case text
+    case result
+    case awaitsApply
+    case review
+    case draft
+  }
+
+  public enum State: String, Codable, Equatable, Sendable {
+    case thinking
+    case streaming
+    case done
+    case stopped
+    case failed
+  }
+
+  public struct Draft: Codable, Equatable, Sendable {
+    public let text: String
+    public let result: CaptureTextResult?
+
+    public init(text: String, result: CaptureTextResult?) {
+      self.text = text
+      self.result = result
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      text = try container.string(.text, maxLength: 1_000_000)
+      result = try container.optional(.result) { try container.value($0, CaptureTextResult.self) }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode(text, forKey: .text)
+      try container.encodeIfPresent(result, forKey: .result)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case text
+      case result
+    }
+  }
+}
+
+/// Result of the `captureText.progress` call.
+public typealias CaptureTextProgressResult = NativeEmpty
+
+/// Params of the `panelModal.setAvailable` call.
+public struct PanelModalSetAvailableParams: Codable, Equatable, Sendable {
+  public let available: Bool
+
+  public init(available: Bool) {
+    self.available = available
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    available = try container.boolean(.available)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case available
+  }
+}
+
+/// Result of the `panelModal.setAvailable` call.
+public typealias PanelModalSetAvailableResult = NativeEmpty
+
+/// Params of the `diagnostics.shellReport` call.
+public typealias DiagnosticsShellReportParams = NativeEmpty

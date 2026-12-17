@@ -8,54 +8,87 @@ extension ScreenRecordingController {
   /// then the panel's page runs it (`recording.ask`) and reports the answer as it grows
   /// (`recording.answer`, ``updateAnswer(askID:phase:text:)``).
   func send(_ ask: RecordingAsk) {
-    guard let kept, preparingAsks[ask.id] == nil, runningAsks[ask.id] == nil,
-      kept.hold()
-    else { return }
+    guard let kept, preparingAsks[ask.id] == nil, runningAsks[ask.id] == nil, kept.hold() else {
+      return
+    }
     let range = ask.range.range
+    let askID = ask.id
     // Register the reader before scheduling: an immediate replacement must keep its files
     // until this task runs its defer, even if it was cancelled before its first instruction.
-    preparingAsks[ask.id] = Task.detached(priority: Task.currentPriority) { [self] in
+    preparingAsks[askID] = Task.detached(priority: Task.currentPriority) { [self] in
       defer { kept.letGo() }
-      guard !Task.isCancelled else { return }
-      let files: RecordingExportFiles
-      do throws(RecordingError) {
-        files = try await RecordingExporter.files(
-          for: kept.result, range: range, purpose: .ask)
-      } catch {
-        if !Task.isCancelled { await failAsk(ask.id) }
-        return
+      guard
+        let imported = await prepareImportedFiles(
+          for: kept, range: range, admitted: { self.preparingAsks[askID] != nil })
+      else { return }
+      if imported.isEmpty {
+        await failAsk(askID)
+      } else {
+        await deliver(ask, recordingID: kept.source.id, files: imported)
       }
-      // A completed import owns copies. A transport failure cannot prove the service stopped
-      // reading these paths, so in that case leave the export with the take as before.
-      var canDeleteExport = true
-      defer { if canDeleteExport { RecordingKept.delete(files.folder) } }
-      guard !Task.isCancelled else { return }
-      let imported: [FileRef]
-      guard let importing = await beginImport(files.all, for: ask.id) else { return }
-      canDeleteExport = false
-      do {
-        // Once import starts, cancellation must not end the HTTP wait and release its source
-        // files early. This independent task finishes before the reader's defer can run.
-        let result = try await importing.value
-        canDeleteExport = true
-        guard !Task.isCancelled else { return }
-        guard result.failures.isEmpty else { return await failAsk(ask.id) }
-        imported = result.imported.map { FileRef($0.resource) }
-      } catch {
-        if !Task.isCancelled { await failAsk(ask.id) }
-        return
+    }
+  }
+
+  /// Exports and imports key frames and context for starting a voice call about `range`; nil when
+  /// cancelled, empty when export or import failed.
+  func exportForCall(range: RecordingTrim) async -> [FileRef]? {
+    guard callExportTask == nil, let kept, kept.hold() else { return [] }
+    let token = UUID()
+    let rangeBounds = range.range
+    let task = Task.detached(priority: Task.currentPriority) { [self] () -> [FileRef]? in
+      defer { kept.letGo() }
+      return await prepareImportedFiles(
+        for: kept, range: rangeBounds, admitted: { self.callExportID == token })
+    }
+    callExportID = token
+    callExportTask = task
+    defer {
+      if callExportID == token {
+        callExportID = nil
+        callExportTask = nil
       }
-      guard !Task.isCancelled else { return }
-      await deliver(ask, recordingID: kept.source.id, files: imported)
+    }
+    return await task.value
+  }
+
+  nonisolated private func prepareImportedFiles(
+    for kept: RecordingKept, range: ClosedRange<Double>,
+    admitted: @escaping @MainActor @Sendable () -> Bool
+  ) async -> [FileRef]? {
+    guard !Task.isCancelled else { return nil }
+    let files: RecordingExportFiles
+    do throws(RecordingError) {
+      files = try await RecordingExporter.files(for: kept.result, range: range, purpose: .ask)
+    } catch {
+      return Task.isCancelled ? nil : []
+    }
+    // A completed import owns copies. A transport failure cannot prove the service stopped
+    // reading these paths, so in that case leave the export with the take as before.
+    var canDeleteExport = true
+    defer { if canDeleteExport { RecordingKept.delete(files.folder) } }
+    guard !Task.isCancelled, let importing = await beginImport(files.all, admitted: admitted) else {
+      return nil
+    }
+    canDeleteExport = false
+    do {
+      // Once import starts, cancellation must not end the HTTP wait and release its source
+      // files early. This independent task finishes before the reader's defer can run.
+      let result = try await importing.value
+      canDeleteExport = true
+      guard !Task.isCancelled else { return nil }
+      guard result.failures.isEmpty else { return [] }
+      return result.imported.map { FileRef($0.resource) }
+    } catch {
+      return Task.isCancelled ? nil : []
     }
   }
 
   /// Admit an import atomically with Stop on MainActor. A cancelled preparation must not
   /// start a new independent import while its final handoff is waiting for the UI actor.
-  private func beginImport(_ files: [URL], for askID: String)
+  private func beginImport(_ files: [URL], admitted: @MainActor () -> Bool)
     -> Task<ResourceImportResponse, any Error>?
   {
-    guard !Task.isCancelled, preparingAsks[askID] != nil else { return nil }
+    guard !Task.isCancelled, admitted() else { return nil }
     return Task { try await attachments.importPaths(files) }
   }
 
@@ -126,6 +159,9 @@ extension ScreenRecordingController {
   }
 
   private func cancelPreparations() {
+    callExportID = nil
+    callExportTask?.cancel()
+    callExportTask = nil
     let preparing = preparingAsks
     preparingAsks.removeAll()
     for task in preparing.values { task.cancel() }

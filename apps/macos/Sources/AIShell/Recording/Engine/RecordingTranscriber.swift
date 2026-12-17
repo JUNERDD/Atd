@@ -82,7 +82,7 @@ nonisolated enum RecordingTranscriber {
   }
 
   /// Whether Atd may recognize speech, asking the first time.
-  private static func authorize() async -> Bool {
+  static func authorize() async -> Bool {
     switch SFSpeechRecognizer.authorizationStatus() {
     case .authorized: return true
     case .notDetermined:

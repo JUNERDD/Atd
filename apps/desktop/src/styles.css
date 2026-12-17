@@ -80,6 +80,12 @@ body {
   width: 54px;
   mask-image: url('@atd/ui/assets/brands/atd/symbol-dev.png');
 }
+@media (max-width: 455px) {
+  .task-panel .panel-brand-button[data-dev] .panel-brand {
+    width: 26px;
+    mask-image: url('@atd/ui/assets/brands/atd/symbol.png');
+  }
+}
 .panel-header h1 {
   flex: 1;
   min-width: 0;

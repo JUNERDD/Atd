@@ -13,6 +13,7 @@ import enPanel from './locales/en/panel.json';
 import enPlugins from './locales/en/plugins.json';
 import enProviders from './locales/en/providers.json';
 import enSettings from './locales/en/settings.json';
+import enVoice from './locales/en/voice.json';
 import enTasks from './locales/en/tasks.json';
 import { initialLanguage } from './languages';
 
@@ -27,6 +28,7 @@ export const resources = {
     memory: enMemory,
     panel: enPanel,
     tasks: enTasks,
+    voice: enVoice,
     onboarding: enOnboarding,
     addons: enAddons,
     apps: enApps,

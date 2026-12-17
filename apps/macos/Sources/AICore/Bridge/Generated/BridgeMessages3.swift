@@ -45,6 +45,9 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
   case captureTextAction(CaptureTextActionEvent)
   case panelModalOpen(PanelModalOpenEvent)
   case diagnosticsLiveProbeEvent(DiagnosticsLiveProbeEventEvent)
+  case voiceIncoming(VoiceIncomingEvent)
+  case voiceAutomation(VoiceAutomationEvent)
+  case voiceEvent(VoiceEventEvent)
 
   /// The contract name.
   public var name: String {
@@ -88,6 +91,9 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
     case .captureTextAction: "captureText.action"
     case .panelModalOpen: "panelModal.open"
     case .diagnosticsLiveProbeEvent: "diagnostics.liveProbe.event"
+    case .voiceIncoming: "voice.incoming"
+    case .voiceAutomation: "voice.automation"
+    case .voiceEvent: "voice.event"
     }
   }
 
@@ -132,6 +138,9 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
     case .captureTextAction(let payload): try payload.encode(to: encoder)
     case .panelModalOpen(let payload): try payload.encode(to: encoder)
     case .diagnosticsLiveProbeEvent(let payload): try payload.encode(to: encoder)
+    case .voiceIncoming(let payload): try payload.encode(to: encoder)
+    case .voiceAutomation(let payload): try payload.encode(to: encoder)
+    case .voiceEvent(let payload): try payload.encode(to: encoder)
     }
   }
 }

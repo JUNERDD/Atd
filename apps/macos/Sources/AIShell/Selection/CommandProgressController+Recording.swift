@@ -6,7 +6,7 @@ import AppKit
 /// (``IslandLongScreenshot``). They take the one shell place in turn, so one shell card shows at
 /// a time.
 enum IslandShellOwner {
-  case recording, longScreenshot
+  case recording, longScreenshot, voice
 }
 
 /// The island's one owner shares it with the shell's own content (architecture R7,
@@ -38,7 +38,11 @@ extension CommandProgressController {
     _ content: IslandContent, by owner: IslandShellOwner, holding: Bool, inPlace: Bool = false,
     takingKeyboard: Bool = true
   ) -> Bool {
+    if owner != .voice, island.model.voice?.holds == true { return false }
     switch owner {
+    case .voice:
+      recording.replaced()
+      longScreenshot.replaced()
     case .recording: longScreenshot.replaced()
     case .longScreenshot: recording.replaced()
     }
@@ -51,7 +55,7 @@ extension CommandProgressController {
     // Reserve the island before changing focus, so the resign-key callback cannot cancel
     // hidden command options. Take the result's keyboard before show starts its morph:
     // makeKey synchronously updates native focus and glass and can block a frame's commit.
-    let card = [.recordingResult, .longScreenshotResult].contains(content.kind)
+    let card = [.voiceCard, .recordingResult, .longScreenshotResult].contains(content.kind)
     island.setKeyCapable(card, taking: takingKeyboard)
     yieldKeys()
     island.show(content, inPlace: inPlace)
@@ -107,38 +111,41 @@ extension CommandProgressController {
   /// working would replace the card with its next update at once, and the outcomes that go by
   /// themselves (done, copied, a notice) are gone within seconds.
   var islandTaken: Bool {
+    guard island.model.voice?.holds != true else { return true }
     guard recording.showing == nil else { return true }
     guard state.drawsProgress else { return false }
     return pressing || (state.shown != nil && !state.isAnswering)
   }
 
-  /// While the shell is on the island the page's progress holds no keys: Escape and the answer
-  /// card's write keys go, and the answer card stops following the focus.
+  /// While the shell is on the island the page's progress holds no keys: the answer card's write
+  /// keys go and it stops following focus, while Escape stays only for a voice command shortcut.
   func yieldKeys() {
-    if let token = escape {
-      keys.unregister(token)
-      escape = nil
-    }
     holdWriteKeys(nil)
     answerFocus.stop()
+    syncEscape()
   }
 
   /// A shell card has the keyboard: a shortcut pressed now only closes it.
-  var shellCardHasKeyboard: Bool { recording.cardHasKeyboard || longScreenshot.cardHasKeyboard }
+  var shellCardHasKeyboard: Bool {
+    island.model.voice?.cardHasKeyboard == true || recording.cardHasKeyboard
+      || longScreenshot.cardHasKeyboard
+  }
 
   /// A shortcut was pressed while a shell card had the keyboard: it closes.
   func closeShellCard() {
+    island.model.voice?.closeCard()
     recording.closeCard()
     longScreenshot.closeCard()
   }
 
   /// A key press while the shell is on the island: its card reads it.
   func shellKey(_ event: NSEvent) -> Bool {
-    recording.key(event) || longScreenshot.key(event)
+    island.model.voice?.key(event) == true || recording.key(event) || longScreenshot.key(event)
   }
 
   /// A key equivalent while the shell is on the island: its card's footer shortcuts.
   func shellKeyEquivalent(_ event: NSEvent) -> Bool {
-    recording.keyEquivalent(event) || longScreenshot.keyEquivalent(event)
+    island.model.voice?.keyEquivalent(event) == true || recording.keyEquivalent(event)
+      || longScreenshot.keyEquivalent(event)
   }
 }

@@ -47,6 +47,10 @@ catalog:
   '@react-router/dev': 8.5.3
   '@number-flow/react': 0.6.2
   tuf-js: 6.0.3
+  '@deepgram/sdk': 5.23.0
+  '@google/genai': 3.6.1
+  openai: 7.59.0
+  ws: 8.23.1
 
 allowBuilds:
   '@google/genai': false

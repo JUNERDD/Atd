@@ -1,6 +1,7 @@
 import {
   CAPTURE_ANSWER_TOOL,
   extractCaptureProgress,
+  finalAnswerText,
   landsOnScreenshot,
   mergeCaptureAnswers,
   serializeCaptureAnswer,
@@ -9,7 +10,6 @@ import {
   type CommandOutputAction,
 } from '@atd/agent-contracts';
 import type { Block } from '../../client/agent/transcript-schema';
-import { lastAnswerText } from './transcript/final-answer';
 
 export interface CaptureAnswerSource {
   output: CommandOutputAction;
@@ -18,7 +18,7 @@ export interface CaptureAnswerSource {
 
 /**
  * Reads one screenshot-text run's answer from transcript `blocks`: non-landing outputs use the
- * assistant text (`lastAnswerText`), while landing outputs merge all non-failed/non-declined
+ * assistant text (`finalAnswerText`), while landing outputs merge all non-failed/non-declined
  * `mark_screenshot` tool blocks after the last `user` or `retry` block for `runId` via
  * `extractCaptureProgress` + `mergeCaptureAnswers`, falling back to `assistantLead` under
  * `annotate` for 0-tool Q&A.
@@ -28,7 +28,7 @@ export function captureRunAnswer(
   runId: string,
   source: CaptureAnswerSource,
 ): string {
-  const assistantLead = lastAnswerText(blocks, runId);
+  const assistantLead = finalAnswerText(blocks, runId);
   if (!landsOnScreenshot(source.output)) return assistantLead;
   let start = 0;
   for (let i = 0; i < blocks.length; i += 1) {

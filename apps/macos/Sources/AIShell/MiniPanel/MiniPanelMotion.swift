@@ -80,6 +80,7 @@ enum MiniPanelIcons {
     case .newTask: return glyph(newTask)
     case .ask: return glyph(ask)
     case .screenshot: return glyph(screenshot)
+    case .voice: return glyph("phone")
     case .commands, .row: return glyph(commands)
     }
   }

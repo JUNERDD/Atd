@@ -5,10 +5,16 @@ import {
   type CommandWriteAction,
 } from '@atd/agent-contracts';
 import type { TextWriteRequest, TextWriteResult, WriteTarget } from '../../client/agent/bridge';
+import type { VoiceBridge } from '../../client/voice-contract';
 import { showToast } from '../../components/toast-store';
 import i18n from '../../i18n';
 import { readSettingsSnapshot } from '../settings/use-settings';
-import { forgetCommandTarget, type SettledCommandRun } from './command-results';
+import { isTaskShown, isTaskSelected } from './use-task-shown';
+import {
+  deliverShortcutBrief,
+  forgetCommandTarget,
+  type SettledCommandRun,
+} from './command-results';
 import { agentApi } from './use-agent';
 
 /** Why a write did not put the answer in (`text.write`). */
@@ -98,18 +104,23 @@ export async function writeAnswer(
   target: WriteTarget,
   action: CommandWriteAction,
   answer: string,
-): Promise<void> {
+): Promise<boolean> {
   const reason = await writeAnswerBack(runId, target, action, answer);
   // Each reason is one sentence: a toast shows only the first.
   if (reason) showToast({ kind: 'warning', text: refusalText(reason, target.app) });
+  return !reason;
 }
 
 /** Acts on a completed run's answer as its command's output says (`followCommandRuns`). */
-export async function actOnAnswer({ run, answer }: SettledCommandRun): Promise<void> {
+export async function actOnAnswer(
+  { run, answer }: SettledCommandRun,
+  voice?: VoiceBridge,
+): Promise<void> {
   const { action, review } = run.output;
   if (action === 'copy') {
     await agentApi().copy(answer);
     showToast({ kind: 'info', text: i18n.t('tasks:commandOutput.copied') });
+    await deliverShortcutBrief(voice, run, 'copied', () => isTaskShown(run.taskId));
   } else if (
     writesBack(action) &&
     run.target?.writable &&
@@ -119,7 +130,10 @@ export async function actOnAnswer({ run, answer }: SettledCommandRun): Promise<v
       action === 'insertAfterSelection'
     ) &&
     !review
-  )
+  ) {
     // A target that cannot take text leaves the answer in the conversation the panel shows.
-    await writeAnswer(run.runId, run.target, action, answer);
+    if (await writeAnswer(run.runId, run.target, action, answer))
+      await deliverShortcutBrief(voice, run, 'written', () => isTaskSelected(run.taskId));
+  } else if (!writesBack(action))
+    await deliverShortcutBrief(voice, run, 'delivered', () => isTaskShown(run.taskId));
 }

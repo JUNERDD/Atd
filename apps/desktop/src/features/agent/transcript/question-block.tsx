@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MAX_ANSWER_CHARS } from '@atd/agent-contracts';
 import { MessageCircleQuestion } from 'lucide-react';
 import { Button } from '@atd/ui/components/button';
 import { Input } from '@atd/ui/components/input';
 import { Shimmer } from '@atd/ui/components/ai-elements/shimmer';
+import { answerRequest } from '../../../client/agent/bridge-client';
 import type { BlockOf } from '../../../client/agent/transcript-schema';
 import type { InputRequest } from '../../../client/agent/permission-schema';
 import { agentApi } from '../use-agent';
 import { messageOf } from '../../../lib/errors';
 import { isTextEntryFocused } from '../../../lib/text-entry';
 import { ActivityRow } from './activity-row';
+import { DraftReview } from './draft-review';
 import { DetailBox } from './detail-box';
 import { statusLabelKey } from './tool-copy';
 
@@ -117,13 +120,15 @@ export function QuestionControls({
     (firstOptionRef.current ?? answerRef.current)?.focus();
   }, [request.id, focusOnMount]);
 
+  if (request.voiceDraft) return <DraftReview request={request} focusOnMount={focusOnMount} />;
+
   async function respond(answer: { answer: string } | { skipped: true }) {
     if (pending) return;
     if ('answer' in answer && !answer.answer.trim()) return;
     setPending(true);
     setError('');
     try {
-      await agentApi().answer(request.taskId, request.runId, request.id, answer);
+      await answerRequest(agentApi(), request, answer);
       setDraft('');
     } catch (cause) {
       setError(messageOf(cause));
@@ -167,7 +172,7 @@ export function QuestionControls({
           onChange={(event) => setDraft(event.target.value)}
           placeholder={tp('composer.answerPlaceholder')}
           aria-label={tp('composer.answerPlaceholder')}
-          maxLength={10000}
+          maxLength={MAX_ANSWER_CHARS}
           disabled={pending}
         />
         {error && (

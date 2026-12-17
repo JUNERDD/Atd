@@ -9,7 +9,7 @@ import type { ContextEvent, ExtensionFactory } from '@earendil-works/pi-coding-a
  * message after a prompt, now the `skill_catalog` system prompt section; it must never shorten
  * to `app-skill`, which would also drop the live skill messages.
  */
-const RETIRED_PREFIXES = ['app-plan', 'app-skill-catalog'];
+const RETIRED_PREFIXES = ['app-plan', 'app-skill-catalog', 'app-spoken-plugin-result'];
 
 /** Drops retired hidden messages from the model context; the session file keeps them. */
 export function retiredMessagesExtension(): ExtensionFactory {

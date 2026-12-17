@@ -1,5 +1,5 @@
 import { startTransition, Suspense, useEffect, useState } from 'react';
-import { onWindowVisible } from '../../window-state';
+import { isWindowVisible, onPageVisibilityChange } from '../../window-state';
 import type { QuickPanelProps } from './quick-panel';
 import { LazyQuickPanel, preloadQuickPanel } from './quick-panel-loader';
 import { isQuickPanelOpen } from './use-quick-panel';
@@ -9,13 +9,6 @@ const IDLE_WARM_DELAY_MS = 160;
 
 function hasHostWarmTargets(): boolean {
   return Boolean(window.desktop?.service || window.desktop?.files || window.desktop?.computer);
-}
-
-function isWindowVisible(): boolean {
-  return (
-    document.documentElement.dataset.windowVisible !== 'false' &&
-    document.visibilityState !== 'hidden'
-  );
 }
 
 /**
@@ -79,13 +72,11 @@ export function QuickPanelHost(props: QuickPanelProps) {
       }, IDLE_WARM_DELAY_MS);
     };
     startWarm();
-    const unlisten = onWindowVisible(startWarm);
-    document.addEventListener('visibilitychange', startWarm);
+    const unlisten = onPageVisibilityChange(startWarm);
     return () => {
       cancelled = true;
       clearScheduled();
       unlisten();
-      document.removeEventListener('visibilitychange', startWarm);
     };
   }, []);
 

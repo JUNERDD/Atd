@@ -1,0 +1,79 @@
+.voice-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+.voice-note,
+.voice-settings .settings-field-note,
+.voice-settings [data-slot='item-description'] {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.voice-settings .voice-picker {
+  width: fit-content;
+  min-width: 0;
+  max-width: 45%;
+}
+.voice-settings .voice-choice {
+  flex-wrap: nowrap;
+  row-gap: 8px;
+}
+.voice-settings .voice-choice [data-slot='label'] {
+  cursor: pointer;
+}
+.voice-settings .voice-choice:has(:disabled) [data-slot='label'] {
+  cursor: default;
+}
+.voice-settings button:enabled:active {
+  opacity: 0.72;
+}
+.voice-settings button:focus-visible {
+  outline: 2px solid var(--ata-text-link);
+  outline-offset: 2px;
+}
+@container settings (max-width: 25rem) {
+  .voice-settings .voice-choice:has(.voice-picker) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .voice-settings .voice-picker {
+    align-self: flex-start;
+    max-width: 100%;
+  }
+}
+.panel-modal.voice-connection-dialog[data-slot='dialog-content'] {
+  max-width: 28rem;
+}
+.voice-connection-fields {
+  container-type: inline-size;
+}
+.voice-connection-fields .settings-field {
+  display: grid;
+  grid-template-columns: 7.75rem minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 8px 16px;
+}
+.voice-connection-fields .settings-field > [data-slot='label'] {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.voice-connection-fields .settings-field:has(:disabled) > [data-slot='label'] {
+  color: var(--muted-foreground);
+}
+/* Leave at least 13rem for text fields alongside the label. */
+@container (width < 23.5rem) {
+  .voice-connection-fields .settings-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+@media (prefers-contrast: more) {
+  .voice-settings,
+  .voice-connection-dialog {
+    --muted-foreground: var(--foreground);
+    --border: var(--foreground);
+  }
+}

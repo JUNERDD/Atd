@@ -11,7 +11,7 @@
 .composer-surface {
   display: grid;
   grid-template-areas: 'attach prompt actions';
-  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  grid-template-columns: 28px minmax(0, 1fr) max-content;
   align-items: center;
   gap: 8px;
   padding: 8px;
@@ -21,7 +21,7 @@
 .composer-surface[data-expanded='true'] {
   grid-template-areas: 'prompt prompt prompt' 'attach . actions';
   align-content: start;
-  padding-inline: 10px;
+  padding-inline: 10px 8px;
   border-radius: var(--radius-2xl);
 }
 

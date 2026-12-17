@@ -23,6 +23,7 @@ import type {
   SaveLocationState,
 } from './save-location-contract';
 import type { MiniPanelOpenOn, PanelPlacement, SettingsBridge } from './settings-contract';
+import type { VoiceBridge } from './voice-contract';
 
 export type { SaveLocationBridge, SaveLocationFolder, SaveLocationKind, SaveLocationState };
 import type { ServiceBridge } from './service/ipc';
@@ -110,7 +111,7 @@ export interface AnchorRect {
 
 /** Reading text aloud with the system voice; one text at a time, a new one replaces the last. */
 export interface SpeechBridge {
-  speak(text: string): Promise<void>;
+  speak(text: string, options?: { generatedSpeech?: boolean; local?: boolean }): Promise<void>;
   stop(): Promise<void>;
   /** Whether the shell is reading aloud, on every change and once on subscribe; returns the unsubscribe. */
   onState(listener: (speaking: boolean) => void): () => void;
@@ -265,6 +266,7 @@ export interface DesktopBridge {
   share?: (text: string, anchor: AnchorRect) => Promise<void>;
   /** Optional for test compat. */
   readonly speech?: SpeechBridge;
+  readonly voice?: VoiceBridge;
   /** Panel-only app updates; absent in the settings window and in tests. */
   readonly update?: UpdateBridge;
   /** The About page's app details; absent in tests that need none. */

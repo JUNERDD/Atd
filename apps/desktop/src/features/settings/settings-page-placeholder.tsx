@@ -28,6 +28,7 @@ function renderSectionPlaceholder(
   switch (section) {
     case 'general':
       return <GeneralSectionPlaceholder label={label} />;
+    case 'voice':
     case 'agent':
       return <AgentSectionPlaceholder label={label} />;
     case 'providers':

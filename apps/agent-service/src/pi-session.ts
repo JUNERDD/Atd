@@ -109,6 +109,7 @@ export async function createLiveState(
     unattended: () => isUnattendedRun(ctx.ledger, taskId, deps.currentRunId()),
     sessions: manager,
     confirms: ctx.confirms,
+    callReviews: ctx.callReviews,
     broker: ctx.capabilityLayer.broker,
     audit: deps.audit,
     log: ctx.log,

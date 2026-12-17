@@ -4,161 +4,273 @@
 
 import Foundation
 
-/// Result of the `diagnostics.exportBundle` call.
-public enum DiagnosticsExportBundleResult: Codable, Equatable, Sendable {
-  case saved(Saved)
-  case cancelled(Cancelled)
+extension VoiceStartParams {
+  public struct Call: Codable, Equatable, Sendable {
+    public let taskId: String?
+    public let expectedRunId: String?
+    public let requestId: String?
+    public let mini: Bool?
 
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: Discriminator.self)
-    switch try container.decode(String.self, forKey: .outcome) {
-    case "saved": self = try .saved(Saved(from: decoder))
-    case "cancelled": self = try .cancelled(Cancelled(from: decoder))
-    default:
-      throw DecodingError.dataCorruptedError(
-        forKey: .outcome, in: container,
-        debugDescription: "Unknown DiagnosticsExportBundleResult outcome.")
-    }
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    switch self {
-    case .saved(let value): try value.encode(to: encoder)
-    case .cancelled(let value): try value.encode(to: encoder)
-    }
-  }
-
-  private enum Discriminator: String, CodingKey {
-    case outcome
-  }
-
-  public struct Saved: Codable, Equatable, Sendable {
-    public let fileName: String
-    public let archiveBytes: Int
-    public let omittedFileCount: Int
-
-    public init(fileName: String, archiveBytes: Int, omittedFileCount: Int) {
-      self.fileName = fileName
-      self.archiveBytes = archiveBytes
-      self.omittedFileCount = omittedFileCount
+    public init(taskId: String?, expectedRunId: String?, requestId: String?, mini: Bool?) {
+      self.taskId = taskId
+      self.expectedRunId = expectedRunId
+      self.requestId = requestId
+      self.mini = mini
     }
 
     public init(from decoder: any Decoder) throws {
       let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.outcome, "saved")
-      fileName = try container.string(.fileName, minLength: 1, maxLength: 255)
-      archiveBytes = try container.integer(.archiveBytes, minimum: 1)
-      omittedFileCount = try container.integer(.omittedFileCount, minimum: 0)
+      try container.literal(.kind, "call")
+      taskId = try container.optional(.taskId) {
+        try container.string($0, minLength: 1, maxLength: 128)
+      }
+      expectedRunId = try container.optional(.expectedRunId) {
+        try container.string($0, minLength: 1, maxLength: 128)
+      }
+      requestId = try container.optional(.requestId) {
+        try container.string($0, minLength: 1, maxLength: 128)
+      }
+      mini = try container.optional(.mini) { try container.boolean($0) }
     }
 
     public func encode(to encoder: any Encoder) throws {
       var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode("saved", forKey: .outcome)
-      try container.encode(fileName, forKey: .fileName)
-      try container.encode(archiveBytes, forKey: .archiveBytes)
-      try container.encode(omittedFileCount, forKey: .omittedFileCount)
+      try container.encode("call", forKey: .kind)
+      try container.encodeIfPresent(taskId, forKey: .taskId)
+      try container.encodeIfPresent(expectedRunId, forKey: .expectedRunId)
+      try container.encodeIfPresent(requestId, forKey: .requestId)
+      try container.encodeIfPresent(mini, forKey: .mini)
     }
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
-      case outcome
-      case fileName
-      case archiveBytes
-      case omittedFileCount
-    }
-  }
-
-  public struct Cancelled: Codable, Equatable, Sendable {
-    public init() {}
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.outcome, "cancelled")
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode("cancelled", forKey: .outcome)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case outcome
+      case kind
+      case taskId
+      case expectedRunId
+      case requestId
+      case mini
     }
   }
 }
 
-/// Params of the `diagnostics.restartService` call.
-public typealias DiagnosticsRestartServiceParams = NativeEmpty
+extension VoiceStartParams {
+  public struct Trial: Codable, Equatable, Sendable {
+    public let direction: Direction
+    public let connectionId: String?
+    public let configRevision: Int?
+    public let profileId: String?
 
-/// Result of the `diagnostics.restartService` call.
-public enum DiagnosticsRestartServiceResult: Codable, Equatable, Sendable {
-  case ok(Ok)
-  case notOk(NotOk)
+    public init(
+      direction: Direction, connectionId: String?, configRevision: Int?, profileId: String?
+    ) {
+      self.direction = direction
+      self.connectionId = connectionId
+      self.configRevision = configRevision
+      self.profileId = profileId
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      try container.literal(.kind, "trial")
+      direction = try container.value(.direction, Direction.self)
+      connectionId = try container.optional(.connectionId) {
+        try container.string($0, minLength: 1, maxLength: 128)
+      }
+      configRevision = try container.optional(.configRevision) {
+        try container.integer($0, minimum: 0)
+      }
+      profileId = try container.optional(.profileId) {
+        try container.string($0, minLength: 1, maxLength: 128)
+      }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("trial", forKey: .kind)
+      try container.encode(direction, forKey: .direction)
+      try container.encodeIfPresent(connectionId, forKey: .connectionId)
+      try container.encodeIfPresent(configRevision, forKey: .configRevision)
+      try container.encodeIfPresent(profileId, forKey: .profileId)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case kind
+      case direction
+      case connectionId
+      case configRevision
+      case profileId
+    }
+
+    public enum Direction: String, Codable, Equatable, Sendable {
+      case input
+      case output
+      case duplex
+    }
+  }
+}
+
+/// Result of the `voice.start` call.
+public struct VoiceStartResult: Codable, Equatable, Sendable {
+  public let sessionId: String
+  public let turnId: String
+
+  public init(sessionId: String, turnId: String) {
+    self.sessionId = sessionId
+    self.turnId = turnId
+  }
 
   public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: Discriminator.self)
-    switch try container.decode(Bool.self, forKey: .ok) {
-    case true: self = try .ok(Ok(from: decoder))
-    case false: self = try .notOk(NotOk(from: decoder))
-    }
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    sessionId = try container.string(.sessionId, minLength: 1, maxLength: 128)
+    turnId = try container.string(.turnId, minLength: 1, maxLength: 128)
   }
 
-  public func encode(to encoder: any Encoder) throws {
-    switch self {
-    case .ok(let value): try value.encode(to: encoder)
-    case .notOk(let value): try value.encode(to: encoder)
-    }
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case sessionId
+    case turnId
+  }
+}
+
+/// Params of the `voice.control` call.
+public struct VoiceControlParams: Codable, Equatable, Sendable {
+  public let sessionId: String
+  public let turnId: String
+  public let action: Action
+
+  public init(sessionId: String, turnId: String, action: Action) {
+    self.sessionId = sessionId
+    self.turnId = turnId
+    self.action = action
   }
 
-  private enum Discriminator: String, CodingKey {
-    case ok
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    sessionId = try container.string(.sessionId, minLength: 1, maxLength: 128)
+    turnId = try container.string(.turnId, minLength: 1, maxLength: 128)
+    action = try container.value(.action, Action.self)
   }
 
-  public struct Ok: Codable, Equatable, Sendable {
-    public init() {}
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.ok, true)
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode(true, forKey: .ok)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case ok
-    }
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case sessionId
+    case turnId
+    case action
   }
 
-  public struct NotOk: Codable, Equatable, Sendable {
-    public let reasonCode: String
-    public let summary: String
+  public enum Action: String, Codable, Equatable, Sendable {
+    case finish
+    case cancel
+    case pause
+    case resume
+    case end
+    case collapse
+    case expand
+    case mute
+    case unmute
+    case speakerOn
+    case speakerOff
+    case interrupt
+    case delivered
+    case share
+    case stopSharing
+  }
+}
 
-    public init(reasonCode: String, summary: String) {
-      self.reasonCode = reasonCode
-      self.summary = summary
-    }
+/// Result of the `voice.control` call.
+public typealias VoiceControlResult = NativeEmpty
 
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.ok, false)
-      reasonCode = try container.string(
-        .reasonCode, minLength: 1, maxLength: 96, pattern: "^[a-z][a-z0-9_.-]{0,95}$")
-      summary = try container.string(.summary, maxLength: 240)
-    }
+/// Params of the `voice.capabilities` call.
+public typealias VoiceCapabilitiesParams = NativeEmpty
 
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode(false, forKey: .ok)
-      try container.encode(reasonCode, forKey: .reasonCode)
-      try container.encode(summary, forKey: .summary)
-    }
+/// Result of the `voice.capabilities` call.
+public struct VoiceCapabilitiesResult: Codable, Equatable, Sendable {
+  public let device: String
+  public let microphone: Bool
+  public let speech: Bool
+  public let installed: Bool
+  public let language: String
+  public let engine: Engine
+  public let assets: Assets
 
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case ok
-      case reasonCode
-      case summary
-    }
+  public init(
+    device: String, microphone: Bool, speech: Bool, installed: Bool, language: String,
+    engine: Engine, assets: Assets
+  ) {
+    self.device = device
+    self.microphone = microphone
+    self.speech = speech
+    self.installed = installed
+    self.language = language
+    self.engine = engine
+    self.assets = assets
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    device = try container.string(.device, maxLength: 512)
+    microphone = try container.boolean(.microphone)
+    speech = try container.boolean(.speech)
+    installed = try container.boolean(.installed)
+    language = try container.string(.language, maxLength: 128)
+    engine = try container.value(.engine, Engine.self)
+    assets = try container.value(.assets, Assets.self)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case device
+    case microphone
+    case speech
+    case installed
+    case language
+    case engine
+    case assets
+  }
+
+  public enum Engine: String, Codable, Equatable, Sendable {
+    case analyzer
+    case recognizer
+    case unavailable
+  }
+
+  public enum Assets: String, Codable, Equatable, Sendable {
+    case installed
+    case missing
+    case downloading
+    case unsupported
+    case unknown
+  }
+}
+
+/// Params of the `voice.install` call.
+public struct VoiceInstallParams: Codable, Equatable, Sendable {
+  public let language: String
+
+  public init(language: String) {
+    self.language = language
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    language = try container.string(.language, minLength: 1, maxLength: 128)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case language
+  }
+}
+
+/// Result of the `voice.install` call.
+public struct VoiceInstallResult: Codable, Equatable, Sendable {
+  public let started: Bool
+
+  public init(started: Bool) {
+    self.started = started
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    started = try container.boolean(.started)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case started
   }
 }

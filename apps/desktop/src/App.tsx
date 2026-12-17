@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TooltipProvider } from '@atd/ui/components/tooltip';
+import { VoiceHost } from './features/voice/voice-host';
 import { Composer } from './components/composer';
 import { captureComposerContent } from './components/composer-content';
 import { FileDropOverlay } from './components/file-drop-overlay';
@@ -45,7 +46,7 @@ import { useServiceStarting } from './features/service/use-service-starting';
 import { MAX_ATTACHMENTS, type QuoteSource } from '@atd/agent-contracts';
 import type { AgentSnapshot } from './client/agent/bridge';
 import type { Block } from './client/agent/transcript-schema';
-import { appendChip, quoteChip } from './features/composer-editor/draft';
+import { appendChip, isEmptyDraft, quoteChip } from './features/composer-editor/draft';
 import { ComposerLeaveContext } from './features/composer-editor/use-composer-editor';
 import { draftFiles } from './features/composer-editor/draft-attachments';
 import type { FileRef } from './client/agent/task-schema';
@@ -192,136 +193,146 @@ export function App() {
   return (
     <TooltipProvider delayDuration={350}>
       <main className="task-panel" aria-label={t('header.panelLabel')} data-figma-node="336:1149">
-        {/* Until the service first settles nothing in the panel can work, so the loading takes the
+        <VoiceHost
+          settings={snapshot?.voice}
+          bound={bound}
+          policy={policy}
+          openTask={openTask}
+          canRestore={(view === 'new' || view === 'task') && !side.view && isEmptyDraft(draft)}
+        >
+          {/* Until the service first settles nothing in the panel can work, so the loading takes the
             whole panel. macOS keeps its native traffic lights over it. */}
-        {starting ? (
-          <ServiceStarting />
-        ) : (
-          <>
-            <PanelHeader
-              view={view}
-              taskId={taskId}
-              title={title}
-              task={view === 'task' && !current.unsaved ? (current.detail?.task ?? null) : null}
-              context={view === 'task' ? (current.detail?.context ?? null) : null}
-              onNewTask={newTask}
-              onToggleView={toggleView}
-              onOpenSettings={openSettingsWindow}
-            />
-            {/* Everything below the header; composer overlays stay inside it. */}
-            <div ref={setPanelBody} className="panel-body">
-              {glow && (view === 'new' || view === 'task') && (
-                <WaitingGlow phase={newChat.waitPhase} />
-              )}
-              <ServiceBanner onOpenSettings={openSettingsWindow} />
-              <WelcomePresence shown={view === 'new'} {...newChat.welcome}>
-                <HomeView
-                  ref={homeRoot}
-                  commands={agent.snapshot?.commands ?? []}
-                  tasks={agent.snapshot?.tasks ?? []}
-                  activity={agent.snapshot?.activity ?? NO_ACTIVITY}
-                  homeEmpty={snapshot?.homeEmpty ?? null}
-                  onOpenTask={openTask}
-                  onChooseCommand={(id) =>
-                    chooseOrRunCommand(agent.snapshot?.commands ?? [], id, chooseCommand)
-                  }
-                />
-              </WelcomePresence>
-              {view === 'history' && (
-                <PanelSectionSuspense kind="history" label={t('header.tasks')}>
-                  <TaskHistory tasks={agent.snapshot?.tasks ?? []} onChoose={openTask} />
-                </PanelSectionSuspense>
-              )}
-              {view === 'apps' && (
-                <PanelSectionSuspense kind="apps" label={tApps('panel.label')}>
-                  <AppsView onCreate={createApp} onOpenTask={openTask} />
-                </PanelSectionSuspense>
-              )}
-              {view === 'input' && prepared && (
-                <PanelSectionSuspense kind="input" label={prepared.command.name}>
-                  <CommandInput
-                    key={prepared.command.id}
-                    prepared={prepared}
-                    onChange={(input) => setPrepared({ ...prepared, input })}
-                    onOutputChange={(output) => setPrepared({ ...prepared, output })}
-                    policy={policy}
-                    onRun={submitDraft}
-                    onOpenSettings={() => void openCommandSettings(prepared.command.id)}
-                    pending={pending}
-                    connections={snapshot?.connections ?? []}
-                    model={model}
+          {starting ? (
+            <ServiceStarting />
+          ) : (
+            <>
+              <PanelHeader
+                view={view}
+                taskId={taskId}
+                title={title}
+                task={view === 'task' && !current.unsaved ? (current.detail?.task ?? null) : null}
+                context={view === 'task' ? (current.detail?.context ?? null) : null}
+                onNewTask={newTask}
+                onToggleView={toggleView}
+                onOpenSettings={openSettingsWindow}
+              />
+              {/* Everything below the header; composer overlays stay inside it. */}
+              <div ref={setPanelBody} className="panel-body">
+                {glow && (view === 'new' || view === 'task') && (
+                  <WaitingGlow phase={newChat.waitPhase} />
+                )}
+                <ServiceBanner onOpenSettings={openSettingsWindow} />
+                <WelcomePresence shown={view === 'new'} {...newChat.welcome}>
+                  <HomeView
+                    ref={homeRoot}
+                    commands={agent.snapshot?.commands ?? []}
+                    tasks={agent.snapshot?.tasks ?? []}
+                    activity={agent.snapshot?.activity ?? NO_ACTIVITY}
+                    homeEmpty={snapshot?.homeEmpty ?? null}
+                    onOpenTask={openTask}
+                    onChooseCommand={(id) =>
+                      chooseOrRunCommand(agent.snapshot?.commands ?? [], id, chooseCommand)
+                    }
                   />
-                </PanelSectionSuspense>
-              )}
-              {view === 'task' && (
-                <div className="task-stage" {...newChat.stage}>
-                  {current.detail ? (
-                    <Suspense
-                      fallback={<ConversationPlaceholder label={t('header.loadingConversation')} />}
-                    >
-                      <PluginToolRendererContext value={renderPluginSurfaceTool}>
-                        <TaskStage
-                          detail={current.detail}
-                          subagents={subagents}
-                          child={child}
-                          side={side}
-                          requests={requests}
+                </WelcomePresence>
+                {view === 'history' && (
+                  <PanelSectionSuspense kind="history" label={t('header.tasks')}>
+                    <TaskHistory tasks={agent.snapshot?.tasks ?? []} onChoose={openTask} />
+                  </PanelSectionSuspense>
+                )}
+                {view === 'apps' && (
+                  <PanelSectionSuspense kind="apps" label={tApps('panel.label')}>
+                    <AppsView onCreate={createApp} onOpenTask={openTask} />
+                  </PanelSectionSuspense>
+                )}
+                {view === 'input' && prepared && (
+                  <PanelSectionSuspense kind="input" label={prepared.command.name}>
+                    <CommandInput
+                      key={prepared.command.id}
+                      prepared={prepared}
+                      onChange={(input) => setPrepared({ ...prepared, input })}
+                      onOutputChange={(output) => setPrepared({ ...prepared, output })}
+                      policy={policy}
+                      onRun={submitDraft}
+                      onOpenSettings={() => void openCommandSettings(prepared.command.id)}
+                      pending={pending}
+                      connections={snapshot?.connections ?? []}
+                      model={model}
+                    />
+                  </PanelSectionSuspense>
+                )}
+                {view === 'task' && (
+                  <div className="task-stage" {...newChat.stage}>
+                    {current.detail ? (
+                      <Suspense
+                        fallback={
+                          <ConversationPlaceholder label={t('header.loadingConversation')} />
+                        }
+                      >
+                        <PluginToolRendererContext value={renderPluginSurfaceTool}>
+                          <TaskStage
+                            detail={current.detail}
+                            subagents={subagents}
+                            child={child}
+                            side={side}
+                            requests={requests}
+                            policy={policy}
+                            pending={pending}
+                            connections={snapshot?.connections ?? []}
+                            model={model}
+                            nextSteps={nextSteps}
+                            onAttach={attachToDraft}
+                            onNewTask={newTask}
+                            onOpenTask={openTask}
+                            onRemember={remember}
+                            onQuote={quoteToDraft}
+                          />
+                        </PluginToolRendererContext>
+                      </Suspense>
+                    ) : (
+                      <ConversationPlaceholder label={t('header.loadingConversation')} />
+                    )}
+                  </div>
+                )}
+                {/* The composer serves the side chat's task while one shows, with its subagents; on
+                  the home its ↑/↓ reach the launch row and the task cards. */}
+                {(view === 'new' || view === 'task') && (
+                  <SubagentContext value={side.taskId ? side.subagents : subagents}>
+                    <SideChatContext value={sideChats}>
+                      <ComposerLeaveContext value={leaveComposer}>
+                        <Composer
+                          key={`composer-${newChat.composerKey(draftKey)}-${draftRevision}`}
+                          {...bound}
+                          draft={draft}
                           policy={policy}
+                          onPolicyChange={changePolicy}
+                          onChange={changeDraft}
+                          onSubmit={submitDraft}
                           pending={pending}
+                          followup={view === 'task'}
+                          shortcuts={shortcuts}
                           connections={snapshot?.connections ?? []}
                           model={model}
-                          nextSteps={nextSteps}
-                          onAttach={attachToDraft}
-                          onNewTask={newTask}
-                          onOpenTask={openTask}
-                          onRemember={remember}
-                          onQuote={quoteToDraft}
+                          onOpenSettings={openSettingsWindow}
+                          consents={consents}
+                          quickActions={quickActions}
+                          tasks={agent.snapshot?.tasks ?? []}
+                          overlayBoundary={panelBody}
+                          dispatch={newChat.dispatch}
                         />
-                      </PluginToolRendererContext>
-                    </Suspense>
-                  ) : (
-                    <ConversationPlaceholder label={t('header.loadingConversation')} />
-                  )}
-                </div>
-              )}
-              {/* The composer serves the side chat's task while one shows, with its subagents; on
-                  the home its ↑/↓ reach the launch row and the task cards. */}
-              {(view === 'new' || view === 'task') && (
-                <SubagentContext value={side.taskId ? side.subagents : subagents}>
-                  <SideChatContext value={sideChats}>
-                    <ComposerLeaveContext value={leaveComposer}>
-                      <Composer
-                        key={`composer-${newChat.composerKey(draftKey)}-${draftRevision}`}
-                        {...bound}
-                        draft={draft}
-                        policy={policy}
-                        onPolicyChange={changePolicy}
-                        onChange={changeDraft}
-                        onSubmit={submitDraft}
-                        pending={pending}
-                        followup={view === 'task'}
-                        shortcuts={shortcuts}
-                        connections={snapshot?.connections ?? []}
-                        model={model}
-                        onOpenSettings={openSettingsWindow}
-                        consents={consents}
-                        quickActions={quickActions}
-                        tasks={agent.snapshot?.tasks ?? []}
-                        overlayBoundary={panelBody}
-                        dispatch={newChat.dispatch}
-                      />
-                    </ComposerLeaveContext>
-                  </SideChatContext>
-                </SubagentContext>
-              )}
-              <PluginViewLayer taskId={conversationId} onOpenTask={openTask} />
-              {/* Dropped files land in the draft whichever view is open. */}
-              <FileDropOverlay room={MAX_ATTACHMENTS - draftFiles(draft).length} />
-              {newChat.flight && <MessageFlight {...newChat.flight} root={panelBody} />}
-            </div>
-          </>
-        )}
-        <PanelModalHost snapshot={snapshot} view={view} ready={!starting} />
+                      </ComposerLeaveContext>
+                    </SideChatContext>
+                  </SubagentContext>
+                )}
+                <PluginViewLayer taskId={conversationId} onOpenTask={openTask} />
+                {/* Dropped files land in the draft whichever view is open. */}
+                <FileDropOverlay room={MAX_ATTACHMENTS - draftFiles(draft).length} />
+                {newChat.flight && <MessageFlight {...newChat.flight} root={panelBody} />}
+              </div>
+            </>
+          )}
+          <PanelModalHost snapshot={snapshot} view={view} ready={!starting} />
+        </VoiceHost>
         <ToastHost top={65} />
       </main>
     </TooltipProvider>

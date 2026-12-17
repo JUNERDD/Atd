@@ -16,6 +16,7 @@ import { PanelTitle } from './panel-title';
 import { useConversationControls } from './transcript/conversation-controls';
 import { HintButton } from './transcript/find/hint-button';
 import { FIND_ACCELERATOR } from './transcript/find/use-find-shortcut';
+import { PhoneButton } from '../voice/voice-entry';
 import { UpdateButton } from './update-button';
 import { preloadPanelView, SessionMenu } from './panel-view-loaders';
 import type { PanelView } from './use-task-panel';
@@ -144,6 +145,7 @@ export function PanelHeader({
       <PanelTitle key={view === 'task' ? taskId : view} title={title} task={task} />
       <nav className="header-controls" aria-label={t('header.controlsLabel')}>
         <UpdateButton />
+        <PhoneButton />
         {task && (
           <Suspense fallback={null}>
             <SessionMenu task={task} context={context} />

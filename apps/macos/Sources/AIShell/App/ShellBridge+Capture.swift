@@ -75,7 +75,7 @@ extension ScreenshotCaptureResult {
       self = .ok(
         Ok(
           file: shot.file, context: shot.context, capturedAt: shot.capturedAt,
-          launch: shot.launch.map { Ok.Launch($0, selection: shot.selection) },
+          launch: shot.launch.flatMap { Ok.Launch($0, selection: shot.selection) },
           target: shot.target.map(Ok.Target.init)))
     case .cancelled: self = .notOk(.init(reason: .cancelled))
     case .notPermitted: self = .notOk(.init(reason: .notPermitted))
@@ -90,8 +90,9 @@ extension ScreenshotCaptureResult.Ok.Launch {
   /// (``CommandLaunch/event(target:)``). `selection` is the text the screenshot's text mode
   /// offered when the capture ended (``ScreenshotAttachment/selection``: paragraphs in reading
   /// order, blank lines apart, nothing a mosaic touches); nil with text mode off.
-  init(_ launch: CaptureLaunch, selection: String? = nil) {
+  init?(_ launch: CaptureLaunch, selection: String? = nil) {
     switch launch {
+    case .voice: return nil
     case .command(let command):
       let intent: Command.Intent? =
         switch command.intent {

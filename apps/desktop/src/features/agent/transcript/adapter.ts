@@ -1,8 +1,9 @@
 import { LOAD_SKILL_TOOL, TODO_TOOL, WEB_FETCH_TOOL, WEB_SEARCH_TOOL } from '@atd/agent-contracts';
-import type { ResolvedModel, TaskRun } from '../../../client/agent/task-schema';
+import type { TaskRun } from '../../../client/agent/task-schema';
 import type { Block, BlockOf, ToolStatus } from '../../../client/agent/transcript-schema';
 import { buildActivityPhase, isViewLive, type ActivityPhase } from './phases';
 import { reuseProjection, type ProjectionCache } from './projection-cache';
+import { modelNameForRun } from './run-prompt';
 import { subagentLaunches } from './subagent-call';
 import { measureTurn, type TurnGeneration } from './token-rate';
 import type { TurnWaitingKind } from './turn-header';
@@ -242,13 +243,6 @@ function adaptBlock(block: Block, requests: RequestIndex): ViewBlock {
       return { ...base, role: 'system', text: '', streaming: false, status: null, tool: null };
     }
   }
-}
-
-/** Display name for a frozen or legacy model reference; empty when the run is unknown. */
-export function modelNameForRun(run: TaskRun | undefined): string {
-  const model: ResolvedModel | undefined = run?.snapshot.model;
-  if (!model) return '';
-  return 'definition' in model ? model.definition.name : model.modelId;
 }
 
 function waitingKindFor(view: ViewBlock[]): TurnWaitingKind {

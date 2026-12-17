@@ -15,6 +15,8 @@ export interface PluginViewTarget {
   pluginId: string;
   view: string;
   context?: HostViewContext;
+  /** An approved navigation cannot pass context to a replacement plugin. */
+  expectedRevision?: string;
   /**
    * A view another place had open and hands over (the `/` list to the panel overlay): its
    * instance and tree, so the plugin keeps its state and no `load` is sent.
@@ -124,13 +126,22 @@ export class PluginViewSession {
     const generation = this.generation;
     const counted = event.type !== 'search';
     if (counted) this.wait(1);
-    const { pluginId, view } = this.target;
+    const { pluginId, view, expectedRevision } = this.target;
     void Promise.resolve()
-      .then(() =>
-        serviceApi().sendPluginViewEvent(pluginId, view, { instance: this.instance, event }),
-      )
+      .then(() => {
+        // StrictMode can release and restart a view before this microtask. Send only
+        // the live load, so an approved navigation never runs its predecessor as well.
+        if (!this.running || generation !== this.generation) return;
+        return serviceApi().sendPluginViewEvent(pluginId, view, {
+          instance: this.instance,
+          event,
+          ...(expectedRevision ? { expectedRevision } : {}),
+        });
+      })
       .then(
-        (answer) => this.answer(generation, id, () => this.apply(answer)),
+        (answer) => {
+          if (answer) this.answer(generation, id, () => this.apply(answer));
+        },
         (error: unknown) =>
           this.answer(generation, id, () =>
             this.update({

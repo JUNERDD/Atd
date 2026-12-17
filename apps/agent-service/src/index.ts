@@ -11,6 +11,7 @@ import { automationComputer } from './automations/computer-deps.js';
 import { createComputerGrantCheck } from './computer/grants-live.js';
 import { ComputerRuntime } from './computer/runtime.js';
 import { syncStarterCommands } from './commands/starters.js';
+import { SpokenTurnStore } from './commands/spoken-turn.js';
 import { CommandStore } from './commands/store.js';
 import {
   clearEndpoint,
@@ -22,6 +23,7 @@ import {
 import { ConfirmStore } from './confirms.js';
 import { EventLog } from './event-log.js';
 import { FolderStore } from './folders/store.js';
+import { CallReviewStore } from './harness/call-review.js';
 import { invalidateOffRoute } from './invalidate.js';
 import { Ledger } from './ledger.js';
 import { createLogger } from './logging.js';
@@ -170,6 +172,7 @@ export async function createService(
     automations: () => automations.store.data.definitions.automations.map(({ name }) => name),
     notify: (taskId) => invalidateOffRoute(app, { type: 'invalidate', scope: 'task', taskId }),
   });
+  const callReviews = new CallReviewStore();
   const runnerContext: RunnerContext = {
     ledger,
     events,
@@ -183,6 +186,8 @@ export async function createService(
     nextSteps,
     runtimes,
     notices: pluginNotices,
+    callReviews,
+    spoken: new SpokenTurnStore(callReviews),
   };
   const titles = new TaskTitles({
     ledger,

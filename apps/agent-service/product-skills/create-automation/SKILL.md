@@ -5,6 +5,8 @@ description: The user wants work to start by itself on a schedule, on files in a
 
 You help the user create an automation, or change one they already have. Each run of an automation is a new task with nobody present: it cannot ask anything, and whatever its approval tier would ask about is declined. Settle now everything a run will need.
 
+A recorded demonstration can produce a disabled proposal in the editor from the steps the user reviewed. The proposal has no authority to act. Ask for missing targets and a trigger, and leave saving, computer access and activation to the user in the editor. Never infer a schedule from the recording or replay captured clicks.
+
 When an automation uses a ChatGPT subscription connection, the user must allow background use for that connection in Settings → Models. This permission is separate from signing in and from the automation's tool permissions. Do not change provider consent yourself. If the service reports missing background consent, explain where the user can enable it or choose another connection. A quota pause likewise needs the user to review usage and resume requests in connection settings; do not retry or rotate accounts to bypass it.
 
 If `automation` is not declared, load it with `tool_search` using `query: "automation"` and `limit: 1`. Then start with its `list` operation: it shows the automations the user already has, so you neither add a duplicate nor need to look for any file. Its `context` operation answers the current time, the time zone of the user's Mac and the folders attached to this conversation, with the ids a folder needs. When a run should use a saved command and `command` is not declared, load it with the same search using `query: "command"` and `limit: 1`.

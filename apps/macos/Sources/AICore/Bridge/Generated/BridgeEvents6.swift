@@ -10,17 +10,19 @@ public struct CommandProgressActionEvent: Codable, Equatable, Sendable {
   public let action: Action
   public let arguments: CommandArguments?
   public let compose: Compose?
+  public let voiceSessionId: String?
   public let adjust: Adjust?
   public let version: Int?
 
   public init(
     target: String, action: Action, arguments: CommandArguments?, compose: Compose?,
-    adjust: Adjust?, version: Int?
+    voiceSessionId: String?, adjust: Adjust?, version: Int?
   ) {
     self.target = target
     self.action = action
     self.arguments = arguments
     self.compose = compose
+    self.voiceSessionId = voiceSessionId
     self.adjust = adjust
     self.version = version
   }
@@ -33,6 +35,9 @@ public struct CommandProgressActionEvent: Codable, Equatable, Sendable {
       try container.value($0, CommandArguments.self)
     }
     compose = try container.optional(.compose) { try container.value($0, Compose.self) }
+    voiceSessionId = try container.optional(.voiceSessionId) {
+      try container.string($0, minLength: 1, maxLength: 128)
+    }
     adjust = try container.optional(.adjust) { try container.value($0, Adjust.self) }
     version = try container.optional(.version) {
       try container.integer($0, minimum: 1, maximum: 20)
@@ -45,6 +50,7 @@ public struct CommandProgressActionEvent: Codable, Equatable, Sendable {
     try container.encode(action, forKey: .action)
     try container.encodeIfPresent(arguments, forKey: .arguments)
     try container.encodeIfPresent(compose, forKey: .compose)
+    try container.encodeIfPresent(voiceSessionId, forKey: .voiceSessionId)
     try container.encodeIfPresent(adjust, forKey: .adjust)
     try container.encodeIfPresent(version, forKey: .version)
   }
@@ -54,6 +60,7 @@ public struct CommandProgressActionEvent: Codable, Equatable, Sendable {
     case action
     case arguments
     case compose
+    case voiceSessionId
     case adjust
     case version
   }
@@ -236,24 +243,6 @@ public struct RecordingAskEvent: Codable, Equatable, Sendable {
 
 /// Payload of the `recording.askStop` event.
 public struct RecordingAskStopEvent: Codable, Equatable, Sendable {
-  public let askId: String
-
-  public init(askId: String) {
-    self.askId = askId
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    askId = try container.string(.askId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case askId
-  }
-}
-
-/// Payload of the `recording.askOpen` event.
-public struct RecordingAskOpenEvent: Codable, Equatable, Sendable {
   public let askId: String
 
   public init(askId: String) {

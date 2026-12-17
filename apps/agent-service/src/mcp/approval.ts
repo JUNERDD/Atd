@@ -1,13 +1,16 @@
+import { randomUUID } from 'node:crypto';
 import {
+  CONFIRM_DETAIL_CHARS,
   errorMessage,
   mcpCapabilityId,
   type ConfirmReview,
   type ForcedAsk,
+  type McpServerConfig,
 } from '@atd/agent-contracts';
 import type { ConfirmStore } from '../confirms.js';
 import type { Logger } from '../logging.js';
 import { unattendedMcpCall } from '../unattended.js';
-import { McpError } from './errors.js';
+import { McpError, type OperationContext } from './errors.js';
 import { matchToolPattern } from './servers.js';
 
 /**
@@ -27,6 +30,8 @@ export interface McpApprovalContext {
   toolName: string;
   origin: string;
   args: Record<string, unknown>;
+  /** Explicit voice-call approval tag when raised from an active voice-call runner proxy. */
+  voiceApproval?: 'action';
   /** What the `auto` tier's review said before this confirm, shown on it. */
   review?: ConfirmReview;
   /**
@@ -59,6 +64,68 @@ export class McpApprovalBroker {
   }
 
   /**
+   * Enforces server policy, plugin `forcedBy`, voice-call click constraints (`op.callApproval`),
+   * task-tier preapproval, and per-operation confirmation for one validated tool call.
+   */
+  async approve(
+    op: OperationContext,
+    record: McpServerConfig,
+    toolName: string,
+    input: Record<string, unknown>,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const serverId = record.serverId;
+    const call = op.callApproval?.();
+    const askAlways = call?.askAlways === true;
+    if (
+      !askAlways &&
+      op.forcedBy === undefined &&
+      !McpApprovalBroker.approvalRequired(record.approveTools, toolName)
+    ) {
+      this.audit({
+        taskId: op.taskId,
+        runId: op.runId,
+        executionId: op.executionId,
+        operationId: op.operationId,
+        server: serverId,
+        tool: toolName,
+        decision: 'policy-allow',
+      });
+      return;
+    }
+    // The preapproval audits its own decision; a refused one hands its review to the confirm.
+    const preapproval = askAlways ? undefined : await op.preapprove?.(signal);
+    if (preapproval?.allowed) return;
+    const decision = await this.decide(
+      {
+        taskId: op.taskId,
+        runId: op.runId,
+        executionId: op.executionId,
+        toolCallId: op.toolCallId ?? randomUUID(),
+        serverId,
+        connectionId: record.connectionId,
+        toolName,
+        origin: 'facade',
+        args: input,
+        ...(call ? { voiceApproval: call.voiceApproval } : {}),
+        ...(preapproval?.review ? { review: preapproval.review } : {}),
+        ...(preapproval?.unattended ? { unattended: true } : {}),
+        ...(op.forcedBy ? { forcedBy: op.forcedBy } : {}),
+        ...(op.setStatus ? { setStatus: op.setStatus } : {}),
+      },
+      signal,
+    );
+    if (decision === 'deny') {
+      call?.onDeny();
+      throw new McpError(
+        'forbidden',
+        serverId,
+        `The user declined MCP tool ${toolName} on ${serverId}.`,
+      );
+    }
+  }
+
+  /**
    * Decides one operation via the task confirm channel. Abort propagates
    * (run cancel); expiry and decline both deny without caching. While the
    * confirm waits, the run shows `awaiting_confirmation`, as for the service
@@ -81,6 +148,14 @@ export class McpApprovalBroker {
       this.audit({ ...base, decision: 'deny', reason: 'unattended' });
       throw new McpError('forbidden', ctx.serverId, unattendedMcpCall(ctx.serverId, ctx.toolName));
     }
+    const voice = ctx.voiceApproval !== undefined;
+    const detail = JSON.stringify({ server: ctx.serverId, tool: ctx.toolName, args: ctx.args });
+    if (voice && detail.length > CONFIRM_DETAIL_CHARS)
+      throw new McpError(
+        'bad_request',
+        ctx.serverId,
+        'The full change cannot be shown for approval.',
+      );
     ctx.setStatus?.('awaiting_confirmation');
     try {
       const answer = await this.confirms.request(
@@ -94,11 +169,8 @@ export class McpApprovalBroker {
           // rides in title/detail, and no grant is ever cached for MCP.
           scope: { tool: 'mcp' },
           title: `MCP ${ctx.serverId} / ${ctx.toolName}`,
-          detail: JSON.stringify({
-            server: ctx.serverId,
-            tool: ctx.toolName,
-            args: ctx.args,
-          }).slice(0, 20000),
+          detail: voice ? detail : detail.slice(0, 20000),
+          ...(ctx.voiceApproval ? { voiceApproval: ctx.voiceApproval } : {}),
           ...(ctx.review ? { review: ctx.review } : {}),
           ...(ctx.forcedBy ? { forcedBy: ctx.forcedBy } : {}),
         },

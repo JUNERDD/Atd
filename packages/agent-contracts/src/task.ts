@@ -1,4 +1,11 @@
 import { Type, type Static } from 'typebox';
+import {
+  SpokenOpenSchema,
+  SpokenCommandStepSchema,
+  SpokenContinuationSchema,
+  SpokenTurnSchema,
+  VoiceBriefSchema,
+} from './spoken-turn.js';
 import { AppIdSchema } from './app-identity.js';
 import { MAX_ATTACHMENTS } from './attachments.js';
 import { CaptureAnswerActionSchema } from './capture-answer.js';
@@ -234,6 +241,12 @@ export const TaskRunSchema = Type.Object(
   {
     id: Identifier,
     operationId: OperationId,
+    voice: Type.Optional(SpokenTurnSchema),
+    voiceStep: Type.Optional(SpokenCommandStepSchema),
+    voiceContinuation: Type.Optional(SpokenContinuationSchema),
+    voiceIntermediate: Type.Optional(Type.Literal(true)),
+    voiceOpen: Type.Optional(SpokenOpenSchema),
+    voiceBrief: Type.Optional(VoiceBriefSchema),
     createdAt: Type.String(),
     status: RunStatusSchema,
     error: Type.String(),

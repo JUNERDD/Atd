@@ -1,54 +1,32 @@
-import type { RunPolicy } from './run-policy';
 import type { Static } from 'typebox';
 import type {
   CommandOutput,
   CompactRefusal,
   ContextBreakdown,
-  MemoryCreateRequest,
-  MemoryProblem,
-  MemoryProposal,
-  MemorySaveRequest,
-  MemorySettingsRequest,
-  MemoryUnit,
   TaskContextState,
   TaskSearchQuery,
   TaskSearchResponse,
+  VoiceNavigation,
 } from '@atd/agent-contracts';
 import type { ArgumentValues, CommandDefinition } from './command-schema';
-import type { AgentTask, Artifact, FileRef, RunSnapshot, TaskInput } from './task-schema';
+import type {
+  MemoryBridge,
+  MemoryProposalAccepted,
+  MemorySnapshot,
+  MemoryUnitWrite,
+} from './memory-bridge';
 import type { PermissionAnswer, PermissionRequest, PermissionTier } from './permission-schema';
 import type { AgentRequestSchema } from './request-schema';
+import type { RunPolicy } from './run-policy';
 import type { AutomationSessionTarget, CommandSession, ExtensionSession } from './session-handoff';
-import type { Block, ChildTranscriptPatch, QueueState, TranscriptPatch } from './transcript-schema';
 import type { TaskActivity } from './task-activity';
+import type { AgentTask, Artifact, FileRef, RunSnapshot, TaskInput } from './task-schema';
+import type { Block, ChildTranscriptPatch, QueueState, TranscriptPatch } from './transcript-schema';
 import type { SaveContent } from '../../native-bridge/calls';
 import type { CallParams, CallResult, EventPayload } from '../../native-bridge/client';
 
-/**
- * Memory as Settings, Personal's Memory tab and the `@` panel show it: every unit in Settings order
- * (a turned-off one stays listed, editable and deletable, but runs cannot read, search, learn from
- * or reference it), the learner's pending proposals, unit files the service could not read, and
- * the learning settings. `error` says why the last read failed, or that the service is not
- * connected; it is empty after a read that answered.
- */
-export interface MemorySnapshot {
-  units: MemoryUnit[];
-  proposals: MemoryProposal[];
-  problems: MemoryProblem[];
-  paused: boolean;
-  askFirst: boolean;
-  error: string;
-}
-/** What a unit write answers: the unit as saved, and the snapshot that lists it. */
-export interface MemoryUnitWrite {
-  unit: MemoryUnit;
-  snapshot: MemorySnapshot;
-}
-/** What accepting a proposal answers: the Personal skill a skill proposal created, if any. */
-export interface MemoryProposalAccepted {
-  skill: string | null;
-  snapshot: MemorySnapshot;
-}
+export type { MemoryBridge, MemoryProposalAccepted, MemorySnapshot, MemoryUnitWrite };
+
 /**
  * Everything about a task except its transcript. Published whole whenever run status, pending
  * requests or the queue change; the transcript travels separately as patches so status updates
@@ -147,6 +125,7 @@ export interface FocusWriteBridge {
   onOffer: (listener: () => void) => () => void;
   write: (request: FocusedWriteRequest) => Promise<TextWriteResult>;
 }
+
 /** What the progress HUD shows (`commandProgress.show` in the native bridge). */
 export type CommandProgressState = CallParams<'commandProgress.show'>['state'];
 /**
@@ -175,6 +154,7 @@ export interface LightCommandBridge {
   hide: (target: string) => Promise<void>;
   onAction: (listener: (action: CommandProgressAction) => void) => () => void;
 }
+
 export interface PreparedCommand {
   command: CommandDefinition;
   input: TaskInput;
@@ -194,6 +174,8 @@ export interface PreparedCommand {
    * from has no selection, so nothing offers to write over or after one.
    */
   composed?: true;
+  /** Set only by the native shortcut capsule, never by an editable input. */
+  voiceSessionId?: string;
   /** Present only for a launch from another app that recorded a focused field. */
   target?: WriteTarget;
   /**
@@ -222,7 +204,7 @@ export interface CommandLaunch {
   fromCapture?: true;
 }
 
-export interface AgentBridge {
+export interface AgentBridge extends MemoryBridge {
   get: () => Promise<AgentSnapshot>;
   detail: (taskId: string) => Promise<TaskDetail>;
   saveCommand: (command: CommandDefinition, expectedRevision: number) => Promise<CommandDefinition>;
@@ -258,6 +240,8 @@ export interface AgentBridge {
     runId: string,
     requestId: string,
     answer: PermissionAnswer,
+    /** The revision of the request the person actually reviewed. */
+    expectedRevision: number,
   ) => Promise<void>;
   /** Mid-run input on the active run's Pi session; rejects when the task has no active run. */
   queueMessage: (taskId: string, text: string, mode: 'followUp' | 'steer') => Promise<void>;
@@ -289,30 +273,6 @@ export interface AgentBridge {
   chooseFiles: () => Promise<PickedFiles>;
   /** Offers `content` under the suggested `name` in a save panel; false when cancelled. */
   saveFile: (name: string, content: SaveContent) => Promise<boolean>;
-  /** Reads memory; a failed read, or no connection, is reported in the snapshot's `error`. */
-  memory: () => Promise<MemorySnapshot>;
-  /**
-   * Pauses or resumes learning, or turns Ask before saving on or off. Each memory write below
-   * resolves after the snapshot it produced has been published as a `memory` event.
-   */
-  saveMemorySettings: (settings: MemorySettingsRequest) => Promise<MemorySnapshot>;
-  /** Creates a unit written in Settings; a missing name is derived from the description. */
-  createMemoryUnit: (input: MemoryCreateRequest) => Promise<MemoryUnitWrite>;
-  /**
-   * Saves the given fields of one unit. Rejects with the service's message when `revision` is
-   * stale (the unit changed since it was read) or a field is refused, such as a taken name.
-   */
-  saveMemoryUnit: (input: MemorySaveRequest) => Promise<MemoryUnitWrite>;
-  /** Moves one unit to the memory trash. */
-  deleteMemoryUnit: (id: string) => Promise<MemorySnapshot>;
-  /** Turns one unit on or off for runs. */
-  toggleMemoryUnit: (id: string, enabled: boolean) => Promise<MemorySnapshot>;
-  /** Clears a learned unit's New badge once it has been opened. */
-  markMemoryUnitReviewed: (id: string) => Promise<MemorySnapshot>;
-  /** Applies one proposal; a skill proposal creates that Personal skill and names it. */
-  acceptMemoryProposal: (id: string) => Promise<MemoryProposalAccepted>;
-  /** Drops one proposal without applying it. */
-  dismissMemoryProposal: (id: string) => Promise<MemorySnapshot>;
   artifact: (
     artifactId: string,
     operation: 'open' | 'reveal' | 'copy' | 'locate' | 'attach',
@@ -332,6 +292,18 @@ export interface AgentBridge {
   onCommandSession: (listener: (session: CommandSession) => void) => () => void;
   onAutomationSession: (listener: (automation: AutomationSessionTarget) => void) => () => void;
   onExtensionSession: (listener: (session: ExtensionSession) => void) => () => void;
+  /** Holds a task's transcript under a caller-owned key without moving the panel's `'page'` hold. */
+  holdTaskDetail?: (holder: string, taskId: string) => Promise<TaskDetail>;
+  /** Submits a run held under `holder` so its transcript follows the stream until `releaseTaskHold`. */
+  submitHeld?: (holder: string, request: Omit<SubmitRequest, 'action'>) => Promise<TaskDetail>;
+  /** Releases a non-page task hold acquired via `holdTaskDetail` or `submitHeld`. */
+  releaseTaskHold?: (holder: string) => void;
+  /** Reports a live voice call or task approval's plugin navigation claim/outcome. */
+  voiceNavigation?: (
+    taskId: string,
+    runId: string,
+    receipt: VoiceNavigation,
+  ) => Promise<{ ok: boolean }>;
   /** Present only in the panel's page under the native shell. */
   light?: LightCommandBridge;
   /** Present only in the panel's page under the native shell. */

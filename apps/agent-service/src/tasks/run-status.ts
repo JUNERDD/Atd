@@ -1,16 +1,27 @@
 import {
-  ANSWER_PREVIEW_CHARS,
+  answerPreview,
+  finalRunAnswer,
   isTerminalStatus,
   rootExecutionId,
   type RunStatus,
   type RunStatusData,
+  type ServiceBlock,
   type TaskRun,
 } from '@atd/agent-contracts';
+import type { CallReviewStore } from '../harness/call-review.js';
 import type { RunnerContext } from '../task-runner.js';
-import { createClamp } from '../transcript-details/clamp.js';
 
 /** Settled statuses whose result waits for the person to see it (`TaskRun.unread`). */
 const UNREAD: ReadonlySet<RunStatus> = new Set(['completed', 'failed', 'interrupted', 'unknown']);
+
+/** Voice calls require a trailing final answer; standard runs tolerate trailing tool/abort blocks. */
+export function runAnswer(run: TaskRun, blocks: readonly ServiceBlock[]): string {
+  return (
+    finalRunAnswer(blocks, run.id, {
+      allowTrailingActivity: run.voice?.kind !== 'call',
+    })?.text ?? ''
+  );
+}
 
 /** One status change of a root run; `answer` is its final answer when it completed. */
 export interface RunStatusChange {
@@ -28,7 +39,9 @@ export interface RunStatusChange {
  * suggestions marker (`NextStepJobs.markPending`) and its result (`markSettledResult`).
  */
 export async function writeRunStatus(
-  ctx: Pick<RunnerContext, 'ledger' | 'events' | 'nextSteps'>,
+  ctx: Pick<RunnerContext, 'ledger' | 'events' | 'nextSteps'> & {
+    callReviews?: CallReviewStore;
+  },
   taskId: string,
   change: RunStatusChange,
 ): Promise<void> {
@@ -39,9 +52,20 @@ export async function writeRunStatus(
     if (!task || !run || isTerminalStatus(run.status)) return null;
     if (run.status === 'stopping' && !isTerminalStatus(status)) return null;
     run.status = status;
+    const step = run.voiceStep ?? run.voiceContinuation;
+    // A model can finish its reply after the person said no. Preserve the real
+    // action outcome alongside the explanation it returned.
+    if (
+      (status === 'failed' || status === 'completed') &&
+      step &&
+      ctx.callReviews?.get(run.id)?.declined
+    )
+      step.halt = 'declined';
+    if (status !== 'running') delete run.voiceOpen;
     run.error = error;
     task.updatedAt = new Date().toISOString();
-    if (status === 'completed') ctx.nextSteps.markPending(task, run);
+    if (status === 'completed' && !run.voiceIntermediate && !step?.halt && !run.voiceStep?.receipt)
+      ctx.nextSteps.markPending(task, run);
     markSettledResult(run, change.answer);
     return settledResultData(run);
   });
@@ -68,21 +92,21 @@ export function markSettledResult(run: TaskRun, answer: string): void {
 }
 
 /** The result fields `markSettledResult` saved on `run`, as its status event carries them. */
-export function settledResultData(run: TaskRun): Pick<RunStatusData, 'answerPreview' | 'unread'> {
+export function settledResultData(
+  run: TaskRun,
+): Pick<
+  RunStatusData,
+  'answerPreview' | 'unread' | 'voiceBrief' | 'voiceIntermediate' | 'voiceReceipt' | 'voiceHalt'
+> {
+  const halt = (run.voiceStep ?? run.voiceContinuation)?.halt;
   return {
+    ...(run.voiceStep?.receipt ? { voiceReceipt: run.voiceStep.receipt } : {}),
+    ...(halt ? { voiceHalt: halt } : {}),
+    ...(run.voiceBrief && run.status === 'completed' && !run.voiceIntermediate
+      ? { voiceBrief: run.voiceBrief }
+      : {}),
+    ...(run.voiceIntermediate ? { voiceIntermediate: true as const } : {}),
     ...(run.answerPreview === undefined ? {} : { answerPreview: run.answerPreview }),
     ...(run.unread ? { unread: true as const } : {}),
   };
-}
-
-/**
- * The opening of `answer` as one paragraph (every run of whitespace, line breaks included, becomes
- * one space), cut with an ellipsis to fit `ANSWER_PREVIEW_CHARS`; undefined when it has no text.
- */
-function answerPreview(answer: string): string | undefined {
-  const paragraph = answer.replace(/\s+/g, ' ').trim();
-  if (!paragraph) return undefined;
-  if (paragraph.length <= ANSWER_PREVIEW_CHARS) return paragraph;
-  const opening = createClamp().text(paragraph, ANSWER_PREVIEW_CHARS - 1);
-  return `${opening.trimEnd()}…`;
 }

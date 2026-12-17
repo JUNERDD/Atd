@@ -103,6 +103,10 @@ function isShellPath(pathPattern: string): boolean {
     pathPattern === '/v1/integrations/wps-selection' ||
     pathPattern === '/v1/tasks/:taskId/views/:callId' ||
     pathPattern === '/v1/tasks/:taskId/views/:callId/widget' ||
+    pathPattern === '/v1/voice/resolve' ||
+    pathPattern === '/v1/voice/correct' ||
+    pathPattern === '/v1/voice/consents' ||
+    pathPattern === '/v1/voice/stream' ||
     pathPattern === '/v1/stream'
   );
 }
@@ -119,6 +123,12 @@ test('the route manifest classifies every route the service serves', async () =>
     'GET /v1/admin/routes',
     'POST /v1/admin/shutdown',
     'GET /v1/stream',
+    'GET /v1/voice/stream',
+    'POST /v1/voice/resolve',
+    'POST /v1/voice/consents',
+    'POST /v1/voice/correct',
+    'GET /v1/voice/connections',
+    'GET /v1/voice/vocabulary',
     'PUT /v1/mcp/servers/:serverId',
     'POST /v1/mcp/servers/:serverId/enabled',
     'DELETE /v1/mcp/servers/:serverId',
@@ -136,6 +146,7 @@ test('the route manifest classifies every route the service serves', async () =>
     // Automations: the page manages them; only the shell pulls and acknowledges their notices.
     'GET /v1/automations',
     'POST /v1/automations',
+    'POST /v1/automations/from-recording',
     'POST /v1/automations/preview',
     'GET /v1/automations/:id',
     'PUT /v1/automations/:id',

@@ -1,7 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   DEFAULT_COMMAND_TYPING,
+  DEFAULT_VOICE_SETTINGS,
+  type VoiceSettings,
   DEFAULT_GLOW_EFFECTS,
   DEFAULT_HOME_EMPTY_SETTING,
   DEFAULT_LAYOUT_SETTING,
@@ -51,6 +54,7 @@ function settingsFile(root: string): string {
 /** The stored settings file, or null while no client has written one. */
 export async function readStoredSettings(
   root: string,
+  backupBeforeVoice = false,
 ): Promise<Static<typeof SettingsFileSchema> | null> {
   let raw: string;
   try {
@@ -59,7 +63,20 @@ export async function readStoredSettings(
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null;
     throw error;
   }
-  return parse(SettingsFileSchema, upgradeSettingsFile(JSON.parse(raw)));
+  const previous: unknown = JSON.parse(raw);
+  const parsed = parse(SettingsFileSchema, upgradeSettingsFile(previous));
+  if (
+    backupBeforeVoice &&
+    typeof previous === 'object' &&
+    previous &&
+    'settings' in previous &&
+    previous.settings &&
+    typeof previous.settings === 'object' &&
+    !('voice' in previous.settings)
+  ) {
+    await atomicWrite(path.join(root, 'settings.pre-voice.v1.json'), previous);
+  }
+  return parsed;
 }
 
 /**
@@ -101,6 +118,35 @@ function shortcutHolders(
  * The shell policy mirrors the stored allowlist on load and on every write.
  */
 export class SettingsStore {
+  private checkVoice?: (voice: VoiceSettings) => void;
+  private onVoiceChange?: (previous: VoiceSettings, next: VoiceSettings) => void;
+
+  bindVoice(
+    validate: (voice: VoiceSettings) => void,
+    changed: (previous: VoiceSettings, next: VoiceSettings) => void,
+  ) {
+    this.checkVoice = validate;
+    this.onVoiceChange = changed;
+  }
+
+  /** A deleted or replaced revision cannot redirect a reader to a new destination. */
+  reconcileVoice(valid: (id: string, revision: number) => boolean) {
+    return this.serialize(async () => {
+      const settings = structuredClone(this.state.settings);
+      const { voice } = settings;
+      let changed = false;
+      for (const key of ['input', 'output', 'call'] as const) {
+        const choice = voice[key];
+        if (choice?.kind !== 'connection' || valid(choice.id, choice.configRevision)) continue;
+        if (key === 'call') voice.call = null;
+        else voice[key] = { kind: 'system' };
+        if (key === 'input') voice.shareVocabulary = false;
+        changed = true;
+      }
+      return changed ? this.write(settings, this.state.initialized) : this.current();
+    });
+  }
+
   private chain: Promise<void> = Promise.resolve();
 
   private constructor(
@@ -113,9 +159,10 @@ export class SettingsStore {
   /** `defaultTier` is the operator's `--tier`, the new-task tier until a client picks one. */
   static async load(root: string, defaultTier: PermissionTier): Promise<SettingsStore> {
     const file = settingsFile(root);
-    const stored = await readStoredSettings(root);
+    const stored = await readStoredSettings(root, true);
     if (!stored) {
       const settings: UserSettings = {
+        voice: structuredClone(DEFAULT_VOICE_SETTINGS),
         language: null,
         appearance: null,
         glowEffects: DEFAULT_GLOW_EFFECTS,
@@ -169,6 +216,7 @@ export class SettingsStore {
 
   /** The dev import already committed this validated snapshot while route writes were excluded. */
   acceptImported(snapshot: SettingsResponse): void {
+    this.onVoiceChange?.(this.state.settings.voice, snapshot.settings.voice);
     this.state = structuredClone(snapshot);
     setUserShellAllowlist(snapshot.settings.shellAllowlist);
   }
@@ -200,8 +248,13 @@ export class SettingsStore {
           shortcutHolders({ ...this.state.settings, ...fields }),
           shortcutHolders(this.state.settings),
         );
+      const previous = this.state.settings.voice;
+      const voice = { ...previous, ...fields.voice };
+      if (fields.voice?.input && !isDeepStrictEqual(previous.input, voice.input))
+        voice.shareVocabulary = fields.voice.shareVocabulary ?? false;
+      if (fields.voice) this.checkVoice?.(voice);
       return this.write(
-        { ...this.state.settings, ...withFirstTypingAnimation(this.state.settings, fields) },
+        { ...this.state.settings, ...withFirstTypingAnimation(this.state.settings, fields), voice },
         true,
       );
     });
@@ -249,6 +302,7 @@ export class SettingsStore {
     const settings = parse(UserSettingsSchema, next);
     const revision = this.state.revision + 1;
     await atomicWrite(this.file, { version: 1, revision, initialized, settings });
+    this.onVoiceChange?.(this.state.settings.voice, settings.voice);
     this.state = { settings, revision, initialized };
     setUserShellAllowlist(settings.shellAllowlist);
     return this.current();

@@ -15,7 +15,7 @@ import {
 } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
 import { McpApprovalBroker } from './approval.js';
-import type { McpPreapproval } from './errors.js';
+import type { McpCallApproval, McpPreapproval } from './errors.js';
 import type { McpFacade } from './facade.js';
 import { mcpProxyName, mcpProxyPrefix } from './proxy-names.js';
 import { mcpProxyTool, proxyNamespace } from './proxy-tool.js';
@@ -49,6 +49,8 @@ export interface McpProxyHost {
    * settles (`OperationContext.setStatus`).
    */
   setStatus: (status: 'awaiting_confirmation' | 'running') => void;
+  /** Voice-call confirmation rules for the active runner execution (`OperationContext.callApproval`). */
+  callApproval?: () => McpCallApproval | undefined;
 }
 
 /** One proxy call the server's approval policy guards. */

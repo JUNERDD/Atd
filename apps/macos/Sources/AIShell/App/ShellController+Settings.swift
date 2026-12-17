@@ -15,6 +15,7 @@ extension ShellController {
         role: .settings, fragment: fragment, services: services, bridge: bridge)
       host.setState(.accessibilityTrust(.init(trusted: trust.isTrusted)))
       host.setState(.screenRecordingTrust(.init(trusted: screenRecording.isTrusted)))
+      host.onDocumentUnload = { [weak bridge, weak host] in bridge?.shell?.voice.unload(host) }
       bridge.shell?.replayPins(to: host)
       bridge.shell?.replayComputer(to: host)
       bridge.shell?.replayMiniPanel(to: host)
