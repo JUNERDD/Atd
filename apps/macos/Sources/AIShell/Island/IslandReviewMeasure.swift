@@ -63,7 +63,10 @@ extension IslandController {
     let inner = max(width - IslandMetrics.cardPadding * 2, 1)
     if reviewMeasures.measuredWidth != width {
       reviewMeasures.measuredWidth = width
-      reviewMeasures.chromeHeight = Self.height(of: card, width: width)
+      // A reused host can retain the collapsed height of the Show Changes switch on macOS 27.
+      // Measure fresh when the chrome or width changes, then reuse the height as text streams.
+      let framed = card.frame(width: width).fixedSize(horizontal: false, vertical: true)
+      reviewMeasures.chromeHeight = NSHostingView(rootView: framed).fittingSize.height
     }
     let answerHeight: Double =
       if let changes = measuredReview.changes, model.review.showsChanges {
