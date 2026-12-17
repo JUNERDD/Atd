@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
 import { Ellipsis, Pencil, SquareArrowUpRightExit, SquarePen, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AppDetail, AppSummary } from '@atd/agent-contracts';
@@ -88,10 +89,7 @@ export function AppDetailHero({
             {description}
           </p>
           {(clamped || expanded) && (
-            <Button
-              type="button"
-              variant="link"
-              size="xs"
+            <SettingsDisclosure
               className="app-detail-hero-more"
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
@@ -99,7 +97,7 @@ export function AppDetailHero({
               {expanded
                 ? tSettings('extensions.descriptionLess')
                 : tSettings('extensions.descriptionMore')}
-            </Button>
+            </SettingsDisclosure>
           )}
         </div>
       )}

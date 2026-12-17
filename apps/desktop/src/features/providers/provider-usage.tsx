@@ -1,6 +1,12 @@
 import { useTranslation } from 'react-i18next';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@atd/ui/components/button';
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from '@atd/ui/components/collapsible';
 import {
   Dialog,
   DialogContent,
@@ -87,24 +93,25 @@ export function ProviderUsageDialog({
             {usage?.kind === 'unavailable' && (
               <p className="text-sm text-muted-foreground">{t(unavailableKey)}</p>
             )}
-            {usage?.kind === 'error' && (
+            {(usage?.kind === 'error' || query.readPhase === 'error') && (
               <div className="grid gap-2">
                 <p className="text-sm text-destructive">{t('connections.usage.error')}</p>
-                <details className="text-xs">
-                  <summary className="cursor-pointer">{t('connections.usage.details')}</summary>
-                  <p className="mt-2 wrap-anywhere whitespace-pre-wrap">{usage.message}</p>
-                </details>
-              </div>
-            )}
-            {query.readPhase === 'error' && (
-              <div className="grid gap-2">
-                <p className="text-sm text-destructive">{t('connections.usage.error')}</p>
-                <details className="text-xs">
-                  <summary className="cursor-pointer">{t('connections.usage.details')}</summary>
-                  <p className="mt-2 wrap-anywhere whitespace-pre-wrap">
-                    {query.error instanceof Error ? query.error.message : String(query.error)}
-                  </p>
-                </details>
+                <Collapsible>
+                  <CollapsibleTrigger asChild>
+                    <SettingsDisclosure>{t('connections.usage.details')}</SettingsDisclosure>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div>
+                      <p className="pt-2 text-xs wrap-anywhere whitespace-pre-wrap">
+                        {usage?.kind === 'error'
+                          ? usage.message
+                          : query.error instanceof Error
+                            ? query.error.message
+                            : String(query.error)}
+                      </p>
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
               </div>
             )}
             {usage?.kind === 'ok' && query.isError && (

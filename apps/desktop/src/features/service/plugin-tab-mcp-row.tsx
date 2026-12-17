@@ -1,15 +1,14 @@
 import { useId, useState } from 'react';
-import { ChevronDown, CircleAlert, KeyRound, PlugZap, ShieldOff, Trash2 } from 'lucide-react';
+import { CircleAlert, KeyRound, PlugZap, ShieldOff, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PluginItem } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
-import { cn } from '@atd/ui/lib/utils';
 import { ItemContextMenu, ItemMenuItem, ItemMenuSeparator } from '../../components/item-menu';
 import '../../components/open-row.css';
 import { ExtensionRemoveDialog } from './extension-remove-dialog';
 import { ExtensionMenu } from './extension-row';
 import type { ExtensionMcpRow } from './extension-rows';
-import { McpToolsPanelBody, PluginMcpAuthCodeRow } from './plugin-mcp-tools-panel';
+import { McpToolsLabel, McpToolsPanelBody, PluginMcpAuthCodeRow } from './plugin-mcp-tools-panel';
 import './plugin-page-flow.css';
 import { TabRowSwitch } from './plugin-tab-lists';
 import type { McpMatch } from './use-extension-matches';
@@ -198,7 +197,8 @@ function PluginTabMcpRow({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="text-sm font-medium text-foreground">{serverTitle}</span>
-              <span className="plugin-text-subtle font-mono text-xs">{serverId}</span>
+              <span className="plugin-text-subtle font-mono text-xs wrap-anywhere">{serverId}</span>
+              {canExpandTools && <McpToolsLabel open={showToolsPanel} />}
             </div>
             {subtitle ? (
               <p
@@ -217,31 +217,16 @@ function PluginTabMcpRow({
           </div>
           <div className="flex shrink-0 items-center gap-3">
             {canExpandTools ? (
-              <>
-                <div data-slot="item-actions" className="inline-flex items-center">
-                  <button
-                    type="button"
-                    className="plugin-inline-link shrink-0 text-xs"
-                    aria-label={t('extensions.viewDetailsFor', { name: serverTitle })}
-                    onClick={() => handlers.onOpen(serverId)}
-                  >
-                    {t('extensions.plugins.page.singleMcp.serverDetails')}
-                  </button>
-                </div>
-                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                  <span>
-                    {t(
-                      showToolsPanel
-                        ? 'extensions.plugins.page.singleMcp.hideTools'
-                        : 'extensions.plugins.page.singleMcp.tools',
-                    )}
-                  </span>
-                  <ChevronDown
-                    className={cn('size-3.5 transition-transform', showToolsPanel && 'rotate-180')}
-                    aria-hidden="true"
-                  />
-                </span>
-              </>
+              <div data-slot="item-actions" className="inline-flex items-center">
+                <button
+                  type="button"
+                  className="plugin-inline-link shrink-0 text-xs"
+                  aria-label={t('extensions.viewDetailsFor', { name: serverTitle })}
+                  onClick={() => handlers.onOpen(serverId)}
+                >
+                  {t('extensions.plugins.page.singleMcp.serverDetails')}
+                </button>
+              </div>
             ) : action ? (
               <div data-slot="item-actions" className="inline-flex items-center">
                 <Button

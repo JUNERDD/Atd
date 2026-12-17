@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, XCircle } from 'lucide-react';
+import { useId, useState } from 'react';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
+import { AlertTriangle, CheckCircle2, CircleDashed, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { DoctorRemediation, DoctorStatus, LiveProbeKind } from '@atd/agent-contracts';
 import { Badge } from '@atd/ui/components/badge';
@@ -15,9 +16,7 @@ import {
   ItemContent,
   ItemDescription,
   ItemMedia,
-  ItemTitle,
 } from '@atd/ui/components/item';
-import { IconButton } from '../../components/icon-button';
 import {
   STATUS_KEYS,
   translateCheckTitle,
@@ -87,6 +86,7 @@ export function DoctorCheckRow({
   const { t } = useTranslation('diagnostics');
   const [open, setOpen] = useState(false);
 
+  const titleId = useId();
   const title = translateCheckTitle(t, check.id);
   const reason = translateReason(t, check.reasonCode);
   const remediation = check.remediation;
@@ -131,32 +131,38 @@ export function DoctorCheckRow({
       <li>
         <Collapsible className="w-full" open={open} onOpenChange={setOpen}>
           <div className="flex w-full flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
+            <div className="flex min-w-0 flex-1 basis-48 items-start gap-3">
               <ItemMedia variant="icon">
                 <StatusIcon status={check.status} />
               </ItemMedia>
               <ItemContent>
-                <ItemTitle className="whitespace-normal">{title}</ItemTitle>
+                <CollapsibleTrigger asChild>
+                  <SettingsDisclosure
+                    className="text-sm text-foreground"
+                    aria-label={open ? t('checks.hideDetails') : t('checks.showDetails')}
+                    aria-describedby={titleId}
+                  >
+                    <span id={titleId}>{title}</span>
+                  </SettingsDisclosure>
+                </CollapsibleTrigger>
                 <ItemDescription className="whitespace-normal">{reason}</ItemDescription>
               </ItemContent>
             </div>
-            <ItemActions className="shrink-0">
+            <ItemActions className="ms-auto max-w-full flex-wrap">
               <Badge variant={STATUS_BADGE_VARIANT[check.status]}>
                 {t(STATUS_KEYS[check.status])}
               </Badge>
               {showAction && actionLabel && (
-                <Button type="button" variant="outline" size="sm" onClick={handleAction}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-auto min-h-7 max-w-full whitespace-normal"
+                  onClick={handleAction}
+                >
                   {actionLabel}
                 </Button>
               )}
-              <CollapsibleTrigger asChild>
-                <IconButton label={open ? t('checks.hideDetails') : t('checks.showDetails')}>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={open ? 'rotate-180 transition-transform' : 'transition-transform'}
-                  />
-                </IconButton>
-              </CollapsibleTrigger>
             </ItemActions>
           </div>
           <CollapsibleContent>

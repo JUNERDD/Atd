@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Blocks, ChevronDown, FolderCode, GitBranch } from 'lucide-react';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
+import { Blocks, FolderCode, GitBranch } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type {
   MarketplaceCatalogEntry,
@@ -180,26 +181,19 @@ export function PluginMetadataDisclosure({
   return (
     <footer className="plugin-meta-footer">
       <Collapsible open={open} onOpenChange={setOpen}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="min-w-0">{summaryParts.join(' · ')}</span>
-          {hasDetails ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {hasDetails && (
             <CollapsibleTrigger asChild>
-              <button
-                type="button"
-                className="group/details inline-flex shrink-0 items-center gap-1 rounded-md text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none"
-              >
-                <span>
-                  {open
-                    ? t('extensions.plugins.page.hideTechnicalDetails')
-                    : t('extensions.plugins.page.technicalDetails')}
-                </span>
-                <ChevronDown
-                  className="size-3.5 shrink-0 transition-transform group-data-[state=open]/details:rotate-180"
-                  aria-hidden="true"
-                />
-              </button>
+              <SettingsDisclosure>
+                {open
+                  ? t('extensions.plugins.page.hideTechnicalDetails')
+                  : t('extensions.plugins.page.technicalDetails')}
+              </SettingsDisclosure>
             </CollapsibleTrigger>
-          ) : null}
+          )}
+          {summaryParts.length > 0 && (
+            <span className="min-w-0 wrap-anywhere">{summaryParts.join(' · ')}</span>
+          )}
         </div>
         {hasDetails ? (
           <CollapsibleContent className="pt-2">

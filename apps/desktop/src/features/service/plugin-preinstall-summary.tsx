@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
 import { ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MarketplaceCatalogEntry, PluginInstallPreview } from '@atd/agent-contracts';
@@ -80,15 +81,14 @@ export function QuietSecurityNote({ name }: { name: string }): ReactNode {
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
         <span>{t('connect.security.summary')}</span>
-        <button
-          type="button"
-          className="cursor-pointer rounded-sm text-xs text-muted-foreground underline underline-offset-2 transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        <SettingsDisclosure
+          className="self-center"
           aria-expanded={open}
           aria-controls={detailsId}
           onClick={() => setOpen((current) => !current)}
         >
           {open ? t('connect.security.less') : t('connect.security.more')}
-        </button>
+        </SettingsDisclosure>
       </div>
       {open ? (
         <ul

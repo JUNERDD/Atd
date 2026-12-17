@@ -1,4 +1,5 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
 import {
   AppWindow,
   Copy,
@@ -18,7 +19,6 @@ import type {
   PluginInstallPreview,
   PluginSummary,
 } from '@atd/agent-contracts';
-import { Button } from '@atd/ui/components/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -286,16 +286,12 @@ export function PluginIdentityHeader(props: PluginIdentityHeaderProps) {
                 {description}
               </p>
               {clamped || expanded ? (
-                <Button
-                  type="button"
-                  variant="link"
-                  size="xs"
-                  className="h-auto self-start px-0 text-muted-foreground"
+                <SettingsDisclosure
                   aria-expanded={expanded}
                   onClick={() => setExpanded((current) => !current)}
                 >
                   {expanded ? t('extensions.descriptionLess') : t('extensions.descriptionMore')}
-                </Button>
+                </SettingsDisclosure>
               ) : null}
             </>
           ) : null}

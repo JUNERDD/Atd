@@ -295,12 +295,6 @@
   background: transparent;
   cursor: var(--pointer, pointer);
   outline: none;
-  transition: background-color 120ms ease;
-}
-
-.plugin-flow-row-disclosure:hover > .plugin-flow-row-toggle,
-.plugin-flow-row-toggle:focus-visible {
-  background: var(--ata-surface-ghost-hover);
 }
 
 .plugin-flow-row-toggle:focus-visible {
