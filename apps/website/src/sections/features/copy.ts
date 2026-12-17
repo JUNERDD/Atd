@@ -9,7 +9,7 @@ export const FEATURE_IDS = [
   'local',
 ] as const;
 
-type FeatureId = (typeof FEATURE_IDS)[number];
+export type FeatureId = (typeof FEATURE_IDS)[number];
 
 interface FeaturesCopy {
   title: string;

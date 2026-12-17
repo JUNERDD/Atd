@@ -10,7 +10,7 @@
   "settings.detectEmail.title": "电子邮箱地址",
   "settings.detectEmail.desc": "识别常见邮箱地址，并跳过 example.com 等示例域名。",
   "settings.detectPhone.title": "电话号码",
-  "settings.detectPhone.desc": "识别国际区号、北美常见格式及中国大陆手机号码。",
+  "settings.detectPhone.desc": "识别带国际区号的电话号码、北美常见号码和 11 位手机号。",
   "settings.detectCard.title": "支付卡号",
   "settings.detectCard.desc": "识别 13 至 19 位并通过 Luhn 校验和验证的银行卡号。",
   "settings.detectSsn.title": "美国社会安全号（SSN）",

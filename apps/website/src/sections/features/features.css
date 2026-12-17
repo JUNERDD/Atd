@@ -16,12 +16,15 @@
 }
 
 .feat__item {
+  --emphasis: 0;
   --feat-inset: clamp(16px, 2vw, 28px);
   /* The artwork sits on a dark surface in either site theme. */
   color-scheme: dark;
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr;
+  gap: 0;
+  padding: 0;
   min-inline-size: 0;
   overflow: clip;
   border: 1px solid var(--line-2);
@@ -100,15 +103,53 @@
   max-inline-size: 18em;
 }
 
+.feat__arrow {
+  display: inline-block;
+  width: 0.65em;
+  height: 0.65em;
+  margin-inline-start: 0.24em;
+  vertical-align: 0.03em;
+  opacity: calc(0.45 + 0.55 * var(--emphasis));
+}
+
+.card__link:focus-visible .feat__arrow {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .feat__item:hover {
+    --emphasis: 1;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .feat .feat__item:has(.card__link)::before {
+    background: radial-gradient(
+      circle 22rem at var(--feat-pointer-x, 50%) var(--feat-pointer-y, 50%),
+      var(--dot-0-soft),
+      transparent
+    );
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .feat__arrow {
+    transform: translate(calc(3px * var(--emphasis)), calc(-3px * var(--emphasis)));
+    transition:
+      transform var(--dur-base) var(--curve-out),
+      opacity var(--dur-base);
+  }
+}
+
 .feat__art {
-  display: block;
+  --size: clamp(9rem, 20vw, 12rem);
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   align-self: end;
-  justify-self: center;
-  inline-size: 100%;
-  block-size: clamp(9rem, 20vw, 12rem);
-  object-fit: contain;
-  filter: grayscale(1);
-  mask-image: radial-gradient(ellipse 72% 74% at center, #000000 54%, transparent 100%);
+  block-size: var(--size);
+  pointer-events: none;
+  min-inline-size: 0;
 }
 
 @media (width >= 700px) {
@@ -153,7 +194,7 @@
   }
 
   .feat__item:is([data-capability='computer'], [data-capability='local']) .feat__art {
-    block-size: clamp(11rem, 21vw, 17rem);
+    --size: clamp(11rem, 21vw, 17rem);
   }
 
   .feat__item:not([data-capability='computer'], [data-capability='local']) {
@@ -163,12 +204,9 @@
 
   .feat__item:not([data-capability='computer'], [data-capability='local']) .feat__art {
     align-self: center;
-    /* These square assets have enough dark margin to crop into a slightly wider frame. */
-    inline-size: auto;
-    max-inline-size: 100%;
-    block-size: clamp(9rem, 14vw, 12rem);
-    aspect-ratio: 1.15;
-    object-fit: cover;
+    --art-width: calc(var(--size) * 1.15);
+    --size: clamp(9rem, 14vw, 12rem);
+    overflow: clip;
   }
 
   .feat__copy {
