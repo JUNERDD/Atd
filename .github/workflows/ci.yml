@@ -6,6 +6,11 @@ on:
   pull_request:
   # Runs every job, including the Intel packaging rehearsal, on the chosen branch.
   workflow_dispatch:
+    inputs:
+      require_exact_xcode:
+        description: Require the exact compatibility Xcode even if the hosted image is behind
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -66,6 +71,7 @@ jobs:
       - uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e
       # On Linux this skips the Swift and Rust checks (scripts/on-macos.mjs); the swift and rust
       # jobs run them.
+      - run: pnpm run doctor
       - run: pnpm check
 
   # A pull request runs the Swift and Rust checks only when it touches their inputs; a push to
@@ -100,6 +106,9 @@ jobs:
               - turbo.json
             swift:
               - *shared
+              - .xcode-version
+              - scripts/xcode.mjs
+              - scripts/doctor.mjs
               - apps/macos/**
               - apps/desktop/src/native-bridge/*schema.json
               - packages/agent-contracts/**
@@ -162,14 +171,21 @@ jobs:
       NOTARY_APP_PASSWORD: ${{ secrets.NOTARY_APP_PASSWORD }}
       SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
 
-  # The Swift and Rust checks run as two parallel macOS jobs instead of one after the other.
+  # Both Swift jobs feed the existing required summary. Report both results even if one fails.
   swift:
-    name: Swift checks
+    name: Swift checks (${{ matrix.lane }})
     needs: changes
     # `changes` is skipped on push, which must not skip this job.
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.swift == 'true') }}
-    # Pinned rather than macos-latest: the native shell targets macOS 26 and Xcode 26.
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: baseline
+            runner: macos-26
+          - lane: compatibility
+            runner: xcode-27
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
@@ -178,12 +194,10 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
-      # The same Xcode as local development, so `swift format` and SwiftLint judge the same way.
-      - name: Select Xcode 26.3
-        run: |
-          sudo xcode-select --switch /Applications/Xcode_26.3.app
-          xcodebuild -version
-          swift --version
+      - name: Select and verify Xcode
+        env:
+          ALLOW_XCODE_FALLBACK: ${{ github.event_name != 'workflow_dispatch' || !inputs.require_exact_xcode }}
+        run: node scripts/xcode.mjs "${{ matrix.lane }}"
       - name: Install XcodeGen and SwiftLint
         run: |
           for tool in xcodegen swiftlint; do
@@ -195,7 +209,16 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter atd --filter @atd/agent-contracts...
       # check:swift serializes swift test and xcodebuild, which share SwiftPM's artifact cache.
       - name: Swift checks (codegen, format, lint, test, build)
+        if: matrix.lane == 'baseline'
         run: pnpm check:swift
+      # Use the baseline formatter for tracked files. The second SDK must compile and run the same tests.
+      - name: Swift compatibility tests
+        id: compatibility-tests
+        if: matrix.lane == 'compatibility'
+        run: pnpm --filter @atd/macos test
+      - name: Debug build with the compatibility SDK
+        if: ${{ !cancelled() && matrix.lane == 'compatibility' && steps.compatibility-tests.outcome != 'skipped' }}
+        run: pnpm --filter @atd/macos build
 
   rust:
     name: Rust checks
@@ -236,12 +259,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - name: Select Xcode 26.3
-        run: |
-          sudo xcode-select --switch /Applications/Xcode_26.3.app
-          xcodebuild -version
-          swift --version
-          sw_vers -productVersion
+      - name: Select the baseline Xcode
+        run: node scripts/xcode.mjs baseline
       - name: Swift tests
         working-directory: apps/macos
         # The WebKit, media and latency suites measure real time on a shared runner.
@@ -270,10 +289,8 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      - name: Select Xcode 26.3
-        run: |
-          sudo xcode-select --switch /Applications/Xcode_26.3.app
-          xcodebuild -version
+      - name: Select the baseline Xcode
+        run: node scripts/xcode.mjs baseline
       - name: Install XcodeGen
         run: command -v xcodegen > /dev/null || brew install xcodegen
       # The file index is a Rust addon that `bundle` builds for the host.
