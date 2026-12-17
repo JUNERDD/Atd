@@ -28,6 +28,7 @@ function renderApproval() {
       {
         kind: 'confirmation',
         id: 'req-1',
+        revision: 1,
         taskId: 'task-1',
         runId: 'run-1',
         toolCallId: 'call-1',
@@ -70,21 +71,21 @@ describe('approval controls', () => {
     expect(screen.getByRole('button', { name: /Allow this tool/ })).toBeVisible();
     expect(screen.getByRole('button', { name: /Decline/ })).toBeVisible();
     await user.click(screen.getByRole('button', { name: /Allow once/ }));
-    expect(answer).toHaveBeenCalledWith('task-1', 'run-1', 'req-1', { decision: 'once' });
+    expect(answer).toHaveBeenCalledWith('task-1', 'run-1', 'req-1', { decision: 'once' }, 1);
   });
 
   it('sends a session grant from the secondary control', async () => {
     const user = userEvent.setup();
     const { answer } = renderApproval();
     await user.click(screen.getByRole('button', { name: /Allow this tool/ }));
-    expect(answer).toHaveBeenCalledWith('task-1', 'run-1', 'req-1', { decision: 'session' });
+    expect(answer).toHaveBeenCalledWith('task-1', 'run-1', 'req-1', { decision: 'session' }, 1);
   });
 
   it('sends declined from the Decline control', async () => {
     const user = userEvent.setup();
     const { answer } = renderApproval();
     await user.click(screen.getByRole('button', { name: /Decline/ }));
-    expect(answer).toHaveBeenCalledWith('task-1', 'run-1', 'req-1', { decision: 'declined' });
+    expect(answer).toHaveBeenCalledWith('task-1', 'run-1', 'req-1', { decision: 'declined' }, 1);
   });
 
   it("shows a codemode step's pending approval on the step that asks", () => {
@@ -127,6 +128,7 @@ describe('approval controls', () => {
           confirmation={{
             kind: 'confirmation',
             id: 'req-2',
+            revision: 1,
             taskId: 'task-1',
             runId: 'run-1',
             toolCallId: 'call-1/2',

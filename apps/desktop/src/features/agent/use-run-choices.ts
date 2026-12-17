@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   catalogModelDefaultThinkingLevel,
+  conversationDefaults,
   resolveEffectiveThinkingLevel,
   supportedModelThinkingLevels,
   type ModelAlias,
@@ -129,14 +130,17 @@ function resolveImplicitDefaultAlias(
  * (`command-<id>`) — and how the composer changes it. The alias, model, context, and effort picked
  * for a key stay remembered (`choices`, which the panel persists); the rest of the policy stays
  * staged until a run takes it (`drop`). Unstaged, a run uses the defaults from the input step,
- * the conversation's last run (`last`), or the default alias on a fresh new chat.
+ * the conversation's defaults, or the default alias on a fresh new chat.
  */
 export function useRunChoices(
   snapshot: SettingsSnapshot | null,
   key: string,
   inputStep: PreparedCommand | null,
-  last: TaskRun | undefined,
+  runs: readonly TaskRun[] | undefined,
 ) {
+  // A spoken command's overrides end with that step. Explicit composer choices
+  // below still win, and task state and approvals follow the actual latest run.
+  const last = conversationDefaults(runs ?? []);
   const [policies, setPolicies] = useState<Record<string, RunPolicy>>({});
   const [choices, setChoices] = useState(readChoices);
   // The alias/model/context/effort belong to the conversation's memory; the policy stages the rest.

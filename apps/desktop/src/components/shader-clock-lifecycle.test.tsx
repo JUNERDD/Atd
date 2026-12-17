@@ -102,4 +102,44 @@ describe('shader clock resource lifetime', () => {
     expect(draw).toHaveBeenCalledTimes(paints);
     expect(clock.pending.size).toBe(0);
   });
+
+  it('runs every VSync frame when frameMs is 0 and ignores non-positive first-tick deltas', () => {
+    let now = 100;
+    let next = 0;
+    const pending = new Map<number, FrameRequestCallback>();
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      const id = ++next;
+      pending.set(id, callback);
+      return id;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => pending.delete(id));
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+
+    const draw = vi.fn((_element: HTMLElement, _milliseconds: number) => false);
+    const ref = {
+      current: Object.assign(document.createElement('div'), { paperShaderMount: undefined }),
+    };
+    const mounted = renderHook(() => useShaderClock(ref, 0, true, 0, 0, draw));
+    expect(draw).toHaveBeenCalledTimes(1);
+
+    // WebKit VSync timestamp slightly earlier than performance.now(): never moves clock backwards.
+    const fire = (ts: number) => {
+      const callbacks = [...pending.values()];
+      pending.clear();
+      act(() => callbacks.forEach((cb) => cb(ts)));
+    };
+    fire(98);
+    expect(draw).toHaveBeenCalledTimes(1);
+
+    // 120Hz ProMotion ticks (8.33ms apart) must every one paint without skipping.
+    fire(106.33);
+    expect(draw).toHaveBeenCalledTimes(2);
+    expect(draw.mock.lastCall?.[1]).toBeCloseTo(8.33, 2);
+    fire(114.66);
+    expect(draw).toHaveBeenCalledTimes(3);
+    expect(draw.mock.lastCall?.[1]).toBeCloseTo(16.66, 2);
+
+    mounted.unmount();
+  });
 });

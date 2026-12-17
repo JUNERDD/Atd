@@ -36,7 +36,9 @@ public enum UpdateStateEvent: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case phase
   }
+}
 
+extension UpdateStateEvent {
   public struct Idle: Codable, Equatable, Sendable {
     public init() {}
 
@@ -54,7 +56,9 @@ public enum UpdateStateEvent: Codable, Equatable, Sendable {
       case phase
     }
   }
+}
 
+extension UpdateStateEvent {
   public struct Downloading: Codable, Equatable, Sendable {
     public let version: String
     public let percent: Int?
@@ -86,7 +90,9 @@ public enum UpdateStateEvent: Codable, Equatable, Sendable {
       case percent
     }
   }
+}
 
+extension UpdateStateEvent {
   public struct Preparing: Codable, Equatable, Sendable {
     public let version: String
 
@@ -111,7 +117,9 @@ public enum UpdateStateEvent: Codable, Equatable, Sendable {
       case version
     }
   }
+}
 
+extension UpdateStateEvent {
   public struct Ready: Codable, Equatable, Sendable {
     public let version: String
 

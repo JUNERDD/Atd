@@ -40,6 +40,7 @@ final class UserAppHost: NSObject {
   /// What the scheme handler serves for this web view.
   private(set) var session: UserAppSession
   private(set) var webView: UserAppWebView
+  private(set) var surfaceLoad: SurfaceLoad?
   /// The view the window embeds; the web view fills it and is swapped inside it on a rebuild.
   let container = NSView()
   /// Asked to open a clicked http(s) link in the browser.
@@ -97,7 +98,9 @@ final class UserAppHost: NSObject {
 
   /// Loads the page, an app's at `route` when given (``UserAppContent/pageURL(route:)``).
   func load(route: String? = nil) {
-    webView.load(URLRequest(url: runtime.pageURL(route: route)))
+    surfaceLoad?.invalidate()
+    let navigation = webView.load(URLRequest(url: runtime.pageURL(route: route)))
+    if runtime.isPluginSurface { surfaceLoad = navigation.map(SurfaceLoad.init) }
   }
 
   /// `app.ready` from the current page.
@@ -181,6 +184,8 @@ final class UserAppHost: NSObject {
   }
 
   private func tearDown() {
+    surfaceLoad?.invalidate()
+    surfaceLoad = nil
     webView.stopLoading()
     webView.navigationDelegate = nil
     webView.uiDelegate = nil
@@ -232,6 +237,21 @@ extension UserAppHost: WKNavigationDelegate, WKUIDelegate {
     return .cancel
   }
 
+  func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+    guard webView === self.webView, runtime.isPluginSurface, let navigation,
+      surfaceLoad?.navigation !== navigation
+    else { return }
+    surfaceLoad?.invalidate()
+    surfaceLoad = SurfaceLoad(navigation)
+  }
+
+  func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse) async
+    -> WKNavigationResponsePolicy
+  {
+    if webView === self.webView { surfaceLoad?.observe(response, entry: runtime.pageURL()) }
+    return .allow
+  }
+
   /// A state change while this load was starting may have missed both its document-start script
   /// and the previous page, so the page gets the state again once committed.
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
@@ -241,7 +261,9 @@ extension UserAppHost: WKNavigationDelegate, WKUIDelegate {
   }
 
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-    guard webView === self.webView, onFirstReady != nil else { return }
+    guard webView === self.webView else { return }
+    surfaceLoad?.finish(navigation, success: true)
+    guard onFirstReady != nil else { return }
     DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
       MainActor.assumeIsolated { self.firstReady() }
     }
@@ -251,17 +273,25 @@ extension UserAppHost: WKNavigationDelegate, WKUIDelegate {
     _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
     withError error: any Error
   ) {
-    if webView === self.webView { firstReady() }
+    if webView === self.webView {
+      surfaceLoad?.finish(navigation, success: false)
+      firstReady()
+    }
   }
 
   func webView(
     _ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error
   ) {
-    if webView === self.webView { firstReady() }
+    if webView === self.webView {
+      surfaceLoad?.finish(navigation, success: false)
+      firstReady()
+    }
   }
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     guard webView === self.webView else { return }
+    surfaceLoad?.invalidate()
+    surfaceLoad = nil
     Self.log.error(
       "The app \(self.key.storageKey, privacy: .public) WebContent process terminated.")
     rebuild()

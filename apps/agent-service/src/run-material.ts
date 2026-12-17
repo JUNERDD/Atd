@@ -1,5 +1,5 @@
 import type { ImageContent } from '@earendil-works/pi-ai';
-import type { ViewInitiative } from '@atd/agent-contracts';
+import type { RunReference, ViewInitiative } from '@atd/agent-contracts';
 import type { ExtractionEntry } from './file-loader/extraction-store.js';
 import type { RunFolder } from './folders/material.js';
 import { EMPTY_RUN_MEMORY, type RunMemory } from './memory/run-memory.js';
@@ -62,6 +62,8 @@ export interface RunMaterial {
    * (references/material.ts); may be empty.
    */
   references: string;
+  /** Raw staged references consumed for this run, retained for same-turn agent continuations. */
+  stagedReferences: readonly RunReference[];
   /** Skills captured at freeze, sent in a message of their own (skills/session-skills.ts). */
   skills: LoadedSkill[];
   /** The skills the model is told about and may load (skills/session-catalog.ts, load-skill-tool.ts). */
@@ -98,6 +100,7 @@ export const NO_RUN_MATERIAL: RunMaterial = {
   attachments: [],
   folders: [],
   references: '',
+  stagedReferences: [],
   skills: [],
   catalog: EMPTY_SKILL_CATALOG,
   memory: EMPTY_RUN_MEMORY,

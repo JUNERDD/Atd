@@ -27,7 +27,9 @@ public enum CaptureResult: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case ok
   }
+}
 
+extension CaptureResult {
   public struct Ok: Codable, Equatable, Sendable {
     public let text: String
     public let capturedAt: String
@@ -57,7 +59,9 @@ public enum CaptureResult: Codable, Equatable, Sendable {
       case capturedAt
     }
   }
+}
 
+extension CaptureResult {
   public struct NotOk: Codable, Equatable, Sendable {
     public let reason: Reason
 
@@ -159,7 +163,9 @@ public enum ScreenshotCaptureParams: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case purpose
   }
+}
 
+extension ScreenshotCaptureParams {
   public struct Capture: Codable, Equatable, Sendable {
     public let mode: Mode
     public let fromComposer: Bool?
@@ -194,7 +200,9 @@ public enum ScreenshotCaptureParams: Codable, Equatable, Sendable {
       case record
     }
   }
+}
 
+extension ScreenshotCaptureParams {
   public struct Image: Codable, Equatable, Sendable {
     public init() {}
 
@@ -211,5 +219,30 @@ public enum ScreenshotCaptureParams: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey, CaseIterable {
       case purpose
     }
+  }
+}
+
+/// Result of the `screenshot.capture` call.
+public enum ScreenshotCaptureResult: Codable, Equatable, Sendable {
+  case ok(Ok)
+  case notOk(NotOk)
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: Discriminator.self)
+    switch try container.decode(Bool.self, forKey: .ok) {
+    case true: self = try .ok(Ok(from: decoder))
+    case false: self = try .notOk(NotOk(from: decoder))
+    }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .ok(let value): try value.encode(to: encoder)
+    case .notOk(let value): try value.encode(to: encoder)
+    }
+  }
+
+  private enum Discriminator: String, CodingKey {
+    case ok
   }
 }

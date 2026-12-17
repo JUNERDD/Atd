@@ -20,7 +20,15 @@ extension CommandProgressController {
       returnFocus(leavingCard)
     }
     followAnswerFocus()
-    if state.cancelsWithEscape || state.isAnswering {
+    syncEscape()
+  }
+
+  func syncEscape() {
+    let wantsEscape =
+      state.drawsProgress
+      ? (state.cancelsWithEscape || state.isAnswering)
+      : (island.model.voice?.holdsEscape == true)
+    if wantsEscape {
       guard escape == nil else { return }
       let combination = HotKeyCombination(keyCode: UInt32(kVK_Escape), modifiers: [])
       if case .success(let token) = keys.register(
@@ -37,8 +45,14 @@ extension CommandProgressController {
   /// Escape: a card's field composing text hands it to the input method; the review card's
   /// options sheet goes back a step, and the review card peels a layer (``peelReview()``); an
   /// answer streaming in stops, keeping the card; the answer card closes, as its close button
-  /// does; a working run is cancelled.
+  /// does; a working run or active voice command shortcut is cancelled.
   private func escapePressed() {
+    guard state.drawsProgress else {
+      if island.model.voice?.holdsEscape == true {
+        island.model.voice?.session?.close()
+      }
+      return
+    }
     if forwardEscapeToInputMethod() { return }
     if reviewSheetOpen {
       sheetEscape()

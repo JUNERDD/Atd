@@ -16,6 +16,8 @@ struct IslandShellTitle: View {
   let title: String
   let subtitle: String
   let restore: Restore?
+  let startCall: () -> Void
+  var demonstration: IslandRecordingCardModel? = nil
   let close: () -> Void
 
   var body: some View {
@@ -34,6 +36,13 @@ struct IslandShellTitle: View {
         .truncationMode(.tail)
         .help(subtitle)
       Spacer(minLength: 0)
+      if let voice = model.voice {
+        if let demonstration {
+          RecordingActions(card: demonstration, voice: voice.owner)
+        }
+        IslandIconButton(glyph: "phone", label: ShellStrings.shared.voice(.call), action: startCall)
+          .disabled(voice.owner.session != nil)
+      }
       if let restore {
         // The island's text button, in the link colour: its washes on hover and press follow
         // the window's pointer tracker, which an inactive window's link style never shows.

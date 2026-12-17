@@ -84,6 +84,8 @@ export {
   type ViewInitiative,
 } from './settings-defaults';
 export interface SettingsSnapshot {
+  /** Absent until a service supporting voice has loaded. */
+  voice?: import('@atd/agent-contracts').VoiceSettings;
   connections: Connection[];
   defaultConnectionId: string | null;
   aliases: ModelAlias[];
@@ -219,6 +221,9 @@ export interface SettingsSnapshot {
 }
 
 export interface SettingsBridge {
+  setVoice?: (
+    patch: Partial<import('@atd/agent-contracts').VoiceSettings>,
+  ) => Promise<SettingsSnapshot>;
   open: () => Promise<void>;
   openCommand: (commandId: string) => Promise<void>;
   /** Shows the settings window at `section` (a settings section id), open or not. */

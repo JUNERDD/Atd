@@ -190,7 +190,9 @@ public enum TextWriteResult: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case ok
   }
+}
 
+extension TextWriteResult {
   public struct Ok: Codable, Equatable, Sendable {
     public init() {}
 
@@ -208,7 +210,9 @@ public enum TextWriteResult: Codable, Equatable, Sendable {
       case ok
     }
   }
+}
 
+extension TextWriteResult {
   public struct NotOk: Codable, Equatable, Sendable {
     public let reason: Reason
 

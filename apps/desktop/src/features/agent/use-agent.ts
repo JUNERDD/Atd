@@ -82,6 +82,7 @@ export function useTaskDetail(
   taskId: string | null,
   epoch = 0,
   initial: TaskDetail | null = null,
+  hold?: string,
 ): { detail: TaskDetail | null } {
   const [detail, setDetail] = useState<TaskDetail | null>(null);
   if (detail && detail.task.id !== taskId) setDetail(null);
@@ -128,7 +129,12 @@ export function useTaskDetail(
     const seed = () => {
       const request = ++seq;
       waitingForSeed = true;
-      void bridge.detail(taskId).then(
+      const load = hold
+        ? bridge.holdTaskDetail
+          ? bridge.holdTaskDetail(hold, taskId)
+          : Promise.reject(new Error('Task detail holds are unavailable.'))
+        : bridge.detail(taskId);
+      void load.then(
         (value) => {
           if (!active || request !== seq) return;
           const state = queuedState;
@@ -184,8 +190,9 @@ export function useTaskDetail(
       active = false;
       cancelAnimationFrame(frame);
       unsubscribe();
+      if (hold) bridge.releaseTaskHold?.(hold);
     };
-  }, [taskId, epoch]);
+  }, [taskId, epoch, hold]);
   if (detail?.task.id === taskId) return { detail };
   return { detail: initial?.task.id === taskId ? initial : null };
 }

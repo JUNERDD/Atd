@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@atd/ui/compo
 import type { FileRef } from '../../client/agent/task-schema';
 import { LazyResourceImage } from './resource-image';
 
-/** The thumbnail's loaded image: its blob URL and natural size. */
+/** The thumbnail's loaded image: its local URL and natural size. */
 interface Loaded {
   src: string;
   width: number;
@@ -18,46 +18,51 @@ interface Loaded {
  * final size in its first frame instead of growing around a late image; until the thumbnail has
  * loaded (or when it cannot) there is nothing to open.
  */
-export function ImageLightbox({
-  file,
-  variant = 'thumbnail',
-}: {
-  file: FileRef;
-  /** The thumbnail's crop (`LazyResourceImage`): a square by default, `wide` for a screen. */
-  variant?: 'thumbnail' | 'wide';
-}) {
+type Props =
+  | { file: FileRef; variant?: 'thumbnail' | 'wide' }
+  | { preview: { name: string; jpegBase64: string }; onReady: () => void };
+
+export function ImageLightbox(props: Props) {
   const { t } = useTranslation('tasks');
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const name = 'preview' in props ? props.preview.name : props.file.name;
+  function reveal(image: HTMLImageElement) {
+    setLoaded({ src: image.currentSrc, width: image.naturalWidth, height: image.naturalHeight });
+    if ('preview' in props) props.onReady();
+  }
   return (
     <Dialog>
       <DialogTrigger asChild>
         <button
           type="button"
           className="image-lightbox-trigger"
-          aria-label={t('files.previewImage', { name: file.name })}
+          aria-label={t('files.previewImage', { name })}
           disabled={!loaded}
         >
-          <LazyResourceImage
-            file={file}
-            variant={variant}
-            onLoad={(image) =>
-              setLoaded({
-                src: image.currentSrc,
-                width: image.naturalWidth,
-                height: image.naturalHeight,
-              })
-            }
-          />
+          {'preview' in props ? (
+            <img
+              src={`data:image/jpeg;base64,${props.preview.jpegBase64}`}
+              alt={name}
+              className="max-h-48 max-w-full rounded-lg border object-contain"
+              onLoad={(event) => reveal(event.currentTarget)}
+            />
+          ) : (
+            <LazyResourceImage
+              file={props.file}
+              variant={props.variant ?? 'thumbnail'}
+              onLoad={reveal}
+            />
+          )}
         </button>
       </DialogTrigger>
       {loaded && (
         <DialogContent className="image-lightbox" aria-describedby={undefined}>
-          <DialogTitle className="sr-only">{file.name}</DialogTitle>
+          <DialogTitle className="sr-only">{name}</DialogTitle>
           <img
             src={loaded.src}
             width={loaded.width}
             height={loaded.height}
-            alt={file.name}
+            alt={name}
             className="image-lightbox-image"
           />
         </DialogContent>

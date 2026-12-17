@@ -1,3 +1,4 @@
+import { acceptShortcutBrief } from './command-results';
 import type {
   CommandProgressAction,
   LightCommandBridge,
@@ -5,13 +6,14 @@ import type {
 } from '../../client/agent/bridge';
 import { needsInput } from '../../client/agent/command-arguments';
 import {
+  launchShortcut,
   runsAsIs,
   withComposedInput,
   withoutSelectionNotice,
   withoutSelectionWrite,
 } from '../../client/agent/command-prepare';
-import { startLightRun, type LightHost } from './light-command';
-import { isLightLaunch, type LightLaunch } from './light-command-run';
+import { startLightRun } from './light-command';
+import { isLightLaunch, type LightHost, type LightLaunch } from './light-command-run';
 import { chooseLightRun } from './light-command-choose';
 import { clearIsland, replaceIsland } from './island-owner';
 
@@ -80,9 +82,14 @@ export function composeLightRun(
     act: (action, host) => answerCompose(waiting, action, host),
     supersede: () => undefined,
   });
-  const { name, input } = launch.command;
+  const { name, input, revision } = launch.command;
+  const shortcut = launchShortcut(launch);
+  const voice =
+    shortcut?.voiceWhenEmpty && launch.selectionMissing
+      ? { voiceWhenEmpty: true, shortcutId: shortcut.id, commandRevision: String(revision) }
+      : {};
   light
-    .show(key, { phase: 'compose', command: name, attach: input.files })
+    .show(key, { phase: 'compose', command: name, attach: input.files, ...voice })
     .catch((error: unknown) => {
       console.error('The compose card did not show:', error);
       clearIsland(waiting);
@@ -101,7 +108,7 @@ export function composeLightRun(
  */
 function answerCompose(
   waiting: Composing,
-  { action, compose }: CommandProgressAction,
+  { action, compose, voiceSessionId }: CommandProgressAction,
   host: LightHost,
 ): void {
   if (action !== 'run' && action !== 'open' && action !== 'cancel') return;
@@ -109,7 +116,16 @@ function answerCompose(
   clearIsland(waiting);
   const light = bridge();
   if (action === 'cancel') return hideCard(key, light);
+  if (
+    voiceSessionId &&
+    (!compose?.text.trim() || action !== 'run' || !launchShortcut(launch)?.voiceWhenEmpty)
+  )
+    return hideCard(key, light);
   const composed = compose ? withComposedInput(launch, compose) : withoutSelectionNotice(launch);
+  if (voiceSessionId) {
+    acceptShortcutBrief(voiceSessionId);
+    composed.voiceSessionId = voiceSessionId;
+  }
   if (action === 'run' && compose && runsAsIs(composed)) {
     const lightLaunch = light ? islandLaunch(composed, key) : null;
     if (light && lightLaunch) {

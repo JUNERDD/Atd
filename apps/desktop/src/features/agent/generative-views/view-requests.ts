@@ -3,6 +3,7 @@ import {
   ViewMessageParamsSchema,
   ViewOpenLinkParamsSchema,
 } from '@atd/agent-contracts';
+import { answerRequest } from '../../../client/agent/bridge-client';
 import type { InputRequest } from '../../../client/agent/permission-schema';
 import { emptyInput } from '../../../client/agent/task-schema';
 import i18n from '../../../i18n';
@@ -118,7 +119,7 @@ export function admit(gate: string, engaged: boolean, now: number): Refusal | nu
  */
 async function deliver(taskId: string, text: string, request: InputRequest | undefined) {
   if (request) {
-    await agentApi().answer(request.taskId, request.runId, request.id, { answer: text });
+    await answerRequest(agentApi(), request, { answer: text });
     return;
   }
   await agentApi().submit({

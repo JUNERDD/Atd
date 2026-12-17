@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import type { LightHost } from './light-command';
+import type { LightHost } from './light-command-run';
 import { actOnIsland, connectIslandHost, followIsland } from './island-owner';
 import { followCaptureTextRuns } from './capture-text-run';
 import { listenCaptureTextRuns } from './capture-text-runs';

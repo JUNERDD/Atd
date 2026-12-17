@@ -1,4 +1,5 @@
 import { Type, type Static } from 'typebox';
+import { QueueGuardSchema, SpokenTurnSchema } from './spoken-turn.js';
 import { AskedPageSchema } from './asked-page.js';
 import { ScreenshotTextFollowUpSchema } from './capture-answer.js';
 import { ComputerRunRequestSchema } from './computer-grants.js';
@@ -24,6 +25,7 @@ import {
 export const SubmitTaskRequestSchema = Type.Object(
   {
     operationId: OperationId,
+    voice: Type.Optional(SpokenTurnSchema),
     taskId: Type.Optional(Type.Union([Identifier, Type.Null()])),
     input: TaskInputSchema,
     /**
@@ -138,6 +140,7 @@ export type ConfirmReplyResponse = Static<typeof ConfirmReplyResponseSchema>;
 export const QueueMessageRequestSchema = Type.Object(
   {
     text: Type.String({ minLength: 1, maxLength: 100000 }),
+    guard: Type.Optional(QueueGuardSchema),
     mode: Type.Union([Type.Literal('followUp'), Type.Literal('steer')]),
   },
   { additionalProperties: false },

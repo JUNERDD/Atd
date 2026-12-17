@@ -6,10 +6,13 @@ import SwiftUI
 /// otherwise (``ResultText``).
 struct IslandAnswerText: View {
   let text: String
+  /// Approval details are literal data. Markdown syntax must never hide part of a target.
+  var allowMarkdown = true
 
   var body: some View {
     ResultText(
-      content: ResultTextContent(text: text, markdown: ResultMarkdown.shared.enabled),
+      content: ResultTextContent(
+        text: text, markdown: allowMarkdown && ResultMarkdown.shared.enabled),
       maxWidth: IslandMetrics.resultTextWidth - IslandMetrics.rowPadding * 2
     )
     .fixedSize(horizontal: false, vertical: true)
@@ -19,9 +22,10 @@ struct IslandAnswerText: View {
   }
 
   /// Ideal unclipped width including horizontal row padding, measured directly via TextKit.
-  static func measuredIdealWidth(text: String) -> Double {
+  static func measuredIdealWidth(text: String, allowMarkdown: Bool = true) -> Double {
     let maxTextWidth = IslandMetrics.resultTextWidth - IslandMetrics.rowPadding * 2
-    let content = ResultTextContent(text: text, markdown: ResultMarkdown.shared.enabled)
+    let content = ResultTextContent(
+      text: text, markdown: allowMarkdown && ResultMarkdown.shared.enabled)
     let textWidth = ResultTextMeasure.size(
       of: content.rendered, width: nil, maxWidth: maxTextWidth
     ).width
@@ -29,9 +33,10 @@ struct IslandAnswerText: View {
   }
 
   /// Wrapped height at `width` (the answer column's inner width), measured directly via TextKit.
-  static func measuredHeight(text: String, width: Double) -> Double {
+  static func measuredHeight(text: String, width: Double, allowMarkdown: Bool = true) -> Double {
     let maxTextWidth = IslandMetrics.resultTextWidth - IslandMetrics.rowPadding * 2
-    let content = ResultTextContent(text: text, markdown: ResultMarkdown.shared.enabled)
+    let content = ResultTextContent(
+      text: text, markdown: allowMarkdown && ResultMarkdown.shared.enabled)
     let textWidth = max(min(width, IslandMetrics.resultTextWidth) - IslandMetrics.rowPadding * 2, 1)
     return ResultTextMeasure.size(
       of: content.rendered, width: textWidth, maxWidth: maxTextWidth

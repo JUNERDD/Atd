@@ -198,12 +198,12 @@ Every enabled command appears in the command list, the launcher and Settings ›
 
 The handler decides what the command does:
 
-| `kind`    | Field                              | What running it does                                                                                                                                                                                              |
-| --------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prompt`  | `template` or `file` (exactly one) | Starts a run with the prompt. `$1`, `$2`, … are the arguments, and `$@` or `$ARGUMENTS` is all of them.                                                                                                           |
-| `runtime` | `fn`                               | Calls the runtime's `commands.<fn>` with `{text, args, selection, subject?}`. It opens no conversation and shows no result, so the function reports through a notification, its status item or a view (`sdk.md`). |
-| `view`    | `view`                             | Opens the plugin's host view (`ui.md`).                                                                                                                                                                           |
-| `surface` | `surface`                          | Opens an `overlay`, `window` or `panel` surface (`surfaces.md`).                                                                                                                                                  |
+| `kind`    | Field                              | What running it does                                                                                                                                                                                                              |
+| --------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prompt`  | `template` or `file` (exactly one) | Starts a run with the prompt. `$1`, `$2`, … are the arguments, and `$@` or `$ARGUMENTS` is all of them.                                                                                                                           |
+| `runtime` | `fn`                               | Calls the runtime's `commands.<fn>` with `{text, args, selection, subject?}`. A direct invocation reports through a notification, status item or view. For approved steps during calls, see the text result contract in `sdk.md`. |
+| `view`    | `view`                             | Opens the plugin's host view (`ui.md`).                                                                                                                                                                                           |
+| `surface` | `surface`                          | Opens an `overlay`, `window` or `panel` surface (`surfaces.md`).                                                                                                                                                                  |
 
 ### Other fields
 

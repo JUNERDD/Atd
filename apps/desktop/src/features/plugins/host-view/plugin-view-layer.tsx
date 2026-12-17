@@ -14,6 +14,7 @@ import {
 import { runViewAction, type ViewActionHost } from './view-actions';
 import { ViewActionsButton } from './view-menu';
 import { ViewNode } from './view-node';
+import { usePluginPresentation } from './use-plugin-presentation';
 import { usePaneEscape } from './use-pane-escape';
 import { ViewFailureMessage, ViewLoading } from './view-states';
 import './host-view.css';
@@ -49,6 +50,7 @@ function PluginViewPane({
   const close = useCallback(() => closePluginView(open.key), [open.key]);
   const view = usePluginView(open.target, close);
   const { state } = view;
+  usePluginPresentation(open.presentation, state.status, pane);
   const tree = state.status === 'ready' ? state.tree : null;
   const host: ViewActionHost = {
     pluginId: open.target.pluginId,

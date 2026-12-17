@@ -154,6 +154,8 @@
       },
       "bash": "Run a terminal command",
       "command": "Save or update a command",
+      "sharePluginResult": "Share the plugin result with a model",
+      "runPluginCommand": "Run a plugin command",
       "mcp": "Use an MCP tool or save an MCP server",
       "web": "Access the web",
       "app": "Build or run this task's app",

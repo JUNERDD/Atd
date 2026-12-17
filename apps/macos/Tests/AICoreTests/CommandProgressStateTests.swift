@@ -9,7 +9,8 @@ struct CommandProgressStateTests {
     arguments: CommandArguments? = nil
   ) -> CommandProgressActionEvent {
     CommandProgressActionEvent(
-      target: target, action: action, arguments: arguments, compose: nil, adjust: nil,
+      target: target, action: action, arguments: arguments, compose: nil, voiceSessionId: nil,
+      adjust: nil,
       version: nil)
   }
 

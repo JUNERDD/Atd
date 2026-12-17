@@ -20,6 +20,8 @@ export interface InvocationData {
   source: 'automation' | 'command' | 'user';
   /** The run snapshot's memory flag; a run with memory off is never learned from. */
   memory: boolean;
+  /** Timestamp for the service's non-editable return to the calling agent. */
+  voiceContinuationAt?: number;
 }
 
 /**
@@ -31,6 +33,7 @@ export function markInvocation(manager: SessionManager, run: TaskRun): void {
   const data: InvocationData = {
     runId: run.id,
     source: trigger ? 'automation' : fromCommand ? 'command' : 'user',
+    ...(run.voiceContinuation ? { voiceContinuationAt: Date.now() } : {}),
     memory,
   };
   manager.appendCustomEntry(INVOCATION_ENTRY, data);

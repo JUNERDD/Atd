@@ -15,9 +15,8 @@ import i18n from '../../i18n';
 import { draftChips, quoteChip, serialize } from '../composer-editor/draft';
 import { CardStream } from './card-stream';
 import { followAnswer, runWaits } from './light-answer';
-import type { LightHost } from './light-command';
 import { followIsland, isCurrentIsland, replaceIsland } from './island-owner';
-import { lightBridge, stopRun } from './light-command-run';
+import { lightBridge, stopRun, type LightHost } from './light-command-run';
 import { agentApi } from './use-agent';
 
 /** The longest note an answer card takes (`commandProgress.show`). */
@@ -211,7 +210,7 @@ function captureRun(
  * screenshot that the question is about, when there is any (the run reads the passage from the
  * quote chip, as it reads any quote).
  */
-function askInput(question: string, selection: string | undefined): TaskInput {
+export function askInput(question: string, selection: string | undefined): TaskInput {
   if (!selection) return { ...emptyInput(), text: question };
   const draft = serialize([quoteChip(selection), ' ', question]);
   return { ...emptyInput(), text: draft.text, chips: draftChips(draft) };

@@ -39,6 +39,7 @@ import { TurnApplyButton } from './turn-apply-button';
 import { speakableText } from './turn-markdown';
 import { useCopyFeedback } from './use-copy-feedback';
 import { useTurnActions } from './use-turn-actions';
+import { useSettingsSnapshot } from '../../settings/use-settings';
 import { useTurnSpeech } from './use-turn-speech';
 
 /**
@@ -66,6 +67,10 @@ export function TurnActions({
   last: boolean;
 }) {
   const { t } = useTranslation('tasks');
+  const { t: voice } = useTranslation('voice');
+  const output = useSettingsSnapshot().snapshot?.voice?.output;
+  const cloud = output?.kind === 'connection';
+  const generated = cloud && output.capability === 'generatedSpeech';
   const copy = useCopyFeedback();
   const actions = useTurnActions(turn, run, answer, last);
   const { regenerate, fork, copyMarkdown, saveMarkdown, remember, commands, runCommand } = actions;
@@ -129,7 +134,7 @@ export function TurnActions({
     ];
   });
   const builtIn = rows.length > 0;
-  const more = builtIn || commands.length > 0;
+  const more = builtIn || commands.length > 0 || (speech && cloud);
   if (!answer && !regenerate && !speech && !fork && !nextSteps && !more) return null;
 
   return (
@@ -162,7 +167,9 @@ export function TurnActions({
       {speech && (
         <IconButton
           label={speech.reading ? t('turnActions.stopReading') : t('turnActions.readAloud')}
-          onClick={() => void speech.toggle().catch(showErrorToast)}
+          onClick={() =>
+            void speech.toggle(generated ? { local: true } : undefined).catch(showErrorToast)
+          }
         >
           {speech.reading ? <Square /> : <Volume2 />}
         </IconButton>
@@ -186,6 +193,18 @@ export function TurnActions({
           </DropdownMenuTrigger>
           <DropdownMenuContent side="bottom" align="start">
             {rows}
+            {speech && cloud && !speech.reading && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  void speech
+                    .toggle(generated ? { generatedSpeech: true } : { local: true })
+                    .catch(showErrorToast)
+                }
+              >
+                <Volume2 />
+                {voice(generated ? 'settings.generatedRead' : 'settings.localRead')}
+              </DropdownMenuItem>
+            )}
             {commands.length > 0 && (
               <>
                 {builtIn && <DropdownMenuSeparator />}

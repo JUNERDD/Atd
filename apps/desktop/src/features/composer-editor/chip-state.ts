@@ -112,8 +112,8 @@ function segmentsOf(text: string, table: ReadonlyMap<string, Chip>): DraftSegmen
 }
 
 /** The serialized draft of an editor state. */
-export function editorDraft(state: EditorState): ComposerDraft {
-  return serialize(segmentsOf(state.doc.toString(), state.field(chipTable)));
+export function editorDraft(state: EditorState, doc = state.doc): ComposerDraft {
+  return serialize(segmentsOf(doc.toString(), state.field(chipTable)));
 }
 
 /** Writes document segments as the text the editor stands for. */

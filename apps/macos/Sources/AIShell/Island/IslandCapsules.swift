@@ -26,7 +26,7 @@ struct IslandCapsule: View {
       case .recordingStatus(let message, let outcome):
         IslandRecordingStatus(message: message, outcome: outcome)
       case .recordingDiscard(let elapsed): IslandRecordingDiscard(model: model, elapsed: elapsed)
-      case .choose, .answer, .review, .compose, .recordingResult, .longScreenshotResult:
+      case .voice, .choose, .answer, .review, .compose, .recordingResult, .longScreenshotResult:
         EmptyView()
       }
     }
@@ -105,7 +105,7 @@ struct IslandCapsule: View {
   }
 
   /// The menu bar's template mark.
-  private static let mark: NSImage = {
+  static let mark: NSImage = {
     let image = (NSImage(named: "idleTemplate")?.copy() as? NSImage) ?? NSImage()
     image.isTemplate = true
     return image

@@ -29,6 +29,10 @@ final class ShellStrings {
     return true
   }
 
+  func voice(_ key: VoiceStringKey) -> String {
+    table.localizedString(forKey: key.rawValue, value: nil, table: nil)
+  }
+
   func text(_ key: ShellStringKey) -> String {
     table.localizedString(forKey: key.rawValue, value: nil, table: nil)
   }

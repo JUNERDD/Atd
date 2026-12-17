@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowUp, Square } from 'lucide-react';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import type { ShortcutBindings } from '../client/settings-contract';
 import {
   DEFAULT_SHORTCUTS,
+  MAX_ANSWER_CHARS,
   type AppCapabilityConsent,
   type TaskContextState,
 } from '@atd/agent-contracts';
@@ -15,7 +16,6 @@ import { EMPTY_QUEUE, type Block, type QueueState } from '../client/agent/transc
 import type { Connection, ModelReference } from '../client/providers/schema';
 import type { RunPolicy } from '../client/agent/run-policy';
 import { normalizeDraft, type ComposerDraft } from '../features/composer-editor/draft';
-import { restoreQueue } from '../features/composer-editor/restore-queue';
 import { draftFiles } from '../features/composer-editor/draft-attachments';
 import type { ComboboxAria } from '../features/composer-editor/editor-state';
 import { useComposerEditor } from '../features/composer-editor/use-composer-editor';
@@ -23,19 +23,21 @@ import { useQuickCommandIds, type QuickActions } from '../features/quick-panel/q
 import { QuickPanelHost } from '../features/quick-panel/quick-panel-host';
 import type { TriggerState } from '../features/quick-panel/trigger';
 import { isQuickPanelOpen, type QuickPanelHandle } from '../features/quick-panel/use-quick-panel';
+import { VoiceInputButton } from './voice-input-button';
+import { useDictation } from '../features/voice/use-dictation';
+import { VoiceEntry } from '../features/voice/voice-context';
 import { IconButton } from './icon-button';
 import { ComposerAttachMenu } from './composer-attach-menu';
 import { ComposerConfiguration } from './composer-configuration';
 import { useComposerDispatch, type ComposerDispatch } from './composer-dispatch';
 import { ComposerPopover } from './composer-popover';
 import { useComposerAttach } from './use-composer-attach';
+import { useComposerSubmission } from './use-composer-submission';
 import { useOverlayFooter } from './use-overlay-footer';
-import { agentApi } from '../features/agent/use-agent';
 import type { PanelAliasState } from '../features/agent/use-panel-aliases';
 import { VisionNotice } from '../features/agent/vision-notice';
 import { compactBlock } from '../features/agent/compaction/compact-availability';
 import { useCompactTask } from '../features/agent/compaction/use-compact-task';
-import { showErrorToast } from './toast-store';
 import './composer.css';
 
 export interface ComposerProps {
@@ -91,22 +93,6 @@ function joinDraft(current: string, incoming: string) {
   return current.trim() ? `${current}\n${incoming}` : incoming;
 }
 
-/**
- * Sends text while a run is active. A pending input takes it as the answer; paused on an approval,
- * the message cuts in (the service declines what is waiting and delivers it now); otherwise it
- * queues behind the reply.
- */
-async function deliverDuringRun(
-  taskId: string,
-  text: string,
-  pendingInput: PermissionRequest | undefined,
-  steer: boolean,
-) {
-  if (pendingInput)
-    await agentApi().answer(taskId, pendingInput.runId, pendingInput.id, { answer: text });
-  else await agentApi().queueMessage(taskId, text, steer ? 'steer' : 'followUp');
-}
-
 export function Composer({
   draft,
   onChange,
@@ -138,7 +124,6 @@ export function Composer({
 }: ComposerProps) {
   const { t } = useTranslation('panel');
   const footerRef = useOverlayFooter<HTMLElement>();
-  const [sending, setSending] = useState(false);
   const [trigger, setTrigger] = useState<TriggerState | null>(null);
   const [aria, setAria] = useState<ComboboxAria | null>(null);
   // Bumped by `/queue`: the popover reopens whenever the count changes.
@@ -147,7 +132,6 @@ export function Composer({
   const { compact } = useCompactTask();
   const quickCommands = useQuickCommandIds();
   const files = draftFiles(draft);
-  const hasContent = Boolean(draft.text.trim() || files.length);
   const active = isActive(status);
   const locked = status === 'stopping' || status === 'queued';
   // Harmless fallback: the popover owns the primary answer path (chips + free text), but Enter in
@@ -157,8 +141,8 @@ export function Composer({
   const pendingRequest = active && requests.length > 0;
   const waiting =
     requests.length > 0 || (taskId !== null && queue.steering.length + queue.followUp.length > 0);
-  // The IPC limits: an answer takes 10000 characters, a message or queued follow-up 100000.
-  const limit = pendingInput ? 10000 : 100000;
+  // The IPC limits: an answer takes MAX_ANSWER_CHARS characters, a message or queued follow-up 100000.
+  const limit = pendingInput ? MAX_ANSWER_CHARS : 100000;
   const label = active
     ? status === 'stopping'
       ? t('composer.stopping')
@@ -168,60 +152,25 @@ export function Composer({
           ? t('composer.stopAndDecline')
           : t('composer.stop')
     : t('composer.send');
-  const sendDisabled =
-    pending ||
-    sending ||
-    locked ||
-    draft.text.length > limit ||
-    (active ? !draft.text.trim() : !hasContent);
   const stopDisabled = pending || status === 'stopping' || !onStop;
-  const disabled = active ? stopDisabled : sendDisabled;
   const platform = window.desktop?.platform ?? 'web';
   /** Plain-text edits from outside the editor; chips they break are dropped. */
   const setText = (text: string) => onChange(normalizeDraft({ ...draft, text }));
-  // The handlers below catch every error and reset their flags after the try statement: React
-  // Compiler 1.0 leaves a component uncompiled for `finally`, `throw`, or conditional expressions
-  // inside `try`.
-  async function send() {
-    if (sendDisabled) return;
-    if (!active) {
-      try {
-        await onSubmit();
-      } catch (error) {
-        showErrorToast(error);
-      }
-      return;
-    }
-    // Queued messages and answers are plain text, so chips wait for the run to finish.
-    if (files.length) return showErrorToast(t('composer.attachAfterRun'));
-    if (draft.chips.length) return showErrorToast(t('composer.chipsAfterRun'));
-    const text = draft.text.trim();
-    if (!taskId || !text) return;
-    setSending(true);
-    try {
-      await deliverDuringRun(taskId, text, pendingInput, pendingRequest);
-      setText('');
-    } catch (error) {
-      showErrorToast(error);
-    }
-    setSending(false);
-  }
-  async function stop() {
-    if (stopDisabled || !onStop) return;
-    try {
-      // Restore what the service withdrew, not the last queue shown: Pi may have delivered an
-      // item in the meantime, and a pending steer ("send now") is withdrawn too.
-      const unsent = await onStop();
-      const restored = restoreQueue(draft, unsent);
-      if (restored !== draft) onChange(restored);
-    } catch (error) {
-      showErrorToast(error);
-    }
-  }
-  async function act() {
-    if (active) await stop();
-    else await send();
-  }
+  const submission = useComposerSubmission({
+    draft,
+    files,
+    onChange,
+    onSubmit,
+    onStop,
+    taskId,
+    active,
+    locked,
+    pending,
+    stopDisabled,
+    pendingInput,
+    pendingRequest,
+    limit,
+  });
   const placeholder = pendingInput
     ? t('composer.answerPlaceholder')
     : pendingRequest
@@ -229,11 +178,11 @@ export function Composer({
       : followup
         ? t('composer.followUpPlaceholder')
         : t('composer.placeholder');
-  const { container, commands, expanded } = useComposerEditor({
+  const editor = useComposerEditor({
     draft,
     onChange,
     onTrigger: setTrigger,
-    onSend: () => void send(),
+    onSend: () => void submission.send(visible, voice.sendVisible),
     // Queued messages and answers are plain text, so a run in progress keeps pastes as text.
     onPasteText: (text, textRoom) => !active && pasteText(text, textRoom),
     panel,
@@ -246,6 +195,14 @@ export function Composer({
     placeholder,
     aria,
   });
+  const { container, commands, expanded } = editor;
+  const inCall = useContext(VoiceEntry)?.active;
+  const unavailable =
+    hidden || locked || submission.sending || pending || !window.desktop?.voice || !!inCall;
+  const voice = useDictation(editor, taskId ?? 'new', unavailable);
+  const visible = voice.preview ?? draft;
+  const sendDisabled = submission.isSendDisabled(visible);
+  const disabled = active ? stopDisabled : sendDisabled;
   const { room, attach, pasteText } = useComposerAttach(draft, commands);
   const surface = useComposerDispatch(dispatch, expanded);
   return (
@@ -255,7 +212,7 @@ export function Composer({
         aria-label={followup ? t('composer.followUpForm') : t('composer.newTaskForm')}
         onSubmit={(event) => {
           event.preventDefault();
-          void send();
+          void submission.send(visible, voice.sendVisible);
         }}
       >
         <ComposerPopover
@@ -263,7 +220,7 @@ export function Composer({
           consents={consents}
           queue={queue}
           taskId={taskId}
-          queueDisabled={locked || sending}
+          queueDisabled={locked || submission.sending}
           recall={queueRecall}
           // Hidden, a new approval still reaches the pill; its popover opens once shown again.
           hidden={hidden}
@@ -291,13 +248,14 @@ export function Composer({
               onMention={commands.insertMention}
             />
             <div className="composer-actions">
+              {window.desktop?.voice && <VoiceInputButton {...voice} disabled={unavailable} />}
               <IconButton
                 label={label}
                 className="composer-send"
                 variant="default"
                 tooltipSide="top"
                 disabled={disabled}
-                onClick={() => void act()}
+                onClick={() => void submission.act(visible, voice.sendVisible)}
               >
                 {active ? <Square className="size-3 fill-current" /> : <ArrowUp />}
               </IconButton>

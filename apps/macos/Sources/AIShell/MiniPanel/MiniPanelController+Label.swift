@@ -67,6 +67,7 @@ extension MiniPanelController {
     case .newTask: model.labels.newTask
     case .ask: model.labels.ask
     case .screenshot: model.labels.screenshot
+    case .voice: ShellStrings.shared.voice(.call)
     case .commands: model.labels.commands
     case .row(let index): commands.indices.contains(index) ? commands[index].name : ""
     }
@@ -83,7 +84,8 @@ extension MiniPanelController {
         - (Double(index) + 0.5) * MiniPanelMetrics.rowHeight + model.flyoutScroll
       return (CGPoint(x: card.x + card.width / 2, y: middle), card)
     }
-    let buttons = MiniPanelControl.buttons(hasCommands: !commands.isEmpty)
+    let buttons = MiniPanelControl.buttons(
+      hasCommands: !commands.isEmpty, voice: model.voiceEnabled)
     guard let index = buttons.firstIndex(of: control), layout.buttons.indices.contains(index)
     else { return nil }
     let button = layout.buttons[index]

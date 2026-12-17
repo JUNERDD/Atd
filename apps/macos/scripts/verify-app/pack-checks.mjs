@@ -119,6 +119,8 @@ function checkLoads(node, packRoot, piTuiAddons) {
       }
     };
     await check('@atd/file-index', () => import(pathToFileURL(require.resolve('@atd/file-index')).href), ['FileIndex']);
+    // Import the production entry so SDK subpaths and ESM exports resolve under the bundled Node.
+    await check('Voice adapters', () => import(pathToFileURL(${JSON.stringify(path.join(packRoot, 'dist/voice/providers/index.js'))}).href), ['openInput', 'speak']);
     await check('@napi-rs/keyring', () => require('@napi-rs/keyring'), ['Entry']);
     for (const addon of ${JSON.stringify(piTuiAddons)}) await check(addon, () => require(addon), ['getText', 'getImage']);
     console.log(JSON.stringify(failures));

@@ -79,6 +79,8 @@ function dragSnapshot(root: Element): { rects: Rect[]; chrome: boolean } {
   const rects = [...document.querySelectorAll(DRAG_AREAS)].flatMap((element) => {
     const initial = [bounds(element)].filter(area);
     if (initial.length > 0) chrome = true;
+    // The full call covers the mounted task. Its inactive header must not overlap call buttons.
+    if (element.closest('[inert]')) return [];
     const holes = [...element.querySelectorAll(NO_DRAG)].map(bounds).filter(area);
     let current = initial;
     for (const hole of [...holes, ...portals])
@@ -117,7 +119,7 @@ function placingBoxes(areas: readonly Element[]): Set<Element> {
  */
 export function publishDragRegions(bridge: NativeBridge, root: HTMLElement): () => void {
   let frame = 0;
-  let hiddenProbe = false;
+  let initialProbe = false;
   let disposed = false;
   let reportedChrome = false;
   let sent = '';
@@ -126,7 +128,7 @@ export function publishDragRegions(bridge: NativeBridge, root: HTMLElement): () 
 
   const update = () => {
     frame = 0;
-    hiddenProbe = false;
+    initialProbe = false;
     if (disposed) return;
     const snapshot = dragSnapshot(root);
     if (snapshot.chrome) reportedChrome = true;
@@ -136,16 +138,16 @@ export function publishDragRegions(bridge: NativeBridge, root: HTMLElement): () 
     bridge.post('window.dragRegions', snapshot);
   };
   const schedule = () => {
-    if (disposed) return;
-    if (visible) {
-      if (!frame) frame = requestAnimationFrame(update);
-      return;
-    }
-    // Hidden panels pause rAF in WebKit; probe once via microtask when chrome first mounts so the
-    // shell knows the background page is ready before summon.
-    if (!reportedChrome && !hiddenProbe && areas.length > 0) {
-      hiddenProbe = true;
+    if (disposed || initialProbe) return;
+    // A covered WKWebView can pause rAF even when the shell considers the window visible.
+    // Report mounted chrome before waiting for frames so the loading stage can finish.
+    if (!reportedChrome && areas.length > 0) {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      initialProbe = true;
       queueMicrotask(update);
+    } else if (visible && !frame) {
+      frame = requestAnimationFrame(update);
     }
   };
   // Size changes of the placing boxes, including those without a DOM change, such as a hole whose
@@ -202,7 +204,7 @@ export function publishDragRegions(bridge: NativeBridge, root: HTMLElement): () 
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['class', 'hidden', 'style', 'data-state'],
+    attributeFilter: ['class', 'hidden', 'inert', 'style', 'data-state'],
   });
   const stopVisibility = bridge.on('window.visibility', (state) => {
     visible = state.visible;

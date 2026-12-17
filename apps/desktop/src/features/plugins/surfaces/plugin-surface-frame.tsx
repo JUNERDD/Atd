@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { pluginSurfaceDocumentUrl, type PluginSurfaceDescription } from '@atd/agent-contracts';
 import { cn } from '@atd/ui/lib/utils';
 import { messageOf } from '../../../lib/errors';
 import { useColorScheme } from '../../../theme/color-scheme';
+import type { PluginPresentation } from '../host-view/plugin-view-store';
+import { usePluginPresentation } from '../host-view/use-plugin-presentation';
 import { SurfaceError, SurfaceLoading } from './surface-states';
 import { useThemeTokens } from './surface-tokens';
 import { usePluginSurfaceHost, type SurfacePlacement } from './use-plugin-surface-host';
@@ -17,6 +19,7 @@ interface SurfaceDocumentProps {
   placement: SurfacePlacement;
   title: string;
   onLost: () => void;
+  presentation?: PluginPresentation | undefined;
 }
 
 /**
@@ -31,6 +34,7 @@ function SurfaceDocument({
   placement,
   title,
   onLost,
+  presentation,
 }: SurfaceDocumentProps) {
   const { i18n } = useTranslation();
   const theme = useColorScheme();
@@ -52,6 +56,7 @@ function SurfaceDocument({
     tokens,
     onLost,
   });
+  usePluginPresentation(presentation, ready ? 'ready' : 'loading', frameRef);
   return (
     <div className="plugin-surface-stage" data-ready={ready || undefined}>
       {!ready && <SurfaceLoading className="plugin-surface-cover" />}
@@ -91,6 +96,7 @@ export function PluginSurfaceFrame({
   revision,
   placement,
   title,
+  presentation,
   bordered = false,
   className,
 }: {
@@ -101,6 +107,7 @@ export function PluginSurfaceFrame({
   placement: SurfacePlacement;
   /** The frame's accessible name; the surface's own title or its plugin's name when absent. */
   title?: string | undefined;
+  presentation?: PluginPresentation | undefined;
   bordered?: boolean;
   className?: string | undefined;
 }) {
@@ -114,7 +121,11 @@ export function PluginSurfaceFrame({
     void description.refetch();
   };
   const shown = description.data;
-  const reason = shown ? (lost ? 'invalid' : blocked(shown, placement.type)) : null;
+  const changed = presentation && shown?.revision !== presentation.expectedRevision;
+  const reason = shown ? (lost || changed ? 'invalid' : blocked(shown, placement.type)) : null;
+  useLayoutEffect(() => {
+    if (reason || description.isError) presentation?.settle('failed');
+  }, [presentation, reason, description.isError]);
   let body;
   if (!shown)
     body = description.isError ? (
@@ -138,6 +149,7 @@ export function PluginSurfaceFrame({
         revision={shown.revision}
         placement={placement}
         title={title ?? shown.title ?? shown.pluginName}
+        presentation={presentation}
         onLost={() => setLost(true)}
       />
     );

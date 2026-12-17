@@ -9,6 +9,7 @@
     "retry": "重试"
   },
   "nav": {
+    "voice": "语音",
     "label": "设置分类",
     "navigationLabel": "设置导航",
     "permissions": "权限",

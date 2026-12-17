@@ -34,15 +34,35 @@ struct IslandComposeCard: View {
     let draft = model.compose
     VStack(alignment: .leading, spacing: 0) {
       header
-      IslandComposeNote(model: model, note: draft.note, attach: attach)
-        .padding(.bottom, IslandMetrics.noteGap + IslandMetrics.sectionGap)
-      field(draft.text)
+      ZStack(alignment: .leading) {
+        let voice = model.voice
+        let preview = voice?.manualDraft == true ? voice?.preview ?? "" : ""
+        IslandComposeNote(model: model, note: draft.note, attach: attach)
+          .opacity(preview.isEmpty ? 1 : 0).accessibilityHidden(!preview.isEmpty)
+        if !preview.isEmpty {
+          VoiceDraftPreview(text: preview, reduce: model.reduceMotion)
+            .padding(.horizontal, IslandMetrics.rowPadding)
+        }
+      }.padding(.bottom, IslandMetrics.noteGap + IslandMetrics.sectionGap)
+      if let voice = model.voice, voice.manualDraft {
+        VoiceDraftRow(voice: voice, model: model)
+      } else {
+        field(draft.text).overlay(alignment: .trailing) {
+          if active, model.cardIsKey, draft.text.isEmpty {
+            IslandIconButton(
+              glyph: "mic", label: ShellStrings.shared.voice(.dictate), side: 28,
+              action: model.dictate)
+          }
+        }
+      }
       if !draft.files.isEmpty {
         IslandComposeChips(model: model, files: draft.files, active: active)
           .padding(.top, IslandMetrics.sectionGap)
       }
       Spacer(minLength: 0)
-      footer(canRun: draft.canRun).padding(.top, IslandMetrics.sectionGap)
+      footer(canRun: draft.canRun && model.voice?.manualDraft != true).disabled(
+        model.voice?.manualDraft == true
+      ).padding(.top, IslandMetrics.sectionGap)
     }
     .padding(IslandMetrics.cardPadding)
     .frame(

@@ -224,6 +224,7 @@ export function nativeSettings(
       }
       return write({ longScreenshotConfirmAction });
     },
+    setVoice: (voice) => write({ voice }),
     saveCommandTyping: (value) => write({ commandTyping: value }),
     saveCommandTypingAnimation: (value) => write({ commandTypingAnimation: value }),
     setViewInitiative: async (viewInitiative) => {

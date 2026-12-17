@@ -24,10 +24,25 @@ export function setWindowVisible(visible: boolean) {
   for (const listener of visibleListeners) listener();
 }
 
+/** True while both the document and the native window (alpha-0 panel hide) are visible. */
+export function isWindowVisible(): boolean {
+  return !document.hidden && document.documentElement.dataset.windowVisible !== 'false';
+}
+
 /** Panel hiding uses native alpha, so document.visibilityState alone cannot stop live readers. */
 export function onWindowVisible(listener: () => void): () => void {
   visibleListeners.add(listener);
   return () => void visibleListeners.delete(listener);
+}
+
+/** Fires whenever either native window visibility or `document.visibilityState` changes. */
+export function onPageVisibilityChange(listener: () => void): () => void {
+  const stopWindow = onWindowVisible(listener);
+  document.addEventListener('visibilitychange', listener);
+  return () => {
+    stopWindow();
+    document.removeEventListener('visibilitychange', listener);
+  };
 }
 
 export function setReducedTransparency(reduce: boolean) {

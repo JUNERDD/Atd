@@ -23,6 +23,7 @@ import {
 } from '../client/automations-contract';
 import type { NativeBridge } from '../native-bridge/client';
 import type { NativeConnection } from './native-connection';
+import { nativeHeldEvent } from './native-held-request';
 import type { WindowMessages } from './window-messages';
 
 /**
@@ -112,19 +113,5 @@ export function nativeAutomations(
  * Subscribe it before the host's first await so no delivery is missed.
  */
 export function nativeTaskOpen(native: NativeBridge) {
-  const listeners = new Set<(taskId: string) => void>();
-  let waiting: string | null = null;
-  native.on('task.open', ({ taskId }) => {
-    waiting = listeners.size ? null : taskId;
-    for (const listener of listeners) listener(taskId);
-  });
-  return (listener: (taskId: string) => void) => {
-    listeners.add(listener);
-    if (waiting !== null) {
-      const taskId = waiting;
-      waiting = null;
-      listener(taskId);
-    }
-    return () => void listeners.delete(listener);
-  };
+  return nativeHeldEvent(native, 'task.open', { map: ({ taskId }) => taskId });
 }

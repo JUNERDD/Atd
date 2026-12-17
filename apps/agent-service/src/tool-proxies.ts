@@ -27,6 +27,7 @@ import { createAtdEditToolDefinition } from './file-tools/edit-tool.js';
 import { observedPath, viewedReplace } from './file-view/call.js';
 import { FileViews } from './file-view/tools.js';
 import type { Reviewer } from './harness/auto-review.js';
+import type { CallReviewStore } from './harness/call-review.js';
 import { createGate } from './harness/gate.js';
 import type { Logger } from './logging.js';
 import type { ResourceStore, TaskResources } from './resources.js';
@@ -51,6 +52,7 @@ export interface ServiceToolHost {
   unattended: () => boolean;
   sessions: SessionManager;
   confirms: ConfirmStore;
+  callReviews?: CallReviewStore;
   /** The capability broker the desktop tool calls the shell modules through. */
   broker: CapabilityBroker;
   audit: (entry: Record<string, unknown>) => void;

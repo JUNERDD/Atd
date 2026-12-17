@@ -4,6 +4,62 @@
 
 import Foundation
 
+/// A page → Swift one-way post with its typed params.
+public enum NativePost: Equatable, Sendable {
+  case bridgeReady(BridgeReadyPost)
+  case languageSet(LanguageSetPost)
+  case appearanceSet(AppearanceSetPost)
+  case glowEffectsSet(GlowEffectsSetPost)
+  case resultMarkdownSet(ResultMarkdownSetPost)
+  case screenshotPreferencesSet(ScreenshotPreferencesSetPost)
+  case panelBackgroundSet(PanelBackgroundSetPost)
+  case pluginThemeSet(PluginThemeSetPost)
+  case typingSet(TypingSetPost)
+  case windowDragRegions(WindowDragRegionsPost)
+  case onboardingSurface(OnboardingSurfacePost)
+  case onboardingSelection(OnboardingSelectionPost)
+  case socketOpen(SocketOpenPost)
+  case socketSend(SocketSendPost)
+  case updateCheck(UpdateCheckPost)
+  case updateInstall(UpdateInstallPost)
+  case updateReleaseNotesShown(UpdateReleaseNotesShownPost)
+  case updateDismissReleaseNotes(UpdateDismissReleaseNotesPost)
+  case taskShown(TaskShownPost)
+  case voiceReady(VoiceReadyPost)
+  case voiceCall(VoiceCallPost)
+  case socketClose(SocketClosePost)
+  case userAppPinDrag(UserAppPinDragPost)
+
+  /// The contract name.
+  public var name: String {
+    switch self {
+    case .bridgeReady: "bridge.ready"
+    case .languageSet: "language.set"
+    case .appearanceSet: "appearance.set"
+    case .glowEffectsSet: "glowEffects.set"
+    case .resultMarkdownSet: "resultMarkdown.set"
+    case .screenshotPreferencesSet: "screenshotPreferences.set"
+    case .panelBackgroundSet: "panelBackground.set"
+    case .pluginThemeSet: "pluginTheme.set"
+    case .typingSet: "typing.set"
+    case .windowDragRegions: "window.dragRegions"
+    case .onboardingSurface: "onboarding.surface"
+    case .onboardingSelection: "onboarding.selection"
+    case .socketOpen: "socket.open"
+    case .socketSend: "socket.send"
+    case .updateCheck: "update.check"
+    case .updateInstall: "update.install"
+    case .updateReleaseNotesShown: "update.releaseNotesShown"
+    case .updateDismissReleaseNotes: "update.dismissReleaseNotes"
+    case .taskShown: "task.shown"
+    case .voiceReady: "voice.ready"
+    case .voiceCall: "voice.call"
+    case .socketClose: "socket.close"
+    case .userAppPinDrag: "userApp.pinDrag"
+    }
+  }
+}
+
 /// Everything the page posts: a call Swift answers by id, or a one-way post.
 public enum JsMessage: Decodable, Equatable, Sendable {
   case call(id: Int, NativeCall)
@@ -109,6 +165,9 @@ public enum JsMessage: Decodable, Equatable, Sendable {
         call = try .statusItemsSet(container.value(.params, StatusItemsSetParams.self))
       case "pluginSurface.open":
         call = try .pluginSurfaceOpen(container.value(.params, PluginSurfaceOpenParams.self))
+      case "pluginSurface.cancelOpening":
+        call = try .pluginSurfaceCancelOpening(
+          container.value(.params, PluginSurfaceCancelOpeningParams.self))
       case "pluginSurface.close":
         call = try .pluginSurfaceClose(container.value(.params, PluginSurfaceCloseParams.self))
       case "computer.applicationIcon":
@@ -189,6 +248,23 @@ public enum JsMessage: Decodable, Equatable, Sendable {
       case "diagnostics.restartService":
         call = try .diagnosticsRestartService(
           container.value(.params, DiagnosticsRestartServiceParams.self))
+      case "voice.start": call = try .voiceStart(container.value(.params, VoiceStartParams.self))
+      case "voice.control":
+        call = try .voiceControl(container.value(.params, VoiceControlParams.self))
+      case "voice.capabilities":
+        call = try .voiceCapabilities(container.value(.params, VoiceCapabilitiesParams.self))
+      case "voice.install":
+        call = try .voiceInstall(container.value(.params, VoiceInstallParams.self))
+      case "voice.transform":
+        call = try .voiceTransform(container.value(.params, VoiceTransformParams.self))
+      case "voice.revoke": call = try .voiceRevoke(container.value(.params, VoiceRevokeParams.self))
+      case "voice.brief": call = try .voiceBrief(container.value(.params, VoiceBriefParams.self))
+      case "voice.stopBrief":
+        call = try .voiceStopBrief(container.value(.params, VoiceStopBriefParams.self))
+      case "voice.confirmFrame":
+        call = try .voiceConfirmFrame(container.value(.params, VoiceConfirmFrameParams.self))
+      case "voice.discardFrame":
+        call = try .voiceDiscardFrame(container.value(.params, VoiceDiscardFrameParams.self))
       default:
         throw DecodingError.dataCorruptedError(
           forKey: .method, in: container, debugDescription: "Unknown method \(method).")
@@ -233,6 +309,8 @@ public enum JsMessage: Decodable, Equatable, Sendable {
         post = try .updateDismissReleaseNotes(
           container.value(.params, UpdateDismissReleaseNotesPost.self))
       case "task.shown": post = try .taskShown(container.value(.params, TaskShownPost.self))
+      case "voice.ready": post = try .voiceReady(container.value(.params, VoiceReadyPost.self))
+      case "voice.call": post = try .voiceCall(container.value(.params, VoiceCallPost.self))
       case "socket.close": post = try .socketClose(container.value(.params, SocketClosePost.self))
       case "userApp.pinDrag":
         post = try .userAppPinDrag(container.value(.params, UserAppPinDragPost.self))

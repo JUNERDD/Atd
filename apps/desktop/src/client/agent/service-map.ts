@@ -98,6 +98,12 @@ function mapRun(run: ServiceRun): TaskRun {
     invocationId: run.operationId,
     createdAt: run.createdAt,
     status: run.status,
+    ...(run.voice ? { voice: run.voice } : {}),
+    ...(run.voiceOpen ? { voiceOpen: run.voiceOpen } : {}),
+    ...(run.voiceStep ? { voiceStep: run.voiceStep } : {}),
+    ...(run.voiceContinuation ? { voiceContinuation: run.voiceContinuation } : {}),
+    ...(run.voiceIntermediate ? { voiceIntermediate: true } : {}),
+    ...(run.voiceBrief ? { voiceBrief: run.voiceBrief } : {}),
     error: run.error,
     snapshot: mapRunSnapshot(run),
     ...(run.nextStepsUsage ? { nextStepsUsage: run.nextStepsUsage } : {}),
@@ -139,6 +145,7 @@ function mapRunSnapshot(run: ServiceRun): RunSnapshot {
     // service-side snapshot tools without a desktop policy entry.
     tools: run.snapshot.tools.filter((tool): tool is ToolId => DESKTOP_TOOL_IDS.has(tool)),
     memory: run.snapshot.memory,
+    ...(run.snapshot.lite ? { lite: true } : {}),
     ...(run.snapshot.fromCommand ? { fromCommand: true as const } : {}),
     ...(run.snapshot.fromCapture ? { fromCapture: true as const } : {}),
     ...(run.snapshot.captureOutput ? { captureOutput: run.snapshot.captureOutput } : {}),
@@ -158,6 +165,7 @@ export function mapRequest(request: ServiceRequest): PermissionRequest {
     return {
       kind: 'confirmation',
       id: request.id,
+      revision: request.revision,
       taskId: request.taskId,
       runId: request.runId,
       toolCallId: request.toolCallId,
@@ -169,17 +177,20 @@ export function mapRequest(request: ServiceRequest): PermissionRequest {
       ...(request.review ? { review: request.review } : {}),
       ...(request.forcedBy ? { forcedBy: { ...request.forcedBy } } : {}),
       ...(request.askAlways ? { askAlways: request.askAlways } : {}),
+      ...(request.voiceApproval ? { voiceApproval: request.voiceApproval } : {}),
     };
   }
   return {
     kind: 'input',
     id: request.id,
+    revision: request.revision,
     taskId: request.taskId,
     runId: request.runId,
     toolCallId: request.toolCallId,
     executionId: request.executionId,
     title: request.title,
     options: [...request.options],
+    ...(request.voiceDraft ? { voiceDraft: request.voiceDraft } : {}),
   };
 }
 

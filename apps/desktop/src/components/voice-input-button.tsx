@@ -1,71 +1,110 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useState } from 'react';
 import { Mic } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@atd/ui/components/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@atd/ui/components/tooltip';
+import type { VoicePhase } from '../client/voice-contract';
+import { CallLight, type LightPhase } from '../features/voice/call-light';
+import { DICTATION_ACCELERATOR } from '../features/voice/use-dictation';
+import { VoiceEntry } from '../features/voice/voice-context';
+import { IconButton } from './icon-button';
+import { ItemContextMenu, ItemMenuItem } from './item-menu';
 
-const FEEDBACK_DURATION_MS = 3_000;
-
-function useVoiceFeedback() {
-  const [open, setOpen] = useState(false);
-  const [feedback, setFeedback] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  function dismiss() {
-    clearTimeout(timer.current);
-    setFeedback(false);
-    setOpen(false);
+export function VoiceInputButton({
+  phase,
+  level,
+  pause,
+  cancel,
+  toggle,
+  disabled,
+}: {
+  phase: VoicePhase | null;
+  level: number | (() => number);
+  toggle: () => void;
+  pause: () => void;
+  cancel: () => void;
+  disabled: boolean;
+}) {
+  const { t } = useTranslation('voice');
+  const entry = useContext(VoiceEntry);
+  const ask = entry && !entry.active && !phase && !disabled ? entry.ask : null;
+  const pending = phase === 'preparing' || phase === 'finalizing';
+  // Pre-warm the compact WebGL orb on first hover/focus or activation and keep it mounted across
+  // toggles so clicks never stall on shader compilation or churn Liquid Glass composited layers.
+  const [warm, setWarm] = useState(false);
+  const [lastLightPhase, setLastLightPhase] = useState<LightPhase>('thinking');
+  const activeLightPhase: LightPhase | null = phase
+    ? pending
+      ? 'thinking'
+      : phase === 'paused'
+        ? 'hold'
+        : 'user'
+    : null;
+  if (activeLightPhase && activeLightPhase !== lastLightPhase) {
+    setLastLightPhase(activeLightPhase);
   }
-
-  function show() {
-    clearTimeout(timer.current);
-    setFeedback(true);
-    setOpen(true);
-    timer.current = setTimeout(dismiss, FEEDBACK_DURATION_MS);
+  if (phase && !warm) {
+    setWarm(true);
   }
-
-  function onOpenChange(nextOpen: boolean) {
-    // Pointer leave must not cut short the timed click feedback.
-    if (!feedback) setOpen(nextOpen);
-  }
-
-  return { open, feedback, show, dismiss, onOpenChange };
-}
-
-export function VoiceInputButton() {
-  const { t } = useTranslation('panel');
-  const { open, feedback, show, dismiss, onOpenChange } = useVoiceFeedback();
-
+  const prewarm = () => {
+    if (!disabled && !warm) setWarm(true);
+  };
   return (
     <>
-      <Tooltip open={open} onOpenChange={onOpenChange}>
-        <TooltipTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('voice.label')}
-            onClick={show}
-          >
-            <Mic />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent
-          side="top"
-          align="center"
-          sideOffset={4}
-          collisionPadding={16}
-          onEscapeKeyDown={dismiss}
-          onPointerDownOutside={dismiss}
+      <ItemContextMenu
+        menu={
+          ask ? (
+            <ItemMenuItem onSelect={ask}>{t('ask.title')}</ItemMenuItem>
+          ) : phase ? (
+            <>
+              {!pending && (
+                <ItemMenuItem onSelect={pause}>
+                  {t(phase === 'paused' ? 'ask.resume' : 'ask.pause')}
+                </ItemMenuItem>
+              )}
+              <ItemMenuItem onSelect={cancel}>{t('cancel')}</ItemMenuItem>
+            </>
+          ) : null
+        }
+      >
+        <IconButton
+          variant="glass-ghost"
+          className="voice-orb"
+          tooltipSide="top"
+          disabled={disabled}
+          label={phase ? t('finish') : t('dictate')}
+          aria-keyshortcuts={DICTATION_ACCELERATOR}
+          aria-description={ask ? t('ask.shortcut') : undefined}
+          onPointerEnter={prewarm}
+          onFocus={prewarm}
+          onKeyDown={(event) => {
+            if ((ask || phase) && event.shiftKey && event.key === 'F10') {
+              event.preventDefault();
+              const rect = event.currentTarget.getBoundingClientRect();
+              event.currentTarget.dispatchEvent(
+                new MouseEvent('contextmenu', {
+                  bubbles: true,
+                  cancelable: true,
+                  clientX: rect.left + rect.width / 2,
+                  clientY: rect.top + rect.height / 2,
+                }),
+              );
+            }
+          }}
+          aria-pressed={Boolean(phase)}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={toggle}
         >
-          {feedback ? t('voice.unavailable') : t('voice.label')}
-        </TooltipContent>
-      </Tooltip>
-      <span className="sr-only" aria-live="polite" aria-atomic="true">
-        {feedback ? t('voice.unavailable') : ''}
-      </span>
+          <Mic />
+          {(warm || Boolean(phase)) && (
+            <CallLight
+              compact
+              visible={Boolean(phase)}
+              phase={activeLightPhase ?? lastLightPhase}
+              level={level}
+            />
+          )}
+        </IconButton>
+      </ItemContextMenu>
+      <output className="sr-only">{phase ? t(`phase.${phase}`) : ''}</output>
     </>
   );
 }

@@ -1,21 +1,32 @@
-import { writesBack } from '@atd/agent-contracts';
+import { finalAnswerText } from '@atd/agent-contracts';
 import type {
   AgentEvent,
   CommandProgressAction,
   LightCommandBridge,
-  PreparedCommand,
   TaskDetail,
 } from '../../client/agent/bridge';
+import type { VoiceBridge } from '../../client/voice-contract';
 import { valuesSummary } from '../../client/agent/command-arguments';
 import { isActive, type RunStatus } from '../../client/agent/task-schema';
-import { showErrorToast, showToast } from '../../components/toast-store';
-import i18n from '../../i18n';
+import { showErrorToast } from '../../components/toast-store';
 import { CardStream } from './card-stream';
-import { refusalText, unwrittenText, writeInto } from './command-answer';
-import { runWaits } from './light-answer';
+import {
+  bindShortcutTask,
+  stopShortcutBrief,
+  trackCommandRun,
+  type SettledCommandRun,
+} from './command-results';
 import { actOnIsland, followIsland, isCurrentIsland, replaceIsland } from './island-owner';
+import { runWaits } from './light-answer';
 import { chooseLightRun } from './light-command-choose';
-import { trackCommandRun, type SettledCommandRun } from './command-results';
+import {
+  endLightRun,
+  notice,
+  offer,
+  progressText,
+  runProgressText,
+  type ProgressReason,
+} from './light-command-delivery';
 import {
   hideHud,
   landsOnCard,
@@ -24,69 +35,14 @@ import {
   lightRuns,
   showHud,
   stopRun,
+  type LightHost,
   type LightLaunch,
   type LightRun,
 } from './light-command-run';
-import {
-  actOnReview,
-  beginReview,
-  closeReview,
-  handReviewOver,
-  settleReviewRun,
-} from './light-review';
-import { lastAnswerText } from './transcript/final-answer';
-import { agentApi } from './use-agent';
+import { actOnReview, closeReview, handReviewOver, settleReviewRun } from './light-review';
 
-/** What a light run asks of the panel when it needs it after all. */
-export interface LightHost {
-  /** Shows the task, as choosing it from the history does. */
-  openTask: (taskId: string) => void;
-  /** Shows the command's input step, where a run that could not start is reviewed. */
-  showInput: (prepared: PreparedCommand) => void;
-  /** Reveals the panel with what it now shows. */
-  reveal: () => void;
-  /**
-   * Runs a launch in the panel, as a launch that runs as-is does: one whose options the card
-   * changed so that it no longer runs light (its answer now goes to the conversation, say).
-   */
-  run: (prepared: PreparedCommand) => void;
-}
-
+export { progressText, type LightHost, type ProgressReason };
 const { holding } = lightRuns;
-
-function notice(run: LightRun, message: string) {
-  if (isCurrentIsland(run)) showHud(run, { phase: 'notice', message });
-  // A run whose HUD a newer launch replaced reports where a background run would.
-  else showToast({ kind: 'warning', text: message });
-}
-
-/**
- * Shows `answer`, which could not be written, on the run's answer card, with why (`note`; none
- * when the field could never take it). A run whose HUD a newer launch replaced puts it on the
- * clipboard instead, where a background run's would go.
- */
-function offer(run: LightRun, answer: string, note?: string) {
-  if (isCurrentIsland(run)) {
-    const { name } = run.launch.command;
-    showHud(run, { phase: 'answer', command: name, answer, ...(note ? { note } : {}) });
-    return;
-  }
-  agentApi()
-    .copy(answer)
-    .then(() => showToast({ kind: 'info', text: i18n.t('tasks:commandOutput.copied') }))
-    .catch((error: unknown) => console.error('The unwritten answer was not copied:', error));
-}
-
-/** Why a command's run gave no answer to use, as the island and the result card say it. */
-export type ProgressReason = 'failed' | 'stopped' | 'startFailed' | 'empty';
-
-export function progressText(key: ProgressReason, command: string): string {
-  return i18n.t(`tasks:commandOutput.progress.${key}`, { command });
-}
-
-function text(key: ProgressReason, run: LightRun): string {
-  return progressText(key, run.launch.command.name);
-}
 
 /**
  * Starts a light launch: its HUD shows at once, replacing any other, and the run starts on a
@@ -96,9 +52,14 @@ function text(key: ProgressReason, run: LightRun): string {
  * notice whose Open shows the command's input step. An answer that lands on the answer card
  * (`landsOnCard`) streams onto it as it comes (`CardStream`).
  */
-export async function startLightRun(launch: LightLaunch, light: LightCommandBridge): Promise<void> {
+export async function startLightRun(
+  launch: LightLaunch,
+  light: LightCommandBridge,
+  voice: VoiceBridge | undefined = window.desktop?.voice,
+): Promise<void> {
   const run: LightRun = {
     launch,
+    voice,
     taskId: null,
     runId: null,
     error: null,
@@ -110,7 +71,7 @@ export async function startLightRun(launch: LightLaunch, light: LightCommandBrid
   const { name } = launch.command;
   if (landsOnCard(launch))
     run.stream = new CardStream(
-      (answer) => showHud(run, { phase: 'answer', command: name, answer, streaming: true }),
+      (answer) => void showHud(run, { phase: 'answer', command: name, answer, streaming: true }),
       () => isCurrentIsland(run) && !run.cancelled && !run.handedOver,
     );
   replaceIsland({
@@ -122,7 +83,7 @@ export async function startLightRun(launch: LightLaunch, light: LightCommandBrid
     follow: (event, host) => followLightRun(run, event, host),
   });
   const summary = valuesSummary(launch.command, launch.input.arguments);
-  showHud(run, { phase: 'working', command: name, ...(summary ? { summary } : {}) });
+  void showHud(run, { phase: 'working', command: name, ...(summary ? { summary } : {}) });
   let detail: TaskDetail;
   try {
     detail = await light.submit(launch.target.id, {
@@ -139,7 +100,7 @@ export async function startLightRun(launch: LightLaunch, light: LightCommandBrid
   } catch (error) {
     letGo(run);
     run.error = error;
-    if (!run.cancelled) notice(run, text('startFailed', run));
+    if (!run.cancelled) notice(run, runProgressText('startFailed', run));
     return;
   }
   trackCommandRun(launch, detail, true, (grown) => run.stream?.push(grown));
@@ -150,7 +111,7 @@ export async function startLightRun(launch: LightLaunch, light: LightCommandBrid
   // A run already over never reaches `followCommandRuns`, which remembers only active runs.
   if (!isActive(started.status)) {
     if (run.cancelled) return letGo(run);
-    const answer = started.status === 'completed' ? lastAnswerText(detail.blocks, started.id) : '';
+    const answer = started.status === 'completed' ? finalAnswerText(detail.blocks, started.id) : '';
     return end(run, started.id, started.status, answer);
   }
   holding.set(started.id, run);
@@ -170,6 +131,7 @@ function going(run: LightRun): boolean {
  */
 function supersede(run: LightRun) {
   if (run.handedOver) return;
+  stopShortcutBrief(run.launch.voiceSessionId, run.voice);
   if (run.review) return closeReview(run);
   if (run.cancelled || !going(run)) return;
   cancel(run);
@@ -181,6 +143,7 @@ function stop(run: LightRun) {
 
 /** The run stops, quietly: its answer streams no more, and its end shows nothing. */
 function cancel(run: LightRun) {
+  stopShortcutBrief(run.launch.voiceSessionId, run.voice);
   run.cancelled = true;
   run.stream?.end();
   stop(run);
@@ -194,7 +157,7 @@ function stopStreaming(run: LightRun) {
   const { stream } = run;
   if (!stream?.shown || run.cancelled || !going(run)) return;
   cancel(run);
-  offer(run, stream.text, text('stopped', run));
+  offer(run, stream.text, runProgressText('stopped', run));
 }
 
 /**
@@ -231,53 +194,16 @@ function end(run: LightRun, runId: string, status: RunStatus, answer: string) {
   });
 }
 
-/**
- * The end of a light launch's own run. An answer under review (a write-back's) starts the review
- * while the run's HUD shows, keeping the task held for the versions to come; anything else lets
- * the task go. An answer that lands on the answer card (`landsOnCard`) shows there whole, where
- * the shell offers Copy, Insert and Open; a run that gave none after some of it streamed onto the
- * card leaves that on the card, saying why, rather than a notice.
- */
-async function endLightRun(
-  run: LightRun,
-  runId: string,
-  status: RunStatus,
-  answer: string,
-): Promise<void> {
-  const { target, output } = run.launch;
-  const streamed = run.stream?.shown && isCurrentIsland(run) ? run.stream.text : '';
-  run.stream?.end();
-  const reviewed =
-    status === 'completed' && answer !== '' && writesBack(output.action) && output.review;
-  if (reviewed && isCurrentIsland(run)) return beginReview(run, runId, answer);
-  letGo(run);
-  // Never written by itself: one whose HUD a newer launch replaced goes on the clipboard.
-  if (reviewed) return offer(run, answer);
-  if (status !== 'completed' || !answer) {
-    const stopped = status === 'stopped' || status === 'cancelled';
-    const why = stopped ? 'stopped' : status === 'completed' && !streamed ? 'empty' : 'failed';
-    return streamed ? offer(run, streamed, text(why, run)) : notice(run, text(why, run));
-  }
-  // Only a write-back is written (`writesBack` narrows the action to one).
-  if (!writesBack(output.action) || landsOnCard(run.launch)) return offer(run, answer);
-  await hideHud(run);
-  const reason = await writeInto(runId, target, output.action, answer);
-  if (!reason) return;
-  if (reason !== 'interrupted') return offer(run, answer, unwrittenText(reason, target.app));
-  // Only the beginning went in, while the person was working there: the whole answer goes on
-  // the clipboard rather than a card over what they are doing.
-  await agentApi().copy(answer);
-  notice(run, refusalText(reason, target.app));
-}
-
 /** The panel takes the run over and shows it; the HUD goes. */
 function handOver(run: LightRun, host: LightHost) {
   run.handedOver = true;
   run.stream?.end();
   void hideHud(run);
   handReviewOver(run);
-  if (run.taskId) host.openTask(run.taskId);
-  else {
+  if (run.taskId) {
+    bindShortcutTask(run.launch.voiceSessionId, run.taskId);
+    host.openTask(run.taskId);
+  } else {
     host.showInput(run.launch);
     if (run.error) showErrorToast(run.error);
   }

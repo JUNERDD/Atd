@@ -4,6 +4,142 @@
 
 import Foundation
 
+extension SocketFrame {
+  public struct Close: Codable, Equatable, Sendable {
+    public let socketId: String
+    public let code: Int
+    public let reason: String
+
+    public init(socketId: String, code: Int, reason: String) {
+      self.socketId = socketId
+      self.code = code
+      self.reason = reason
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      socketId = try container.string(.socketId)
+      try container.literal(.kind, "close")
+      code = try container.integer(.code, minimum: 1_000, maximum: 4_999)
+      reason = try container.string(.reason)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode(socketId, forKey: .socketId)
+      try container.encode("close", forKey: .kind)
+      try container.encode(code, forKey: .code)
+      try container.encode(reason, forKey: .reason)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case socketId
+      case kind
+      case code
+      case reason
+    }
+  }
+}
+
+public struct CommandReview: Codable, Equatable, Sendable {
+  public let source: String?
+  public let changes: [Change]?
+  public let version: Int
+  public let count: Int
+  public let options: [CommandOption]
+  public let summary: String?
+  public let adjustments: [String]
+  public let pending: Pending?
+
+  public init(
+    source: String?, changes: [Change]?, version: Int, count: Int, options: [CommandOption],
+    summary: String?, adjustments: [String], pending: Pending?
+  ) {
+    self.source = source
+    self.changes = changes
+    self.version = version
+    self.count = count
+    self.options = options
+    self.summary = summary
+    self.adjustments = adjustments
+    self.pending = pending
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    source = try container.optional(.source) {
+      try container.string($0, minLength: 1, maxLength: 100_000)
+    }
+    changes = try container.optional(.changes) {
+      try container.array($0, of: Change.self, minItems: 1, maxItems: 4_000)
+    }
+    version = try container.integer(.version, minimum: 1, maximum: 20)
+    count = try container.integer(.count, minimum: 1, maximum: 20)
+    options = try container.array(.options, of: CommandOption.self, maxItems: 20)
+    summary = try container.optional(.summary) {
+      try container.string($0, minLength: 1, maxLength: 200)
+    }
+    adjustments = try container.array(.adjustments, of: String.self, maxItems: 8)
+    pending = try container.optional(.pending) { try container.value($0, Pending.self) }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encodeIfPresent(source, forKey: .source)
+    try container.encodeIfPresent(changes, forKey: .changes)
+    try container.encode(version, forKey: .version)
+    try container.encode(count, forKey: .count)
+    try container.encode(options, forKey: .options)
+    try container.encodeIfPresent(summary, forKey: .summary)
+    try container.encode(adjustments, forKey: .adjustments)
+    try container.encodeIfPresent(pending, forKey: .pending)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case source
+    case changes
+    case version
+    case count
+    case options
+    case summary
+    case adjustments
+    case pending
+  }
+
+  public struct Change: Codable, Equatable, Sendable {
+    public let kind: Kind
+    public let text: String
+
+    public init(kind: Kind, text: String) {
+      self.kind = kind
+      self.text = text
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      kind = try container.value(.kind, Kind.self)
+      text = try container.string(.text, minLength: 1, maxLength: 1_000_000)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case kind
+      case text
+    }
+
+    public enum Kind: String, Codable, Equatable, Sendable {
+      case same
+      case insert
+      case delete
+    }
+  }
+
+  public enum Pending: String, Codable, Equatable, Sendable {
+    case regenerate
+    case adjust
+    case options
+  }
+}
+
 public enum CommandOption: Codable, Equatable, Sendable {
   case choice(Choice)
   case toggle(Toggle)
@@ -32,7 +168,9 @@ public enum CommandOption: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case kind
   }
+}
 
+extension CommandOption {
   public struct Choice: Codable, Equatable, Sendable {
     public let key: String
     public let label: String
@@ -94,7 +232,9 @@ public enum CommandOption: Codable, Equatable, Sendable {
       }
     }
   }
+}
 
+extension CommandOption {
   public struct Toggle: Codable, Equatable, Sendable {
     public let key: String
     public let label: String
@@ -129,105 +269,5 @@ public enum CommandOption: Codable, Equatable, Sendable {
       case label
       case value
     }
-  }
-
-  public struct Input: Codable, Equatable, Sendable {
-    public let key: String
-    public let label: String
-
-    public init(key: String, label: String) {
-      self.key = key
-      self.label = label
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.kind, "input")
-      key = try container.string(
-        .key, minLength: 1, maxLength: 64, pattern: "^[a-zA-Z][a-zA-Z0-9_]{0,63}$")
-      label = try container.string(.label, minLength: 1, maxLength: 120)
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode("input", forKey: .kind)
-      try container.encode(key, forKey: .key)
-      try container.encode(label, forKey: .label)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case kind
-      case key
-      case label
-    }
-  }
-}
-
-public struct CommandArguments: Codable, Equatable, Sendable {
-  public let output: CommandOutputAction?
-  public let choices: [String: String]
-  public let toggles: [String: Bool]
-
-  public init(output: CommandOutputAction?, choices: [String: String], toggles: [String: Bool]) {
-    self.output = output
-    self.choices = choices
-    self.toggles = toggles
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    output = try container.optional(.output) { try container.value($0, CommandOutputAction.self) }
-    choices = try container.dictionary(
-      .choices, of: String.self, keyPattern: "^[a-zA-Z][a-zA-Z0-9_]{0,63}$")
-    toggles = try container.dictionary(
-      .toggles, of: Bool.self, keyPattern: "^[a-zA-Z][a-zA-Z0-9_]{0,63}$")
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
-    try container.encodeIfPresent(output, forKey: .output)
-    try container.encode(choices, forKey: .choices)
-    try container.encode(toggles, forKey: .toggles)
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case output
-    case choices
-    case toggles
-  }
-}
-
-public enum CommandOutputAction: String, Codable, Equatable, Sendable {
-  case panel
-  case card
-  case replaceSelection
-  case insertAfterSelection
-  case annotate
-  case insertAtCursor
-  case copy
-}
-
-public struct CommandOutputOption: Codable, Equatable, Sendable {
-  public let value: CommandOutputAction
-  public let saved: CommandOutputAction
-  public let selection: Bool
-
-  public init(value: CommandOutputAction, saved: CommandOutputAction, selection: Bool) {
-    self.value = value
-    self.saved = saved
-    self.selection = selection
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    value = try container.value(.value, CommandOutputAction.self)
-    saved = try container.value(.saved, CommandOutputAction.self)
-    selection = try container.boolean(.selection)
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case value
-    case saved
-    case selection
   }
 }

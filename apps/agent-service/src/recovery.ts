@@ -5,6 +5,7 @@ import type { EventLog } from './event-log.js';
 import { Ledger } from './ledger.js';
 import type { Logger } from './logging.js';
 import { markSettledResult, settledResultData } from './tasks/run-status.js';
+import { canStartQueuedRun } from './tasks/spoken-queue.js';
 
 export interface RecoveryReport {
   requeued: string[];
@@ -57,7 +58,18 @@ export async function recoverService(options: {
     for (const run of task.runs) {
       switch (run.status) {
         case 'queued':
-          // Never started: safe to dispatch on boot, not a replay of work.
+          if (!canStartQueuedRun(ledger, task.id, run)) {
+            await mark(
+              ledger,
+              events,
+              task.id,
+              run.id,
+              'interrupted',
+              'The previous voice command could not be verified after restart.',
+            );
+            report.interrupted.push(run.id);
+            break;
+          }
           report.requeued.push(run.id);
           break;
         case 'awaiting_input':
@@ -146,6 +158,7 @@ async function mark(
     const run = task?.runs.find((item) => item.id === runId);
     if (!task || !run) return {};
     run.status = status;
+    delete run.voiceOpen;
     run.error = error;
     task.updatedAt = new Date().toISOString();
     markSettledResult(run, '');

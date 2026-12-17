@@ -80,22 +80,29 @@ extension AnnotationCommandSlot {
       CommandOutputOption(value: current, saved: .annotate, selection: canModify), to: [],
       names: names, cursor: setup?.cursor ?? true, screenshotText: canModify, canAnnotate: true)
     guard case .choice(let choice) = options.first else { return [] }
-    return choice.options.compactMap { option in
-      guard let action = CommandOutputAction(rawValue: option.value) else { return nil }
-      return ToolbarMenuItem(
-        content: .init(title: option.label, mark: option.value == choice.value ? .check : .blank),
-        action: { [weak self] in
-          guard let self else { return }
-          self.askOutput = action
-          self.closeMenus()
-          if launchingAsk {
-            self.openAsk()
-          } else {
-            self.ask?.configure(outputLabel: Self.askOutputLabel(self.effectiveAskOutput))
-            self.ask?.focus()
-          }
-        })
-    }
+    let voice = ToolbarMenuItem(
+      content: .init(title: ShellStrings.shared.voice(.call)),
+      action: { [weak self] in
+        self?.closeMenus()
+        self?.onLaunch?(.voice)
+      })
+    return (launchingAsk ? [voice] : [])
+      + choice.options.compactMap { option in
+        guard let action = CommandOutputAction(rawValue: option.value) else { return nil }
+        return ToolbarMenuItem(
+          content: .init(title: option.label, mark: option.value == choice.value ? .check : .blank),
+          action: { [weak self] in
+            guard let self else { return }
+            self.askOutput = action
+            self.closeMenus()
+            if launchingAsk {
+              self.openAsk()
+            } else {
+              self.ask?.configure(outputLabel: Self.askOutputLabel(self.effectiveAskOutput))
+              self.ask?.focus()
+            }
+          })
+      }
   }
 
   /// More: the commands that did not fit, each opening its options to the side, then the way to

@@ -76,7 +76,9 @@ public enum ShortcutResult: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case registered
   }
+}
 
+extension ShortcutResult {
   public struct Registered: Codable, Equatable, Sendable {
     public let id: String
 
@@ -101,7 +103,9 @@ public enum ShortcutResult: Codable, Equatable, Sendable {
       case registered
     }
   }
+}
 
+extension ShortcutResult {
   public struct NotRegistered: Codable, Equatable, Sendable {
     public let id: String
     public let reason: Reason
@@ -166,7 +170,9 @@ public enum SocketFrame: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case kind
   }
+}
 
+extension SocketFrame {
   public struct Open: Codable, Equatable, Sendable {
     public let socketId: String
 
@@ -191,7 +197,9 @@ public enum SocketFrame: Codable, Equatable, Sendable {
       case kind
     }
   }
+}
 
+extension SocketFrame {
   public struct Message: Codable, Equatable, Sendable {
     public let socketId: String
     public let data: String
@@ -219,41 +227,6 @@ public enum SocketFrame: Codable, Equatable, Sendable {
       case socketId
       case kind
       case data
-    }
-  }
-
-  public struct Close: Codable, Equatable, Sendable {
-    public let socketId: String
-    public let code: Int
-    public let reason: String
-
-    public init(socketId: String, code: Int, reason: String) {
-      self.socketId = socketId
-      self.code = code
-      self.reason = reason
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      socketId = try container.string(.socketId)
-      try container.literal(.kind, "close")
-      code = try container.integer(.code, minimum: 1_000, maximum: 4_999)
-      reason = try container.string(.reason)
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode(socketId, forKey: .socketId)
-      try container.encode("close", forKey: .kind)
-      try container.encode(code, forKey: .code)
-      try container.encode(reason, forKey: .reason)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case socketId
-      case kind
-      case code
-      case reason
     }
   }
 }

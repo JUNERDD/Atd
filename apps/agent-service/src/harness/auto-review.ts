@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Api, Model, ThinkingLevel } from '@earendil-works/pi-ai';
 import type { ModelRuntime, SessionEntry } from '@earendil-works/pi-coding-agent';
 import { errorMessage, type ConfirmReview, type GrantScope } from '@atd/agent-contracts';
+import { INVOCATION_ENTRY } from '../invocation-marker.js';
 import type { Logger } from '../logging.js';
 import { inferenceError } from '../providers/inference-result.js';
 
@@ -256,8 +257,20 @@ ${fence(detail)}
 /** The user's own messages in the task branch: typed prompts, steering and follow-ups. */
 function userRequests(branch: SessionEntry[]): string {
   const texts: string[] = [];
+  let commandPrompt = false;
   for (const entry of branch) {
+    if (entry.type === 'custom' && entry.customType === INVOCATION_ENTRY) {
+      const data = entry.data;
+      commandPrompt =
+        !!data && typeof data === 'object' && 'source' in data && data.source === 'command';
+    }
     if (entry.type !== 'message' || entry.message.role !== 'user') continue;
+    // The first prompt is the saved template and any quoted material. Later
+    // steering and follow-ups are the person's own instructions again.
+    if (commandPrompt) {
+      commandPrompt = false;
+      continue;
+    }
     const { content } = entry.message;
     const text =
       typeof content === 'string'

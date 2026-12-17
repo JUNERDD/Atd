@@ -1,0 +1,41 @@
+.voice-dots {
+  width: 32px;
+  height: 26px;
+  color: var(--status-green);
+  pointer-events: none;
+}
+.voice-wave {
+  position: relative;
+  min-width: 112px;
+  overflow: hidden;
+}
+.voice-wave .voice-dots {
+  width: 112px;
+  color: color-mix(in srgb, var(--status-blue), var(--foreground) 42%);
+  transition:
+    opacity 150ms,
+    transform 200ms;
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+.voice-wave span {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+.voice-wave[aria-pressed='true'] span {
+  opacity: 1;
+}
+.voice-wave[aria-pressed='true'] .voice-dots {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .voice-wave[aria-pressed='true'] .voice-dots {
+    transform: scale(0.84, 0.42);
+  }
+}
+@media (prefers-contrast: more) {
+  .voice-wave .voice-dots,
+  .voice-dots {
+    color: var(--foreground);
+  }
+}

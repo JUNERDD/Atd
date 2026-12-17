@@ -135,6 +135,8 @@ export function validateShortcuts(command: ServiceCommandFull): void {
           `${named} pins a value for "${key}" that the parameter does not accept: ${problem}`,
         );
     }
+    if (shortcut.voiceWhenEmpty && !readsSelection(command.input))
+      throw new TypeError(`${named} needs a command that accepts selected text for voice input.`);
     const action = shortcut.output?.action;
     if (action && actsOnSelection(action) && !readsSelection(command.input))
       throw new TypeError(

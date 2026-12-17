@@ -1,5 +1,5 @@
 import type { AgentEvent, CommandProgressAction } from '../../client/agent/bridge';
-import type { LightHost } from './light-command';
+import type { LightHost } from './light-command-run';
 
 /** The single current island content; execution state stays with its run or input card. */
 interface IslandContent {

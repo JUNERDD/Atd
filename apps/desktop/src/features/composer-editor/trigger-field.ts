@@ -78,6 +78,8 @@ export const triggerField = StateField.define<TriggerSlot>({
     if (!transaction.docChanged && !transaction.selection && !dismissing && !refreshing)
       return slot;
     const next = currentTrigger(transaction.state);
+    if (next && transaction.isUserEvent('input.dictate'))
+      return { trigger: null, dismissed: { kind: next.kind, from: next.from }, stale: false };
     if (!next) return { trigger: null, dismissed: null, stale: false };
     if (dismissed?.kind === next.kind && dismissed.from === next.from)
       return { trigger: null, dismissed, stale: false };

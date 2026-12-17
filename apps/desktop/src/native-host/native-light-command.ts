@@ -3,11 +3,11 @@ import type { CommandProgressAction, LightCommandBridge, TaskDetail } from '../c
 import type { NativeBridge } from '../native-bridge/client';
 
 /**
- * The views that hold a task's transcript in the page (`TaskClient`): the panel's view, and one per
- * light command run, keyed by its write target, so such a run follows its task without moving the
- * panel off the task it shows.
+ * The views that hold a task's transcript in the page (`TaskClient`): the panel's view, one per
+ * light command run (`light:<target>`), and explicit non-page task holds (`hold:<key>`, e.g. live
+ * voice calls), so each follows its task without moving the panel off the task it shows.
  */
-export type PageHolder = 'page' | `light:${string}`;
+export type PageHolder = 'page' | `light:${string}` | `hold:${string}`;
 
 /**
  * Light command launches through the shell (`LightCommandBridge`): the run's task is held apart

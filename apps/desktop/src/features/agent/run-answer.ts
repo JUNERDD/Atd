@@ -1,7 +1,7 @@
+import { finalAnswerText } from '@atd/agent-contracts';
 import type { AgentEvent, TaskDetail } from '../../client/agent/bridge';
 import { isActive, type RunStatus, type TaskRun } from '../../client/agent/task-schema';
 import { applyTranscriptPatch, type Block } from '../../client/agent/transcript-schema';
-import { lastAnswerText } from './transcript/final-answer';
 
 /** Run `runId` of task `taskId` as `event` records it, when the event carries the task. */
 function eventRun(event: AgentEvent, taskId: string, runId: string): TaskRun | undefined {
@@ -33,7 +33,7 @@ export class RunAnswer {
     private readonly readAnswer: (
       blocks: readonly Block[],
       runId: string,
-    ) => string = lastAnswerText,
+    ) => string = finalAnswerText,
     readonly taskId = detail.task.id,
   ) {
     this.transcript = { revision: detail.revision, blocks: detail.blocks };

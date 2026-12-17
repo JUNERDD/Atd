@@ -40,6 +40,7 @@ public final class ShellController {
   let launchApprovals: LaunchApprovals
   /// `speech.speak` / `speech.stop`; its state reaches every page as `speech.state`.
   let speech = SpeechReader()
+  lazy var voice = VoiceCoordinator(self)
   /// Release builds' Sparkle updater; its download and a waiting update reach the panel as
   /// `update.state`.
   let updater = AppUpdater()
@@ -172,14 +173,20 @@ public final class ShellController {
     quitGuard = Self.makeQuitGuard(
       services: services, computer: computer, control: control, screenshots: screenshots,
       cancelRecording: { [weak bridge] in
+        bridge?.shell?.userApps.cancelSurfaceOpens(.task)
+        bridge?.shell?.voice.reset()
         bridge?.shell?.installedScreenRecording?.cancelForQuit()
       })
     bridge.shell = self
     speech.onChange = { [weak self] speaking in
-      self?.broadcast(.speechState(.init(speaking: speaking)))
+      self?.voice.speechChanged(speaking)
     }
     wireUpdates()
     panel.onVisibilityChange = { [weak self, weak panelHost] visible in
+      if !visible {
+        self?.userApps.cancelSurfaceOpens(.task)
+        self?.voice.panelHidden()
+      }
       self?.releaseNotes.panelVisibilityChanged(visible)
       panelHost?.setState(.windowVisibility(.init(visible: visible)))
       // A command the page took to the panel ends its shortcut's press capsule.
@@ -211,6 +218,7 @@ public final class ShellController {
     }
     wireUserApps()
     wireMiniPanel()
+    _ = voice
     wireScreenshots()
   }
 
@@ -229,7 +237,11 @@ public final class ShellController {
     control.onConnectionState = { [weak self] state in
       self?.refreshStatus()
       self?.computerConnectionChanged(state)
-      if state == .disconnected { _ = try? self?.presentLaunch(.unavailable) }
+      if state == .disconnected {
+        self?.userApps.cancelSurfaceOpens(.task)
+        self?.voice.reset(disconnected: true)
+        _ = try? self?.presentLaunch(.unavailable)
+      }
       if state == .connected {
         self?.attachments.serviceDidConnect()
         self?.widgets.serviceDidConnect()
@@ -271,26 +283,6 @@ public final class ShellController {
   /// (``Summoner/summon(_:selectedText:)``).
   func summon(_ trigger: SummonTrigger, selectedText: String? = nil) {
     summoner.summon(trigger, selectedText: selectedText)
-  }
-
-  /// Files and folders from the Finder service, a drop on the Dock icon or `open -a`: the panel
-  /// shows as it is, and the items go into its composer once imported, never sent by
-  /// themselves.
-  func openItems(_ urls: [URL]) {
-    guard !urls.isEmpty else { return }
-    showPanel()
-    attachments.importOpened(urls)
-  }
-
-  /// Shows the panel where it is, as Show task panel and the page's `window.show` do.
-  func showPanel() {
-    guard !systemPanels.isOpen, !screenshots.isCapturing else { return }
-    panel.show()
-  }
-
-  func hidePanel() {
-    guard !systemPanels.isOpen, !screenshots.isCapturing else { return }
-    panel.hide()
   }
 
   /// A hidden panel must not keep the keyboard: the welcome guide or the settings window takes

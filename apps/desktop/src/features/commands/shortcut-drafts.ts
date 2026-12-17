@@ -76,8 +76,9 @@ export function withServableOutputs(
 ): CommandShortcut[] {
   if (readsSelection(input)) return [...shortcuts];
   return shortcuts.map((shortcut) => {
-    if (!shortcut.output || !actsOnSelection(shortcut.output.action)) return shortcut;
-    const { output: _stranded, ...rest } = shortcut;
+    const { voiceWhenEmpty: _voice, ...withoutVoice } = shortcut;
+    if (!shortcut.output || !actsOnSelection(shortcut.output.action)) return withoutVoice;
+    const { output: _stranded, ...rest } = withoutVoice;
     return rest;
   });
 }

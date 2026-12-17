@@ -9,6 +9,7 @@ extension ShellController {
   /// open overlays or close a card. A repeated screenshot shortcut copies its current selection.
   /// Processing consumes repeated presses until it finishes.
   func pressShortcut(_ id: String) {
+    if voice.island.finishShortcut(id) { return }
     let trigger = SummonTrigger(hotKeyID: id)
     if trigger == .screenshot || trigger == .recordScreen,
       let recording = installedScreenRecording, recording.isBusy

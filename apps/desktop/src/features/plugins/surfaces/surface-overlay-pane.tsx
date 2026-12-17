@@ -54,7 +54,14 @@ export function PluginSurfacePane({
         <PluginSurfaceFrame
           pluginId={pluginId}
           surface={surface}
-          placement={{ type: 'overlay', context, taskId, onClose: close, onOpenTask }}
+          presentation={open.presentation}
+          placement={{
+            type: 'overlay',
+            context,
+            taskId: open.presentation?.taskId ?? taskId,
+            onClose: close,
+            onOpenTask,
+          }}
           title={title}
         />
       </div>

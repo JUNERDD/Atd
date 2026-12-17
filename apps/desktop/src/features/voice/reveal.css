@@ -1,0 +1,33 @@
+/* Streamdown's default 40 ms word cadence, capped at its 320 ms backlog. */
+[data-voice-step][data-sd-animate] {
+  animation-fill-mode: backwards;
+}
+[data-voice-step='1'] {
+  --sd-delay: 40ms;
+}
+[data-voice-step='2'] {
+  --sd-delay: 80ms;
+}
+[data-voice-step='3'] {
+  --sd-delay: 120ms;
+}
+[data-voice-step='4'] {
+  --sd-delay: 160ms;
+}
+[data-voice-step='5'] {
+  --sd-delay: 200ms;
+}
+[data-voice-step='6'] {
+  --sd-delay: 240ms;
+}
+[data-voice-step='7'] {
+  --sd-delay: 280ms;
+}
+[data-voice-step='8'] {
+  --sd-delay: 320ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-voice-step][data-sd-animate] {
+    animation: none;
+  }
+}

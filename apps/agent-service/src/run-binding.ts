@@ -11,11 +11,13 @@ import {
   SHOW_UI_TOOL,
   TODO_TOOL,
   UPDATE_UI_TOOL,
+  VOICE_CALL_TOOL,
   WEB_FETCH_TOOL,
   WEB_SEARCH_TOOL,
   type TaskRun,
 } from '@atd/agent-contracts';
 import { APP_TOOL } from './apps/tool-name.js';
+import { voiceCallToolMode, type VoiceCallToolMode } from './commands/spoken-tool.js';
 import { PLUGIN_TOOL } from './plugins/authoring/tool-name.js';
 import { isRestrictedComputerRun, restrictedComputerTools } from './computer/tool-set.js';
 import type { SessionFactoryDeps } from './pi-session.js';
@@ -94,6 +96,8 @@ export interface RunBinding {
    * through the child bridge, its children's (plugins/hooks/session-plugins.ts).
    */
   plugins: PluginAgentSet;
+  /** Whether and which live voice-call tool schema (`brief` vs full command planning) is registered. */
+  voiceCall: VoiceCallToolMode;
 }
 
 /**
@@ -133,6 +137,7 @@ export async function prepareRunBinding(
     ? MEMORY_READ_TOOLS
     : [...MEMORY_READ_TOOLS, ...MEMORY_WRITE_TOOLS];
   const captureTools = run.snapshot.captureOutput !== undefined ? [CAPTURE_ANSWER_TOOL] : [];
+  const voiceCall = voiceCallToolMode(run, role?.capabilities.tools ?? null, restricted);
   // A restricted computer run keeps its exact tool set: its plugin hooks run, its tools do not.
   const plugins = restricted ? { ...material.pluginAgent, tools: [] } : material.pluginAgent;
   const tools = restricted
@@ -142,6 +147,7 @@ export async function prepareRunBinding(
           ...run.snapshot.tools,
           ...SERVICE_TOOLS,
           ...captureTools,
+          ...(voiceCall !== 'none' ? [VOICE_CALL_TOOL] : []),
           // Attended runs retain setup guidance; targets remain scoped per run (computer/extension.ts).
           ...(computer ? [COMPUTER_TOOL] : []),
           ...(run.snapshot.memory ? memoryTools : []),
@@ -180,6 +186,7 @@ export async function prepareRunBinding(
     agents: agents.map((agent) => [agent.name, agent.definition, agent.approval]),
     // The session registers handlers for exactly these hooks and proxies for these tools.
     plugins: pluginBindingKey(plugins),
+    voiceCall,
   });
-  return { key, tools, mcp, agents, plugins };
+  return { key, tools, mcp, agents, plugins, voiceCall };
 }

@@ -63,6 +63,7 @@ export function childApprovals(
         unattended: () => isUnattendedRun(deps.ctx.ledger, deps.taskId, child.runId),
         sessions,
         confirms: deps.ctx.confirms,
+        callReviews: deps.ctx.callReviews,
         audit: deps.audit,
         setStatus: (status) => deps.setStatus(child.runId, status),
       }),

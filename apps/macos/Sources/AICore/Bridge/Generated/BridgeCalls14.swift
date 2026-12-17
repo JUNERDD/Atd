@@ -27,7 +27,9 @@ public enum ComputerPrepareBrowserResult: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case ok
   }
+}
 
+extension ComputerPrepareBrowserResult {
   public struct Ok: Codable, Equatable, Sendable {
     public let bindingId: String
     public let revision: Int
@@ -88,7 +90,9 @@ public enum ComputerPrepareBrowserResult: Codable, Equatable, Sendable {
       }
     }
   }
+}
 
+extension ComputerPrepareBrowserResult {
   public struct NotOk: Codable, Equatable, Sendable {
     public let reason: Reason
 
@@ -168,7 +172,9 @@ public enum ComputerPrepareApplicationResult: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case ok
   }
+}
 
+extension ComputerPrepareApplicationResult {
   public struct Ok: Codable, Equatable, Sendable {
     public let bindingId: String
     public let revision: Int
@@ -227,39 +233,6 @@ public enum ComputerPrepareApplicationResult: Codable, Equatable, Sendable {
         case tree
         case screenshot
       }
-    }
-  }
-
-  public struct NotOk: Codable, Equatable, Sendable {
-    public let reason: Reason
-
-    public init(reason: Reason) {
-      self.reason = reason
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.ok, false)
-      reason = try container.value(.reason, Reason.self)
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode(false, forKey: .ok)
-      try container.encode(reason, forKey: .reason)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case ok
-      case reason
-    }
-
-    public enum Reason: String, Codable, Equatable, Sendable {
-      case cancelled
-      case unavailable
-      case busy
-      case unsupported
-      case notInstalled
     }
   }
 }

@@ -130,10 +130,19 @@ public struct CommandProgressShowParams: Codable, Equatable, Sendable {
     public struct Compose: Codable, Equatable, Sendable {
       public let command: String
       public let attach: Bool
+      public let voiceWhenEmpty: Bool?
+      public let shortcutId: String?
+      public let commandRevision: String?
 
-      public init(command: String, attach: Bool) {
+      public init(
+        command: String, attach: Bool, voiceWhenEmpty: Bool?, shortcutId: String?,
+        commandRevision: String?
+      ) {
         self.command = command
         self.attach = attach
+        self.voiceWhenEmpty = voiceWhenEmpty
+        self.shortcutId = shortcutId
+        self.commandRevision = commandRevision
       }
 
       public init(from decoder: any Decoder) throws {
@@ -141,6 +150,13 @@ public struct CommandProgressShowParams: Codable, Equatable, Sendable {
         try container.literal(.phase, "compose")
         command = try container.string(.command, minLength: 1, maxLength: 200)
         attach = try container.boolean(.attach)
+        voiceWhenEmpty = try container.optional(.voiceWhenEmpty) { try container.boolean($0) }
+        shortcutId = try container.optional(.shortcutId) {
+          try container.string($0, minLength: 1, maxLength: 128)
+        }
+        commandRevision = try container.optional(.commandRevision) {
+          try container.string($0, minLength: 1, maxLength: 512)
+        }
       }
 
       public func encode(to encoder: any Encoder) throws {
@@ -148,12 +164,18 @@ public struct CommandProgressShowParams: Codable, Equatable, Sendable {
         try container.encode("compose", forKey: .phase)
         try container.encode(command, forKey: .command)
         try container.encode(attach, forKey: .attach)
+        try container.encodeIfPresent(voiceWhenEmpty, forKey: .voiceWhenEmpty)
+        try container.encodeIfPresent(shortcutId, forKey: .shortcutId)
+        try container.encodeIfPresent(commandRevision, forKey: .commandRevision)
       }
 
       private enum CodingKeys: String, CodingKey, CaseIterable {
         case phase
         case command
         case attach
+        case voiceWhenEmpty
+        case shortcutId
+        case commandRevision
       }
     }
 
@@ -186,11 +208,12 @@ public struct CommandProgressShowParams: Codable, Equatable, Sendable {
       public let command: String
       public let answer: String
       public let note: String?
-      public let review: Review?
+      public let review: CommandReview?
       public let streaming: Bool?
 
-      public init(command: String, answer: String, note: String?, review: Review?, streaming: Bool?)
-      {
+      public init(
+        command: String, answer: String, note: String?, review: CommandReview?, streaming: Bool?
+      ) {
         self.command = command
         self.answer = answer
         self.note = note
@@ -206,7 +229,7 @@ public struct CommandProgressShowParams: Codable, Equatable, Sendable {
         note = try container.optional(.note) {
           try container.string($0, minLength: 1, maxLength: 500)
         }
-        review = try container.optional(.review) { try container.value($0, Review.self) }
+        review = try container.optional(.review) { try container.value($0, CommandReview.self) }
         streaming = try container.optional(.streaming) { try container.boolean($0) }
       }
 
@@ -228,105 +251,9 @@ public struct CommandProgressShowParams: Codable, Equatable, Sendable {
         case review
         case streaming
       }
-
-      public struct Review: Codable, Equatable, Sendable {
-        public let source: String?
-        public let changes: [Change]?
-        public let version: Int
-        public let count: Int
-        public let options: [CommandOption]
-        public let summary: String?
-        public let adjustments: [String]
-        public let pending: Pending?
-
-        public init(
-          source: String?, changes: [Change]?, version: Int, count: Int, options: [CommandOption],
-          summary: String?, adjustments: [String], pending: Pending?
-        ) {
-          self.source = source
-          self.changes = changes
-          self.version = version
-          self.count = count
-          self.options = options
-          self.summary = summary
-          self.adjustments = adjustments
-          self.pending = pending
-        }
-
-        public init(from decoder: any Decoder) throws {
-          let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-          source = try container.optional(.source) {
-            try container.string($0, minLength: 1, maxLength: 100_000)
-          }
-          changes = try container.optional(.changes) {
-            try container.array($0, of: Change.self, minItems: 1, maxItems: 4_000)
-          }
-          version = try container.integer(.version, minimum: 1, maximum: 20)
-          count = try container.integer(.count, minimum: 1, maximum: 20)
-          options = try container.array(.options, of: CommandOption.self, maxItems: 20)
-          summary = try container.optional(.summary) {
-            try container.string($0, minLength: 1, maxLength: 200)
-          }
-          adjustments = try container.array(.adjustments, of: String.self, maxItems: 8)
-          pending = try container.optional(.pending) { try container.value($0, Pending.self) }
-        }
-
-        public func encode(to encoder: any Encoder) throws {
-          var container = encoder.container(keyedBy: CodingKeys.self)
-          try container.encodeIfPresent(source, forKey: .source)
-          try container.encodeIfPresent(changes, forKey: .changes)
-          try container.encode(version, forKey: .version)
-          try container.encode(count, forKey: .count)
-          try container.encode(options, forKey: .options)
-          try container.encodeIfPresent(summary, forKey: .summary)
-          try container.encode(adjustments, forKey: .adjustments)
-          try container.encodeIfPresent(pending, forKey: .pending)
-        }
-
-        private enum CodingKeys: String, CodingKey, CaseIterable {
-          case source
-          case changes
-          case version
-          case count
-          case options
-          case summary
-          case adjustments
-          case pending
-        }
-
-        public struct Change: Codable, Equatable, Sendable {
-          public let kind: Kind
-          public let text: String
-
-          public init(kind: Kind, text: String) {
-            self.kind = kind
-            self.text = text
-          }
-
-          public init(from decoder: any Decoder) throws {
-            let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-            kind = try container.value(.kind, Kind.self)
-            text = try container.string(.text, minLength: 1, maxLength: 1_000_000)
-          }
-
-          private enum CodingKeys: String, CodingKey, CaseIterable {
-            case kind
-            case text
-          }
-
-          public enum Kind: String, Codable, Equatable, Sendable {
-            case same
-            case insert
-            case delete
-          }
-        }
-
-        public enum Pending: String, Codable, Equatable, Sendable {
-          case regenerate
-          case adjust
-          case options
-        }
-      }
     }
   }
 }
+
+/// Result of the `commandProgress.show` call.
+public typealias CommandProgressShowResult = NativeEmpty

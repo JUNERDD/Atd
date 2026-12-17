@@ -8,6 +8,7 @@ import {
   parse,
   PreviewAutomationTriggerRequestSchema,
   PreviewAutomationTriggerResponseSchema,
+  RecordingDraftRequestSchema,
   RunAutomationResponseSchema,
   SetAutomationEnabledRequestSchema,
   UpdateAutomationRequestSchema,
@@ -19,6 +20,7 @@ import {
   type MarkAutomationRunsReadRequest,
   type PreviewAutomationTriggerRequest,
   type PreviewAutomationTriggerResponse,
+  type RecordingDraftRequest,
   type RunAutomationResponse,
   type SetAutomationEnabledRequest,
   type UpdateAutomationRequest,
@@ -204,5 +206,23 @@ export function patchAutomationSettings(
     parse(AutomationSettingsSchema, body),
     (json) => parse(AutomationSettingsSchema, json),
     fetchImpl,
+  );
+}
+
+/** Returns an unsaved automation draft generated from reviewed recording steps. */
+export function createAutomationFromRecording(
+  options: AgentClientOptions,
+  data: RecordingDraftRequest,
+  signal?: AbortSignal,
+  fetchImpl?: typeof fetch,
+): Promise<AutomationDraft> {
+  return manageRequest(
+    options,
+    '/v1/automations/from-recording',
+    'POST',
+    parse(RecordingDraftRequestSchema, data),
+    (json) => parse(AutomationDraftSchema, json),
+    fetchImpl,
+    signal,
   );
 }

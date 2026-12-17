@@ -36,7 +36,7 @@ export default definePlugin({
     async newIssue(input, atd) {
       const title = (input.selection || input.text).trim().slice(0, 200);
       if (!title) return;
-      // … file the issue, then report it, because a runtime command shows no result:
+      // … file the issue, then report it, because a direct command has no result card.
       await atd.notifications.show({ title: atd.t('notice.filed', { id: '…' }) });
     },
   },
@@ -92,7 +92,8 @@ Each capability module has a typed facade on `atd`: `ai`, `agent`, `memory`, `mc
 
 - **Declaration.** Every op the code calls must be declared in `permissions.capabilities` with its purpose, whatever its tier. Atd checks each call against that declaration and against the user's consent.
 - **Which ops exist.** Not every op serves plugins, and not every one is available in this Atd. Ask the running Atd first: `plugin` `capabilities` inside Atd, `atd plugin capabilities` outside it. Given a module (`module`, or `--module`), it also answers each op's input and output schema.
-- **Ops that report.** A runtime command shows nothing by itself, so it reports through `notifications.show` (`{title, body?, tag?}`), `status.set` (`ui.md`) or a view refresh.
+- **Command results in calls.** When the user approves running a command as part of a voice task, a returned string or an object containing only `text` (a string) becomes task content. The next approved command or the original task agent can use it as data. The user reviews the exact input and destination before the host shares runtime output with a model. Returning text never authorizes another action. Keep it within 100,000 characters. Omit credentials and private implementation data. Return nothing for actions without text. Throw to signal failure. A window can confirm display only. A returned value never verifies an external change.
+- **Ops that report.** A direct runtime command reports through `notifications.show` (`{title, body?, tag?}`), `status.set` (`ui.md`) or a view refresh.
 - **The user's files.** `files.pick` and `files.save` show the system's panels. They are not the plugin's own `storage.files`.
 
 ### The network

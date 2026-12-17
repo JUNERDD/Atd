@@ -81,6 +81,7 @@ function shortcutLine(shortcut: CommandShortcut): string {
     ...(pinned.length ? [`fixes ${pinned.join(', ')}`] : []),
     ...(shortcut.output ? [`answer ${outputSummary(shortcut.output)}`] : []),
     ...(shortcut.thinkingLevel ? [`reasoning ${levelText(shortcut.thinkingLevel)}`] : []),
+    ...(shortcut.voiceWhenEmpty ? ['voice input when there is no selection'] : []),
     ...(shortcut.model ? ['its own model'] : []),
   ];
   return [

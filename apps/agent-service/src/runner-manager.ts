@@ -5,6 +5,7 @@ import {
   type ChildTranscriptResponse,
   type ContextBreakdown,
   type PermissionTier,
+  type QueueGuard,
   type SubmitTaskRequest,
   type SubmitTaskResponse,
   type TaskRun,
@@ -12,7 +13,9 @@ import {
   type TaskSearchResponse,
   type TaskSnapshot,
   type TaskSummary,
+  type VoiceNavigation,
 } from '@atd/agent-contracts';
+import { cancelTaskRun } from './tasks/cancel-run.js';
 import { runFolders } from './folders/material.js';
 import type { FolderStore } from './folders/store.js';
 import type { Logger } from './logging.js';
@@ -29,7 +32,7 @@ import {
   taskSummary,
 } from './task-view.js';
 import { RunAcceptance } from './tasks/accept-run.js';
-import { startHeldRun } from './tasks/held-queue.js';
+import { canStartQueuedRun } from './tasks/spoken-queue.js';
 import { TaskSearch } from './tasks/search.js';
 import type { InternalSubmitOptions } from './tasks/submit-options.js';
 import type { TaskTitles } from './tasks/titles.js';
@@ -115,7 +118,7 @@ export class RunnerManager {
   runnerFor(taskId: string): TaskRunner {
     let runner = this.runners.get(taskId);
     if (!runner) {
-      runner = new TaskRunner(this.deps.ctx, taskId, (runId) => this.startHeld(taskId, runId));
+      runner = new TaskRunner(this.deps.ctx, taskId, this.acceptance);
       this.runners.set(taskId, runner);
     }
     return runner;
@@ -135,59 +138,30 @@ export class RunnerManager {
     return accepted;
   }
 
-  /**
-   * Stops a run and returns the queued messages it withdrew, undelivered: a started run's (the
-   * runner's `abort`), or, for a run that has not started, what a lite run kept for it
-   * (tasks/held-queue.ts); nothing else queues before a run starts.
-   */
   async cancel(taskId: string, runId: string): Promise<CancelRunResponse> {
-    const ledger = this.deps.ctx.ledger;
-    const run = ledger.run(taskId, runId);
-    const nothingQueued = { steering: [], followUp: [] };
-    if (run.status === 'queued') {
-      this.attachments.stop(runId);
-      await ledger.change((data) => {
-        const task = data.tasks.find((item) => item.id === taskId);
-        const item = task?.runs.find((entry) => entry.id === runId);
-        if (item) {
-          item.status = 'cancelled';
-          item.error = '';
-        }
-        if (task) task.updatedAt = new Date().toISOString();
-      });
-      this.deps.ctx.events.publish({
-        taskId,
-        runId,
-        executionId: `root:${runId}`,
-        type: 'run.status',
-        data: { status: 'cancelled', error: '' },
-      });
-      const kept = this.runners.get(taskId)?.pending.held.withdraw() ?? [];
-      return { task: ledger.task(taskId), unsent: { steering: [], followUp: kept } };
-    }
-    if (!isActiveStatus(run.status)) return { task: ledger.task(taskId), unsent: nothingQueued };
-    await ledger.change((data) => {
-      const item = data.tasks
-        .find((entry) => entry.id === taskId)
-        ?.runs.find((entry) => entry.id === runId);
-      if (item) item.status = 'stopping';
-    });
-    this.deps.ctx.events.publish({
+    return cancelTaskRun(
+      this.deps.ctx,
+      this.attachments,
+      (create) => (create ? this.runnerFor(taskId) : this.runners.get(taskId)),
       taskId,
       runId,
-      executionId: `root:${runId}`,
-      type: 'run.status',
-      data: { status: 'stopping', error: '' },
-    });
-    const unsent = await this.runnerFor(taskId).abort(runId);
-    return { task: ledger.task(taskId), unsent };
+    );
   }
 
-  async queue(taskId: string, text: string, mode: 'followUp' | 'steer'): Promise<void> {
-    const task = this.deps.ctx.ledger.task(taskId);
+  async queue(
+    taskId: string,
+    text: string,
+    mode: 'followUp' | 'steer',
+    guard?: QueueGuard,
+  ): Promise<void> {
+    const { ledger, confirms } = this.deps.ctx;
+    const task = ledger.task(taskId);
     if (!task.runs.some((run) => isActiveStatus(run.status)))
       throw new Error('The task has no active run.');
-    await this.runnerFor(taskId).pending.add(text, mode);
+    const queue = this.runnerFor(taskId).pending;
+    if (guard)
+      return queue.protectedAdd(text, mode, guard, () => confirms.forTask(taskId).length > 0);
+    await queue.add(text, mode);
   }
 
   /** Stops the completed run's pending suggestions without stopping any conversation run. */
@@ -195,10 +169,20 @@ export class RunnerManager {
     return this.deps.ctx.nextSteps.cancelPending(taskId, runId);
   }
 
+  /** Claims or settles a pending live voice-call plugin window navigation. */
+  answerVoiceNavigation(
+    taskId: string,
+    runId: string,
+    body: VoiceNavigation,
+  ): Promise<{ ok: boolean }> {
+    return this.deps.ctx.spoken.navigations.answer(this.deps.ctx.ledger, taskId, runId, body);
+  }
+
   /** Discards a deleted task's runner and forgets it, so deleted tasks hold no runner. */
   async remove(taskId: string): Promise<void> {
     this.deps.titles.cancel(taskId);
     this.deps.ctx.nextSteps.cancel(taskId);
+    this.deps.ctx.spoken.clearTask(taskId);
     const runner = this.runners.get(taskId);
     this.releases.cancel(taskId);
     this.runners.delete(taskId);
@@ -267,10 +251,11 @@ export class RunnerManager {
     // and binds meanwhile, and reopens the session only once the release settles (run-prepare.ts
     // `openRunSession`). Tasks never wait on others.
     for (const task of this.deps.ctx.ledger.data.tasks) {
+      if (task.runs.some((run) => this.executions.has(run.id))) continue;
       if (task.runs.some((run) => run.status !== 'queued' && isActiveStatus(run.status))) continue;
       if (this.runners.get(task.id)?.isCompacting()) continue;
       const next = task.runs.find((run) => run.status === 'queued');
-      if (next && !this.executions.has(next.id)) this.start(task.id, next);
+      if (next) this.start(task.id, next);
     }
   }
 
@@ -293,6 +278,7 @@ export class RunnerManager {
     await Promise.allSettled(stopping);
     this.attachments.stopAll();
     await Promise.allSettled(this.executions.values());
+    this.deps.ctx.spoken.clear();
     // Together: capped memory reviews (memory/learner) must not add up past the native stop budget.
     const disposing = [...this.runners].map(([taskId, runner]) =>
       runner.dispose().catch((error: unknown) => {
@@ -313,24 +299,26 @@ export class RunnerManager {
 
   private async run(taskId: string, run: TaskRun): Promise<void> {
     try {
+      if (!canStartQueuedRun(this.deps.ctx.ledger, taskId, run)) {
+        await this.cancel(taskId, run.id);
+        return;
+      }
       const attachments = await this.attachments.load(run, taskId);
       // Stop or shutdown ended the loading before the run started.
-      if (!attachments) return;
+      if (!attachments) {
+        this.deps.ctx.spoken.discardRun(run.id);
+        return;
+      }
+      if (this.draining || this.deps.ctx.ledger.run(taskId, run.id).status !== 'queued') {
+        this.deps.ctx.spoken.discardRun(run.id);
+        return;
+      }
       const folders = () => runFolders(this.deps.folders, taskId, this.deps.log);
       await this.runnerFor(taskId).execute(run, attachments, folders);
     } catch (error) {
+      this.deps.ctx.spoken.discardRun(run.id);
       this.deps.log.warn('Run execution failed.', { taskId, error: errorMessage(error) });
     }
-  }
-
-  private startHeld(taskId: string, runId: string): Promise<void> {
-    return startHeldRun(
-      this.runners.get(taskId)?.pending.held,
-      taskId,
-      runId,
-      this.acceptance,
-      this.deps.log,
-    );
   }
 
   private evictRunner(taskId: string, runner: unknown): void {

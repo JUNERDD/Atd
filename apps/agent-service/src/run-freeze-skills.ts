@@ -31,7 +31,10 @@ export async function freezeSkillsForRun(
   // without staging freeze empty skills + the default role (T1/T2 shape).
   const profile = skillProfilePaths(deps.ctx.paths.root, deps.ctx.paths.agentDir);
   await ensureSkillProfile(profile);
-  const staging = await takeTaskStaging(profile, deps.taskId);
+  const scope = (run.voiceStep ?? run.voiceContinuation)?.scope;
+  const staging = scope
+    ? { roleId: scope.roleId, skills: scope.skills.map((name) => ({ name })) }
+    : await takeTaskStaging(profile, deps.taskId);
   const catalogRecords = await loadSkillCatalog(profile, plugins);
   const snapshot = await freezeRunSkills(profile, run.id, staging.skills, catalogRecords);
   const { role, capabilities } = await freezeRunRole(profile, {
@@ -40,6 +43,13 @@ export async function freezeSkillsForRun(
     requestedTools: [...run.snapshot.tools],
     requestedSkills: snapshot.skills.map((skill) => skill.name),
   });
+  if (
+    scope &&
+    (role.roleId !== scope.roleId ||
+      role.revision !== scope.roleRevision ||
+      run.snapshot.tools.some((tool) => !capabilities.tools.includes(tool)))
+  )
+    throw new Error('The role or its permissions changed before this step could start.');
   const skills = await captureRunSkills(snapshot, capabilities);
   if (skills.diagnostics.length > 0)
     recordRunPrepDegradation(run.id, 'freeze_skills', 'skills_blocked');

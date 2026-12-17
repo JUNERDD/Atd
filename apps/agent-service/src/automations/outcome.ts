@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  finalAnswerText,
   MAX_AUTOMATION_NOTICES,
   type Automation,
   type AutomationNotice,
@@ -158,9 +159,5 @@ export function liveNotices(notices: readonly AutomationNotice[], now: number): 
 
 /** The run's final answer: the last non-empty assistant text among the task's blocks of `runId`. */
 export function finalAnswer(blocks: readonly ServiceBlock[], runId: string): string {
-  let answer = '';
-  for (const block of blocks)
-    if (block.kind === 'assistant' && block.runId === runId && block.text.trim())
-      answer = block.text;
-  return answer;
+  return finalAnswerText(blocks, runId);
 }

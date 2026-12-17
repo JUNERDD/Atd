@@ -10,6 +10,7 @@ import {
   QueueMessageRequestSchema,
   STREAM_PROTOCOL,
   SubmitTaskRequestSchema,
+  VoiceNavigationSchema,
   type ErrorCode,
 } from '@atd/agent-contracts';
 import { AuthError, authorizeRoute, hostAllowed, originAllowed } from './auth.js';
@@ -34,6 +35,7 @@ import { ResourceStore } from './resources.js';
 import { ConflictError, DrainingError, type RunnerManager } from './runner-manager.js';
 import { registerDomainRoutes } from './server-routes.js';
 import type { SettingsStore } from './settings/store.js';
+import { registerVoiceRoutes } from './voice/routes.js';
 import { registerStream } from './stream-mount.js';
 
 export interface ServerDeps {
@@ -153,6 +155,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   });
 
   registerStream(app, deps);
+  await registerVoiceRoutes(app, deps);
   if (deps.development) registerDevelopmentRoutes(app, deps, deps.development);
 
   app.get('/v1/status', RENDERER_ROUTE, async () => ({
@@ -234,6 +237,16 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     },
   );
 
+  app.post<{ Params: { taskId: string; runId: string } }>(
+    '/v1/tasks/:taskId/runs/:runId/voice-navigation',
+    RENDERER_ROUTE,
+    async (request) => {
+      const { taskId, runId } = request.params;
+      const body = parse(VoiceNavigationSchema, request.body);
+      return deps.manager.answerVoiceNavigation(taskId, runId, body);
+    },
+  );
+
   app.post('/v1/confirms', RENDERER_ROUTE, async (request) => {
     const body = parse(ConfirmReplyRequestSchema, request.body);
     const live = deps.confirms.pending().find((item) => item.id === body.requestId);
@@ -247,7 +260,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     RENDERER_ROUTE,
     async (request) => {
       const body = parse(QueueMessageRequestSchema, request.body);
-      await deps.manager.queue(request.params.taskId, body.text, body.mode);
+      await deps.manager.queue(request.params.taskId, body.text, body.mode, body.guard);
       return { ok: true };
     },
   );

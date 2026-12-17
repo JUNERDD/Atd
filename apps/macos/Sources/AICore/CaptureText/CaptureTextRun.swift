@@ -35,7 +35,7 @@ public struct CaptureTextRun: Equatable, Sendable {
 
   /// One completed piece of the answer (contract: `captureText.progress`'s `result.items`).
   public typealias Item = CaptureTextResult.Item
-  public typealias Review = CaptureTextProgressParams.Review
+  public typealias Review = CommandReview
 
   public let id: String
   /// The command it runs, by id: running it again on the same text makes another version of this

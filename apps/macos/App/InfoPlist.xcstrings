@@ -56,37 +56,37 @@
       }
     },
     "NSMicrophoneUsageDescription" : {
-      "comment" : "Privacy prompt the first time a screen recording records the microphone",
+      "comment" : "Privacy prompt for microphone use",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atd records your microphone only while you record the screen with the microphone on, for the recording's sound and narration."
+            "value" : "Atd uses the microphone for dictation, calls and screen recordings. Only approved voice connections receive microphone audio."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅在你录屏并打开麦克风时，Atd 才会录制麦克风，用于录屏的声音和旁白。"
+            "value" : "Atd 使用麦克风听写、通话和录屏。只有经你授权的语音连接会收到麦克风音频。"
           }
         }
       }
     },
     "NSSpeechRecognitionUsageDescription" : {
-      "comment" : "Privacy prompt the first time a screen recording's narration is transcribed (on this Mac only)",
+      "comment" : "Privacy prompt for on-device recognition",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atd transcribes what you say in a screen recording on this Mac, so it can read your narration."
+            "value" : "Atd transcribes dictation and screen recording narration on this Mac. Recording narration is always processed locally."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atd 会在这台 Mac 上转写你在录屏中说的话，以便读懂你的旁白。"
+            "value" : "Atd 在这台 Mac 上转写听写内容和录屏旁白。录屏旁白始终在本机处理。"
           }
         }
       }

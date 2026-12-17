@@ -9,11 +9,20 @@ public struct PluginSurfaceOpenParams: Codable, Equatable, Sendable {
   public let pluginId: String
   public let surface: String
   public let context: Context?
+  public let expectedRevision: String?
+  public let operationId: String?
+  public let fromTask: Bool?
 
-  public init(pluginId: String, surface: String, context: Context?) {
+  public init(
+    pluginId: String, surface: String, context: Context?, expectedRevision: String?,
+    operationId: String?, fromTask: Bool?
+  ) {
     self.pluginId = pluginId
     self.surface = surface
     self.context = context
+    self.expectedRevision = expectedRevision
+    self.operationId = operationId
+    self.fromTask = fromTask
   }
 
   public init(from decoder: any Decoder) throws {
@@ -23,6 +32,13 @@ public struct PluginSurfaceOpenParams: Codable, Equatable, Sendable {
     surface = try container.string(
       .surface, minLength: 1, maxLength: 128, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
     context = try container.optional(.context) { try container.value($0, Context.self) }
+    expectedRevision = try container.optional(.expectedRevision) {
+      try container.string($0, pattern: "^[0-9a-f]{16,64}$")
+    }
+    operationId = try container.optional(.operationId) {
+      try container.string($0, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
+    }
+    fromTask = try container.optional(.fromTask) { try container.boolean($0) }
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -30,12 +46,18 @@ public struct PluginSurfaceOpenParams: Codable, Equatable, Sendable {
     try container.encode(pluginId, forKey: .pluginId)
     try container.encode(surface, forKey: .surface)
     try container.encodeIfPresent(context, forKey: .context)
+    try container.encodeIfPresent(expectedRevision, forKey: .expectedRevision)
+    try container.encodeIfPresent(operationId, forKey: .operationId)
+    try container.encodeIfPresent(fromTask, forKey: .fromTask)
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
     case pluginId
     case surface
     case context
+    case expectedRevision
+    case operationId
+    case fromTask
   }
 
   public struct Context: Codable, Equatable, Sendable {
@@ -93,6 +115,28 @@ public struct PluginSurfaceOpenParams: Codable, Equatable, Sendable {
 
 /// Result of the `pluginSurface.open` call.
 public typealias PluginSurfaceOpenResult = NativeEmpty
+
+/// Params of the `pluginSurface.cancelOpening` call.
+public struct PluginSurfaceCancelOpeningParams: Codable, Equatable, Sendable {
+  public let operationId: String
+
+  public init(operationId: String) {
+    self.operationId = operationId
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    operationId = try container.string(
+      .operationId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case operationId
+  }
+}
+
+/// Result of the `pluginSurface.cancelOpening` call.
+public typealias PluginSurfaceCancelOpeningResult = NativeEmpty
 
 /// Params of the `pluginSurface.close` call.
 public struct PluginSurfaceCloseParams: Codable, Equatable, Sendable {

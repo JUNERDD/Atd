@@ -217,6 +217,9 @@ private struct MiniPanelPill: View {
       .accessibilityAction(named: Text(verbatim: model.labels.screenshot)) {
         model.perform(.screenshot)
       }
+      .accessibilityActions {
+        if model.voiceEnabled { Button(ShellStrings.shared.voice(.call)) { model.perform(.voice) } }
+      }
       .accessibilityIdentifier("miniPanel.pill")
   }
 }

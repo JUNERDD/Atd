@@ -95,7 +95,10 @@ private struct IslandLayerContent: View, Equatable {
 
   @ViewBuilder var body: some View {
     let active = layer.presence.shown
-    if case .recording(let card)? = layer.shellCard, let geometry {
+    if case .voice(let card) = layer.content, let voice = model.voice {
+      VoiceIslandView(model: model, voice: voice, card: card).frame(
+        width: rest.width, height: rest.height)
+    } else if case .recording(let card)? = layer.shellCard, let geometry {
       IslandRecordingCard(model: model, card: card, active: active, geometry: geometry)
     } else if case .longScreenshot(let card)? = layer.shellCard, let geometry {
       IslandLongScreenshotCard(model: model, card: card, active: active, geometry: geometry)

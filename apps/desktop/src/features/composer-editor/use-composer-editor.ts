@@ -12,6 +12,7 @@ import { EditorView, type ViewUpdate } from '@codemirror/view';
 import type { ShortcutBindings } from '../../client/settings-contract';
 import type { TriggerState } from '../quick-panel/trigger';
 import type { QuickPanelHandle } from '../quick-panel/use-quick-panel';
+import { detachSpeech, resumeSpeech, trackSpeech } from './dictation';
 import { editorDraft } from './chip-state';
 import { normalizeDraft, sameContent, type ComposerDraft } from './draft';
 import { createEditorCommands, type ComposerEditorCommands } from './editor-commands';
@@ -106,6 +107,7 @@ class ComposerEditor implements EditorHost {
     if (this.content !== this.options.draft) this.emit(this.content);
     view.focus();
     return () => {
+      detachSpeech(view);
       this.view = null;
       this.syncedDraft = null;
       view.destroy();
@@ -121,6 +123,9 @@ class ComposerEditor implements EditorHost {
     }
     this.sync(this.view);
   }
+
+  readonly currentView = () => this.view;
+  readonly sendCurrent = () => this.send();
 
   panel() {
     return this.options.panel.current;
@@ -143,7 +148,11 @@ class ComposerEditor implements EditorHost {
   }
 
   onUpdate(update: ViewUpdate) {
-    if (update.docChanged) this.emit(editorDraft(update.state));
+    // The last IME event still targets the old document. Don't echo it over the
+    // replacement that is waiting for compositionend.
+    if (this.replacingDraft()) return;
+    const projected = trackSpeech(update);
+    if (update.docChanged) this.emit(projected ?? editorDraft(update.state));
     this.report(update.state);
   }
 
@@ -161,6 +170,7 @@ class ComposerEditor implements EditorHost {
       if (this.view !== view || view.compositionStarted) return;
       view.dispatch({ effects: refreshTrigger.of(null) });
       this.sync(view);
+      resumeSpeech(view);
     });
   }
 
@@ -187,12 +197,21 @@ class ComposerEditor implements EditorHost {
     this.options.onTrigger(next);
   }
 
+  private replacingDraft() {
+    const { draft } = this.options;
+    return (
+      draft !== this.syncedDraft && !this.emitted.has(draft) && !sameContent(draft, this.content)
+    );
+  }
+
   private sync(view: EditorView) {
+    const replace = this.replacingDraft();
+    if (replace) detachSpeech(view);
     if (view.compositionStarted) return;
     const { draft } = this.options;
     const settings = settingsOf(this.options);
     this.syncedDraft = draft;
-    if (!this.emitted.has(draft) && !sameContent(draft, this.content)) {
+    if (replace) {
       this.apply(settings);
       this.content = normalizeDraft(draft);
       view.setState(this.create(this.content));
@@ -229,5 +248,11 @@ export function useComposerEditor(
   };
   const [editor] = useState(() => new ComposerEditor(settings));
   useLayoutEffect(() => editor.update(settings));
-  return { container: editor.container, commands: editor.commands, expanded };
+  return {
+    container: editor.container,
+    commands: editor.commands,
+    expanded,
+    currentView: editor.currentView,
+    sendCurrent: editor.sendCurrent,
+  };
 }

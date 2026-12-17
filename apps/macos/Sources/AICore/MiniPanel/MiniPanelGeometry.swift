@@ -117,8 +117,8 @@ public enum MiniPanelMetrics {
 
   /// The capsule's height: padding, the Atd mark, the hairline with its margins, New task, Ask
   /// and Screenshot, and Commands while the pushed list is not empty.
-  public static func capsuleHeight(hasCommands: Bool) -> Double {
-    let buttons = hasCommands ? 4.0 : 3.0
+  public static func capsuleHeight(hasCommands: Bool, voice: Bool = false) -> Double {
+    let buttons = (hasCommands ? 4.0 : 3.0) + (voice ? 1 : 0)
     return padding * 2 + buttonSide + hairlineMargin * 2 + hairline + buttons * buttonSide
       + (buttons - 1) * buttonGap
   }

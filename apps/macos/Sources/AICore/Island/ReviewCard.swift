@@ -242,7 +242,7 @@ extension IslandMetrics {
   }
 }
 
-extension CommandProgressShowParams.State.Answer.Review {
+extension CommandReview {
   /// The most versions a review makes (the contract's `MAX_REVIEW_VERSIONS`).
   public static let maxVersions = 20
 

@@ -13,6 +13,8 @@ import { Empty } from './primitives.ts';
 /** A plugin id (plugin-kit `PLUGIN_ID_PATTERN`); the shell also checks it as a runtime id. */
 const PLUGIN_ID_PATTERN = '^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$';
 const PluginId = Type.String({ minLength: 1, maxLength: 64, pattern: PLUGIN_ID_PATTERN });
+/** Mirrors the service's OperationId, identifying one claimed navigation. */
+const OperationId = Type.String({ minLength: 1, maxLength: 128, pattern: '^[a-zA-Z0-9_-]+$' });
 /** A surface's item name (plugin-kit `ITEM_NAME_PATTERN`). */
 const SurfaceName = Type.String({
   minLength: 1,
@@ -48,13 +50,29 @@ const SurfaceRefSchema = Type.Object(
 export const NativePluginSurfaceCalls = {
   /**
    * Opens a plugin's `window` or `panel` surface, or brings it forward when it is open. Rejected
-   * for an unknown surface, an embedded type or a plugin that is off.
+   * for an unknown surface, an embedded type or a plugin that is off. With expectedRevision,
+   * wait for that revision's document to finish loading in a visible native window or panel.
    */
   'pluginSurface.open': {
     params: Type.Object(
-      { pluginId: PluginId, surface: SurfaceName, context: Type.Optional(OpenContextSchema) },
+      {
+        pluginId: PluginId,
+        surface: SurfaceName,
+        context: Type.Optional(OpenContextSchema),
+        // Mirrors PluginRevisionSchema without importing packages into the export script.
+        expectedRevision: Type.Optional(Type.String({ pattern: '^[0-9a-f]{16,64}$' })),
+        operationId: Type.Optional(OperationId),
+        // The generator cannot encode an optional literal. The shell accepts only true,
+        // paired with expectedRevision for an approval clicked in the original task.
+        fromTask: Type.Optional(Type.Boolean()),
+      },
       { additionalProperties: false },
     ),
+    result: Empty,
+  },
+  /** Withdraw only this panel's pending navigation. Never close a presented surface. */
+  'pluginSurface.cancelOpening': {
+    params: Type.Object({ operationId: OperationId }, { additionalProperties: false }),
     result: Empty,
   },
   /** Closes a plugin's standalone surface; nothing happens when it is not open. */

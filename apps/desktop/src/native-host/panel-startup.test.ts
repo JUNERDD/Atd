@@ -1,6 +1,7 @@
 import { AgentHttpClient } from '@atd/agent-client';
 import {
   DEFAULT_LAYOUT_SETTING,
+  DEFAULT_VOICE_SETTINGS,
   DEFAULT_PANEL_BACKGROUND,
   DEFAULT_SHORTCUTS,
   type InvalidateFrame,
@@ -27,6 +28,7 @@ function settingsResponse(language: 'en' | 'zh-CN' = 'en', revision = 1): Settin
     revision,
     settings: {
       language,
+      voice: structuredClone(DEFAULT_VOICE_SETTINGS),
       appearance: null,
       glowEffects: true,
       resultMarkdown: true,

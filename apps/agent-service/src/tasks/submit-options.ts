@@ -9,6 +9,7 @@ import {
   type RunTrigger,
   type SubmitTaskRequest,
   type TaskOrigin,
+  type TaskRun,
 } from '@atd/agent-contracts';
 import { screenshotTaskInstruction } from '../commands/output-instruction.js';
 import { pageInstruction } from './page-instruction.js';
@@ -21,6 +22,9 @@ import { needsSummaryTitle } from './title-policy.js';
  * trigger. `origin`, `permissionTier` and `title` apply only when the run creates its task.
  */
 export interface InternalSubmitOptions {
+  voiceStep?: TaskRun['voiceStep'];
+  voiceContinuation?: TaskRun['voiceContinuation'];
+  expectedVoiceModel?: RunSnapshot['model'];
   origin?: TaskOrigin;
   permissionTier?: PermissionTier;
   title?: string;

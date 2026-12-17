@@ -9,6 +9,7 @@
     "retry": "Retry"
   },
   "nav": {
+    "voice": "Voice",
     "label": "Settings sections",
     "navigationLabel": "Settings navigation",
     "permissions": "Permissions",

@@ -2,6 +2,7 @@ import type { ExtensionFactory } from '@earendil-works/pi-coding-agent';
 import { COMPUTER_TOOL } from '@atd/agent-contracts';
 import { appExtension } from '../apps/tool.js';
 import { automationExtension } from '../automations/tool.js';
+import { voiceCallExtension } from '../commands/spoken-tool.js';
 import { computerExtension } from '../computer/extension.js';
 import { pluginExtension } from '../plugins/authoring/tool.js';
 import { viewsExtension } from '../views/tools.js';
@@ -33,6 +34,9 @@ export async function prepareHarness(deps: HarnessDeps): Promise<ExtensionFactor
   const memory = await memoryExtension(deps);
   return [
     askUserExtension(deps),
+    ...(deps.binding.voiceCall !== 'none'
+      ? [voiceCallExtension(deps, deps.binding.voiceCall)]
+      : []),
     viewsExtension(deps),
     searchToolsExtension(deps),
     todoExtension(deps),

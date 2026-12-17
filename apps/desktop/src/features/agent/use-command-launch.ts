@@ -99,7 +99,7 @@ export function useCommandLaunch({
           return;
         }
         if (run) {
-          void startLightRun(prepared, light).catch((error: unknown) => {
+          void startLightRun(prepared, light, window.desktop?.voice).catch((error: unknown) => {
             console.error('The light command run failed:', error);
           });
           return;

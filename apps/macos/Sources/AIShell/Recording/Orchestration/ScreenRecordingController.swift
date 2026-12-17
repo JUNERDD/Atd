@@ -40,6 +40,11 @@ final class ScreenRecordingController: CaptureRecording {
   }
 
   /// Set here, and back to idle by the result's handling once it is done.
+  weak var voice: VoiceCoordinator?
+  private var draining = 0
+  var holdsMicrophone: Bool {
+    draining > 0 || [.countingDown, .starting, .recording].contains(stage)
+  }
   var stage = Stage.idle
   var isBusy: Bool { stage != .idle }
   /// Bumped by every begin, cancel and quit.
@@ -78,7 +83,9 @@ final class ScreenRecordingController: CaptureRecording {
 
   // The result (``ScreenRecordingController+Result``).
   var kept: RecordingKept?
-  /// Media preparation by ask ID; cancelled on Stop, replacement or document unload.
+  /// Active call-attachment export; cancelled on discard, replacement or document unload.
+  var callExportID: UUID?
+  var callExportTask: Task<[FileRef]?, Never>?
   var preparingAsks: [String: Task<Void, Never>] = [:]
   /// Sent asks and their latest text, ended explicitly if their renderer document goes away.
   var runningAsks: [String: String] = [:]
@@ -109,6 +116,15 @@ final class ScreenRecordingController: CaptureRecording {
 
   func begin(_ request: CaptureRecordRequest) {
     guard stage == .idle else { return }
+    if voice?.session != nil || draining > 0 {
+      if !island.showStatus(ShellStrings.shared.voice(.busy), kind: .failed) {
+        NSSound.beep()
+      }
+      return
+    }
+    voice?.stopReading()
+    voice?.stopBrief()
+    voice?.shell?.speech.stop()
     do {
       claim = try arbiter.tryClaim([.interactiveScreen], owner: .user(.screenRecording))
     } catch {
@@ -206,6 +222,7 @@ final class ScreenRecordingController: CaptureRecording {
       cancel()
     case .recording:
       guard let recorder else { return }
+      draining += 1
       stage = .processing
       endLive()
       island.showProcessing()
@@ -224,7 +241,9 @@ final class ScreenRecordingController: CaptureRecording {
     let take: RecordingTake
     do throws(RecordingError) {
       take = try await recorder.stop()
+      draining -= 1
     } catch {
+      draining -= 1
       claim?.release()
       guard generation == self.generation else { return }
       stage = .idle
@@ -245,8 +264,10 @@ final class ScreenRecordingController: CaptureRecording {
     let claim = claim
     self.recorder = nil
     self.claim = nil
+    draining += 1
     Task {
       await recorder?.discard()
+      draining -= 1
       claim?.release()
     }
     endLive()

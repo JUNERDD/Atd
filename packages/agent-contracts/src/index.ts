@@ -135,3 +135,7 @@ export * from './diagnostics.js';
 export * from './diagnostics-snapshot.js';
 export * from './plugin-dev.js';
 export * from './shell-present.js';
+export * from './spoken-turn.js';
+export * from './spoken-approval.js';
+export * from './run-answer.js';
+export * from './voice.js';

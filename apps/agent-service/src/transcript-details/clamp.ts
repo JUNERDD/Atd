@@ -1,3 +1,5 @@
+import { clampText } from '@atd/agent-contracts';
+
 /**
  * Bounds one projected details object. Every string and list goes through the same tracker, so
  * a projector cannot forget to report that it dropped characters or items (`truncated`).
@@ -18,9 +20,7 @@ export function createClamp(): Clamp {
     text(value, max) {
       if (value.length <= max) return value;
       truncated = true;
-      const code = value.charCodeAt(max - 1);
-      const end = code >= 0xd800 && code <= 0xdbff ? max - 1 : max;
-      return value.slice(0, end);
+      return clampText(value, max);
     },
     list(items, max) {
       if (items.length <= max) return [...items];

@@ -31,6 +31,7 @@ final class MiniPanelController {
     /// Ask about selection, which reads the app in front: Atd never activated.
     var ask: () -> Void
     var screenshot: () -> Void
+    var voice: () -> Void = {}
     /// A command row's summon, by command id.
     var command: (String) -> Void
     /// Settings… on the context menu: Settings › General.

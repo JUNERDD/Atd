@@ -37,6 +37,10 @@ extension CommandProgressController {
   /// True when the compose card took the key press `event`.
   func composeKey(_ event: NSEvent) -> Bool {
     guard state.isComposing, event.type == .keyDown else { return false }
+    if let voice = island.model.voice, voice.manualDraft {
+      if Int(event.keyCode) == kVK_Escape { voice.session?.close() }
+      return true
+    }
     let field = island.editingField
     if field?.hasMarkedText() == true { return false }
     let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
@@ -77,7 +81,7 @@ extension CommandProgressController {
   }
 
   private func composeEvent(_ event: IslandComposeEvent) {
-    guard state.isComposing else { return }
+    guard state.isComposing, island.model.voice?.manualDraft != true else { return }
     switch event {
     case .text(let text):
       guard island.model.compose.text != text else { return }

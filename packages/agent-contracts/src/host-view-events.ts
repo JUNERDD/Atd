@@ -1,5 +1,6 @@
 import { Type, type Static } from 'typebox';
 import { Identifier } from './identifiers.js';
+import { PluginRevisionSchema } from './plugin-revisions.js';
 import {
   HOST_VIEW_MAX_DEPTH,
   HOST_VIEW_MAX_NODES,
@@ -79,7 +80,11 @@ export type HostViewEvent = Static<typeof HostViewEventSchema>;
  * it stays open, so the plugin can keep state per instance.
  */
 export const HostViewEventRequestSchema = Type.Object(
-  { instance: Identifier, event: HostViewEventSchema },
+  {
+    instance: Identifier,
+    event: HostViewEventSchema,
+    expectedRevision: Type.Optional(PluginRevisionSchema),
+  },
   { additionalProperties: false },
 );
 export type HostViewEventRequest = Static<typeof HostViewEventRequestSchema>;

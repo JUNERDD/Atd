@@ -30,7 +30,9 @@ public enum ApprovalRequestParams: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case kind
   }
+}
 
+extension ApprovalRequestParams {
   public struct McpServer: Codable, Equatable, Sendable {
     public let serverId: String
 
@@ -59,7 +61,9 @@ public enum ApprovalRequestParams: Codable, Equatable, Sendable {
       case serverId
     }
   }
+}
 
+extension ApprovalRequestParams {
   public struct PluginTrust: Codable, Equatable, Sendable {
     public let pluginId: String
 
@@ -110,7 +114,9 @@ public enum ApprovalRequestResult: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case approved
   }
+}
 
+extension ApprovalRequestResult {
   public struct Approved: Codable, Equatable, Sendable {
     public init() {}
 
@@ -128,7 +134,9 @@ public enum ApprovalRequestResult: Codable, Equatable, Sendable {
       case approved
     }
   }
+}
 
+extension ApprovalRequestResult {
   public struct NotApproved: Codable, Equatable, Sendable {
     public let reason: Reason
 
@@ -262,12 +270,3 @@ public typealias ToolbarSetResult = NativeEmpty
 
 /// Params of the `accessibility.request` call.
 public typealias AccessibilityRequestParams = NativeEmpty
-
-/// Result of the `accessibility.request` call.
-public typealias AccessibilityRequestResult = NativeEmpty
-
-/// Params of the `screenRecording.request` call.
-public typealias ScreenRecordingRequestParams = NativeEmpty
-
-/// Result of the `screenRecording.request` call.
-public typealias ScreenRecordingRequestResult = NativeEmpty

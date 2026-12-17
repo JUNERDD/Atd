@@ -1,4 +1,4 @@
-import { errorMessage, type TaskRun } from '@atd/agent-contracts';
+import { errorMessage, type RunReference, type TaskRun } from '@atd/agent-contracts';
 import { recommendedPlugins } from './plugins/recommendations.js';
 import { CONTEXT_BUDGET, taskInputSize } from './tasks/run-budget.js';
 import {
@@ -21,6 +21,10 @@ export type FrozenReferenceInputs = Pick<
   | 'skillCatalog'
 >;
 
+export interface FrozenReferences extends RunReferences {
+  readonly staged: readonly RunReference[];
+}
+
 /**
  * Resolves the references staged for this run against the tool ceiling, MCP state, skills,
  * plugins and catalog subagents frozen just before (references/material.ts). They reach the run
@@ -30,8 +34,10 @@ export async function freezeReferencesForRun(
   deps: RunFreezeDeps,
   run: TaskRun,
   frozen: FrozenReferenceInputs,
-): Promise<{ references: RunReferences; pluginRecommendations: string }> {
-  const references = await takeTaskReferences(deps.ctx.paths.root, deps.taskId);
+): Promise<{ references: FrozenReferences; pluginRecommendations: string }> {
+  const bound = run.voiceStep ?? run.voiceContinuation;
+  const references =
+    bound?.scope.references ?? (await takeTaskReferences(deps.ctx.paths.root, deps.taskId));
   const resolved = await resolveRunReferences(
     {
       ledger: deps.ctx.ledger,
@@ -70,5 +76,5 @@ export async function freezeReferencesForRun(
       });
     }
   }
-  return { references: resolved, pluginRecommendations };
+  return { references: { ...resolved, staged: references }, pluginRecommendations };
 }

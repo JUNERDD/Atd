@@ -33,6 +33,11 @@ extension CommandProgressController {
       return cardScroll(event)
     }
     island.onResignKey = { [weak self] in
+      if let voice = self?.island.model.voice, voice.manualDraft,
+        let session = voice.session, !session.authorizing
+      {
+        session.close()
+      }
       guard let self, state.drawsProgress, state.isChoosing else { return }
       press(.cancel, returning: false)
     }

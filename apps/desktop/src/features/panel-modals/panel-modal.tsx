@@ -1,8 +1,6 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@atd/ui/components/button';
 import { Carousel, CarouselContent, CarouselItem } from '@atd/ui/components/carousel';
 import {
   Dialog,
@@ -11,10 +9,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from '@atd/ui/components/dialog';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { useCarousel } from '@atd/ui/lib/carousel-context';
 import { cn } from '@atd/ui/lib/utils';
+import { PanelModalClose } from './panel-modal-close';
 import './panel-modal.css';
 
 const WHEEL_SWIPE_THRESHOLD_PX = 24;
@@ -108,10 +108,10 @@ export interface PanelModalDeckItem {
   content: ReactNode;
 }
 
-export interface PanelModalProps {
+export type PanelModalProps = {
+  trigger?: React.ReactElement;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  items: readonly PanelModalDeckItem[];
   /** Increments on open or manual reopen so an already-open deck jumps cleanly to `initialIndex`. */
   sessionKey?: number | undefined;
   initialIndex?: number | undefined;
@@ -121,7 +121,11 @@ export interface PanelModalProps {
   /** Localized accessible label for the close button. */
   closeLabel: string;
   className?: string | undefined;
-}
+} & (
+  | { items: readonly PanelModalDeckItem[]; children?: never }
+  // A single form skips carousel navigation so its inputs keep the arrow keys.
+  | { children: React.ReactElement; items?: never }
+);
 
 function PanelModalDeckBody({
   open,
@@ -184,28 +188,13 @@ function PanelModalDeckBody({
 
   return (
     <>
-      {dismissible &&
-        (activeHasMedia ? (
-          <button
-            type="button"
-            className="panel-modal-media-close"
-            aria-label={closeLabel}
-            onClick={onClose}
-          >
-            <X aria-hidden="true" />
-          </button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="panel-modal-close"
-            aria-label={closeLabel}
-            onClick={onClose}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        ))}
+      {dismissible && (
+        <PanelModalClose
+          closeLabel={closeLabel}
+          onClose={onClose}
+          activeHasMedia={activeHasMedia}
+        />
+      )}
 
       <CarouselContent
         className="ml-0 items-stretch"
@@ -277,6 +266,8 @@ function PanelModalDeckBody({
  * slides, keyboard Left/Right navigation, and compact pagination indicators.
  */
 export function PanelModal({
+  trigger,
+  children,
   open,
   onOpenChange,
   items,
@@ -289,12 +280,14 @@ export function PanelModal({
 }: PanelModalProps) {
   const { t } = useTranslation('panel');
   const reducedMotion = useReducedMotion() ?? false;
-  const isMulti = items.length > 1;
-  const clampedInitial = Math.min(initialIndex, Math.max(0, items.length - 1));
+  const count = items?.length ?? 1;
+  const isMulti = count > 1;
+  const clampedInitial = Math.min(initialIndex, Math.max(0, count - 1));
   const preventDismiss = dismissible ? undefined : (event: Event) => event.preventDefault();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent
         material="backdrop"
         showCloseButton={false}
@@ -306,28 +299,37 @@ export function PanelModal({
         onPointerDownOutside={preventDismiss}
         onInteractOutside={preventDismiss}
       >
-        <Carousel
-          className="panel-modal-carousel"
-          aria-label={t('modals.carousel.regionLabel')}
-          opts={{
-            align: 'start',
-            loop: false,
-            watchDrag: isMulti,
-            startIndex: clampedInitial,
-            duration: reducedMotion ? 0 : 22,
-          }}
-        >
-          <PanelModalDeckBody
-            open={open}
-            items={items}
-            sessionKey={sessionKey}
-            initialIndex={clampedInitial}
-            onActiveIndexChange={onActiveIndexChange}
-            onClose={() => onOpenChange(false)}
-            dismissible={dismissible}
-            closeLabel={closeLabel}
-          />
-        </Carousel>
+        {items ? (
+          <Carousel
+            className="panel-modal-carousel"
+            aria-label={t('modals.carousel.regionLabel')}
+            opts={{
+              align: 'start',
+              loop: false,
+              watchDrag: isMulti,
+              startIndex: clampedInitial,
+              duration: reducedMotion ? 0 : 22,
+            }}
+          >
+            <PanelModalDeckBody
+              open={open}
+              items={items}
+              sessionKey={sessionKey}
+              initialIndex={clampedInitial}
+              onActiveIndexChange={onActiveIndexChange}
+              onClose={() => onOpenChange(false)}
+              dismissible={dismissible}
+              closeLabel={closeLabel}
+            />
+          </Carousel>
+        ) : (
+          <>
+            {children}
+            {dismissible && (
+              <PanelModalClose closeLabel={closeLabel} onClose={() => onOpenChange(false)} />
+            )}
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

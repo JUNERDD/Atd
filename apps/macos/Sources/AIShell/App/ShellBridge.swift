@@ -34,6 +34,10 @@ final class ShellBridge {
 
   private func receive(_ post: NativePost, from host: WebViewHost) {
     switch post {
+    case .voiceReady:
+      Self.receiveVoiceReady(from: host, shell: shell)
+    case .voiceCall(let post):
+      Self.receiveVoiceCall(post, from: host, shell: shell)
     case .bridgeReady: host.pageDidBecomeReady()
     case .languageSet(let post): ShellStrings.shared.apply(appLanguage: post.language.rawValue)
     case .appearanceSet(let post): AppAppearance.shared.apply(post.appearance)
@@ -61,6 +65,7 @@ final class ShellBridge {
     // Only the panel's page decides which task the person is looking at.
     case .taskShown(let post):
       guard host === shell?.panelHost else { return }
+      if shell?.shownComputerTaskId != post.taskId { shell?.userApps.cancelSurfaceOpens(.task) }
       shell?.notifications?.taskShown(post.taskId)
       shell?.shownComputerTaskId = post.taskId
       shell?.taskActivity.readShownConversation()
@@ -79,7 +84,8 @@ final class ShellBridge {
       case .approvalRequest:
         return try Self.encode(ApprovalRequestResult.notApproved(.init(reason: .busy)))
       case .filesPick, .filesPickFolder, .filesSave, .diagnosticsExportBundle, .artifact,
-        .shareText, .appsPick, .saveLocationPick:
+        .shareText, .appsPick, .saveLocationPick, .voiceInstall, .voiceStart, .speechSpeak,
+        .voiceTransform:
         throw BridgeError("Finish the screenshot first.")
       default:
         break
@@ -87,59 +93,39 @@ final class ShellBridge {
     }
     switch call {
     case .appStartup(let params):
-      guard host === shell.panelHost else {
-        throw BridgeError("Only the task panel can resolve the launch window.")
-      }
-      return try Self.encode(shell.presentLaunch(params.state))
+      return try Self.handleWindow(.appStartup(params), from: host, shell: shell)
     case .windowShow:
-      shell.showPanel()
-      return try Self.encode(NativeEmpty())
+      return try Self.handleWindow(.windowShow, from: host, shell: shell)
     case .windowHide:
-      shell.hidePanel()
-      return try Self.encode(NativeEmpty())
+      return try Self.handleWindow(.windowHide, from: host, shell: shell)
     case .windowSetPinned(let params):
-      shell.setPinned(params.pinned)
-      return try Self.encode(WindowSetPinnedResult(pinned: params.pinned))
+      return try Self.handleWindow(.windowSetPinned(params), from: host, shell: shell)
     case .windowSetPlacement(let params):
-      return try Self.encode(shell.setPanelPlacement(params.placement))
+      return try Self.handleWindow(.windowSetPlacement(params), from: host, shell: shell)
     case .appState:
-      return try Self.encode(shell.appState())
+      return try Self.handleWindow(.appState, from: host, shell: shell)
     case .appAbout:
-      return try Self.encode(shell.updater.about())
+      return try Self.handleWindow(.appAbout, from: host, shell: shell)
     case .appSetShowInDock(let params):
-      shell.setShowInDock(params.show)
-      return try Self.encode(AppSetShowInDockResult(show: params.show))
+      return try Self.handleWindow(.appSetShowInDock(params), from: host, shell: shell)
     case .appSetOpenAtLogin(let params):
-      do {
-        let applied = try AppPresence.setOpensAtLogin(params.open)
-        return try Self.encode(AppSetOpenAtLoginResult(open: applied))
-      } catch let error as BridgeError {
-        throw error
-      } catch {
-        throw BridgeError(Self.message(error, "The login item could not change."))
-      }
+      return try Self.handleWindow(.appSetOpenAtLogin(params), from: host, shell: shell)
     case .miniPanelSetShown(let params):
-      return try Self.encode(shell.setMiniPanelShown(params.shown))
+      return try Self.handleWindow(.miniPanelSetShown(params), from: host, shell: shell)
     case .miniPanelSetOpenOn(let params):
-      return try Self.encode(shell.setMiniPanelOpenOn(params.openOn))
+      return try Self.handleWindow(.miniPanelSetOpenOn(params), from: host, shell: shell)
     case .miniPanelSetCommands(let params):
-      shell.miniPanel.setCommands(params.commands)
-      return try Self.encode(NativeEmpty())
+      return try Self.handleWindow(.miniPanelSetCommands(params), from: host, shell: shell)
     case .settingsOpen(let params):
-      shell.openSettings(commandId: params.commandId, section: params.section)
-      return try Self.encode(NativeEmpty())
+      return try Self.handleWindow(.settingsOpen(params), from: host, shell: shell)
     case .settingsClose:
-      shell.closeSettings()
-      return try Self.encode(NativeEmpty())
+      return try Self.handleWindow(.settingsClose, from: host, shell: shell)
     case .onboardingOpen:
-      shell.openOnboarding()
-      return try Self.encode(NativeEmpty())
+      return try Self.handleWindow(.onboardingOpen, from: host, shell: shell)
     case .onboardingSettle:
-      shell.settleOnboarding()
-      return try Self.encode(NativeEmpty())
+      return try Self.handleWindow(.onboardingSettle, from: host, shell: shell)
     case .onboardingClose(let params):
-      shell.closeOnboarding(summon: params.summon)
-      return try Self.encode(NativeEmpty())
+      return try Self.handleWindow(.onboardingClose(params), from: host, shell: shell)
     case .shortcutsSet(let params):
       let results = await shell.applyShortcuts(
         params.registrations, selectionWanted: params.selectionWanted)
@@ -173,31 +159,40 @@ final class ShellBridge {
       }
       return try Self.encode(await shell.writeFocused(params))
     case .commandProgressShow(let params):
-      guard host === shell.panelHost else {
-        throw BridgeError("Only the task panel can show command progress.")
-      }
-      try shell.commandProgress.show(params)
-      return try Self.encode(NativeEmpty())
+      return try Self.handleWindow(.commandProgressShow(params), from: host, shell: shell)
     case .commandProgressHide(let params):
-      guard host === shell.panelHost else {
-        throw BridgeError("Only the task panel can hide command progress.")
-      }
-      shell.commandProgress.hide(target: params.target)
-      return try Self.encode(NativeEmpty())
+      return try Self.handleWindow(.commandProgressHide(params), from: host, shell: shell)
     case .clipboardWrite(let params):
       return try await Self.handleModule(.clipboardWrite(params), shell: shell)
     case .shareText(let params):
       try ShareSheet.show(text: params.text, anchor: params.anchor, in: host.webView)
       return try Self.encode(NativeEmpty())
+    case .voiceCapabilities:
+      return try await handleVoice(.capabilities, from: host, document: document, shell: shell)
+    case .voiceInstall(let params):
+      return try await handleVoice(.install(params), from: host, document: document, shell: shell)
+    case .voiceStart(let params):
+      return try await handleVoice(.start(params), from: host, document: document, shell: shell)
+    case .voiceControl(let params):
+      return try await handleVoice(.control(params), from: host, document: document, shell: shell)
+    case .voiceRevoke(let params):
+      return try await handleVoice(.revoke(params), from: host, document: document, shell: shell)
+    case .voiceTransform(let params):
+      return try await handleVoice(.transform(params), from: host, document: document, shell: shell)
     case .speechSpeak(let params):
-      guard !params.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-        throw BridgeError("There is nothing to read aloud.")
-      }
-      shell.speech.speak(params.text)
-      return try Self.encode(NativeEmpty())
+      return try await handleVoice(.speak(params), from: host, document: document, shell: shell)
     case .speechStop:
-      shell.speech.stop()
-      return try Self.encode(NativeEmpty())
+      return try await handleVoice(.stopSpeech, from: host, document: document, shell: shell)
+    case .voiceBrief(let params):
+      return try await handleVoice(.brief(params), from: host, document: document, shell: shell)
+    case .voiceStopBrief:
+      return try await handleVoice(.stopBrief, from: host, document: document, shell: shell)
+    case .voiceConfirmFrame(let params):
+      return try await handleVoice(
+        .confirmFrame(params), from: host, document: document, shell: shell)
+    case .voiceDiscardFrame(let params):
+      return try await handleVoice(
+        .discardFrame(params), from: host, document: document, shell: shell)
     case .linkOpen(let params):
       return try await Self.handleModule(.linkOpen(params), shell: shell)
     case .artifact(let params):
@@ -222,14 +217,7 @@ final class ShellBridge {
       return try Self.encode(NativeEmpty())
     // The panel's page runs a recording's and a long screenshot's asks (`recording.ask`).
     case .recordingAnswer(let params):
-      guard host === shell.panelHost else {
-        throw BridgeError("Only the task panel can answer a recording's asks.")
-      }
-      switch params.source {
-      case .recording: Self.answerRecording(params, shell: shell)
-      case .screenshot: Self.answerLongScreenshot(params, shell: shell)
-      }
-      return try Self.encode(NativeEmpty())
+      return try Self.handleRecordingAnswer(params, from: host, shell: shell)
     case .captureTextProgress(let params):
       try Self.progressCaptureText(params, from: host, shell: shell)
       return try Self.encode(NativeEmpty())
@@ -258,9 +246,14 @@ final class ShellBridge {
     case .userAppUnpin(let params):
       return try await Self.handleUserApp(.unpin(params), from: host, shell: shell)
     case .pluginSurfaceOpen(let params):
-      return try await Self.handlePluginSurface(.open(params), shell: shell)
+      return try await Self.handlePluginSurface(
+        .open(params), shell: shell, from: host, document: document)
+    case .pluginSurfaceCancelOpening(let params):
+      return try await Self.handlePluginSurface(
+        .cancelOpening(params), shell: shell, from: host, document: document)
     case .pluginSurfaceClose(let params):
-      return try await Self.handlePluginSurface(.close(params), shell: shell)
+      return try await Self.handlePluginSurface(
+        .close(params), shell: shell, from: host, document: document)
     case .viewOpen(let params):
       try shell.openView(params)
       return try Self.encode(NativeEmpty())
@@ -301,11 +294,7 @@ final class ShellBridge {
     case .computerChromeOpenExtensions:
       return try await Self.handleComputer(.chromeOpenExtensions, from: host, shell: shell)
     case .panelModalSetAvailable(let params):
-      guard host === shell.panelHost else {
-        throw BridgeError("Only the task panel can set panel modals.")
-      }
-      shell.setPanelModalsAvailable(params.available)
-      return try Self.encode(NativeEmpty())
+      return try Self.handleWindow(.panelModalSetAvailable(params), from: host, shell: shell)
     case .diagnosticsShellReport(let params):
       return try await Self.handleDiagnostics(
         .shellReport(params), from: host, document: document, shell: shell)

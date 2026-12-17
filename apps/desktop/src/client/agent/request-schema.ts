@@ -6,6 +6,7 @@ import {
   MemorySaveRequestSchema,
   MemorySettingsRequestSchema,
   SessionEntryId,
+  SpokenTurnSchema,
   TaskSearchQuerySchema,
 } from '@atd/agent-contracts';
 import { CommandSchema, Identifier } from './command-schema';
@@ -76,6 +77,8 @@ export const AgentRequestSchema = Type.Union([
   }),
   Type.Object({
     action: Type.Literal('submit'),
+    voice: Type.Optional(SpokenTurnSchema),
+    voiceQueue: Type.Optional(Type.Enum(['followUp', 'steer'])),
     policy: Type.Union([RunPolicySchema, Type.Null()]),
     invocationId: Identifier,
     taskId: Type.Union([Identifier, Type.Null()]),
@@ -113,6 +116,7 @@ export const AgentRequestSchema = Type.Union([
     runId: Identifier,
     requestId: Identifier,
     answer: PermissionAnswerSchema,
+    expectedRevision: Type.Integer({ minimum: 1 }),
   }),
   Type.Object({
     action: Type.Literal('queueMessage'),

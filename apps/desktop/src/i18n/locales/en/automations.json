@@ -1,5 +1,6 @@
 {
   "list": {
+    "recordingBusy": "Close the current editor before creating a draft from a recording.",
     "title": "Automations",
     "description": "Prompts and commands Atd runs on its own: on a schedule, when files change in a folder, or after another automation.",
     "searchLabel": "Search automations",

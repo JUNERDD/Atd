@@ -1,8 +1,8 @@
+import { finalAnswerText } from '@atd/agent-contracts';
 import type { AgentEvent, TaskDetail } from '../../client/agent/bridge';
 import { isActive, type RunStatus } from '../../client/agent/task-schema';
 import type { Block } from '../../client/agent/transcript-schema';
 import { RunAnswer, runStatus } from './run-answer';
-import { lastAnswerText } from './transcript/final-answer';
 import { agentApi } from './use-agent';
 
 /** What following a run's answer reports. */
@@ -42,7 +42,7 @@ export function runWaits(event: AgentEvent, taskId: string, runId: string): bool
 export function followAnswer(
   detail: TaskDetail,
   handlers: AnswerHandlers,
-  readAnswer: (blocks: readonly Block[], runId: string) => string = lastAnswerText,
+  readAnswer: (blocks: readonly Block[], runId: string) => string = finalAnswerText,
 ): () => void {
   const run = detail.task.runs.at(-1);
   if (!run || !isActive(run.status)) {

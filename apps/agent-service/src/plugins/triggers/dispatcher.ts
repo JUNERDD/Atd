@@ -12,6 +12,8 @@ export type DispatchSource = 'command' | 'hotkey' | 'schedule' | 'event' | 'file
 
 export interface Dispatch {
   pluginId: string;
+  /** An approved invocation is pinned to the code reviewed before a possibly slow startup. */
+  approval?: { revision: string; revalidate: () => Promise<void> };
   /** The plugin item that asked for it (`command:<name>`, `trigger:<name>`), for the audit. */
   item: string;
   source: DispatchSource;
@@ -59,8 +61,18 @@ export class PluginDispatcher {
     const started = Date.now();
     let outcome = 'ok';
     try {
-      const lease = await this.deps.runtimes.acquire({ pluginId: dispatch.pluginId });
+      dispatch.signal?.throwIfAborted();
+      const lease = await this.deps.runtimes.acquire({
+        pluginId: dispatch.pluginId,
+        ...(dispatch.approval ? { revision: dispatch.approval.revision } : {}),
+      });
       try {
+        if (dispatch.approval) {
+          if (lease.revision !== dispatch.approval.revision)
+            throw new Error('The plugin version changed.');
+          await dispatch.approval.revalidate();
+        }
+        dispatch.signal?.throwIfAborted();
         return await lease.call(dispatch.target, dispatch.input, {
           timeoutMs: DISPATCH_TIMEOUT_MS,
           ...(dispatch.signal ? { signal: dispatch.signal } : {}),

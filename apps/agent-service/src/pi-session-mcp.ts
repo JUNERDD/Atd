@@ -153,6 +153,17 @@ function proxyHost(deps: SessionMcpDeps, execution: McpExecution): McpProxyHost 
     log: deps.ctx.log,
     preapprove: mcpPreapproval(deps, execution),
     setStatus: (status) => deps.setStatus(execution.runId(), status),
+    callApproval: () => {
+      const call = deps.ctx.callReviews.get(execution.runId());
+      if (!call) return undefined;
+      return {
+        askAlways: call.requiresClick({ tool: 'mcp' }),
+        voiceApproval: 'action',
+        onDeny: () => {
+          call.declined = true;
+        },
+      };
+    },
   };
 }
 

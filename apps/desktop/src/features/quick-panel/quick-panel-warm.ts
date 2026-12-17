@@ -1,5 +1,5 @@
 import { queryClient } from '../../lib/query-client';
-import { onWindowVisible } from '../../window-state';
+import { isWindowVisible, onPageVisibilityChange } from '../../window-state';
 import { memoryQuery } from '../memory/use-memory-snapshot';
 import {
   readAgents,
@@ -15,13 +15,6 @@ import { pluginCatalogQuietQuery, quietListQuery, readQuietMcp } from './use-ser
 const SLICE_GAP_MS = 80;
 
 let warming = false;
-
-function isWindowVisible(): boolean {
-  return (
-    document.documentElement.dataset.windowVisible !== 'false' &&
-    document.visibilityState !== 'hidden'
-  );
-}
 
 /** Runs `fn` after `delayMs` on an idle turn, with a plain timer fallback for WebKit. */
 function runIdle(fn: () => void, delayMs = 0): void {
@@ -43,11 +36,9 @@ function waitUntilVisible(): Promise<void> {
     const check = () => {
       if (!isWindowVisible()) return;
       unlisten();
-      document.removeEventListener('visibilitychange', check);
       resolve();
     };
-    const unlisten = onWindowVisible(check);
-    document.addEventListener('visibilitychange', check);
+    const unlisten = onPageVisibilityChange(check);
   });
 }
 

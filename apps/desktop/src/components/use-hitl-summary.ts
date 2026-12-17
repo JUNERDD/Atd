@@ -50,7 +50,7 @@ export function useHitlSummary(
   const single = first?.kind === 'confirmation' ? first : null;
   const subject =
     single !== null
-      ? t(scopeKey(single.scope), scopeValues(single.scope))
+      ? t(scopeKey(single), scopeValues(single.scope))
       : first?.kind === 'appConsent'
         ? ta('consent.title', {
             app: first.consent.appName,

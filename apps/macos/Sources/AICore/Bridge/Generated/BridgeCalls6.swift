@@ -4,25 +4,6 @@
 
 import Foundation
 
-/// Params of the `screenshot.edit` call.
-public struct ScreenshotEditParams: Codable, Equatable, Sendable {
-  public let resourceId: String
-
-  public init(resourceId: String) {
-    self.resourceId = resourceId
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    resourceId = try container.string(
-      .resourceId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case resourceId
-  }
-}
-
 /// Result of the `screenshot.edit` call.
 public enum ScreenshotEditResult: Codable, Equatable, Sendable {
   case ok(Ok)
@@ -46,7 +27,9 @@ public enum ScreenshotEditResult: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case ok
   }
+}
 
+extension ScreenshotEditResult {
   public struct Ok: Codable, Equatable, Sendable {
     public let file: FileRef
     public let context: FileRef?
@@ -81,7 +64,9 @@ public enum ScreenshotEditResult: Codable, Equatable, Sendable {
       case capturedAt
     }
   }
+}
 
+extension ScreenshotEditResult {
   public struct NotOk: Codable, Equatable, Sendable {
     public let reason: Reason
 

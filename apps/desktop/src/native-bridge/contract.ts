@@ -35,6 +35,7 @@ import { NativeShortcutRecordingEvents } from './shortcut-recording.ts';
 import { NativeTaskEvents } from './task-events.ts';
 import { NativeTextEvents, NativeTextPosts, NativeWriteTargetSchema } from './text-calls.ts';
 import { NativeUpdateEvents, NativeUpdatePosts } from './update-calls.ts';
+import { NativeVoiceEvents, NativeVoicePosts } from './voice-calls.ts';
 import { UserAppIdSchema } from './user-app-contract.ts';
 import {
   DesktopPinSchema,
@@ -117,6 +118,7 @@ export const NativePosts = {
   ),
   ...NativeUpdatePosts,
   ...NativeNotificationPosts,
+  ...NativeVoicePosts,
   'socket.close': Type.Object(
     {
       socketId: Type.String({ minLength: 1, maxLength: 64 }),
@@ -302,6 +304,7 @@ export const NativeEvents = {
   ...NativeCaptureTextEvents,
   ...NativePanelModalEvents,
   ...NativeDiagnosticsEvents,
+  ...NativeVoiceEvents,
 } satisfies Record<string, TSchema>;
 
 const CallId = Type.Integer({ minimum: 1 });

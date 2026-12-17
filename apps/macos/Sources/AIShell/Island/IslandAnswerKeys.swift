@@ -84,7 +84,7 @@ extension CommandProgressController {
   }
 
   /// Some of the answer is selected: the answer's text field has the keyboard with a selection.
-  private var answerHasSelection: Bool {
+  var answerHasSelection: Bool {
     guard let field = island.editingField else { return false }
     return field.selectedRange().length > 0
   }

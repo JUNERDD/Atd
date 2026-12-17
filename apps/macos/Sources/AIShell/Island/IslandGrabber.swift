@@ -10,29 +10,34 @@ import SwiftUI
 /// whether the handle is under the pointer or being dragged.
 struct IslandMoveHandle: ViewModifier {
   let model: IslandModel
+  /// A button keeps its native click, help and cursor. Once dragged it must not activate on release.
+  var actsOnClick = false
   var highlight: (Bool) -> Void = { _ in }
   @State private var hovered = false
   @State private var dragging = false
 
   func body(content: Content) -> some View {
-    content
-      .contentShape(Rectangle())
-      .modifier(FloatingHover(pointer: .grab) { hovered = $0 })
-      .help(model.labels.move)
-      .gesture(
-        DragGesture(minimumDistance: 2, coordinateSpace: .global)
-          .onChanged { _ in
-            if !dragging {
-              dragging = true
-              model.drag(.began)
-            }
-            model.drag(.moved)
-          }
-          .onEnded { _ in end() }
-      )
-      .simultaneousGesture(TapGesture(count: 2).onEnded { model.drag(.reset) })
-      .onDisappear { end() }
-      .onChange(of: hovered || dragging) { _, highlighted in highlight(highlighted) }
+    let drag = DragGesture(minimumDistance: 2, coordinateSpace: .global)
+      .onChanged { _ in
+        if !dragging {
+          dragging = true
+          model.drag(.began)
+        }
+        model.drag(.moved)
+      }
+      .onEnded { _ in end() }
+    if actsOnClick {
+      content.highPriorityGesture(drag).onDisappear { end() }
+    } else {
+      content
+        .contentShape(Rectangle())
+        .modifier(FloatingHover(pointer: .grab) { hovered = $0 })
+        .help(model.labels.move)
+        .gesture(drag)
+        .simultaneousGesture(TapGesture(count: 2).onEnded { model.drag(.reset) })
+        .onDisappear { end() }
+        .onChange(of: hovered || dragging) { _, highlighted in highlight(highlighted) }
+    }
   }
 
   private func end() {

@@ -18,6 +18,7 @@ import {
 import { SelectionToolbarSettingsSchema } from './selection-toolbar.js';
 import { ModelSelectionSchema } from './task.js';
 import { LayoutSettingSchema } from './ui-slots.js';
+import { PatchVoiceSettingsSchema, VoiceSettingsSchema } from './voice.js';
 import { ViewInitiativeSchema } from './views.js';
 
 /**
@@ -120,6 +121,7 @@ export const DEFAULT_RESULT_MARKDOWN = true;
  */
 export const UserSettingsSchema = Type.Object(
   {
+    voice: VoiceSettingsSchema,
     language: Type.Union([AppLanguageSchema, Type.Null()]),
     appearance: Type.Union([AppAppearanceSchema, Type.Null()]),
     /**
@@ -203,6 +205,7 @@ export type SettingsResponse = Static<typeof SettingsResponseSchema>;
 /** `PATCH /v1/settings`: listed fields replace the stored ones. */
 export const PatchSettingsRequestSchema = Type.Object(
   {
+    voice: Type.Optional(PatchVoiceSettingsSchema),
     language: Type.Optional(Type.Union([AppLanguageSchema, Type.Null()])),
     appearance: Type.Optional(Type.Union([AppAppearanceSchema, Type.Null()])),
     glowEffects: Type.Optional(Type.Boolean()),

@@ -4,9 +4,6 @@
 
 import Foundation
 
-/// Result of the `commandProgress.show` call.
-public typealias CommandProgressShowResult = NativeEmpty
-
 /// Params of the `text.writeFocused` call.
 public struct TextWriteFocusedParams: Codable, Equatable, Sendable {
   public let mode: Mode
@@ -66,7 +63,9 @@ public enum TextWriteFocusedResult: Codable, Equatable, Sendable {
   private enum Discriminator: String, CodingKey {
     case ok
   }
+}
 
+extension TextWriteFocusedResult {
   public struct Ok: Codable, Equatable, Sendable {
     public init() {}
 
@@ -84,7 +83,9 @@ public enum TextWriteFocusedResult: Codable, Equatable, Sendable {
       case ok
     }
   }
+}
 
+extension TextWriteFocusedResult {
   public struct NotOk: Codable, Equatable, Sendable {
     public let reason: Reason
 

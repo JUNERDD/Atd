@@ -5,6 +5,7 @@ import type { TaskRun } from '../../../client/agent/task-schema';
 import { showErrorToast, showToast } from '../../../components/toast-store';
 import { agentApi } from '../use-agent';
 import type { AdaptedTurn } from './adapter';
+import { isVoiceAgentMarker } from './run-prompt';
 import { useTaskTurns } from './turn-context';
 import { markdownFileName, turnMarkdown } from './turn-markdown';
 import { canResend, editableText, promptText, replacementRequest } from './turn-resend';
@@ -28,7 +29,7 @@ export function useTurnActions(
   const { t } = useTranslation('tasks');
   const task = useTaskTurns();
   const [pending, setPending] = useState(false);
-  const user = turn.user;
+  const user = isVoiceAgentMarker(turn.user) ? null : turn.user;
   const entryId = user?.entryId;
   const markdown = answer
     ? turnMarkdown(user ? promptText(user, run) : '', answer, {

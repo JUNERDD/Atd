@@ -304,3 +304,10 @@ export const AutomationListResponseSchema = Type.Object(
   { additionalProperties: false },
 );
 export type AutomationListResponse = Static<typeof AutomationListResponseSchema>;
+
+/** POST `/v1/automations/from-recording`. */
+export const RecordingDraftRequestSchema = Type.Object(
+  { steps: Type.String({ minLength: 1, maxLength: 32000 }) },
+  { additionalProperties: false },
+);
+export type RecordingDraftRequest = Static<typeof RecordingDraftRequestSchema>;

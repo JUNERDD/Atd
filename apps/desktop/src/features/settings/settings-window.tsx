@@ -31,6 +31,7 @@ import {
   preloadSettingsSection,
   ProviderSettingsForm,
   ServiceSettings,
+  VoiceSettingsPage,
 } from './settings-section-loaders';
 import { useSettingsSnapshot } from './use-settings';
 import {
@@ -245,6 +246,13 @@ export function SettingsWindow() {
                             />
                           ) : (
                             <>
+                              {page(
+                                'voice',
+                                <VoiceSettingsPage
+                                  snapshot={snapshot}
+                                  activePage={nav.pageTarget}
+                                />,
+                              )}
                               {page('permissions', <PermissionsSettings snapshot={snapshot} />)}
                               {page('computer', <ComputerSettings snapshot={snapshot} />)}
                               {page(

@@ -1,4 +1,5 @@
 import type { AgentBridge, AgentEvent, AgentRequest, CommandLaunch } from './bridge';
+import type { PermissionAnswer, PermissionRequest } from './permission-schema';
 import type { AutomationSessionTarget, CommandSession, ExtensionSession } from './session-handoff';
 
 /** What each push channel of the agent bridge carries. */
@@ -15,6 +16,15 @@ export type AgentListen = <C extends AgentChannel>(
   channel: C,
   listener: (value: AgentChannelValues[C]) => void,
 ) => () => void;
+
+/** Binds an answer to the exact pending request revision the user reviewed. */
+export function answerRequest(
+  bridge: Pick<AgentBridge, 'answer'>,
+  { taskId, runId, id, revision }: PermissionRequest,
+  answer: PermissionAnswer,
+) {
+  return bridge.answer(taskId, runId, id, answer, revision);
+}
 
 /**
  * The agent bridge over a transport: the host (`native-host`) hands each request to the shared
@@ -44,8 +54,8 @@ export function createAgentBridge(
     submit: (request) => invoke({ action: 'submit', ...request }),
     stop: (taskId, runId) => invoke({ action: 'stop', taskId, runId }),
     stopNextSteps: (taskId, runId) => invoke({ action: 'stopNextSteps', taskId, runId }),
-    answer: (taskId, runId, requestId, answer) =>
-      invoke({ action: 'answer', taskId, runId, requestId, answer }),
+    answer: (taskId, runId, requestId, answer, expectedRevision) =>
+      invoke({ action: 'answer', taskId, runId, requestId, answer, expectedRevision }),
     queueMessage: (taskId, text, mode) => invoke({ action: 'queueMessage', taskId, text, mode }),
     replaceQueue: (taskId, followUp) => invoke({ action: 'replaceQueue', taskId, followUp }),
     setPermissionTier: (taskId, tier) => invoke({ action: 'setPermissionTier', taskId, tier }),

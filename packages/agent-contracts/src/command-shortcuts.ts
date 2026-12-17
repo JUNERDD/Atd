@@ -54,6 +54,8 @@ export const CommandShortcutSchema = Type.Object(
      */
     id: Identifier,
     /** The keys, as an accelerator; empty while none is recorded, which registers nothing. */
+    /** Opt in only on a shortcut that consumes a missing selection. */
+    voiceWhenEmpty: Type.Optional(Type.Boolean()),
     accelerator: Type.String({ maxLength: 100 }),
     /** The person's name for the shortcut; empty lets clients name it after its overrides. */
     name: Type.String({ maxLength: 120 }),
@@ -94,6 +96,7 @@ export function keyedShortcuts<T extends ShortcutOwner>(command: T): T['shortcut
 /** Whether the shortcut overrides anything the command sets. */
 export function hasOverrides(shortcut: CommandShortcut): boolean {
   return (
+    shortcut.voiceWhenEmpty === true ||
     Object.keys(shortcut.arguments).length > 0 ||
     shortcut.output !== undefined ||
     shortcut.model !== undefined ||

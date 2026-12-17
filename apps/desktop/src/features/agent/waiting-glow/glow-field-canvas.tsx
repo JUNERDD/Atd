@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { ShaderMount, type PaperShaderElement } from '@paper-design/shaders-react';
 import { useShaderClock } from '../../../components/use-shader-clock';
 import { useColorScheme } from '../../../theme/color-scheme';
-import { onWindowVisible } from '../../../window-state';
+import { isWindowVisible, onPageVisibilityChange } from '../../../window-state';
 import { glowColors } from '@atd/ui/lib/glow/colors';
 import { GLOW_PALETTES } from '@atd/ui/lib/glow/palettes';
 import { GLOW_TIMING } from '@atd/ui/lib/glow/timing';
@@ -32,10 +32,6 @@ const MAX_PIXELS = 1_500_000;
 
 /** Upper bound on frames waited for Paper to attach its mount before giving up. */
 const MAX_MOUNT_FRAMES = 30;
-
-function isWindowShown(): boolean {
-  return !document.hidden && document.documentElement.dataset.windowVisible !== 'false';
-}
 
 /**
  * The composer's centre in the light's own units (from its bottom left, as the shader counts), or
@@ -143,7 +139,7 @@ export function GlowField({
     drawRef.current = draw;
   });
   useEffect(() => {
-    if (ref.current && isWindowShown()) draw(ref.current, clock.current);
+    if (ref.current && isWindowVisible()) draw(ref.current, clock.current);
   }, [draw]);
   useEffect(() => {
     let frame = 0;
@@ -151,7 +147,7 @@ export function GlowField({
     let done = false;
     const waitForMount = () => {
       frame = 0;
-      if (done || !isWindowShown()) return;
+      if (done || !isWindowVisible()) return;
       if (ref.current?.paperShaderMount) {
         done = true;
         drawRef.current(ref.current, clock.current);
@@ -164,15 +160,13 @@ export function GlowField({
     const syncVisibility = () => {
       cancelAnimationFrame(frame);
       frame = 0;
-      if (!done && isWindowShown()) frame = requestAnimationFrame(waitForMount);
+      if (!done && isWindowVisible()) frame = requestAnimationFrame(waitForMount);
     };
-    const unsubscribe = onWindowVisible(syncVisibility);
-    document.addEventListener('visibilitychange', syncVisibility);
+    const unsubscribe = onPageVisibilityChange(syncVisibility);
     syncVisibility();
     return () => {
       done = true;
       unsubscribe();
-      document.removeEventListener('visibilitychange', syncVisibility);
       cancelAnimationFrame(frame);
     };
   }, [onPainted]);

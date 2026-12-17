@@ -29,3 +29,4 @@ export * from './automations-client.js';
 export * from './computer-client.js';
 export * from './addons-client.js';
 export { syncDevelopmentData } from './development.js';
+export * from './voice-client.js';

@@ -39,6 +39,18 @@ export interface OperationContext {
    * and as `running` once it settles (approval.ts). Runner proxies pass it; HTTP callers never do.
    */
   setStatus?: (status: 'awaiting_confirmation' | 'running') => void;
+  /**
+   * Voice-call confirmation constraints for a runner proxy operation (`pi-session-mcp.ts`),
+   * evaluated once input validation passes. HTTP callers never set it.
+   */
+  callApproval?: () => McpCallApproval | undefined;
+}
+
+/** Voice-call confirmation rules supplied explicitly by runner proxies (`OperationContext.callApproval`). */
+export interface McpCallApproval {
+  askAlways: boolean;
+  voiceApproval: 'action';
+  onDeny: () => void;
 }
 
 /**

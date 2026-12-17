@@ -43,6 +43,9 @@ final class LongScreenshotController: LongScreenshotResults {
   private(set) var generation = 0
   private var reading: Task<Void, Never>?
 
+  /// Active call-attachment export; cancelled on close, replacement or document unload.
+  var callExportID: UUID?
+  var callExportTask: Task<[FileRef]?, Never>?
   /// Files being prepared by ask ID; cancelled on Stop, close or document unload.
   var preparingAsks: [String: Task<Void, Never>] = [:]
   /// Sent asks and their latest text, ended explicitly if their renderer document goes away.

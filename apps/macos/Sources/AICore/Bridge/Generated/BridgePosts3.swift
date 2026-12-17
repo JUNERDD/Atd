@@ -119,83 +119,143 @@ public struct TaskShownPost: Codable, Equatable, Sendable {
   }
 }
 
-/// Params of the `socket.close` post.
-public struct SocketClosePost: Codable, Equatable, Sendable {
-  public let socketId: String
-  public let code: Int
-  public let reason: String
+/// Params of the `voice.ready` post.
+public typealias VoiceReadyPost = NativeEmpty
 
-  public init(socketId: String, code: Int, reason: String) {
-    self.socketId = socketId
-    self.code = code
-    self.reason = reason
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    socketId = try container.string(.socketId, minLength: 1, maxLength: 64)
-    code = try container.integer(.code, minimum: 1_000, maximum: 4_999)
-    reason = try container.string(.reason, maxLength: 123)
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case socketId
-    case code
-    case reason
-  }
-}
-
-/// Params of the `userApp.pinDrag` post.
-public struct UserAppPinDragPost: Codable, Equatable, Sendable {
-  public let appId: String
-  public let widget: Widget?
-
-  public init(appId: String, widget: Widget?) {
-    self.appId = appId
-    self.widget = widget
-  }
+/// Params of the `voice.call` post.
+public enum VoiceCallPost: Codable, Equatable, Sendable {
+  case working(Working)
+  case ready(Ready)
+  case answer(Answer)
+  case receipt(Receipt)
+  case approval(Approval)
+  case draft(Draft)
+  case question(Question)
+  case retryDecision(RetryDecision)
 
   public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    appId = try container.string(.appId, pattern: "^app-[a-z0-9]{10}$")
-    widget = try container.nullable(.widget) { try container.value($0, Widget.self) }
+    let container = try decoder.container(keyedBy: Discriminator.self)
+    switch try container.decode(String.self, forKey: .kind) {
+    case "working": self = try .working(Working(from: decoder))
+    case "ready": self = try .ready(Ready(from: decoder))
+    case "answer": self = try .answer(Answer(from: decoder))
+    case "receipt": self = try .receipt(Receipt(from: decoder))
+    case "approval": self = try .approval(Approval(from: decoder))
+    case "draft": self = try .draft(Draft(from: decoder))
+    case "question": self = try .question(Question(from: decoder))
+    case "retryDecision": self = try .retryDecision(RetryDecision(from: decoder))
+    default:
+      throw DecodingError.dataCorruptedError(
+        forKey: .kind, in: container, debugDescription: "Unknown VoiceCallPost kind.")
+    }
   }
 
   public func encode(to encoder: any Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
-    try container.encode(appId, forKey: .appId)
-    try container.encode(widget, forKey: .widget)
+    switch self {
+    case .working(let value): try value.encode(to: encoder)
+    case .ready(let value): try value.encode(to: encoder)
+    case .answer(let value): try value.encode(to: encoder)
+    case .receipt(let value): try value.encode(to: encoder)
+    case .approval(let value): try value.encode(to: encoder)
+    case .draft(let value): try value.encode(to: encoder)
+    case .question(let value): try value.encode(to: encoder)
+    case .retryDecision(let value): try value.encode(to: encoder)
+    }
   }
 
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case appId
-    case widget
+  private enum Discriminator: String, CodingKey {
+    case kind
   }
+}
 
-  public struct Widget: Codable, Equatable, Sendable {
-    public let widgetId: String
-    public let family: Family
+extension VoiceCallPost {
+  public struct Working: Codable, Equatable, Sendable {
+    public let sessionId: String
+    public let turnId: String
+    public let taskId: String?
+    public let runId: String?
 
-    public init(widgetId: String, family: Family) {
-      self.widgetId = widgetId
-      self.family = family
+    public init(sessionId: String, turnId: String, taskId: String?, runId: String?) {
+      self.sessionId = sessionId
+      self.turnId = turnId
+      self.taskId = taskId
+      self.runId = runId
     }
 
     public init(from decoder: any Decoder) throws {
       let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      widgetId = try container.string(.widgetId, pattern: "^[a-z][a-z0-9-]{0,31}$")
-      family = try container.value(.family, Family.self)
+      try container.literal(.kind, "working")
+      sessionId = try container.string(.sessionId, minLength: 1, maxLength: 128)
+      turnId = try container.string(.turnId, minLength: 1, maxLength: 128)
+      taskId = try container.optional(.taskId) {
+        try container.string($0, minLength: 1, maxLength: 128)
+      }
+      runId = try container.optional(.runId) {
+        try container.string($0, minLength: 1, maxLength: 128)
+      }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("working", forKey: .kind)
+      try container.encode(sessionId, forKey: .sessionId)
+      try container.encode(turnId, forKey: .turnId)
+      try container.encodeIfPresent(taskId, forKey: .taskId)
+      try container.encodeIfPresent(runId, forKey: .runId)
     }
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
-      case widgetId
-      case family
+      case kind
+      case sessionId
+      case turnId
+      case taskId
+      case runId
+    }
+  }
+}
+
+extension VoiceCallPost {
+  public struct Ready: Codable, Equatable, Sendable {
+    public let sessionId: String
+    public let turnId: String
+    public let taskId: String?
+    public let runId: String?
+
+    public init(sessionId: String, turnId: String, taskId: String?, runId: String?) {
+      self.sessionId = sessionId
+      self.turnId = turnId
+      self.taskId = taskId
+      self.runId = runId
     }
 
-    public enum Family: String, Codable, Equatable, Sendable {
-      case systemSmall
-      case systemMedium
-      case systemLarge
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      try container.literal(.kind, "ready")
+      sessionId = try container.string(.sessionId, minLength: 1, maxLength: 128)
+      turnId = try container.string(.turnId, minLength: 1, maxLength: 128)
+      taskId = try container.optional(.taskId) {
+        try container.string($0, minLength: 1, maxLength: 128)
+      }
+      runId = try container.optional(.runId) {
+        try container.string($0, minLength: 1, maxLength: 128)
+      }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("ready", forKey: .kind)
+      try container.encode(sessionId, forKey: .sessionId)
+      try container.encode(turnId, forKey: .turnId)
+      try container.encodeIfPresent(taskId, forKey: .taskId)
+      try container.encodeIfPresent(runId, forKey: .runId)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case kind
+      case sessionId
+      case turnId
+      case taskId
+      case runId
     }
   }
 }

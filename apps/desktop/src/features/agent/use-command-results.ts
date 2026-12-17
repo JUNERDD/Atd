@@ -5,9 +5,11 @@ import { settleLightRun } from './light-command';
 import {
   commandRun,
   followCommandRuns,
+  leaveShortcutTask,
   subscribeCommandRuns,
   type CommandRun,
 } from './command-results';
+import { onShownTaskChange } from './use-task-shown';
 
 /**
  * Acts on remembered command runs as they complete (`followCommandRuns`): copies the answer, or
@@ -17,13 +19,19 @@ import {
 export function useCommandResults(): void {
   useEffect(() => {
     const bridge = window.desktop?.agent;
-    if (!bridge) return;
-    return bridge.onChange((event) => {
+    const voice = window.desktop?.voice;
+    const stopTaskWatch = onShownTaskChange((previous) => leaveShortcutTask(previous, voice));
+    if (!bridge) return stopTaskWatch;
+    const stopChanges = bridge.onChange((event) => {
       for (const settled of followCommandRuns(event)) {
         if (settleLightRun(settled) || !settled.answer) continue;
-        void actOnAnswer(settled).catch(showErrorToast);
+        void actOnAnswer(settled, voice).catch(showErrorToast);
       }
     });
+    return () => {
+      stopTaskWatch();
+      stopChanges();
+    };
   }, []);
 }
 

@@ -12,6 +12,8 @@ import {
   StatusResponseSchema,
   SubmitTaskRequestSchema,
   SubmitTaskResponseSchema,
+  VoiceNavigationSchema,
+  type VoiceNavigation,
   TaskResponseSchema,
   TaskSummaryResponseSchema,
   type CancelRunResponse,
@@ -92,6 +94,15 @@ export class AgentHttpClient {
       'POST',
       {},
       (json) => parse(CancelRunResponseSchema, json),
+    );
+  }
+
+  voiceNavigation(taskId: string, runId: string, body: VoiceNavigation): Promise<{ ok: boolean }> {
+    return this.request(
+      `/v1/tasks/${encodeURIComponent(taskId)}/runs/${encodeURIComponent(runId)}/voice-navigation`,
+      'POST',
+      parse(VoiceNavigationSchema, body),
+      (json) => parse(CapabilityOkSchema, json),
     );
   }
 

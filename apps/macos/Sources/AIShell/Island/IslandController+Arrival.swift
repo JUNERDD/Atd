@@ -31,6 +31,9 @@ extension IslandController {
     layer.shellCard = nextShellCard
     let shellLayoutChanged = previousShellLayout != nextShellCard?.layout
     guard target != size || shellLayoutChanged else { return nil }
+    // Paging can resize a voice card without mounting a new layer. Its reader
+    // needs the same settled geometry as it gets on opening the card.
+    if next.kind == .voiceCard { model.arrived = false }
     layer.rest = IslandMetrics.rest(target)
     // An arrived review card lays out at its shape as drawn, on the direct edits' spring: its
     // title stays on the top edge, its field and footer on the bottom, its answer takes the rest.

@@ -15,6 +15,7 @@ function renderQuestion() {
       {
         kind: 'input',
         id: 'req-q',
+        revision: 1,
         taskId: 'task-1',
         runId: 'run-1',
         toolCallId: 'ask-1',
@@ -55,14 +56,14 @@ describe('question block', () => {
     expect(within(transcript).queryByRole('button', { name: 'Skip' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Concise' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Concise' }));
-    expect(answer).toHaveBeenCalledWith('task-1', 'run-1', 'req-q', { answer: 'Concise' });
+    expect(answer).toHaveBeenCalledWith('task-1', 'run-1', 'req-q', { answer: 'Concise' }, 1);
   });
 
   it('skips the question', async () => {
     const user = userEvent.setup();
     const { answer } = renderQuestion();
     await user.click(screen.getByRole('button', { name: 'Skip' }));
-    expect(answer).toHaveBeenCalledWith('task-1', 'run-1', 'req-q', { skipped: true });
+    expect(answer).toHaveBeenCalledWith('task-1', 'run-1', 'req-q', { skipped: true }, 1);
   });
 
   it('shows the stored answer after resolution', () => {

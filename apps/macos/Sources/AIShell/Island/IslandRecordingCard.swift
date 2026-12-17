@@ -141,8 +141,9 @@ private struct IslandRecordingTitle: View {
       restore: card.state.isTrimmed
         ? IslandShellTitle.Restore(label: labels.restore, tooltip: labels.restoreTooltip) {
           card.resetTrim()
-        } : nil
-    ) { model.recordingEvent(.close) }
+        } : nil,
+      startCall: { model.voice?.owner.startRecordingCall(card) }, demonstration: card,
+      close: { model.recordingEvent(.close) })
   }
 }
 

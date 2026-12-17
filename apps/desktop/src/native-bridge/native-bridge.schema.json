@@ -65,6 +65,7 @@
       "notifications.openSystemSettings",
       "statusItems.set",
       "pluginSurface.open",
+      "pluginSurface.cancelOpening",
       "pluginSurface.close",
       "computer.applicationIcon",
       "computer.listApplications",
@@ -95,7 +96,17 @@
       "diagnostics.liveProbe.stop",
       "diagnostics.previewBundle",
       "diagnostics.exportBundle",
-      "diagnostics.restartService"
+      "diagnostics.restartService",
+      "voice.start",
+      "voice.control",
+      "voice.capabilities",
+      "voice.install",
+      "voice.transform",
+      "voice.revoke",
+      "voice.brief",
+      "voice.stopBrief",
+      "voice.confirmFrame",
+      "voice.discardFrame"
     ],
     "posts": [
       "bridge.ready",
@@ -117,6 +128,8 @@
       "update.releaseNotesShown",
       "update.dismissReleaseNotes",
       "task.shown",
+      "voice.ready",
+      "voice.call",
       "socket.close",
       "userApp.pinDrag"
     ],
@@ -159,7 +172,10 @@
       "captureText.run",
       "captureText.action",
       "panelModal.open",
-      "diagnostics.liveProbe.event"
+      "diagnostics.liveProbe.event",
+      "voice.incoming",
+      "voice.automation",
+      "voice.event"
     ]
   },
   "anyOf": [
@@ -1479,6 +1495,12 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 1000000
+                },
+                "generatedSpeech": {
+                  "type": "boolean"
+                },
+                "local": {
+                  "type": "boolean"
                 }
               },
               "additionalProperties": false
@@ -2038,6 +2060,19 @@
                         },
                         "attach": {
                           "type": "boolean"
+                        },
+                        "voiceWhenEmpty": {
+                          "type": "boolean"
+                        },
+                        "shortcutId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "commandRevision": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
                         }
                       },
                       "additionalProperties": false
@@ -2837,6 +2872,51 @@
                     }
                   },
                   "additionalProperties": false
+                },
+                "expectedRevision": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{16,64}$"
+                },
+                "operationId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                },
+                "fromTask": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "pluginSurface.cancelOpening"
+            },
+            "params": {
+              "type": "object",
+              "required": ["operationId"],
+              "properties": {
+                "operationId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
                 }
               },
               "additionalProperties": false
@@ -4698,6 +4778,562 @@
         },
         {
           "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.start"
+            },
+            "params": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": ["kind", "draftKey", "editorGeneration", "version", "from", "to"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "composer"
+                    },
+                    "draftKey": {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    "editorGeneration": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "from": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "to": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "panelAsk"
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "expectedRunId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "call"
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "expectedRunId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "mini": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind", "direction"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "trial"
+                    },
+                    "direction": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": "input"
+                        },
+                        {
+                          "type": "string",
+                          "const": "output"
+                        },
+                        {
+                          "type": "string",
+                          "const": "duplex"
+                        }
+                      ]
+                    },
+                    "connectionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "configRevision": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "profileId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.control"
+            },
+            "params": {
+              "type": "object",
+              "required": ["sessionId", "turnId", "action"],
+              "properties": {
+                "sessionId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "turnId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "action": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "finish"
+                    },
+                    {
+                      "type": "string",
+                      "const": "cancel"
+                    },
+                    {
+                      "type": "string",
+                      "const": "pause"
+                    },
+                    {
+                      "type": "string",
+                      "const": "resume"
+                    },
+                    {
+                      "type": "string",
+                      "const": "end"
+                    },
+                    {
+                      "type": "string",
+                      "const": "collapse"
+                    },
+                    {
+                      "type": "string",
+                      "const": "expand"
+                    },
+                    {
+                      "type": "string",
+                      "const": "mute"
+                    },
+                    {
+                      "type": "string",
+                      "const": "unmute"
+                    },
+                    {
+                      "type": "string",
+                      "const": "speakerOn"
+                    },
+                    {
+                      "type": "string",
+                      "const": "speakerOff"
+                    },
+                    {
+                      "type": "string",
+                      "const": "interrupt"
+                    },
+                    {
+                      "type": "string",
+                      "const": "delivered"
+                    },
+                    {
+                      "type": "string",
+                      "const": "share"
+                    },
+                    {
+                      "type": "string",
+                      "const": "stopSharing"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.capabilities"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.install"
+            },
+            "params": {
+              "type": "object",
+              "required": ["language"],
+              "properties": {
+                "language": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.transform"
+            },
+            "params": {
+              "type": "object",
+              "required": ["text", "style", "language"],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16384
+                },
+                "style": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "clean"
+                    },
+                    {
+                      "type": "string",
+                      "const": "translate"
+                    }
+                  ]
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.revoke"
+            },
+            "params": {
+              "type": "object",
+              "required": ["connectionId"],
+              "properties": {
+                "connectionId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.brief"
+            },
+            "params": {
+              "type": "object",
+              "required": ["sessionId", "taskId", "runId", "kind"],
+              "properties": {
+                "sessionId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "taskId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "runId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "kind": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "delivered"
+                    },
+                    {
+                      "type": "string",
+                      "const": "copied"
+                    },
+                    {
+                      "type": "string",
+                      "const": "written"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.stopBrief"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.confirmFrame"
+            },
+            "params": {
+              "type": "object",
+              "required": ["sessionId", "turnId", "operationId", "frameId"],
+              "properties": {
+                "sessionId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "turnId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "operationId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "frameId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.discardFrame"
+            },
+            "params": {
+              "type": "object",
+              "required": ["sessionId", "turnId", "operationId", "frameId"],
+              "properties": {
+                "sessionId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "turnId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "operationId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "frameId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "required": ["type", "method", "params"],
           "properties": {
             "type": {
@@ -5450,6 +6086,450 @@
                 }
               },
               "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "post"
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.ready"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "post"
+            },
+            "method": {
+              "type": "string",
+              "const": "voice.call"
+            },
+            "params": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": ["kind", "sessionId", "turnId"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "working"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "runId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind", "sessionId", "turnId"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "ready"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "runId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "sessionId",
+                    "turnId",
+                    "runId",
+                    "page",
+                    "total",
+                    "title",
+                    "body"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "answer"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "runId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    "body": {
+                      "type": "string",
+                      "maxLength": 1000000
+                    },
+                    "brief": {
+                      "type": "string",
+                      "maxLength": 512
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "sessionId",
+                    "turnId",
+                    "runId",
+                    "page",
+                    "total",
+                    "title",
+                    "body"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "receipt"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "runId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    "body": {
+                      "type": "string",
+                      "maxLength": 1000000
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "sessionId",
+                    "turnId",
+                    "taskId",
+                    "runId",
+                    "requestId",
+                    "revision",
+                    "title",
+                    "body"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "approval"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "runId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    "body": {
+                      "type": "string",
+                      "maxLength": 1000000
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "sessionId",
+                    "turnId",
+                    "taskId",
+                    "runId",
+                    "requestId",
+                    "revision",
+                    "title",
+                    "body"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "draft"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "runId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    "body": {
+                      "type": "string",
+                      "maxLength": 1000000
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "sessionId",
+                    "turnId",
+                    "taskId",
+                    "runId",
+                    "requestId",
+                    "revision",
+                    "title",
+                    "body",
+                    "brief"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "question"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "runId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    "body": {
+                      "type": "string",
+                      "maxLength": 1000000
+                    },
+                    "brief": {
+                      "type": "string",
+                      "maxLength": 512
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "sessionId",
+                    "turnId",
+                    "taskId",
+                    "runId",
+                    "requestId",
+                    "revision"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "retryDecision"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "runId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
             }
           },
           "additionalProperties": false
@@ -7305,6 +8385,11 @@
                   },
                   "additionalProperties": false
                 },
+                "voiceSessionId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
                 "adjust": {
                   "type": "object",
                   "required": ["text", "adjustments"],
@@ -8455,6 +9540,612 @@
             }
           },
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "voice.incoming"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "files": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "name", "size", "type"],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "pattern": "^[a-zA-Z0-9_-]+$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 255
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "type": {
+                        "type": "string",
+                        "maxLength": 100
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "maxItems": 10
+                },
+                "context": {
+                  "type": "string",
+                  "maxLength": 100000
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "voice.automation"
+            },
+            "payload": {
+              "type": "object",
+              "required": ["steps"],
+              "properties": {
+                "steps": {
+                  "type": "string",
+                  "maxLength": 100000
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "voice.event"
+            },
+            "payload": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "sessionId",
+                    "turnId",
+                    "seq",
+                    "phase",
+                    "muted",
+                    "speaker",
+                    "collapsed",
+                    "manual",
+                    "sharing"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "phase"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "seq": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "phase": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": "preparing"
+                        },
+                        {
+                          "type": "string",
+                          "const": "listening"
+                        },
+                        {
+                          "type": "string",
+                          "const": "paused"
+                        },
+                        {
+                          "type": "string",
+                          "const": "finalizing"
+                        },
+                        {
+                          "type": "string",
+                          "const": "waiting"
+                        },
+                        {
+                          "type": "string",
+                          "const": "speaking"
+                        },
+                        {
+                          "type": "string",
+                          "const": "ready"
+                        }
+                      ]
+                    },
+                    "muted": {
+                      "type": "boolean"
+                    },
+                    "speaker": {
+                      "type": "boolean"
+                    },
+                    "collapsed": {
+                      "type": "boolean"
+                    },
+                    "manual": {
+                      "type": "boolean"
+                    },
+                    "sharing": {
+                      "type": "boolean"
+                    },
+                    "shareArea": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "capturedSeconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 100000
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind", "sessionId", "turnId", "seq", "level"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "level"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "seq": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "level": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "capturedSeconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind", "sessionId", "turnId", "seq", "phase", "text"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "preview"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "seq": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "phase": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": "preparing"
+                        },
+                        {
+                          "type": "string",
+                          "const": "listening"
+                        },
+                        {
+                          "type": "string",
+                          "const": "paused"
+                        },
+                        {
+                          "type": "string",
+                          "const": "finalizing"
+                        },
+                        {
+                          "type": "string",
+                          "const": "waiting"
+                        },
+                        {
+                          "type": "string",
+                          "const": "speaking"
+                        },
+                        {
+                          "type": "string",
+                          "const": "ready"
+                        }
+                      ]
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 100000
+                    },
+                    "capturedSeconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "sessionId",
+                    "turnId",
+                    "seq",
+                    "phase",
+                    "text",
+                    "operationId",
+                    "review"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "final"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "seq": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "phase": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": "preparing"
+                        },
+                        {
+                          "type": "string",
+                          "const": "listening"
+                        },
+                        {
+                          "type": "string",
+                          "const": "paused"
+                        },
+                        {
+                          "type": "string",
+                          "const": "finalizing"
+                        },
+                        {
+                          "type": "string",
+                          "const": "waiting"
+                        },
+                        {
+                          "type": "string",
+                          "const": "speaking"
+                        },
+                        {
+                          "type": "string",
+                          "const": "ready"
+                        }
+                      ]
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 100000
+                    },
+                    "original": {
+                      "type": "string",
+                      "maxLength": 100000
+                    },
+                    "operationId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "review": {
+                      "type": "boolean"
+                    },
+                    "capturedSeconds": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind", "sessionId", "turnId", "seq", "text"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "error"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "seq": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 100000
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind", "sessionId", "turnId", "seq"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "closed"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "seq": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind", "sessionId", "turnId", "seq", "text"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "playback"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "seq": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 100000
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind", "sessionId", "turnId", "seq", "action"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "action"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "seq": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "action": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": "previous"
+                        },
+                        {
+                          "type": "string",
+                          "const": "next"
+                        },
+                        {
+                          "type": "string",
+                          "const": "approve"
+                        },
+                        {
+                          "type": "string",
+                          "const": "deny"
+                        },
+                        {
+                          "type": "string",
+                          "const": "open"
+                        },
+                        {
+                          "type": "string",
+                          "const": "expand"
+                        },
+                        {
+                          "type": "string",
+                          "const": "collapse"
+                        }
+                      ]
+                    },
+                    "taskId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "runId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": ["kind", "sessionId", "turnId", "seq", "operationId", "sharing"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "frame"
+                    },
+                    "sessionId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "turnId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "seq": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "operationId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "sharing": {
+                      "type": "boolean"
+                    },
+                    "shareArea": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "frame": {
+                      "type": "object",
+                      "required": ["id", "jpegBase64", "x", "y", "capturedAt"],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "jpegBase64": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1398104
+                        },
+                        "x": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "y": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "capturedAt": {
+                          "type": "string",
+                          "maxLength": 64
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
         }
       ]
     },
@@ -8544,6 +10235,192 @@
           "additionalProperties": false
         }
       ]
+    },
+    "CommandReview": {
+      "type": "object",
+      "required": ["version", "count", "options", "adjustments"],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100000
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind", "text"],
+            "properties": {
+              "kind": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": "same"
+                  },
+                  {
+                    "type": "string",
+                    "const": "insert"
+                  },
+                  {
+                    "type": "string",
+                    "const": "delete"
+                  }
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000000
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 4000
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["kind", "key", "label", "value", "options"],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "choice"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "value": {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["value", "label"],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "maxLength": 256
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 256
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 50
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": ["kind", "key", "label", "value"],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "toggle"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "value": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": ["kind", "key", "label"],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "input"
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "maxItems": 20
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "adjustments": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "maxItems": 8
+        },
+        "pending": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "regenerate"
+            },
+            {
+              "type": "string",
+              "const": "adjust"
+            },
+            {
+              "type": "string",
+              "const": "options"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
     },
     "CommandOption": {
       "anyOf": [
@@ -9547,6 +11424,101 @@
             "additionalProperties": false
           },
           "maxItems": 32
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoicePhase": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "preparing"
+        },
+        {
+          "type": "string",
+          "const": "listening"
+        },
+        {
+          "type": "string",
+          "const": "paused"
+        },
+        {
+          "type": "string",
+          "const": "finalizing"
+        },
+        {
+          "type": "string",
+          "const": "waiting"
+        },
+        {
+          "type": "string",
+          "const": "speaking"
+        },
+        {
+          "type": "string",
+          "const": "ready"
+        }
+      ]
+    },
+    "VoiceAction": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "previous"
+        },
+        {
+          "type": "string",
+          "const": "next"
+        },
+        {
+          "type": "string",
+          "const": "approve"
+        },
+        {
+          "type": "string",
+          "const": "deny"
+        },
+        {
+          "type": "string",
+          "const": "open"
+        },
+        {
+          "type": "string",
+          "const": "expand"
+        },
+        {
+          "type": "string",
+          "const": "collapse"
+        }
+      ]
+    },
+    "VoiceFrame": {
+      "type": "object",
+      "required": ["id", "jpegBase64", "x", "y", "capturedAt"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "jpegBase64": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1398104
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "capturedAt": {
+          "type": "string",
+          "maxLength": 64
         }
       },
       "additionalProperties": false
@@ -11037,6 +13009,12 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 1000000
+        },
+        "generatedSpeech": {
+          "type": "boolean"
+        },
+        "local": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -11729,6 +13707,19 @@
                 },
                 "attach": {
                   "type": "boolean"
+                },
+                "voiceWhenEmpty": {
+                  "type": "boolean"
+                },
+                "shortcutId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "commandRevision": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
                 }
               },
               "additionalProperties": false
@@ -12572,11 +14563,42 @@
             }
           },
           "additionalProperties": false
+        },
+        "expectedRevision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16,64}$"
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "fromTask": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
     },
     "PluginSurfaceOpenResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "PluginSurfaceCancelOpeningParams": {
+      "type": "object",
+      "required": ["operationId"],
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PluginSurfaceCancelOpeningResult": {
       "type": "object",
       "properties": {},
       "additionalProperties": false
@@ -14896,6 +16918,531 @@
         }
       ]
     },
+    "VoiceStartParams": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["kind", "draftKey", "editorGeneration", "version", "from", "to"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "composer"
+            },
+            "draftKey": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "editorGeneration": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "from": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "to": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "panelAsk"
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "expectedRunId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "call"
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "expectedRunId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "mini": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "direction"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "trial"
+            },
+            "direction": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "input"
+                },
+                {
+                  "type": "string",
+                  "const": "output"
+                },
+                {
+                  "type": "string",
+                  "const": "duplex"
+                }
+              ]
+            },
+            "connectionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "configRevision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "profileId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "VoiceStartResult": {
+      "type": "object",
+      "required": ["sessionId", "turnId"],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "turnId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceControlParams": {
+      "type": "object",
+      "required": ["sessionId", "turnId", "action"],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "turnId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "finish"
+            },
+            {
+              "type": "string",
+              "const": "cancel"
+            },
+            {
+              "type": "string",
+              "const": "pause"
+            },
+            {
+              "type": "string",
+              "const": "resume"
+            },
+            {
+              "type": "string",
+              "const": "end"
+            },
+            {
+              "type": "string",
+              "const": "collapse"
+            },
+            {
+              "type": "string",
+              "const": "expand"
+            },
+            {
+              "type": "string",
+              "const": "mute"
+            },
+            {
+              "type": "string",
+              "const": "unmute"
+            },
+            {
+              "type": "string",
+              "const": "speakerOn"
+            },
+            {
+              "type": "string",
+              "const": "speakerOff"
+            },
+            {
+              "type": "string",
+              "const": "interrupt"
+            },
+            {
+              "type": "string",
+              "const": "delivered"
+            },
+            {
+              "type": "string",
+              "const": "share"
+            },
+            {
+              "type": "string",
+              "const": "stopSharing"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceControlResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "VoiceCapabilitiesParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "VoiceCapabilitiesResult": {
+      "type": "object",
+      "required": ["device", "microphone", "speech", "installed", "language", "engine", "assets"],
+      "properties": {
+        "device": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "microphone": {
+          "type": "boolean"
+        },
+        "speech": {
+          "type": "boolean"
+        },
+        "installed": {
+          "type": "boolean"
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "engine": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "analyzer"
+            },
+            {
+              "type": "string",
+              "const": "recognizer"
+            },
+            {
+              "type": "string",
+              "const": "unavailable"
+            }
+          ]
+        },
+        "assets": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "installed"
+            },
+            {
+              "type": "string",
+              "const": "missing"
+            },
+            {
+              "type": "string",
+              "const": "downloading"
+            },
+            {
+              "type": "string",
+              "const": "unsupported"
+            },
+            {
+              "type": "string",
+              "const": "unknown"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceInstallParams": {
+      "type": "object",
+      "required": ["language"],
+      "properties": {
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceInstallResult": {
+      "type": "object",
+      "required": ["started"],
+      "properties": {
+        "started": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceTransformParams": {
+      "type": "object",
+      "required": ["text", "style", "language"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        "style": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "clean"
+            },
+            {
+              "type": "string",
+              "const": "translate"
+            }
+          ]
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9-]{1,64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceTransformResult": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 16384
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceRevokeParams": {
+      "type": "object",
+      "required": ["connectionId"],
+      "properties": {
+        "connectionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceRevokeResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "VoiceBriefParams": {
+      "type": "object",
+      "required": ["sessionId", "taskId", "runId", "kind"],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "taskId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "delivered"
+            },
+            {
+              "type": "string",
+              "const": "copied"
+            },
+            {
+              "type": "string",
+              "const": "written"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceBriefResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "VoiceStopBriefParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "VoiceStopBriefResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "VoiceConfirmFrameParams": {
+      "type": "object",
+      "required": ["sessionId", "turnId", "operationId", "frameId"],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "turnId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "frameId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceConfirmFrameResult": {
+      "type": "object",
+      "required": ["file"],
+      "properties": {
+        "file": {
+          "type": "object",
+          "required": ["id", "name", "size", "type"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "type": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceDiscardFrameParams": {
+      "type": "object",
+      "required": ["sessionId", "turnId", "operationId", "frameId"],
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "turnId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "frameId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceDiscardFrameResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
     "BridgeReadyPost": {
       "type": "object",
       "properties": {},
@@ -15361,6 +17908,394 @@
         }
       },
       "additionalProperties": false
+    },
+    "VoiceReadyPost": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "VoiceCallPost": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "working"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "ready"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId", "runId", "page", "total", "title", "body"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "answer"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "body": {
+              "type": "string",
+              "maxLength": 1000000
+            },
+            "brief": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId", "runId", "page", "total", "title", "body"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "receipt"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "body": {
+              "type": "string",
+              "maxLength": 1000000
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "sessionId",
+            "turnId",
+            "taskId",
+            "runId",
+            "requestId",
+            "revision",
+            "title",
+            "body"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "approval"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "body": {
+              "type": "string",
+              "maxLength": 1000000
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "sessionId",
+            "turnId",
+            "taskId",
+            "runId",
+            "requestId",
+            "revision",
+            "title",
+            "body"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "draft"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "body": {
+              "type": "string",
+              "maxLength": 1000000
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "sessionId",
+            "turnId",
+            "taskId",
+            "runId",
+            "requestId",
+            "revision",
+            "title",
+            "body",
+            "brief"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "question"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "title": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "body": {
+              "type": "string",
+              "maxLength": 1000000
+            },
+            "brief": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId", "taskId", "runId", "requestId", "revision"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "retryDecision"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "SocketClosePost": {
       "type": "object",
@@ -16697,6 +19632,11 @@
           },
           "additionalProperties": false
         },
+        "voiceSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
         "adjust": {
           "type": "object",
           "required": ["text", "adjustments"],
@@ -17704,6 +20644,567 @@
               "minLength": 1,
               "maxLength": 96,
               "pattern": "^[a-z][a-z0-9_.-]{0,95}$"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "VoiceIncomingEvent": {
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "size", "type"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 10
+        },
+        "context": {
+          "type": "string",
+          "maxLength": 100000
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceAutomationEvent": {
+      "type": "object",
+      "required": ["steps"],
+      "properties": {
+        "steps": {
+          "type": "string",
+          "maxLength": 100000
+        }
+      },
+      "additionalProperties": false
+    },
+    "VoiceEventEvent": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "sessionId",
+            "turnId",
+            "seq",
+            "phase",
+            "muted",
+            "speaker",
+            "collapsed",
+            "manual",
+            "sharing"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "phase"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "phase": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "preparing"
+                },
+                {
+                  "type": "string",
+                  "const": "listening"
+                },
+                {
+                  "type": "string",
+                  "const": "paused"
+                },
+                {
+                  "type": "string",
+                  "const": "finalizing"
+                },
+                {
+                  "type": "string",
+                  "const": "waiting"
+                },
+                {
+                  "type": "string",
+                  "const": "speaking"
+                },
+                {
+                  "type": "string",
+                  "const": "ready"
+                }
+              ]
+            },
+            "muted": {
+              "type": "boolean"
+            },
+            "speaker": {
+              "type": "boolean"
+            },
+            "collapsed": {
+              "type": "boolean"
+            },
+            "manual": {
+              "type": "boolean"
+            },
+            "sharing": {
+              "type": "boolean"
+            },
+            "shareArea": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "capturedSeconds": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 100000
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId", "seq", "level"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "level"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "level": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "capturedSeconds": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId", "seq", "phase", "text"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "preview"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "phase": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "preparing"
+                },
+                {
+                  "type": "string",
+                  "const": "listening"
+                },
+                {
+                  "type": "string",
+                  "const": "paused"
+                },
+                {
+                  "type": "string",
+                  "const": "finalizing"
+                },
+                {
+                  "type": "string",
+                  "const": "waiting"
+                },
+                {
+                  "type": "string",
+                  "const": "speaking"
+                },
+                {
+                  "type": "string",
+                  "const": "ready"
+                }
+              ]
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 100000
+            },
+            "capturedSeconds": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "sessionId",
+            "turnId",
+            "seq",
+            "phase",
+            "text",
+            "operationId",
+            "review"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "final"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "phase": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "preparing"
+                },
+                {
+                  "type": "string",
+                  "const": "listening"
+                },
+                {
+                  "type": "string",
+                  "const": "paused"
+                },
+                {
+                  "type": "string",
+                  "const": "finalizing"
+                },
+                {
+                  "type": "string",
+                  "const": "waiting"
+                },
+                {
+                  "type": "string",
+                  "const": "speaking"
+                },
+                {
+                  "type": "string",
+                  "const": "ready"
+                }
+              ]
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 100000
+            },
+            "original": {
+              "type": "string",
+              "maxLength": 100000
+            },
+            "operationId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "review": {
+              "type": "boolean"
+            },
+            "capturedSeconds": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId", "seq", "text"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "error"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 100000
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId", "seq"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "closed"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId", "seq", "text"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "playback"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 100000
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId", "seq", "action"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "action"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "action": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "previous"
+                },
+                {
+                  "type": "string",
+                  "const": "next"
+                },
+                {
+                  "type": "string",
+                  "const": "approve"
+                },
+                {
+                  "type": "string",
+                  "const": "deny"
+                },
+                {
+                  "type": "string",
+                  "const": "open"
+                },
+                {
+                  "type": "string",
+                  "const": "expand"
+                },
+                {
+                  "type": "string",
+                  "const": "collapse"
+                }
+              ]
+            },
+            "taskId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "runId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "sessionId", "turnId", "seq", "operationId", "sharing"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "frame"
+            },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "turnId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "operationId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "sharing": {
+              "type": "boolean"
+            },
+            "shareArea": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "frame": {
+              "type": "object",
+              "required": ["id", "jpegBase64", "x", "y", "capturedAt"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "jpegBase64": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1398104
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "capturedAt": {
+                  "type": "string",
+                  "maxLength": 64
+                }
+              },
+              "additionalProperties": false
             }
           },
           "additionalProperties": false

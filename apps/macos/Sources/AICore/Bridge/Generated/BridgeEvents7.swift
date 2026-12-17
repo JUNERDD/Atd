@@ -4,6 +4,24 @@
 
 import Foundation
 
+/// Payload of the `recording.askOpen` event.
+public struct RecordingAskOpenEvent: Codable, Equatable, Sendable {
+  public let askId: String
+
+  public init(askId: String) {
+    self.askId = askId
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    askId = try container.string(.askId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case askId
+  }
+}
+
 /// Payload of the `captureText.run` event.
 public struct CaptureTextRunEvent: Codable, Equatable, Sendable {
   public let runId: String

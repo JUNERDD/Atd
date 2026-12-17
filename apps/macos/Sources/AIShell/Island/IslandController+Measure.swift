@@ -32,6 +32,7 @@ extension IslandController {
   /// ``measureCompose(command:attach:)`` does, the recording's result card as
   /// ``measureRecordingCard()`` does, the long screenshot's as ``measureLongScreenshotCard()``.
   func measure(_ content: IslandContent) -> IslandMeasure {
+    if case .voice(let card) = content { return measureVoice(card: card) }
     if case .recordingResult = content { return measureRecordingCard() }
     if case .longScreenshotResult = content { return measureLongScreenshotCard() }
     if case .answer(let command, let answer, let note) = content {
@@ -76,7 +77,7 @@ extension IslandController {
     case .notice(let text): message = text
     case .choose, .answer, .review, .compose, .writing, .done, .copied: break
     case .recording, .recordingStatus, .recordingDiscard, .recordingResult: break
-    case .longScreenshotResult: break
+    case .longScreenshotResult, .voice: break
     }
     let limits = IslandMetrics.CapsuleLimits.fitting(
       overflow: natural - limit, command: command,

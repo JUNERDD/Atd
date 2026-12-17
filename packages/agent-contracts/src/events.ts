@@ -1,3 +1,9 @@
+import {
+  SpokenHaltSchema,
+  SpokenOpenSchema,
+  SpokenReceiptSchema,
+  VoiceBriefSchema,
+} from './spoken-turn.js';
 import { Type, type Static } from 'typebox';
 import { Identifier } from './identifiers.js';
 import { CapabilityRequestSchema, PermissionRequestSchema } from './confirms.js';
@@ -61,6 +67,11 @@ export const RunStatusDataSchema = Type.Object(
      */
     nextSteps: Type.Optional(TaskNextStepsSchema),
     /** The run's `answerPreview` and `unread` as the same write saved them (`TaskRun`). */
+    voiceOpen: Type.Optional(SpokenOpenSchema),
+    voiceReceipt: Type.Optional(SpokenReceiptSchema),
+    voiceHalt: Type.Optional(SpokenHaltSchema),
+    voiceBrief: Type.Optional(VoiceBriefSchema),
+    voiceIntermediate: Type.Optional(Type.Literal(true)),
     answerPreview: Type.Optional(Type.String({ minLength: 1, maxLength: ANSWER_PREVIEW_CHARS })),
     unread: Type.Optional(Type.Literal(true)),
   },

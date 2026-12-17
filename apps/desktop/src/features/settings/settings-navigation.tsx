@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { SettingsSectionId } from './settings-sections';
 
-/** A sub-page the settings search opens before revealing a setting on it. */
-export type SettingsSearchPage = 'panelBackground' | 'modelAliases';
+/** A sub-page or collapsed group the search opens before revealing a setting. */
+export type SettingsSearchPage = 'panelBackground' | 'modelAliases' | 'localAudio';
 
 /**
  * The page a search result enters its section at: `page`, or the section's top-level page when

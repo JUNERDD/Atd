@@ -11,7 +11,8 @@ import type { SettingsSnapshot } from '../../client/settings-contract';
 
 /**
  * The tools and memory the panel's next run stages until the person changes them: a command input
- * step's command's, else those of the conversation's last run (`last`), else a new chat's.
+ * step's command's, else the conversation's defaults (excluding spoken command overrides),
+ * else a new chat's.
  */
 export function defaultRunPolicy(
   inputStep: PreparedCommand | null,

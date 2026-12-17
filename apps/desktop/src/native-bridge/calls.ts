@@ -34,6 +34,7 @@ import { NativeShortcutRecordingCalls } from './shortcut-recording.ts';
 import { NativeStatusItemCalls } from './status-item-calls.ts';
 import { NativeTextCalls } from './text-calls.ts';
 import { NativeUpdateCalls } from './update-calls.ts';
+import { NativeVoiceCalls } from './voice-calls.ts';
 import { NativeWindowCalls } from './window-calls.ts';
 import { Empty, MAX_CAPTURE_LENGTH, MAX_NATIVE_TEXT_LENGTH, Text } from './primitives.ts';
 
@@ -226,7 +227,11 @@ export const NativeCalls = {
    */
   'speech.speak': {
     params: Type.Object(
-      { text: Type.String({ minLength: 1, maxLength: MAX_NATIVE_TEXT_LENGTH }) },
+      {
+        text: Type.String({ minLength: 1, maxLength: MAX_NATIVE_TEXT_LENGTH }),
+        generatedSpeech: Type.Optional(Type.Boolean()),
+        local: Type.Optional(Type.Boolean()),
+      },
       { additionalProperties: false },
     ),
     result: Empty,
@@ -316,4 +321,5 @@ export const NativeCalls = {
   ...NativeCaptureTextCalls,
   ...NativePanelModalCalls,
   ...NativeDiagnosticsCalls,
+  ...NativeVoiceCalls,
 } satisfies Record<string, { params: TSchema; result: TSchema }>;
