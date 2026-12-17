@@ -6,11 +6,12 @@ import Foundation
 /// that would leave a gap (it matched a frame stitched under a larger static part, or the page
 /// jumped past an edge) adds nothing and waits. Growth stops at an edge the page reached, but
 /// not for good: a page that pauses (lazy loading, a slow repaint) can grow later, so a frame
-/// more than ``resumeMargin`` past the edge, further than an elastic overshoot goes, resumes
-/// stitching there and drops what was kept past the edge. Growth stops for good at the image's
+/// beyond the elastic margin or two independently matched steps past the edge resume
+/// stitching and drop what was kept past the edge. Growth stops for good at the image's
 /// limit (``LongScreenshotGeometry/maxRows``), with the rows that still fit.
 extension LongScreenshotStitch {
   static let maxWaypoints = 256
+  static let waypointBudget = 48 * 1024 * 1024
   static let maxFallbackChecks = 48
   static let maxAreaFallbackChecks = 12
 
@@ -31,8 +32,7 @@ extension LongScreenshotStitch {
     return top + hi - lo + bottom
   }
 
-  /// How far past an edge the page must go before it counts as having grown: a third of the
-  /// moving part, beyond an elastic overshoot.
+  /// A single step larger than the elastic margin can reopen a previously reached edge.
   var resumeMargin: Int {
     max(LongScreenshotMatcher.minimumOverlap, movingRows.count / 3)
   }
@@ -49,7 +49,7 @@ extension LongScreenshotStitch {
   /// The rows a frame at `newPosition` adds before or after what is stitched; nil when it lies
   /// past them with a gap.
   mutating func grow(
-    at newPosition: Int, hasArea: Bool = false, previousAreaPosition: Int? = nil
+    at newPosition: Int, hasArea: Bool, previousAreaPosition: Int?, cut: Int?
   ) -> Update? {
     let moving = movingRows
     let avail = hasArea ? areaMovingInBand : moving
@@ -62,18 +62,34 @@ extension LongScreenshotStitch {
       }
     let low = lo
     let high = hi
-    let resumesEnd = reachedEnd && endPosition.map { newPosition - $0 > resumeMargin } == true
+    // Hold one small step as a possible elastic excursion. If movement continues
+    // the next frame covers both steps, including the rows withheld on the first.
+    let resumesEnd =
+      reachedEnd
+      && endPosition.map {
+        newPosition - $0 > resumeMargin || (position > $0 && newPosition > position)
+      } == true
     let resumesStart =
-      reachedStart && startPosition.map { $0 - newPosition > resumeMargin } == true
+      reachedStart
+      && startPosition.map {
+        $0 - newPosition > resumeMargin || (position < $0 && newPosition < position)
+      } == true
     let down = (!reachedEnd || resumesEnd) && !reachedLimit && bottom > high
     let up = (!reachedStart || resumesStart) && !reachedLimit && top < low
-    let canGrowDown =
-      !down || curDoc.lowerBound <= high
-      || (prevDoc.map { $0.lowerBound <= high && $0.upperBound >= curDoc.lowerBound } ?? false)
-    let canGrowUp =
-      !up || curDoc.upperBound >= low
-      || (prevDoc.map { $0.upperBound >= low && $0.lowerBound <= curDoc.upperBound } ?? false)
-    guard canGrowDown, canGrowUp else { return nil }
+    // A normal step cuts at the committed edge. A larger step or a repaint
+    // may need rows from the last captured area up to a shared cut.
+    let downCut = cut ?? max(high, curDoc.lowerBound)
+    let upCut = cut ?? min(low, curDoc.upperBound)
+    if down, downCut > high {
+      guard let prevDoc, prevDoc.lowerBound <= high, prevDoc.upperBound >= downCut,
+        curDoc.lowerBound <= downCut, downCut <= bottom
+      else { return nil }
+    }
+    if up, upCut < low {
+      guard let prevDoc, prevDoc.upperBound >= low, prevDoc.lowerBound <= upCut,
+        curDoc.upperBound >= upCut, upCut >= top
+      else { return nil }
+    }
     var update = Update()
     if resumesEnd {
       reachedEnd = false
@@ -92,14 +108,12 @@ extension LongScreenshotStitch {
       let rows = room(for: bottom - high)
       if rows > 0 {
         let needEnd = high + rows
-        if curDoc.lowerBound <= high {
-          update.below = (high - newPosition)..<(needEnd - newPosition)
-        } else if let prevPos = previousAreaPosition {
-          let split = min(needEnd, curDoc.lowerBound)
+        let split = min(needEnd, downCut)
+        if split > high, let prevPos = previousAreaPosition {
           update.previousBelow = (high - prevPos)..<(split - prevPos)
-          if split < needEnd {
-            update.below = (split - newPosition)..<(needEnd - newPosition)
-          }
+        }
+        if split < needEnd {
+          update.below = (split - newPosition)..<(needEnd - newPosition)
         }
         stripsBelow = (stripsBelow?.lowerBound ?? high)..<needEnd
       }
@@ -108,14 +122,12 @@ extension LongScreenshotStitch {
       let rows = room(for: low - top)
       if rows > 0 {
         let needStart = low - rows
-        if curDoc.upperBound >= low {
-          update.above = (needStart - newPosition)..<(low - newPosition)
-        } else if let prevPos = previousAreaPosition {
-          let split = max(needStart, curDoc.upperBound)
+        let split = max(needStart, upCut)
+        if split < low, let prevPos = previousAreaPosition {
           update.previousAbove = (split - prevPos)..<(low - prevPos)
-          if needStart < split {
-            update.above = (needStart - newPosition)..<(split - newPosition)
-          }
+        }
+        if needStart < split {
+          update.above = (needStart - newPosition)..<(split - newPosition)
         }
         stripsAbove = needStart..<(stripsAbove?.upperBound ?? low)
       }
@@ -141,6 +153,7 @@ extension LongScreenshotStitch {
       endPosition = position
       if let strips = stripsBelow, strips.upperBound > bottom {
         stripsBelow = strips.lowerBound < bottom ? strips.lowerBound..<bottom : nil
+        if stripsBelow == nil { seams.below = nil }
         update.keepBefore = bottom
         if high.position > position { high = current }
         if let prev = previous, prev.position > position { previous = nil }
@@ -155,6 +168,7 @@ extension LongScreenshotStitch {
       startPosition = position
       if let strips = stripsAbove, strips.lowerBound < top {
         stripsAbove = strips.upperBound > top ? top..<strips.upperBound : nil
+        if stripsAbove == nil { seams.above = nil }
         update.keepFrom = top
         if low.position < position { low = current }
         if let prev = previous, prev.position < position { previous = nil }
@@ -175,59 +189,27 @@ extension LongScreenshotStitch {
 
   /// Whether `count` rows, some, would fit the image as it stands.
   func fits(_ count: Int) -> Bool {
-    count > 0 && imageRows + count <= geometry.maxRows
+    !geometry.usesWindowColumn && count > 0 && imageRows + count <= geometry.maxRows
   }
 
   /// Keeps interior reference frames spaced across the stitched range so fast manual scrolling
   /// can match anywhere inside `[lo, hi]` instead of stalling until ``low`` or ``high``.
   mutating func recordWaypoint(_ frame: Reference) {
     let stride = max(LongScreenshotMatcher.minimumOverlap * 2, movingRows.count / 2)
-    guard waypoints.count < Self.maxWaypoints,
-      !waypoints.contains(where: { abs($0.position - frame.position) < stride })
+    guard !waypoints.contains(where: { abs($0.position - frame.position) < stride })
     else { return }
+    // The low/high references live separately. Bound interior history by actual
+    // signature size, so a tall Retina viewport cannot retain hundreds of large indices.
+    let size = frame.storageBytes
+    guard size <= Self.waypointBudget else { return }
+    var bytes = waypoints.reduce(size) { $0 + $1.storageBytes }
+    while waypoints.count >= Self.maxWaypoints || bytes > Self.waypointBudget {
+      bytes -= waypoints.removeFirst().storageBytes
+    }
     waypoints.append(frame)
   }
 
-  /// Matches `frame` (or `area`) against ``previous``, interior ``waypoints``, ``high``, or ``low``
-  /// when ``current`` did not match and the resulting position agrees with scroll input and drift.
-  func fallbackMatch(
-    for frame: LongScreenshotSignature, area: LongScreenshotSignature? = nil, at time: Double
-  ) -> (outcome: LongScreenshotMatcher.Outcome, reference: Reference, matchedArea: Bool)? {
-    func targetPosition(for outcome: LongScreenshotMatcher.Outcome, from base: Int) -> Int? {
-      switch outcome {
-      case .moved(let offset, _): base + offset
-      case .still: base
-      case .unmatched: nil
-      }
-    }
-    var areaChecks = 0
-    for candidate in fallbackCandidates(at: time) {
-      let isPriority =
-        candidate.position == previous?.position || candidate.position == high.position
-        || candidate.position == low.position
-      if let area, let candidateArea = candidate.area,
-        isPriority || areaChecks < Self.maxAreaFallbackChecks
-      {
-        if !isPriority { areaChecks += 1 }
-        let areaRetry = LongScreenshotMatcher.match(area, to: candidateArea, known: areaApplied)
-        if let target = targetPosition(for: areaRetry, from: candidate.position),
-          allowsFallback(to: candidate, target: target, at: time)
-        {
-          return (areaRetry, candidate, true)
-        }
-        continue
-      }
-      let retry = LongScreenshotMatcher.match(frame, to: candidate.signature, known: applied)
-      if let target = targetPosition(for: retry, from: candidate.position),
-        allowsFallback(to: candidate, target: target, at: time)
-      {
-        return (retry, candidate, false)
-      }
-    }
-    return nil
-  }
-
-  private func fallbackCandidates(at time: Double) -> [Reference] {
+  func fallbackCandidates(at time: Double) -> [Reference] {
     var result: [Reference] = []
     var seen: Set<Int> = [current.position]
     if let previous, seen.insert(previous.position).inserted {
@@ -272,54 +254,6 @@ extension LongScreenshotStitch {
       result.append(boundary)
     }
     return result
-  }
-
-  private func allowsFallback(to end: Reference, target: Int, at time: Double) -> Bool {
-    guard let request = edges.recentRequest(at: time) else { return true }
-    let delta = target - position
-    let margin = resumeMargin
-    let window = matchWindowRows
-    if request.auto {
-      switch request.direction {
-      case .down:
-        if delta < ((lost == nil && drift == nil) ? 0 : -margin) { return false }
-      case .up:
-        if delta > window { return false }
-        if lost == nil, drift == nil, delta > margin { return false }
-      }
-      guard end.position != previous?.position else { return true }
-      if lost == nil, drift == nil {
-        return request.direction == .down
-          ? (delta >= 0 && delta <= window)
-          : abs(delta) <= margin
-      }
-      if (lost ?? drift?.heading) != .up, end.position == low.position,
-        end.position != high.position
-      {
-        return false
-      }
-      return abs(delta) <= window * 2
-    }
-    let activePoints = max(request.pendingPoints, request.burstPoints)
-    if activePoints >= LongScreenshotEdges.userDistance, lost == nil, drift == nil {
-      switch request.direction {
-      case .down where delta < 0: return false
-      case .up where delta > 0: return false
-      default: break
-      }
-    }
-    if reversedWhileUnmatched, (low.position - margin)...(high.position + margin) ~= target {
-      return true
-    }
-    let beyondEnd = (lost ?? drift?.heading) == .down && position >= high.position - margin
-    if beyondEnd, high.position - target > window {
-      return activePoints * 4 * geometry.scale >= CGFloat(high.position - target)
-    }
-    let beyondStart = (lost ?? drift?.heading) == .up && position <= low.position + margin
-    if beyondStart, target - low.position > window {
-      return activePoints * 4 * geometry.scale >= CGFloat(target - low.position)
-    }
-    return true
   }
 }
 

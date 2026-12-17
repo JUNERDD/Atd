@@ -83,7 +83,7 @@ public struct LongScreenshotAutoScroll: Sendable {
   /// Each recovery from a lost page cuts the share by ``backoff``, down to ``minimumShare``.
   static let backoff = 0.6
   static let minimumShare = 0.12
-  /// Steps in points whatever the band: a smaller one may move a line-scrolling app not at all.
+  /// Preferred range. A small viewport must keep matchable rows even at high scroll gain.
   static let stepRange: ClosedRange<CGFloat> = 24...72
   /// The gains a measurement is kept within.
   static let gainRange = 0.25...4.0
@@ -242,7 +242,12 @@ public struct LongScreenshotAutoScroll: Sendable {
   ) -> Action {
     let scale = Double(max(seen.scale, 1))
     let wanted = CGFloat(rows / gain / scale)
-    let points = min(max(wanted, Self.stepRange.lowerBound), Self.stepRange.upperBound).rounded()
+    let available = seen.movingRows - LongScreenshotMatcher.minimumOverlap
+    // A second step may be posted while the first is still settling.
+    let safe = floor(Double(available) / (2 * gain * scale))
+    guard safe >= 1 else { return .stop(.unanswered) }
+    let preferred = min(max(wanted, Self.stepRange.lowerBound), Self.stepRange.upperBound)
+    let points = min(preferred.rounded(), CGFloat(safe))
     step = Step(
       direction: direction, at: time, from: seen.position, rows: Double(points) * scale,
       farthest: farthest)

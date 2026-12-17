@@ -89,6 +89,16 @@ final class CaptureChromeView: NSView {
   func update(area: CGRect?, handles: Bool, label: String?) {
     guard area != placement?.area || handles != self.handles || label != placement?.label
     else { return }
+    if let area, let previous = placement, area == previous.area,
+      !handles, !self.handles, previous.label != nil, label != nil
+    {
+      // During a long capture only the badge changes. Invalidating the
+      // selection here would redraw an entire display on every scroll.
+      let next = place(area, label: label, handles: false)
+      placement = next
+      setNeedsDisplay(previous.labelFrame.union(next.labelFrame).insetBy(dx: -1, dy: -1))
+      return
+    }
     applyPlacement(area: area, handles: handles, label: label)
   }
 

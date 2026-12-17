@@ -76,8 +76,8 @@ public struct LongScreenshotProgress: Equatable, Sendable {
   /// Screens captured: `height` over one screen, the scroll area's visible height (the
   /// selection's when no scroll area is known).
   public var screens: Double
-  /// Set while the newest frame no longer overlaps the stitched image on that side: stitching
-  /// waits, without a gap, until the user scrolls back.
+  /// Set while no verified path connects the newest frame to this side of the
+  /// image. Only a verified live frame can reconnect it.
   public var lost: LongScreenshotDirection?
   /// The image holds the page's end. It clears only when the page later grows past that end
   /// (content loaded there after a pause) and the image grows with it, until the new end.
@@ -120,7 +120,7 @@ public struct LongScreenshotProgress: Equatable, Sendable {
 public enum LongScreenshotMessage: Equatable, Sendable {
   /// Before the page first moves: scroll to keep capturing.
   case start
-  /// ``LongScreenshotProgress/lost``: scrolled too fast, scroll back a little.
+  /// ``LongScreenshotProgress/lost``: the latest viewport has no verified join.
   case lost
   /// The image holds the page's end, with the scroll area's part below the selection to add or
   /// added (`tail`). Stays once said, wherever the page is scrolled afterwards.

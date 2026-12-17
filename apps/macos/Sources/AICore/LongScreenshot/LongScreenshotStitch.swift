@@ -11,14 +11,12 @@ import Foundation
 /// frames, above (growing up) and below (growing down). Header, footer and side columns are
 /// drawn once from the first frame (``layout``).
 ///
-/// Frames are matched against the latest frame that matched; failing that, against the one that
-/// matched before it (the latest may itself be a frame caught mid-repaint that barely matched),
-/// and the frames at the two ends of what is stitched (the lowest and the highest position), so
-/// scrolling back to either end picks stitching up again. A frame that matches nothing while the
-/// page is scrolled leaves stitching *adrift* (``isAdrift``): a frame caught mid-repaint, an image
-/// loading or a header folding away matches nothing too, so stitching is only ``lost`` once frames
-/// have matched nothing for ``lostAfter``. How the rows grow, the page's edges and the image's
-/// limit are in `LongScreenshotStitch+Growth.swift`.
+/// Motion is measured between successive frames and anchored to committed references.
+/// A frame that can be located but cannot supply a clean join remains available
+/// to registration only. Older positions and both edges allow re-localisation.
+/// An unmatched frame during scrolling leaves stitching *adrift* (``isAdrift``).
+/// A repaint or a folding header can interrupt tracking briefly. Only after
+/// ``lostAfter`` without a verified join is stitching ``lost``.
 public struct LongScreenshotStitch: Sendable {
   public typealias Edge = LongScreenshotEdges.Edge
 
@@ -51,7 +49,15 @@ public struct LongScreenshotStitch: Sendable {
     let signature: LongScreenshotSignature
     let area: LongScreenshotSignature?
     let position: Int
+    var frameID = 0
+    var storageBytes: Int { signature.storageBytes + (area?.storageBytes ?? 0) }
   }
+
+  public private(set) var frameID = 0
+  public private(set) var lastDecision: Decision?
+  public var lastEdgeEvidence: LongScreenshotEdges.Evidence? { edges.evidence }
+  let initialProfile: LongScreenshotProfile?
+  var seams = Seams()
 
   public let geometry: LongScreenshotGeometry
   /// The sticky header and pinned footer as moving pairs have shown them, the smallest seen (a
@@ -97,6 +103,8 @@ public struct LongScreenshotStitch: Sendable {
   var endPosition: Int?
   var startPosition: Int?
   var current: Reference
+  /// One provisional signature, never a source of pixels, waypoints, or edge evidence.
+  var pendingMotion: Reference?
   /// The frame that matched before ``current``; nil until a second one did.
   var previous: Reference?
   var low: Reference
@@ -104,7 +112,12 @@ public struct LongScreenshotStitch: Sendable {
   var waypoints: [Reference]
   var edges: LongScreenshotEdges
   var clamp = ClampState()
+  private var lastFrameTime = -Double.infinity
   var reversedWhileUnmatched = false
+  /// The last rejected frame may already have left the observable region.
+  /// A repaint without such a jump does not break document continuity.
+  public private(set) var gap: Gap?
+  var missingCoverage: Bool { gap?.beyondWindow == true || (gap?.changes ?? 0) >= 3 }
 
   /// Starts from the first frame. `scrollValue` is the scroll area's vertical value before the
   /// phase, when Accessibility reported one.
@@ -113,6 +126,7 @@ public struct LongScreenshotStitch: Sendable {
     firstArea: LongScreenshotSignature? = nil, scrollValue: Double?
   ) {
     self.geometry = geometry
+    initialProfile = first.profile
     let reference = Reference(signature: first, area: firstArea, position: 0)
     current = reference
     low = reference
@@ -153,9 +167,13 @@ public struct LongScreenshotStitch: Sendable {
   ) {
     guard edges.request(direction, points: points, auto: auto, at: time) else { return }
     noteClampRequest(direction, points: points, auto: auto, at: time)
-    if let heading = lost ?? drift?.heading, direction != heading {
-      reversedWhileUnmatched = true
-    }
+  }
+
+  /// The driver failed to dispatch. Do not use this request as page-end evidence
+  /// or withdraw a subsequent manual scroll that took over while it was in flight.
+  public mutating func withdrawAutoRequest(at time: Double) {
+    edges.withdrawAutoRequest(at: time)
+    if clamp.probe?.since == time { clearTransientClamp() }
   }
 
   /// A new complete frame.
@@ -163,81 +181,104 @@ public struct LongScreenshotStitch: Sendable {
     _ frame: LongScreenshotSignature, area: LongScreenshotSignature? = nil,
     previousAreaPosition: Int? = nil, at time: Double
   ) -> Update {
-    let matched = matchFrame(frame, area: area, at: time)
-    let outcome = matched.outcome
-    let reference = matched.reference
-    let hasArea = area != nil
-    var update = Update()
-    switch outcome {
-    case .moved(let offset, let pair):
-      drift = nil
-      resetClamp()
-      if matched.matchedArea {
-        adoptArea(pair)
-        if abs(offset) <= movingRows.count - LongScreenshotMatcher.minimumOverlap {
-          adopt(
-            LongScreenshotStatics.detect(frame, reference.signature, offset: offset, known: applied)
-          )
-        }
-      } else {
-        adopt(pair)
-        if let area, let refArea = reference.area {
-          adoptArea(LongScreenshotStatics.detect(area, refArea, offset: offset, known: areaApplied))
-        }
-      }
-      scrolled = true
-      let newPosition = reference.position + offset
-      let delta = newPosition - position
-      edges.moved(delta, at: time)
-      guard
-        let grown = grow(
-          at: newPosition, hasArea: hasArea, previousAreaPosition: previousAreaPosition)
-      else {
-        // It matched a frame, but lies past what is stitched: it waits, as a gap does.
-        lost = delta >= 0 ? .down : .up
-        return update
-      }
-      lost = nil
-      reversedWhileUnmatched = false
-      update = grown
-      remember(Reference(signature: frame, area: area, position: newPosition))
-    case .still:
-      let delta = reference.position - position
-      if delta != 0 {
-        guard
-          let grown = grow(
-            at: reference.position, hasArea: hasArea, previousAreaPosition: previousAreaPosition)
-        else {
-          lost = delta > 0 ? .down : .up
-          return update
-        }
-        resetClamp()
-        update = grown
-        if matched.reanchoredStill {
-          edges.still(at: time)
-        } else {
-          edges.moved(delta, at: time)
-        }
-      } else {
-        clearTransientClamp()
-        edges.still(at: time)
-      }
-      lost = nil
-      drift = nil
-      reversedWhileUnmatched = false
-      position = reference.position
-      current = Reference(
-        signature: reference.signature, area: reference.area ?? area, position: reference.position)
-    case .unmatched:
-      noteUnmatched(frame, at: time)
+    frameID += 1
+    if let heading = lost ?? drift?.heading, !reversedWhileUnmatched,
+      edges.requested(heading.opposite, after: lastFrameTime, through: time)
+    {
+      reversedWhileUnmatched = true
     }
+    lastFrameTime = time
+    let match = matchFrame(frame, area: area, at: time)
+    let reference = match.reference
+    let input = edges.recentRequest(at: time)
+    let windowRows = coverage(of: match)
+    defer { gap = unresolved(frame, area: area, at: time, windowRows: windowRows) }
+    let tracked = reference.frameID == pendingMotion?.frameID
+    let historical = !tracked && reference.frameID != current.frameID
+    pendingMotion = nil
+    lastDecision = Decision(
+      source: match.source, referenceID: reference.frameID, referencePosition: reference.position,
+      target: match.target, historical: historical,
+      tracked: tracked, direct: match.direct, pendingPoints: input?.pendingPoints ?? 0,
+      windowRows: windowRows, overlapRows: match.overlapRows, missingCoverage: missingCoverage,
+      rejection: match.rejection,
+      competingTarget: match.competingTarget)
+    guard let target = match.target, match.rejection == nil else {
+      noteUnmatched(frame, at: time)
+      return tick(at: time)
+    }
+
+    if !tracked, match.outcome == .still && target == position {
+      lastDecision?.seam = .inside
+      clearTransientClamp()
+      edges.still(at: time)
+      drift = nil
+      lost = nil
+      reversedWhileUnmatched = false
+      return tick(at: time)
+    }
+
+    // The static mask and both document bounds change together. A rejected gap must
+    // not teach the next frame a new mask, clear its scroll request or move an edge.
+    var next = withMatchedStatics(match)
+    let delta = target - position
+    let prior = previousAreaPosition == position ? previousAreaPosition : nil
+    let observation = Reference(signature: frame, area: area, position: target, frameID: frameID)
+    let canBridge =
+      area != nil
+      && (!geometry.usesWindowColumn
+        || (match.source == .area && reference.frameID == current.frameID))
+    let join = next.join(
+      frame, area: canBridge ? area : nil, target: target, match: match,
+      tracked: tracked, previousAreaPosition: prior)
+    lastDecision?.seam = join.evidence
+    guard join.evidence != .conflict, join.evidence != .insufficient else {
+      if match.source != .correlation, !historical {
+        pendingMotion = observation
+      }
+      lastDecision?.rejection = .seam
+      noteUnmatched(frame, at: time)
+      return tick(at: time)
+    }
+    guard
+      let update = next.grow(
+        at: target, hasArea: canBridge, previousAreaPosition: prior, cut: join.cut)
+    else {
+      lastDecision?.rejection = .gap
+      resetClamp()
+      drift = nil
+      edges.unmatched()
+      lost = delta >= 0 ? .down : .up
+      return Update()
+    }
+
+    next.seams.record(
+      update, from: frame, at: target, previous: current,
+      initial: initialProfile, moving: next.movingRows)
+    next.scrolled = scrolled || delta != 0
+    next.drift = nil
+    next.lost = nil
+    next.reversedWhileUnmatched = false
+    next.resetClamp()
+    if match.reanchoredStill {
+      next.edges.still(at: time)
+    } else {
+      next.edges.moved(delta, at: time, scale: geometry.scale)
+    }
+    next.lastDecision = lastDecision
+    next.remember(observation)
+    self = next
     return update.merged(with: tick(at: time))
   }
 
   /// A frame ScreenCaptureKit reported as unchanged: the page still where the latest frame
   /// showed it, matched or not.
   public mutating func idle(at time: Double) -> Update {
-    if lost == nil, drift == nil, clamp.probe == nil { edges.still(at: time) }
+    if clamp.probe != nil {
+      observeClamp(at: time, idle: true)
+    } else if lost == nil, drift == nil, clamp.lastUnmatched == nil {
+      edges.still(at: time, idle: true)
+    }
     return tick(at: time)
   }
 

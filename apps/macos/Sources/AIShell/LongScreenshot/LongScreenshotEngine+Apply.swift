@@ -8,74 +8,65 @@ nonisolated extension LongScreenshotEngine {
   struct InitialSeed {
     let thumbnails: LongScreenshotThumbnails
     let first: LongScreenshotRows
-    let firstThumbnail: CGImage?
-    let area: LongScreenshotRows?
-    let head: LongScreenshotRows?
-    let tail: LongScreenshotRows?
+    let firstThumbnail: LongScreenshotThumbnails.Image
+    let margins: LongScreenshotMargins?
   }
 
-  /// Copies initial frame buffers and renders the first thumbnail outside `state.withLock`.
-  func prepareInitial(_ frame: Frame, buffer: CVPixelBuffer) -> InitialSeed {
-    let space = Self.colorSpace(of: buffer) ?? CGColorSpaceCreateDeviceRGB()
+  /// Keep the initial pixels and their thumbnail source together.
+  func prepareInitial(_ first: LongScreenshotRows, space: CGColorSpace) -> InitialSeed {
     let thumbnails = LongScreenshotThumbnails(width: geometry.width, space: space)
-    let width = geometry.width
-    let first = frame.rows(0..<geometry.height, width: width)
     let firstThumbnail = thumbnails.make(first)
-    let area =
-      geometry.measuresArea ? frame.rows(geometry.areaRows, width: width) : nil
-    let head = !geometry.headRows.isEmpty ? frame.rows(geometry.headRows, width: width) : nil
-    let tail = !geometry.tailRows.isEmpty ? frame.rows(geometry.tailRows, width: width) : nil
+    let margins =
+      geometry.measuresArea ? LongScreenshotMargins(first: first, geometry: geometry) : nil
     return InitialSeed(
-      thumbnails: thumbnails, first: first, firstThumbnail: firstThumbnail, area: area, head: head,
-      tail: tail)
+      thumbnails: thumbnails, first: first, firstThumbnail: firstThumbnail, margins: margins)
   }
 
-  func start(
-    _ state: inout State, seed: InitialSeed, signature: LongScreenshotSignature,
-    area: LongScreenshotSignature?
-  ) {
-    let stitch = LongScreenshotStitch(
-      geometry: geometry, first: signature, firstArea: area, scrollValue: scrollValue)
+  func start(_ state: inout State, seed: InitialSeed, stitch: LongScreenshotStitch) {
     state.thumbnails = seed.thumbnails
     state.first = seed.first
     state.firstThumbnail = seed.firstThumbnail
     state.strips = LongScreenshotStrips(width: geometry.width, thumbnails: seed.thumbnails)
-    if let seedArea = seed.area { state.latestArea = (0, seedArea) }
-    state.latestHead = seed.head
-    state.latestTail = seed.tail
+    state.margins = seed.margins
     state.stitch = stitch
+    for request in state.startupScrolls {
+      state.stitch?.request(
+        request.direction, points: request.points, auto: false, at: request.time)
+    }
+    state.startupScrolls.removeAll()
+    state.original = nil
     state.revision += 1
   }
 
-  /// Ensures `latestHead`/`latestTail` are populated if `stitch.add` reached an edge synchronously.
-  func ensureImmediateEdges(
-    _ state: inout State, update: LongScreenshotStitch.Update, stitch: LongScreenshotStitch,
-    frame: Frame
+  func advance(
+    at time: Double, idle: Bool,
+    _ step: (inout LongScreenshotStitch) -> LongScreenshotStitch.Update
   ) {
-    if update.reached == .start, stitch.offersHead, state.latestHead == nil,
-      !geometry.headRows.isEmpty
-    {
-      state.latestHead = frame.rows(geometry.headRows, width: geometry.width)
-    }
-    if update.reached == .end, stitch.offersTail, state.latestTail == nil,
-      !geometry.tailRows.isEmpty
-    {
-      state.latestTail = frame.rows(geometry.tailRows, width: geometry.width)
-    }
-  }
-
-  func advance(_ step: (inout LongScreenshotStitch) -> LongScreenshotStitch.Update) {
     hop(
       state.withLock { state in
-        guard !state.stopped, var stitch = state.stitch else { return false }
+        guard !state.stopped else { return false }
+        if idle {
+          state.counters.idle += 1
+          state.counters.observed(at: time)
+        } else if let diagnostics {
+          state.counters.checkSilence(diagnostics, at: time)
+        }
+        guard var stitch = state.stitch else { return false }
+        let wasLost = stitch.lost != nil
+        let bounds = stitch.lo..<stitch.hi
         let update = step(&stitch)
+        if let diagnostics, !update.isEmpty || wasLost != (stitch.lost != nil) {
+          state.counters.record(
+            diagnostics, stitch: stitch, update: update, at: time,
+            complete: false, previousBounds: bounds)
+        }
         state.stitch = stitch
         apply(update, to: &state, frame: nil)
         return publish(&state)
       })
   }
 
-  /// Copies the rows `update` asks for out of `frame` and `latestArea`, trims what an edge cut,
+  /// Copies the rows `update` asks for out of `frame` and `margins`, trims what an edge cut,
   /// and keeps the head or tail when an edge was reached.
   func apply(_ update: LongScreenshotStitch.Update, to state: inout State, frame: Frame?) {
     guard !update.isEmpty, let stitch = state.stitch, var strips = state.strips else { return }
@@ -84,7 +75,7 @@ nonisolated extension LongScreenshotEngine {
     if let startTop = stitch.stripsAbove?.lowerBound, totalAbove > 0 {
       var cursor = startTop + totalAbove
       if let prevRange = update.previousAbove,
-        let prevSlice = latestAreaSlice(prevRange, state: state)
+        let prevSlice = marginSlice(prevRange, state: state)
       {
         cursor -= prevSlice.count
         strips.prepend(prevSlice, top: cursor)
@@ -99,7 +90,7 @@ nonisolated extension LongScreenshotEngine {
     if let end = stitch.stripsBelow?.upperBound, totalBelow > 0 {
       var cursor = end - totalBelow
       if let prevRange = update.previousBelow,
-        let prevSlice = latestAreaSlice(prevRange, state: state)
+        let prevSlice = marginSlice(prevRange, state: state)
       {
         strips.append(prevSlice, top: cursor)
         cursor += prevSlice.count
@@ -120,17 +111,29 @@ nonisolated extension LongScreenshotEngine {
       state.tail = nil
       state.tailThumbnail = nil
     }
-    if update.reached == .start, stitch.offersHead, let rows = state.latestHead {
+    // Materialize head/tail only when requested by a confirmed edge. While
+    // scrolling they are already present in margins.
+    if update.reached == .start, stitch.offersHead,
+      let rows = edgeRows(geometry.headRows, frame: frame, state: state)
+    {
       state.head = rows
       state.headThumbnail = state.thumbnails?.make(rows)
-      state.latestHead = nil
     }
-    if update.reached == .end, stitch.offersTail, let rows = state.latestTail {
+    if update.reached == .end, stitch.offersTail,
+      let rows = edgeRows(geometry.tailRows, frame: frame, state: state)
+    {
       state.tail = rows
       state.tailThumbnail = state.thumbnails?.make(rows)
-      state.latestTail = nil
     }
     state.revision += 1
+  }
+
+  private func edgeRows(_ rows: Range<Int>, frame: Frame?, state: State) -> LongScreenshotRows? {
+    guard !rows.isEmpty else { return nil }
+    if let frame, state.stitch?.lastDecision?.rejection == nil {
+      return frame.rows(rows, width: geometry.width)
+    }
+    return state.margins?.slice(rows)
   }
 
   /// Stream rows for band-relative `rows` bounded within ``LongScreenshotGeometry/areaRows``.
@@ -144,13 +147,10 @@ nonisolated extension LongScreenshotEngine {
     return stream
   }
 
-  /// Slice of `state.latestArea` for band-relative `rows` (`0` at `bandRows.lowerBound`).
-  func latestAreaSlice(_ rows: Range<Int>, state: State) -> LongScreenshotRows? {
-    guard let latest = state.latestArea, !rows.isEmpty else { return nil }
-    let head = geometry.headRows.count
-    let local = (rows.lowerBound + head)..<(rows.upperBound + head)
-    guard local.lowerBound >= 0, local.upperBound <= latest.rows.count else { return nil }
-    return latest.rows.slice(local)
+  /// Slice of `state.margins` for band-relative `rows` (`0` at `bandRows.lowerBound`).
+  func marginSlice(_ rows: Range<Int>, state: State) -> LongScreenshotRows? {
+    guard let stream = areaStreamRows(rows) else { return nil }
+    return state.margins?.slice(stream)
   }
 
   /// Records the progress as it stands; true when a hop to the main actor must be scheduled.
@@ -165,12 +165,27 @@ nonisolated extension LongScreenshotEngine {
       view: CGFloat(layout.view.lowerBound) / scale...CGFloat(layout.view.upperBound) / scale,
       scrolled: stitch.scrolled,
       tail: stitch.offersTail ? (stitch.includesTail ? .included : .excluded) : .none)
-    guard progress != state.published else { return false }
+    guard let thumbnails = state.thumbnails else { return false }
+    let changed =
+      state.preview?.revision != state.revision
+      || state.preview?.layout.height != layout.height
+      || state.preview?.layout.pieces != layout.pieces
+    if changed {
+      state.preview = LongScreenshotRender.Preview(
+        layout: layout, revision: state.revision, scale: thumbnails.scale,
+        first: state.firstThumbnail, head: state.headThumbnail, tail: state.tailThumbnail,
+        strips: state.strips)
+    }
+    guard let preview = state.preview, changed || progress != state.published else { return false }
     state.published = progress
-    state.pending = progress
-    guard !state.hopping else { return false }
-    state.hopping = true
-    return true
+    return pending.withLock { value in
+      let shouldHop = value == nil
+      value = Publication(
+        progress: progress, preview: preview,
+        publishedAt: value?.publishedAt ?? ProcessInfo.processInfo.systemUptime,
+        coalesced: value.map { $0.coalesced + 1 } ?? 0)
+      return shouldHop
+    }
   }
 
   func hop(_ needed: Bool) {

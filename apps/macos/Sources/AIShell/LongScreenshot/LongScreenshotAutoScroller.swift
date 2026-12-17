@@ -47,6 +47,7 @@ final class LongScreenshotAutoScroller {
     guard delta > 0 else { return false }
     let wheel1 = direction == .down ? -delta : delta
     if let windowID, await prepare(), let client {
+      guard !Task.isCancelled else { return false }
       let request = DriverPerformRequest(
         target: DriverTarget(pid: Int(pid), windowId: Int(windowID)),
         primitive: .scroll(

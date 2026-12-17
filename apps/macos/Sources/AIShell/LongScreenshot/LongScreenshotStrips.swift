@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import Synchronization
 
 /// The rows later frames add to a long screenshot, above and below the first frame's, in
 /// chunks of up to ``chunkRows`` rows. The chunk at the growing end of each side stays raw while
@@ -10,15 +11,68 @@ nonisolated struct LongScreenshotStrips: Sendable {
   static let chunkRows = 256
 
   struct Chunk: Sendable {
-    /// Its first document row and its height.
-    var top: Int
-    var rows: Int
-    /// Its pixels: raw while it fills, compressed once full.
-    var raw: LongScreenshotRows?
-    var packed: Data?
-    var thumbnail: CGImage?
-
+    let top: Int
+    let rows: Int
+    let thumbnail: LongScreenshotThumbnails.Image
+    fileprivate let pixels: Pixels
     var range: Range<Int> { top..<(top + rows) }
+  }
+
+  /// The capture queue owns open chunks. A sealed chunk is immutable to the
+  /// renderer, including when the user exports before compression finishes.
+  fileprivate enum Pixels: Sendable {
+    case open(LongScreenshotRows)
+    case sealed(Sealed)
+  }
+
+  /// Packed strips and private backlog frames can both be read while
+  /// background compression finishes.
+  final class Sealed: Sendable {
+    private enum Contents: Sendable {
+      case raw(LongScreenshotRows)
+      case compressed(Data)
+    }
+
+    // Serial packing bounds scratch space. Queued jobs hold no document or
+    // pixel buffers alive after cancellation, trimming or a quick export.
+    private static let queue = DispatchQueue(
+      label: "com.junerdd.ai.long-screenshot.pack", qos: .utility, autoreleaseFrequency: .workItem)
+    private let contents: Mutex<Contents>
+    private let width: Int
+    private let count: Int
+
+    init(
+      _ rows: LongScreenshotRows, compress: Bool = true, packed: (@Sendable (Int) -> Void)? = nil
+    ) {
+      width = rows.width
+      count = rows.count
+      contents = Mutex(.raw(rows))
+      guard compress else { return }
+      Self.queue.async { [weak self] in
+        guard let self, let bytes = self.pack() else { return }
+        packed?(bytes)
+      }
+    }
+
+    func unpack() -> LongScreenshotRows? {
+      switch contents.withLock({ $0 }) {
+      case .raw(let rows): return rows
+      case .compressed(let data):
+        guard let raw = try? (data as NSData).decompressed(using: .lz4) as Data,
+          raw.count == width * count * 4
+        else { return nil }
+        return LongScreenshotRows(width: width, count: count, data: raw)
+      }
+    }
+
+    private func pack() -> Int? {
+      guard case .raw(let rows) = contents.withLock({ $0 }),
+        let data = try? (rows.data as NSData).compressed(using: .lz4) as Data,
+        data.count < rows.data.count
+      else { return nil }
+      contents.withLock { $0 = .compressed(data) }
+      return data.count
+    }
   }
 
   let width: Int
@@ -38,18 +92,16 @@ nonisolated struct LongScreenshotStrips: Sendable {
   mutating func append(_ rows: LongScreenshotRows, top: Int) {
     var next = 0
     if let index = below.indices.last, below[index].rows < Self.chunkRows,
-      below[index].range.upperBound == top, let raw = below[index].raw
+      below[index].range.upperBound == top, case .open(let raw) = below[index].pixels
     {
       let taken = min(rows.count, Self.chunkRows - below[index].rows)
-      var last = below[index]
-      last.raw = rows.slice(0..<taken).appended(to: raw)
-      last.rows += taken
-      below[index] = finished(last)
+      let merged = rows.slice(0..<taken).appended(to: raw)
+      below[index] = chunk(merged, top: below[index].top)
       next = taken
     }
     while next < rows.count {
       let taken = min(rows.count - next, Self.chunkRows)
-      below.append(finished(chunk(rows.slice(next..<(next + taken)), top: top + next)))
+      below.append(chunk(rows.slice(next..<(next + taken)), top: top + next))
       next += taken
     }
   }
@@ -58,20 +110,17 @@ nonisolated struct LongScreenshotStrips: Sendable {
   mutating func prepend(_ rows: LongScreenshotRows, top: Int) {
     var remaining = rows.count
     if let first = above.first, first.rows < Self.chunkRows, first.top == top + rows.count,
-      let raw = first.raw
+      case .open(let raw) = first.pixels
     {
       let taken = min(rows.count, Self.chunkRows - first.rows)
-      var grown = first
-      grown.raw = raw.appended(to: rows.slice((rows.count - taken)..<rows.count))
-      grown.rows += taken
-      grown.top -= taken
-      above[0] = finished(grown)
+      let merged = raw.appended(to: rows.slice((rows.count - taken)..<rows.count))
+      above[0] = chunk(merged, top: first.top - taken)
       remaining -= taken
     }
     while remaining > 0 {
       let taken = min(remaining, Self.chunkRows)
       let start = remaining - taken
-      above.insert(finished(chunk(rows.slice(start..<remaining), top: top + start)), at: 0)
+      above.insert(chunk(rows.slice(start..<remaining), top: top + start), at: 0)
       remaining = start
     }
   }
@@ -84,30 +133,19 @@ nonisolated struct LongScreenshotStrips: Sendable {
 
   /// A chunk's pixels, decompressed when packed.
   static func pixels(of chunk: Chunk, width: Int) -> LongScreenshotRows? {
-    if let raw = chunk.raw { return raw }
-    guard let packed = chunk.packed,
-      let data = try? (packed as NSData).decompressed(using: .lz4) as Data
-    else { return nil }
-    return LongScreenshotRows(width: width, count: chunk.rows, data: data)
+    switch chunk.pixels {
+    case .open(let rows): return rows
+    case .sealed(let storage):
+      guard let rows = storage.unpack(), rows.width == width, rows.count == chunk.rows else {
+        return nil
+      }
+      return rows
+    }
   }
 
   private func chunk(_ rows: LongScreenshotRows, top: Int) -> Chunk {
-    Chunk(top: top, rows: rows.count, raw: rows, packed: nil, thumbnail: nil)
-  }
-
-  /// `chunk` with a fresh thumbnail, compressed when full (raw still when compression fails or
-  /// saves nothing).
-  private func finished(_ chunk: Chunk) -> Chunk {
-    var done = chunk
-    guard let raw = chunk.raw else { return done }
-    done.thumbnail = thumbnails.make(raw)
-    guard chunk.rows >= Self.chunkRows,
-      let packed = try? (raw.data as NSData).compressed(using: .lz4) as Data,
-      packed.count < raw.data.count
-    else { return done }
-    done.packed = packed
-    done.raw = nil
-    return done
+    let storage: Pixels = rows.count < Self.chunkRows ? .open(rows) : .sealed(Sealed(rows))
+    return Chunk(top: top, rows: rows.count, thumbnail: thumbnails.make(rows), pixels: storage)
   }
 
   private func trimmed(_ chunks: [Chunk], to kept: Range<Int>?) -> [Chunk] {
@@ -118,9 +156,7 @@ nonisolated struct LongScreenshotStrips: Sendable {
       guard range != chunk.range else { return chunk }
       guard let pixels = Self.pixels(of: chunk, width: width) else { return nil }
       let rows = pixels.slice((range.lowerBound - chunk.top)..<(range.upperBound - chunk.top))
-      return Chunk(
-        top: range.lowerBound, rows: rows.count, raw: rows, packed: nil,
-        thumbnail: thumbnails.make(rows))
+      return self.chunk(rows, top: range.lowerBound)
     }
   }
 }
@@ -139,7 +175,13 @@ nonisolated struct LongScreenshotThumbnails: Sendable {
     self.space = space
   }
 
-  func make(_ rows: LongScreenshotRows) -> CGImage? {
+  typealias Image = LongScreenshotRaster<CGImage?>
+
+  func make(_ rows: LongScreenshotRows) -> Image {
+    Image { scaled(rows) }
+  }
+
+  private func scaled(_ rows: LongScreenshotRows) -> CGImage? {
     guard let image = rows.image(in: space) else { return nil }
     let width = max(1, Int((CGFloat(rows.width) * scale).rounded()))
     let height = max(1, Int((CGFloat(rows.count) * scale).rounded()))
@@ -151,5 +193,33 @@ nonisolated struct LongScreenshotThumbnails: Sendable {
     context.interpolationQuality = .medium
     context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
     return context.makeImage()
+  }
+}
+
+/// A pixel source shared by successive immutable preview snapshots.
+/// The preview consumer alone pays for rasterization. After the first
+/// draw, only the small result survives, including across revisits.
+nonisolated final class LongScreenshotRaster<Value: Sendable>: Sendable {
+  private enum Content: Sendable {
+    case pending(@Sendable () -> Value)
+    case rendered(Value)
+  }
+
+  private let content: Mutex<Content>
+
+  init(_ draw: @escaping @Sendable () -> Value) {
+    content = Mutex(.pending(draw))
+  }
+
+  var value: Value {
+    content.withLock { content in
+      switch content {
+      case .pending(let draw):
+        let result = draw()
+        content = .rendered(result)
+        return result
+      case .rendered(let result): return result
+      }
+    }
   }
 }

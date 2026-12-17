@@ -5,44 +5,45 @@ import Foundation
 import Synchronization
 
 /// The stitching side of a long screenshot: what frames have shown (``LongScreenshotStitch``)
-/// and the pixels kept for the image, behind one lock. Frames arrive on the stream's queue and
-/// are copied from while their buffer is locked; requests, ticks, the preview and the end come
-/// from the main actor. Progress reaches the main actor through `changed`, coalesced: a hop is
-/// scheduled only when the published value changed and none is pending.
+/// and the pixels kept for the image. The stream queue owns frame processing. A separate
+/// single pending update lets the main actor consume progress and the matching thumbnail
+/// without waiting for the next frame's matching, compression or pixel copies.
 nonisolated final class LongScreenshotEngine: Sendable {
+  struct StartupScroll: Sendable {
+    let direction: LongScreenshotDirection
+    let points: CGFloat
+    let time: Double
+  }
+
   struct State: Sendable {
+    var counters = LongScreenshotDiagnostics.Counters()
+    var original: CGImage?
+    var startupScrolls: [StartupScroll] = []
+    /// A held selection is provisional until the first live image or
+    /// an input directed at that selection establishes the reference.
+    var provisional = false
     var stitch: LongScreenshotStitch?
     var first: LongScreenshotRows?
-    var firstThumbnail: CGImage?
+    var firstThumbnail: LongScreenshotThumbnails.Image?
     var strips: LongScreenshotStrips?
     var head: LongScreenshotRows?
     var tail: LongScreenshotRows?
-    var headThumbnail: CGImage?
-    var tailThumbnail: CGImage?
-    /// The latest frame's rows past the band, which become the head or the tail at an edge.
-    var latestHead: LongScreenshotRows?
-    var latestTail: LongScreenshotRows?
-    /// The latest matched frame's scroll-area pixels and document position, used to bridge strips
-    /// seamlessly when a discrete scroll step exceeds a narrow selection band's height.
-    var latestArea: (position: Int, rows: LongScreenshotRows)?
+    var headThumbnail: LongScreenshotThumbnails.Image?
+    var tailThumbnail: LongScreenshotThumbnails.Image?
+    var margins: LongScreenshotMargins?
     var thumbnails: LongScreenshotThumbnails?
     var stopped = false
     /// Counts changes to the kept pixels, so an unchanged preview is not drawn again.
     var revision = 0
     var published: LongScreenshotProgress?
-    var pending: LongScreenshotProgress?
-    var hopping = false
+    var preview: LongScreenshotRender.Preview?
   }
 
-  /// What the preview strip is drawn from.
-  struct PreviewSources: Sendable {
-    let layout: LongScreenshotLayout
-    let revision: Int
-    let first: CGImage?
-    let head: CGImage?
-    let tail: CGImage?
-    let strips: [(range: Range<Int>, thumbnail: CGImage?)]
-    let thumbnails: LongScreenshotThumbnails
+  struct Publication: Sendable {
+    let progress: LongScreenshotProgress
+    let preview: LongScreenshotRender.Preview
+    let publishedAt: Double
+    let coalesced: Int
   }
 
   /// A locked frame's pixels from the selection's first column
@@ -57,112 +58,158 @@ nonisolated final class LongScreenshotEngine: Sendable {
   }
 
   let geometry: LongScreenshotGeometry
+  let diagnostics: LongScreenshotDiagnostics?
   let scrollValue: Double?
-  let state = Mutex(State())
+  let state: Mutex<State>
+  let pending = Mutex<Publication?>(nil)
   private let scratch = LongScreenshotScratch()
   let changed: @MainActor @Sendable () -> Void
 
   init(
     geometry: LongScreenshotGeometry, scrollValue: Double?,
+    diagnostics: LongScreenshotDiagnostics? = nil,
+    original: CGImage? = nil, startupScrolls: [StartupScroll] = [],
     changed: @escaping @MainActor @Sendable () -> Void
   ) {
+    var initial = State(original: original, startupScrolls: startupScrolls)
+    for startupScroll in startupScrolls {
+      initial.counters.request(
+        startupScroll.direction, points: startupScroll.points, auto: false,
+        at: startupScroll.time)
+    }
+    state = Mutex(initial)
     self.geometry = geometry
+    self.diagnostics = diagnostics
     self.scrollValue = scrollValue
     self.changed = changed
   }
 
   /// A complete frame, on the stream's queue. Frames of another size or format are skipped.
-  func receive(_ buffer: CVPixelBuffer, at time: Double) {
-    guard !state.withLock({ $0.stopped }),
+  func receive(_ buffer: CVPixelBuffer, at time: Double, delay: Double = 0) {
+    let started = ProcessInfo.processInfo.systemUptime
+    let status = state.withLock { (stopped: $0.stopped, prepare: $0.original != nil) }
+    if status.prepare { prepareSelection() }
+    guard !status.stopped,
       CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_32BGRA,
       CVPixelBufferGetWidth(buffer) == geometry.streamWidth,
       CVPixelBufferGetHeight(buffer) == geometry.height,
       CVPixelBufferLockBaseAddress(buffer, .readOnly) == kCVReturnSuccess
-    else { return }
+    else { return skippedFrame() }
     defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
-    guard let base = CVPixelBufferGetBaseAddress(buffer) else { return }
+    guard let base = CVPixelBufferGetBaseAddress(buffer) else { return skippedFrame() }
+    let locked = ProcessInfo.processInfo.systemUptime
     let bytesPerRow = CVPixelBufferGetBytesPerRow(buffer)
-    guard
-      let signature = LongScreenshotSignature.hashing(
-        pixels: base, bytesPerRow: bytesPerRow, rows: geometry.bandRows,
-        columns: geometry.matchedStreamColumns, scratch: scratch)
-    else { return }
+    guard let (signature, areaSignature) = signatures(base, bytesPerRow: bytesPerRow)
+    else { return skippedFrame() }
+    let measured = ProcessInfo.processInfo.systemUptime
     let hasArea = geometry.measuresArea
-    let areaSignature =
-      hasArea
-      ? LongScreenshotSignature.hashing(
-        pixels: base, bytesPerRow: bytesPerRow, rows: geometry.areaRows,
-        columns: geometry.measuredColumns, scratch: scratch)
-      : nil
     // Every copy keeps the selection's columns only: the stream's others are measured, not kept.
     let frame = Frame(
       base: UnsafeRawPointer(base).advanced(by: geometry.imageColumns.lowerBound * 4),
       bytesPerRow: bytesPerRow)
-    let prepared = state.withLock { $0.stitch == nil } ? prepareInitial(frame, buffer: buffer) : nil
-    var needArea = false
-    var needHead = false
-    var needTail = false
-    var targetPos = 0
+    var refreshMargins = false
     let shouldHop = state.withLock { state -> Bool in
       guard !state.stopped else { return false }
+      state.counters.frame(at: time, delay: delay, started: started)
+      let provisional = state.provisional
+      state.provisional = false
+      if state.counters.frames == 1 {
+        diagnostics?.event(
+          "first_frame",
+          "width=\(geometry.width) band=\(geometry.bandRows.count) area=\(geometry.areaRows.count)"
+            + " scale=\(geometry.scale) extended=\(hasArea) delayMs=\(state.counters.maxDelayMs)"
+            + " frozen=\(state.stitch != nil)")
+      }
       guard var stitch = state.stitch else {
-        let seed = prepared ?? prepareInitial(frame, buffer: buffer)
-        start(&state, seed: seed, signature: signature, area: areaSignature)
+        startLive(&state, frame: frame, buffer: buffer, band: signature, area: areaSignature)
         return publish(&state)
       }
-      let prevPos = stitch.position
+      let bounds = stitch.lo..<stitch.hi
       let update = stitch.add(
-        signature, area: areaSignature, previousAreaPosition: state.latestArea?.position, at: time)
-      ensureImmediateEdges(&state, update: update, stitch: stitch, frame: frame)
+        signature, area: areaSignature, previousAreaPosition: state.margins?.position, at: time)
+      if provisional, stitch.lastDecision?.rejection != nil, stitch.gap?.hasMotion != true {
+        startLive(&state, frame: frame, buffer: buffer, band: signature, area: areaSignature)
+        return publish(&state)
+      }
       state.stitch = stitch
       apply(update, to: &state, frame: frame)
-      let matched = stitch.lost == nil && !stitch.isAdrift
-      let moved = matched && stitch.position != prevPos
-      needArea = hasArea && matched && state.latestArea?.position != stitch.position
-      needHead =
-        !stitch.reachedStart && !geometry.headRows.isEmpty && (moved || state.latestHead == nil)
-      needTail =
-        !stitch.reachedEnd && !geometry.tailRows.isEmpty && (moved || state.latestTail == nil)
-      targetPos = stitch.position
+      if let diagnostics {
+        state.counters.record(
+          diagnostics, stitch: stitch, update: update, at: time,
+          complete: true, previousBounds: bounds)
+      }
+      let matched = stitch.lastDecision?.rejection == nil && stitch.lost == nil && !stitch.isAdrift
+      refreshMargins = hasArea && matched && state.margins?.position != stitch.position
       return publish(&state)
     }
-    if needArea || needHead || needTail {
-      let width = geometry.width
-      let nextArea = needArea ? frame.rows(geometry.areaRows, width: width) : nil
-      let nextHead = needHead ? frame.rows(geometry.headRows, width: width) : nil
-      let nextTail = needTail ? frame.rows(geometry.tailRows, width: width) : nil
-      state.withLock { state in
-        guard !state.stopped, let cur = state.stitch, cur.position == targetPos else { return }
-        if let nextArea { state.latestArea = (targetPos, nextArea) }
-        if let nextHead, !cur.reachedStart { state.latestHead = nextHead }
-        if let nextTail, !cur.reachedEnd { state.latestTail = nextTail }
-      }
-    }
+    // The preview only needs committed pixels. Refresh the bridge on the
+    // serial stream queue while AppKit can already consume this update.
     hop(shouldHop)
+    state.withLock { state in
+      guard !state.stopped else { return }
+      if refreshMargins, let stitch = state.stitch {
+        state.margins?.capture(stitch, base: frame.base, bytesPerRow: frame.bytesPerRow)
+      }
+      state.counters.processed(
+        lock: locked - started, measure: measured - locked,
+        stitch: ProcessInfo.processInfo.systemUptime - measured)
+    }
   }
 
   /// A frame ScreenCaptureKit reported as unchanged, on the stream's queue.
   func idle(at time: Double) {
-    advance { $0.idle(at: time) }
+    prepareSelection()
+    advance(at: time, idle: true) { $0.idle(at: time) }
+  }
+
+  func skippedFrame() {
+    state.withLock { $0.counters.invalid += 1 }
+  }
+
+  func signatures(_ base: UnsafeRawPointer, bytesPerRow: Int)
+    -> (LongScreenshotSignature, LongScreenshotSignature?)?
+  {
+    LongScreenshotSignature.measure(
+      pixels: base, bytesPerRow: bytesPerRow, geometry: geometry, scratch: scratch)
   }
 
   /// Time passed without frames: an unanswered request may now show an edge.
   func tick(at time: Double) {
-    advance { $0.tick(at: time) }
+    advance(at: time, idle: false) { $0.tick(at: time) }
   }
 
   func request(
     _ direction: LongScreenshotDirection, points: CGFloat, auto: Bool, at time: Double
   ) {
-    state.withLock { $0.stitch?.request(direction, points: points, auto: auto, at: time) }
+    let early = state.withLock { state in
+      guard !state.stopped else { return false }
+      state.counters.request(direction, points: points, auto: auto, at: time)
+      if let diagnostics { state.counters.checkSilence(diagnostics, at: time) }
+      if state.stitch == nil {
+        state.startupScrolls.append(StartupScroll(direction: direction, points: points, time: time))
+        return true
+      }
+      // Manual and automatic scrolling now start from the visible selection.
+      state.provisional = false
+      state.stitch?.request(direction, points: points, auto: auto, at: time)
+      return false
+    }
+    if early { prepareSelection() }
   }
 
-  /// The progress published since the last call, for the main actor; nil when none is new.
-  func takeProgress() -> LongScreenshotProgress? {
+  func dispatched(_ sent: Bool, requestedAt start: Double, at time: Double) {
     state.withLock { state in
-      state.hopping = false
-      defer { state.pending = nil }
-      return state.pending
+      guard !state.stopped else { return }
+      state.counters.maxDispatchMs = max(state.counters.maxDispatchMs, Int((time - start) * 1000))
+      if !sent { state.stitch?.withdrawAutoRequest(at: start) }
+    }
+  }
+
+  /// Taking the one pending value also allows the next main-actor hop.
+  func takeProgress() -> Publication? {
+    pending.withLock { value in
+      defer { value = nil }
+      return value
     }
   }
 
@@ -189,33 +236,45 @@ nonisolated final class LongScreenshotEngine: Sendable {
       })
   }
 
-  func previewSources() -> PreviewSources? {
-    state.withLock { state in
-      guard let stitch = state.stitch, let thumbnails = state.thumbnails else { return nil }
-      return PreviewSources(
-        layout: stitch.layout, revision: state.revision, first: state.firstThumbnail,
-        head: state.headThumbnail, tail: state.tailThumbnail,
-        strips: (state.strips?.chunks ?? []).map { ($0.range, $0.thumbnail) },
-        thumbnails: thumbnails)
-    }
+  enum Handoff: Sendable {
+    case incomplete
+    case sealed(LongScreenshotRender.Parts?)
   }
 
-  /// Stops taking frames and moves every kept pixel out, for the final image; nil before the
-  /// first frame. Nothing stays behind.
-  func take() -> LongScreenshotRender.Parts? {
+  /// Only a complete result consumes the session. A real hole must
+  /// never turn into a successful export of the prefix before the hole.
+  func take() -> Handoff {
     state.withLock { state in
+      if let stitch = state.stitch, stitch.lost != nil || stitch.gap?.hasMotion == true {
+        diagnostics?.event(
+          "incomplete",
+          "rows=\(stitch.imageRows) lost=\(stitch.lost != nil) motion=\(stitch.gap?.hasMotion == true)"
+        )
+        return .incomplete
+      }
+      if !state.stopped, let diagnostics {
+        state.counters.summary(diagnostics, result: "finish", rows: state.stitch?.imageRows ?? 0)
+      }
+      pending.withLock { $0 = nil }
       defer { state = State(stopped: true) }
       guard let stitch = state.stitch, let first = state.first,
         let space = state.thumbnails?.space
-      else { return nil }
-      return LongScreenshotRender.Parts(
-        layout: stitch.layout, first: first, head: state.head, tail: state.tail,
-        strips: state.strips?.chunks ?? [], space: space)
+      else { return .sealed(nil) }
+      return .sealed(
+        LongScreenshotRender.Parts(
+          layout: stitch.layout, first: first, head: state.head, tail: state.tail,
+          strips: state.strips?.chunks ?? [], space: space))
     }
   }
 
   /// Stops taking frames and drops every pixel.
   func discard() {
-    state.withLock { $0 = State(stopped: true) }
+    state.withLock { state in
+      if !state.stopped, let diagnostics {
+        state.counters.summary(diagnostics, result: "cancel", rows: state.stitch?.imageRows ?? 0)
+      }
+      pending.withLock { $0 = nil }
+      state = State(stopped: true)
+    }
   }
 }

@@ -19,6 +19,7 @@ extension CaptureSession {
     reopening: ReopenBase?, snapshot: WindowSnapshot, freezer: DisplayFreezer,
     targetRead: Task<ShortcutCommandEvent.Target?, Never>?, needsHandoff: Bool = true
   ) async throws -> CapturePresentation {
+    longScreenshot.freezer = freezer
     arrange(quartzBounds: freezer.quartzBounds)
     let capturedAt = Date.now
     var preselection: (displayID: CGDirectDisplayID, rect: CGRect)?

@@ -2,7 +2,7 @@ import Foundation
 
 /// What one frame's band looks like to the matcher: every band row cut into a few column
 /// segments, each segment hashed, plus one hash per compared column over all band rows. The shell
-/// hashes a frame's pixels into one (`LongScreenshotSignature.hashing` in AIShell); equal pixels
+/// hashes a frame's pixels into one (`LongScreenshotSignature.measure` in AIShell); equal pixels
 /// give equal hashes, and the matcher's overlap check makes an accidental collision harmless.
 ///
 /// Segments, rather than one hash per row, let the matcher tell a page that scrolls beside a
@@ -29,12 +29,79 @@ public struct LongScreenshotSignature: Sendable {
   public let columns: [UInt64]
   /// Whether each column holds more than one colour.
   public let columnsInformative: [Bool]
-  /// Pre-sampled informative cells across all horizontal segments (`segStep = 1`) for offset voting
-  /// and open-addressed unique-row lookup table (`-1` empty, `-2` duplicate, `>= 0` unique row).
+  /// Horizontal luminance samples of the selected columns, in band-relative rows. Kept
+  /// separately from the exact hashes so a repaint does not erase all evidence of motion.
+  public var profile: LongScreenshotProfile?
+  /// Informative cells in row order. Even rows nominate motion, odd rows verify it.
   let votesSample: [VoteSample]
+  /// Open-addressed row index (-1 empty, -2 duplicate, nonnegative unique row).
   let indexKeys: [UInt64]
   let indexRows: [Int32]
   let indexMask: Int
+
+  enum Location: Equatable {
+    case absent, repeated
+    case unique(Int)
+  }
+
+  func location(of entry: VoteSample) -> Location {
+    var slot = entry.hash & indexMask
+    while indexRows[slot] != -1 {
+      if indexKeys[slot] == entry.key {
+        let row = indexRows[slot]
+        return row == -2 ? .repeated : .unique(Int(row))
+      }
+      slot = (slot + 1) & indexMask
+    }
+    return .absent
+  }
+
+  /// Shortlist remote history before running an entire search. Nearby frames and
+  /// the document boundaries are always searched in full. An odd stride visits
+  /// different columns even in dense, evenly spaced text.
+  func sharesFeatures(with reference: Self) -> Bool {
+    guard rows == reference.rows, segments == reference.segments else { return false }
+    let step = max(1, votesSample.count / 512) | 1
+    var index = 0
+    var stationary = 0
+    while index < votesSample.count {
+      let entry = votesSample[index]
+      switch reference.location(of: entry) {
+      case .unique(let row) where row != Int(entry.row): return true
+      case .absent: break
+      case .repeated, .unique:
+        let cell = Int(entry.row) * segments + Int(entry.segment)
+        if cells[cell] == reference.cells[cell] { stationary += 1 }
+      }
+      index += step
+    }
+    return stationary > 0 && stationary * step * 10 >= votesSample.count * 9
+  }
+
+  var storageBytes: Int {
+    (cells.count + columns.count) * (MemoryLayout<UInt64>.stride + MemoryLayout<Bool>.stride)
+      + indexRows.count * (MemoryLayout<UInt64>.stride + MemoryLayout<Int32>.stride)
+      + votesSample.capacity * MemoryLayout<VoteSample>.stride + (profile?.samples.count ?? 0)
+  }
+
+  enum Texture { case blank, sparse, detailed }
+
+  /// Classify only the part that can move. A bottom composer may show a single
+  /// thin border and an insertion point. A detailed frame must register normally.
+  func texture(excluding known: LongScreenshotMatcher.Static) -> Texture {
+    let region = LongScreenshotMatcher.movingRegion(rows: rows, known: known)
+    let active = LongScreenshotMatcher.movingSegments(
+      segments: segments, columns: columns.count, known: known)
+    var count = 0
+    let limit = max(8, region.count * active.count / 20)
+    for row in region {
+      for segment in active where isInformative(row, segment) {
+        count += 1
+        if count > limit { return .detailed }
+      }
+    }
+    return count > 0 ? .sparse : .blank
+  }
 
   public init(
     rows: Int, segments: Int, cells: [UInt64], informative: [Bool], columns: [UInt64],
@@ -66,21 +133,10 @@ public struct LongScreenshotSignature: Sendable {
               let iPtr = iBuf.baseAddress!
               let tkPtr = tkBuf.baseAddress!
               let trPtr = trBuf.baseAddress!
-              var infoCount = 0
-              if rows > 900 {
-                var idx = 0
-                while idx < total {
-                  if iPtr[idx] { infoCount &+= 1 }
-                  idx &+= 1
-                }
-              }
-              let rowStep = rows > 900 ? (infoCount > total / 2 ? 4 : 2) : 1
-              sample.reserveCapacity(min(total, (rows / rowStep + 128) * segments))
+              sample.reserveCapacity(total)
               var row = 0
               while row < rows {
                 let rowBase = row &* segments
-                let sampleRow =
-                  rowStep == 1 || row < 64 || row >= rows - 64 || (row & (rowStep - 1) == 0)
                 var seg = 0
                 while seg < segments {
                   let idx = rowBase &+ seg
@@ -103,10 +159,8 @@ public struct LongScreenshotSignature: Sendable {
                       }
                       slot = (slot &+ 1) & mask
                     }
-                    if sampleRow {
-                      sample.append(
-                        VoteSample(row: Int32(row), segment: UInt16(seg), key: k, hash: mixed))
-                    }
+                    sample.append(
+                      VoteSample(row: Int32(row), segment: UInt16(seg), key: k, hash: mixed))
                   }
                   seg &+= 1
                 }

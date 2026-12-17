@@ -27,9 +27,15 @@ nonisolated struct WindowSnapshot: Sendable {
   /// desktop, invisible windows, the Dock's screen-sized window and other screen overlays
   /// (``isScreenOverlay(_:pid:displays:)``). The app's own windows are left out: they are not in
   /// the frozen image either.
-  static func take() -> WindowSnapshot {
-    let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
-    guard let infos = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]]
+  static func take(through window: CGWindowID? = nil) -> WindowSnapshot {
+    // Revalidating a scroll target needs every occluder, but nothing
+    // behind the target. Include it only while it is still on screen.
+    let options: CGWindowListOption =
+      window == nil
+      ? [.optionOnScreenOnly, .excludeDesktopElements]
+      : [.optionOnScreenAboveWindow, .optionIncludingWindow, .excludeDesktopElements]
+    guard
+      let infos = CGWindowListCopyWindowInfo(options, window ?? kCGNullWindowID) as? [[String: Any]]
     else { return WindowSnapshot(entries: []) }
     let displays = activeDisplayBounds()
     let ownPID = ProcessInfo.processInfo.processIdentifier
@@ -37,7 +43,9 @@ nonisolated struct WindowSnapshot: Sendable {
     let dock = Int(CGWindowLevelForKey(.dockWindow))
     return WindowSnapshot(
       entries: infos.compactMap { info -> Entry? in
-        guard let number = info[kCGWindowNumber as String] as? NSNumber,
+        guard
+          window == nil || (info[kCGWindowIsOnscreen as String] as? NSNumber)?.boolValue == true,
+          let number = info[kCGWindowNumber as String] as? NSNumber,
           let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value, pid != ownPID,
           let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue,
           (0...highest).contains(layer), layer != dock,
@@ -113,6 +121,48 @@ nonisolated struct WindowSnapshot: Sendable {
     }
     let app = NSRunningApplication(processIdentifier: entry.window.pid)
     return (exact?.window.windowID, app?.localizedName ?? entry.ownerName, app?.bundleIdentifier)
+  }
+
+  /// Recheck the target and its occluders at the handoff to live pixels.
+  /// A stale snapshot cannot extend capture into a different window.
+  static func liveColumn(
+    around selection: CGRect, in window: CaptureWindow?, on display: CGRect
+  ) -> CGRect? {
+    guard let window, window.layer == 0 else { return nil }
+    let current = take(through: window.windowID)
+    let center = CGPoint(x: selection.midX, y: selection.midY)
+    guard let visible = current.window(at: center), visible == window else { return nil }
+    return current.visibleColumn(around: selection, in: visible, on: display)
+  }
+
+  /// Without a known scroll area, measure only the unobstructed strip of
+  /// the same normal window directly above and below the selected columns.
+  /// A selection spanning multiple windows has no such safe extension.
+  func visibleColumn(
+    around selection: CGRect, in window: CaptureWindow?, on display: CGRect
+  ) -> CGRect? {
+    guard let window, window.layer == 0, window.quartzFrame.contains(selection),
+      let index = entries.firstIndex(where: { $0.window.windowID == window.windowID })
+    else { return nil }
+    let bounds = display.intersection(window.quartzFrame)
+    guard bounds.contains(selection) else { return nil }
+    var top = bounds.minY
+    var bottom = bounds.maxY
+    for entry in entries[..<index] {
+      let cover = entry.window.quartzFrame
+      guard cover.minX < selection.maxX, cover.maxX > selection.minX else { continue }
+      if cover.maxY <= selection.minY {
+        top = max(top, cover.maxY)
+      } else if cover.minY >= selection.maxY {
+        bottom = min(bottom, cover.minY)
+      } else {
+        return nil
+      }
+    }
+    guard bottom - top > selection.height else { return nil }
+    return CGRect(
+      x: selection.minX - display.minX, y: top - display.minY,
+      width: selection.width, height: bottom - top)
   }
 
   private func frontmost(at point: CGPoint) -> Entry? {

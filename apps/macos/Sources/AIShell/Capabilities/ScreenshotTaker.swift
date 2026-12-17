@@ -93,6 +93,7 @@ final class ScreenshotTaker {
   var makeRecordAccessory: (@MainActor () -> any CaptureRecordAccessory)?
   /// Shows a finished long screenshot once its session is gone: the island's result card.
   var longScreenshots: (any LongScreenshotResults)?
+  var longScreenshotLog: ShellLogWriter?
   /// The commands placed on the screenshot toolbar, in order (`screenshotToolbar.set`).
   var toolbarCommands: [SelectionToolbarSettings.Command] = []
   /// The commands placed on `screenshotText` that read the selection, in order

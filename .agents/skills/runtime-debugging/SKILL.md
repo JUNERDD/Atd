@@ -6,7 +6,7 @@ description: Use when a task needs rendered, native, or service behavior from th
 # Runtime debugging
 
 Procedure for the rules in `AGENTS.md` → [Commands And Local Runtime](../../../AGENTS.md#commands-and-local-runtime).
-Reuse the user's dev environment, start it if needed, attach tooling, and read facts. Use isolation only when explicitly requested. `AGENTS.md` owns the environment and cleanup policy.
+Reuse the user's dev environment, attach tooling, and read facts. Follow the explicit-request rules in `AGENTS.md` for launching, restarting, or isolating the project runtime.
 
 ## When to use
 
@@ -15,6 +15,13 @@ Reuse the user's dev environment, start it if needed, attach tooling, and read f
 - You need evidence for [Visual Acceptance](../atd-design-system/SKILL.md#visual-acceptance), or a repeatable repro for a flaky interaction.
 
 Not for: pure source questions or aesthetic judgement — Web Inspector answers what is computed and rendered, not whether it looks good.
+
+## Non-disruptive automation
+
+- Keep the user's foreground app, keyboard focus, pointer, clipboard, and workspace intact. Drive a test-owned surface directly without raising windows, switching Spaces, or sending global input. Bound the workload and stop the affected check if it interferes with normal use.
+- For requested end-to-end tests, use a temporary helper with known inputs when needed. Exercise the production path through the observable result. Check permissions without prompting and restrict capture to test-owned content. If a stage needs user interaction or broader access, continue independent checks and identify the unverified stage. Never silently fall back to capturing the desktop.
+- For long screenshots, scroll a test document continuously at varying speeds, including reversals and repeated content. Feed actual ScreenCaptureKit output through the product's stitching, preview, and export code. Compare exported rows against the source for gaps and duplicates. Track the preview selection against known positions during scrolling to detect stalls and single-frame jumps to the top. Report latency with its measurement endpoints. Injected frames cover downstream processing only.
+- On success, failure, or cancellation, stop test streams, close helper windows, and remove temporary processes and files you created. Keep requested evidence free of unrelated user content.
 
 ## Launch paths
 
@@ -75,7 +82,7 @@ Each fresh data directory otherwise starts the onboarding intro again. Within an
 ## Cleanup and evidence
 
 - Preserve the user's dev environment after ordinary verification. Clean up explicitly requested isolated instances you started: interrupt their Turbo process so the service releases its lock and removes `endpoint.json`, and the app it opened quits; release their ports and delete their temporary data directories.
-- Report the exact command, the facts read, and the unverified remainder. Keep throwaway scripts out of the repository tree; durable automated checks belong in the existing Vitest, service, or Swift tests.
+- Report the exact command, the facts read, and the unverified remainder. Follow [Environment Rules](#environment-rules) for temporary files and durable checks.
 
 ## Environment Rules
 
