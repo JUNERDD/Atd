@@ -163,7 +163,7 @@ export function ModelConfigPopover(props: ModelConfigPopoverProps) {
     <Popover open={open} onOpenChange={nav.onOpenChange}>
       <PopoverTrigger asChild>
         <Button
-          variant={compact ? 'glass-ghost' : 'ghost'}
+          variant={compact ? 'glass-ghost' : 'picker'}
           size={compact ? 'xs' : 'default'}
           className={compact ? 'composer-model' : 'provider-model-trigger'}
           disabled={disabled}
@@ -189,7 +189,9 @@ export function ModelConfigPopover(props: ModelConfigPopoverProps) {
           {model && effortText && (
             <span className="model-config-effort shrink-0">{effortText}</span>
           )}
-          <ChevronDown className="size-4 shrink-0" />
+          <ChevronDown
+            className={compact ? 'size-4 shrink-0' : 'size-4 shrink-0 text-muted-foreground'}
+          />
         </Button>
       </PopoverTrigger>
       {/* One content per view: resizing a live glass surface let WebKit morph it from a snapshot

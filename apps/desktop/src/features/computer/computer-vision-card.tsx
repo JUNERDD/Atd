@@ -67,7 +67,7 @@ export function ComputerVisionCard({ snapshot }: { snapshot: SettingsSnapshot | 
               <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild>
                   <Button
-                    variant="outline"
+                    variant="picker"
                     size="sm"
                     className="max-w-full"
                     disabled={!settings || !snapshot?.providersLoaded || pending}
@@ -78,7 +78,7 @@ export function ComputerVisionCard({ snapshot }: { snapshot: SettingsSnapshot | 
                     <span className="max-w-52 truncate" title={label}>
                       {label}
                     </span>
-                    {pending ? <Spinner /> : <ChevronDown data-icon="inline-end" />}
+                    {pending ? <Spinner /> : <ChevronDown className="text-muted-foreground" />}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
@@ -90,15 +90,9 @@ export function ComputerVisionCard({ snapshot }: { snapshot: SettingsSnapshot | 
                     connections={connections}
                     value={value}
                     searchLabel={t('computer.vision.search')}
-                    onSelect={(next) => void choose(next)}
+                    defaultLabel={t('computer.vision.followTask')}
+                    onSelect={(next: ModelSelection | null) => void choose(next)}
                   />
-                  <Button
-                    variant="ghost"
-                    className="m-2 shrink-0"
-                    onClick={() => void choose(null)}
-                  >
-                    {t('computer.vision.followTask')}
-                  </Button>
                 </PopoverContent>
               </Popover>
             </ItemActions>

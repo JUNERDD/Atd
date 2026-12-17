@@ -86,12 +86,8 @@
 .provider-model-trigger {
   height: 32px;
   min-width: 0;
-  background: color-mix(in oklab, var(--input) 50%, transparent);
   padding: 4px 10px;
   font-weight: 400;
-}
-.provider-model-trigger:hover {
-  background: var(--input);
 }
 /* The status mark takes the pointer inside the open row to show its tooltip. A routine state is
    its 14px icon alone; an action state keeps its badge. The check keeps the success hue; a badge's
@@ -735,9 +731,6 @@ button.model-config-row-nav:disabled {
 }
 .provider-plan-hint {
   margin-top: 8px;
-}
-.provider-advanced-trigger[data-state='open'] svg {
-  transform: rotate(180deg);
 }
 .providers-overview-tab {
   display: flex;

@@ -41,7 +41,7 @@ export function WeekdayPicker({
         <Button
           id={id}
           type="button"
-          variant="ghost"
+          variant="picker"
           className="automation-field-trigger"
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? errorId('schedule') : undefined}
