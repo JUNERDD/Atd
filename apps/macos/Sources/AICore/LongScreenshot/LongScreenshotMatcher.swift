@@ -3,15 +3,12 @@ import Foundation
 /// How far the page under a long screenshot's band moved between two frames (decision D3), and
 /// which parts of the band stayed in place while it moved.
 ///
-/// The band's cells (``LongScreenshotSignature``) vote: each informative cell of the new frame
-/// that changed in place and whose hash occurs uniquely in the reference's segment votes for the
-/// offset between the two rows. The strongest offsets are then verified over the whole overlap of
-/// the moving part (`LongScreenshotMatcher+Verification.swift`): a cell either agrees at the
-/// offset, stayed in place (a static part), or is a mismatch, and the agreeing share must reach
-/// ``minimumScore``. Exactly one offset must verify; two that do mean repeating content, and
-/// nothing is stitched, as for no overlap at all ("never stitch a guess"). An offset of zero is
-/// not a movement: a frame that agrees in place is ``Outcome/still``, which is how the page's ends
-/// are seen.
+/// Changed, distinctive cells on even rows propose offsets. Odd rows independently
+/// verify them against the reference. A short overlap requires a unique motion
+/// anchor and agreement across the whole visible overlap. A repaint needs
+/// corroborating rows and a consistent spatial pattern for conflicting cells.
+/// Among exact repeats only a unique match with independent details wins.
+/// The stitcher verifies the cut separately.
 ///
 /// Prior art checked (no Swift package offers this): ScrollSnap (MIT) registers five horizontal
 /// bands with Vision and lets them vote, at about 4 fps while the user scrolls — its band vote is
@@ -51,20 +48,17 @@ public enum LongScreenshotMatcher {
     case unmatched
   }
 
-  /// The shortest overlap of the moving part worth trusting, in rows.
+  /// Minimum overlap for a tolerant match. A shorter one needs exact, unique rows.
   public static let minimumOverlap = 24
-  /// The share of the overlap's cells that must agree at the offset.
+  /// Minimum agreement for a luminance match or a localized occlusion.
   public static let minimumScore = 0.85
-  /// Minimum agreeing share among non-invariant informative cells across kept moving segments.
+  /// Share of independently checked rows that must have no conflicting fields.
   public static let minimumInformativeScore = 0.72
-  /// Rows with an informative agreeing cell an offset needs: at least this many, and at least
-  /// ``minimumEvidenceShare`` of the overlap's informative rows.
+  /// Base evidence requirement in native rows. For short overlaps this
+  /// many independent rows are required in addition to the voting rows.
   public static let minimumEvidenceRows = 8
-  public static let minimumEvidenceShare = 0.2
   /// The share of informative cells that must agree in place for a frame to be still.
   public static let minimumStillShare = 0.9
-  /// Offsets voted for this many times or fewer are not worth verifying.
-  static let minimumVotes = 4
   /// Offsets this close to a stronger one are the same peak.
   static let peakWidth = 2
   /// The strongest offsets verified.
@@ -75,24 +69,58 @@ public enum LongScreenshotMatcher {
   public static func match(
     _ frame: LongScreenshotSignature, to reference: LongScreenshotSignature, known: Static
   ) -> Outcome {
+    evaluate(frame, to: reference, known: known).outcome
+  }
+
+  /// Neither competing translations nor contradictory identifying features
+  /// may be overruled by a softer correlation peak.
+  struct Evaluation {
+    var outcome: Outcome = .unmatched
+    var ambiguous = false
+  }
+
+  static func evaluate(
+    _ frame: LongScreenshotSignature, to reference: LongScreenshotSignature, known: Static,
+    accepts: (Int) -> Bool = { _ in true }
+  ) -> Evaluation {
     guard frame.rows == reference.rows, frame.segments == reference.segments,
       frame.columns.count == reference.columns.count
-    else { return .unmatched }
+    else { return Evaluation() }
     let region = movingRegion(rows: frame.rows, known: known)
     let movingSegs = movingSegments(
       segments: frame.segments, columns: frame.columns.count, known: known)
-    let verified = strongestOffsets(
-      frame, reference, region: region, movingSegs: movingSegs
-    ).filter {
-      verifies(frame, reference, offset: $0, region: region, movingSegs: movingSegs)
+    let peaks = strongestOffsets(frame, reference, region: region, movingSegs: movingSegs)
+    var exact: [Outcome] = []
+    var partial: [Outcome] = []
+    var conflict = false
+    for offset in peaks {
+      let parts =
+        region.count - abs(offset) >= minimumOverlap
+        ? LongScreenshotStatics.detect(frame, reference, offset: offset, known: known) : known
+      let candidate = Outcome.moved(offset: offset, statics: parts)
+      let evidence = proof(frame, reference, offset: offset, known: parts)
+      if evidence.valid && !accepts(offset) {
+        conflict = true
+        continue
+      }
+      switch evidence {
+      case .exact: exact.append(candidate)
+      case .consistent: partial.append(candidate)
+      case .conflict: conflict = true
+      case .insufficient: break
+      }
     }
-    if verified.count == 1, let offset = verified.first {
-      return .moved(
-        offset: offset,
-        statics: LongScreenshotStatics.detect(frame, reference, offset: offset, known: known))
+    let verified = exact.isEmpty ? partial : exact
+    if verified.count == 1 { return Evaluation(outcome: verified[0]) }
+    if exact.count > 1 {
+      let distinct = exact.filter { candidate in
+        guard case .moved(let offset, let parts) = candidate else { return false }
+        return spansDetails(frame, reference, offset: offset, known: parts)
+      }
+      if distinct.count == 1 { return Evaluation(outcome: distinct[0]) }
     }
-    guard verified.isEmpty else { return .unmatched }
-    return isStill(frame, reference, known: known) ? .still : .unmatched
+    guard verified.isEmpty && !conflict else { return Evaluation(ambiguous: true) }
+    return Evaluation(outcome: isStill(frame, reference, known: known) ? .still : .unmatched)
   }
 
   /// The rows of a band of `rows` that can move: all but the known header and footer, which
@@ -136,7 +164,7 @@ public enum LongScreenshotMatcher {
   ) -> [Int] {
     let rows = frame.rows
     let segments = frame.segments
-    let reach = region.count - minimumOverlap
+    let reach = region.count - minimumEvidenceRows
     guard rows > 0, segments > 0, reach > 0, !movingSegs.isEmpty else { return [] }
     let regLo = Int32(region.lowerBound)
     let regHi = Int32(region.upperBound)
@@ -164,7 +192,7 @@ public enum LongScreenshotMatcher {
                   let entry = sPtr[i]
                   let seg = Int(entry.segment)
                   let row = entry.row
-                  if seg >= segLo, seg < segHi, row >= regLo, row < regHi {
+                  if row & 1 == 0, seg >= segLo, seg < segHi, row >= regLo, row < regHi {
                     let cellIdx = Int(row) &* segments &+ seg
                     if fCells[cellIdx] != rCells[cellIdx] {
                       let k = entry.key
@@ -184,12 +212,11 @@ public enum LongScreenshotMatcher {
                   }
                   i &+= 1
                 }
-                let minV = Int32(minimumVotes)
                 var off = -reach
                 while off <= reach {
                   if off != 0 {
                     let v = vPtr[off &+ rows]
-                    if v > minV { hits.append((off, v)) }
+                    if v > 0 { hits.append((off, v)) }
                   }
                   off &+= 1
                 }

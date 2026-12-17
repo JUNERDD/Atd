@@ -29,6 +29,7 @@ extension ScreenshotTaker {
     guard request.toolbar else { return options }
     // A long screenshot goes to the island's result card; a caller waiting for an image gets none.
     options.offersLongScreenshot = true
+    options.longScreenshotLog = longScreenshotLog
     options.longScreenshotConfirm = longScreenshotConfirm()
     options.commands = CaptureCommandRowSetup(
       commands: toolbarCommands, catalog: commandOptions(),

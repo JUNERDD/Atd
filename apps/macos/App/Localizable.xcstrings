@@ -10167,13 +10167,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrolled too fast and missed a part. Scroll back a little"
+            "value" : "Part of the page is missing. The full screenshot isn’t available yet."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "滚得太快，有一段没接上，往回滚一点"
+            "value" : "缺少一段画面，暂时无法生成完整长截图"
           }
         }
       }

@@ -5,7 +5,7 @@ import Foundation
 /// Draws a long screenshot's ``LongScreenshotLayout``: at the display's own pixels when it
 /// finishes (scaled down uniformly to at most ``LongScreenshotExportRules/maxPixelWidth`` wide,
 /// which bounds its memory near four bytes for each of ``LongScreenshotExportRules/maxPixels``),
-/// and from thumbnails for the preview strip.
+/// and as small reusable tiles for the preview strip.
 nonisolated enum LongScreenshotRender {
   /// What a finished capture hands over to be put together: every pixel it kept, moved out of
   /// the engine so nothing stays behind it.
@@ -19,7 +19,7 @@ nonisolated enum LongScreenshotRender {
   }
 
   /// Images of every source at one resolution: `scale` source pixels per image pixel.
-  struct Sources {
+  private struct Sources {
     var scale: CGFloat
     var first: CGImage?
     var head: CGImage?
@@ -61,51 +61,82 @@ nonisolated enum LongScreenshotRender {
       strips: parts.strips.map { chunk in
         (chunk.range, { LongScreenshotStrips.pixels(of: chunk, width: rowWidth)?.image(in: space) })
       })
-    draw(layout, from: sources, into: context, scale: CGFloat(height) / CGFloat(layout.height))
-    guard let image = context.makeImage() else { return nil }
+    // At fractional scales each destination pixel takes the piece its centre
+    // falls in. Adjacent pieces must never blend with an empty bitmap.
+    context.setShouldAntialias(false)
+    let scale = CGFloat(height) / CGFloat(layout.height)
+    let complete = visit(layout, from: sources) { tile in
+      guard let part = tile.image.cropping(to: tile.crop) else { return false }
+      let rect = tile.frame
+      context.draw(
+        part,
+        in: CGRect(
+          x: rect.minX * scale, y: CGFloat(height) - rect.maxY * scale,
+          width: rect.width * scale, height: rect.height * scale))
+      return true
+    }
+    guard complete, let image = context.makeImage() else { return nil }
     return Composed(
       image: image, scale: pointScale * CGFloat(width) / CGFloat(layout.width))
   }
 
-  /// The layout scaled to fit `size` points at `backing` pixels per point, from `sources`
-  /// (thumbnails); nil when the layout is empty.
-  static func preview(
-    _ layout: LongScreenshotLayout, from sources: Sources, fitting size: CGSize, backing: CGFloat,
-    space: CGColorSpace
-  ) -> CGImage? {
-    guard layout.width > 0, layout.height > 0, size.width > 0, size.height > 0 else { return nil }
-    let fit = min(
-      size.width * backing / CGFloat(layout.width), size.height * backing / CGFloat(layout.height))
-    let width = max(1, Int((CGFloat(layout.width) * fit).rounded()))
-    let height = max(1, Int((CGFloat(layout.height) * fit).rounded()))
-    guard
-      let context = CGContext(
-        data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-        space: space, bitmapInfo: LongScreenshotRows.bitmapInfo.rawValue)
-    else { return nil }
-    context.interpolationQuality = .medium
-    draw(layout, from: sources, into: context, scale: CGFloat(height) / CGFloat(layout.height))
-    return context.makeImage()
+  /// Both consumers use top-down document pixels. A tile references only its
+  /// source image. Prepared tiles retain only thumbnail pixels.
+  struct Tile: Sendable {
+    let image: CGImage
+    let crop: CGRect
+    let frame: CGRect
   }
 
-  /// Draws every piece at `scale` destination pixels per image pixel.
-  static func draw(
-    _ layout: LongScreenshotLayout, from sources: Sources, into context: CGContext, scale: CGFloat
-  ) {
-    let height = CGFloat(layout.height) * scale
-    // Scaled, pieces meet inside a pixel: without antialiasing each pixel takes the piece its
-    // centre falls in, so no strip's edge blends with the empty bitmap (a seam), and every
-    // piece keeps the one uniform scale.
-    context.setShouldAntialias(false)
-    // Core Graphics counts up from the bottom; the layout counts down from the top.
-    func place(_ image: CGImage?, rows: Range<Int>, top: Int, tall: Int, columns: Range<Int>) {
-      guard let image, let part = crop(image, rows: rows, columns: columns, scale: sources.scale)
-      else { return }
-      context.draw(
-        part,
-        in: CGRect(
-          x: CGFloat(columns.lowerBound) * scale, y: height - CGFloat(top + tall) * scale,
-          width: CGFloat(columns.count) * scale, height: CGFloat(tall) * scale))
+  /// A new snapshot is needed only when the kept pixels or their layout change.
+  /// Scrolling over already captured content reuses the same object.
+  final class Preview: Sendable {
+    let layout: LongScreenshotLayout
+    let revision: Int
+    private let raster: LongScreenshotRaster<[Tile]>
+    var tiles: [Tile] { raster.value }
+
+    init(
+      layout: LongScreenshotLayout, revision: Int, scale: CGFloat,
+      first: LongScreenshotThumbnails.Image?, head: LongScreenshotThumbnails.Image?,
+      tail: LongScreenshotThumbnails.Image?, strips: LongScreenshotStrips?
+    ) {
+      self.layout = layout
+      self.revision = revision
+      let pieces = (strips?.chunks ?? []).map { ($0.range, $0.thumbnail) }
+      raster = LongScreenshotRaster {
+        let sources = Sources(
+          scale: scale, first: first?.value, head: head?.value, tail: tail?.value,
+          strips: pieces.map { range, thumbnail in (range, { thumbnail.value }) })
+        var tiles: [Tile] = []
+        tiles.reserveCapacity(sources.strips.count + layout.pieces.count)
+        let complete = visit(layout, from: sources) {
+          tiles.append($0)
+          return true
+        }
+        return complete ? tiles : []
+      }
+    }
+
+    @concurrent
+    func prepare() async -> Bool {
+      !tiles.isEmpty
+    }
+  }
+
+  /// Resolve crops and stretched edges identically for the live strip and
+  /// export. The latter consumes one decompressed chunk at a time.
+  private static func visit(
+    _ layout: LongScreenshotLayout, from sources: Sources, draw: (Tile) -> Bool
+  ) -> Bool {
+    func place(_ image: CGImage?, rows: Range<Int>, top: Int, tall: Int, columns: Range<Int>)
+      -> Bool
+    {
+      guard let image,
+        let crop = cropRect(image, rows: rows, columns: columns, scale: sources.scale)
+      else { return false }
+      let frame = CGRect(x: columns.lowerBound, y: top, width: columns.count, height: tall)
+      return draw(Tile(image: image, crop: crop, frame: frame))
     }
     for piece in layout.pieces {
       switch piece.source {
@@ -113,26 +144,36 @@ nonisolated enum LongScreenshotRender {
         let image =
           piece.source == .first
           ? sources.first : piece.source == .head ? sources.head : sources.tail
-        place(image, rows: piece.rows, top: piece.top, tall: piece.height, columns: piece.columns)
+        guard
+          place(image, rows: piece.rows, top: piece.top, tall: piece.height, columns: piece.columns)
+        else { return false }
       case .strips:
+        var cursor = piece.rows.lowerBound
         for strip in sources.strips {
           let overlap = strip.range.clamped(to: piece.rows)
           guard !overlap.isEmpty else { continue }
-          place(
-            strip.image(),
-            rows: (overlap.lowerBound - strip.range.lowerBound)..<(overlap.upperBound
-              - strip.range.lowerBound),
-            top: piece.top + overlap.lowerBound - piece.rows.lowerBound, tall: overlap.count,
-            columns: piece.columns)
+          guard overlap.lowerBound == cursor,
+            place(
+              strip.image(),
+              rows: (overlap.lowerBound - strip.range.lowerBound)..<(overlap.upperBound
+                - strip.range.lowerBound),
+              top: piece.top + overlap.lowerBound - piece.rows.lowerBound, tall: overlap.count,
+              columns: piece.columns)
+          else { return false }
+          cursor = overlap.upperBound
         }
+        guard cursor == piece.rows.upperBound else { return false }
       }
     }
+    return true
   }
 
   /// `rows` × `columns` (image pixels) of `image`, whose pixels are `scale` per image pixel,
   /// widened to whole pixels of it and at least one each way.
-  private static func crop(_ image: CGImage, rows: Range<Int>, columns: Range<Int>, scale: CGFloat)
-    -> CGImage?
+  private static func cropRect(
+    _ image: CGImage, rows: Range<Int>, columns: Range<Int>, scale: CGFloat
+  )
+    -> CGRect?
   {
     let left = (CGFloat(columns.lowerBound) * scale).rounded(.down)
     let top = (CGFloat(rows.lowerBound) * scale).rounded(.down)
@@ -141,6 +182,6 @@ nonisolated enum LongScreenshotRender {
     let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
     let rect = CGRect(x: left, y: top, width: right - left, height: bottom - top)
       .intersection(bounds)
-    return rect.isNull || rect.isEmpty ? nil : image.cropping(to: rect)
+    return rect.isNull || rect.isEmpty ? nil : rect
   }
 }

@@ -15,9 +15,9 @@ final class CaptureLongScreenshot {
     let chrome: any LongScreenshotChromeHosting
     let backdrops: [LongScreenshotBackdrop]
     let passThrough = LongScreenshotPassThrough()
-    /// The size, in points, the chrome's preview strip shows the stitched image at; set once the
-    /// chrome is shown.
-    var previewSize = CGSize.zero
+    /// The size label and bottom shortcuts don't change as the viewport moves.
+    var displayed: LongScreenshotProgress
+    var language = ShellStrings.shared.language
     /// Done was asked for: the engine is putting the image together, and input waits for it.
     var finishing = false
     /// The engine handed its image over; there is nothing left to cancel.
@@ -29,6 +29,7 @@ final class CaptureLongScreenshot {
     ) {
       self.selection = selection
       self.capture = capture
+      displayed = capture.progress
       self.chrome = chrome
       self.backdrops = backdrops
     }
@@ -64,6 +65,7 @@ final class CaptureLongScreenshot {
   /// The windows on screen when the session started, before any overlay: they name the app the
   /// selection lies over.
   var snapshot = WindowSnapshot(entries: [])
+  var freezer: DisplayFreezer?
   /// The probe in flight, for the selection of the moment.
   var probe: Task<Void, Never>?
   private var answers: [Answer] = []
@@ -116,6 +118,7 @@ final class CaptureLongScreenshot {
   func end() {
     resetSelection()
     endLive()
+    freezer = nil
     answers = []
   }
 }

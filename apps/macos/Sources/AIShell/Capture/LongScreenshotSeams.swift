@@ -23,9 +23,10 @@ protocol LongScreenshotChromeHosting: AnyObject {
   func show(
     in host: NSView, backdrop: NSView?, selection: CGRect,
     keepClear: AnnotationToolbarLayout.KeepClear)
-  /// Shows the phase as it is now; `preview` is the stitched image scaled for the strip.
+  /// The progress and the thumbnail tiles describe the same capture update.
   func update(
-    _ progress: LongScreenshotProgress, message: LongScreenshotMessage?, preview: CGImage?)
+    _ progress: LongScreenshotProgress, message: LongScreenshotMessage?,
+    preview: LongScreenshotRender.Preview?)
   /// Takes the chrome off its host and drops its images.
   func remove()
   /// The chrome's frames in host coordinates, which take presses that must not reach the app.
