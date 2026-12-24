@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "magic-hour",
+  "version": "1.0.0",
+  "description": "Connect Atd to Magic Hour to animate photos, make talking photos, lip-sync clips, and generate images, voiceovers, and music.",
+  "homepage": "https://magichour.ai/mcp",
+  "repository": "https://github.com/magichourhq/skills",
+  "license": "MIT",
+  "author": {
+    "name": "Magic Hour",
+    "url": "https://magichour.ai"
+  },
+  "keywords": ["magic-hour", "image-to-video", "talking-photo", "lip-sync", "video", "audio"]
+}
