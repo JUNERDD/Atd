@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { queryClient } from '../../lib/query-client';
 
-/** The service publishes the imported settings/commands/extensions to both windows. */
+/** The service publishes the imported settings, providers, commands and extensions to both windows. */
 export function useDevelopmentSync() {
   return useMutation(
     {

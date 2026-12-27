@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { SettingsStore } from '../settings/store.js';
 import { exists } from './paths.js';
 import type { SyncCopy, SyncPlan } from './plan.js';
+import { commitProviders } from './providers.js';
 
 interface StagedCopy {
   copy: SyncCopy;
@@ -58,27 +59,31 @@ export async function commitDevelopmentSync(plan: SyncPlan, settings: SettingsSt
       ),
       { mode: 0o600 },
     );
-    try {
-      for (const item of staged) {
-        if (existsSync(item.copy.target)) {
-          renameSync(item.copy.target, path.join(item.directory, 'previous'));
-          item.previous = true;
+    const install = () => {
+      try {
+        for (const item of staged) {
+          if (existsSync(item.copy.target)) {
+            renameSync(item.copy.target, path.join(item.directory, 'previous'));
+            item.previous = true;
+          }
+          if (item.copy.content.kind !== 'remove') {
+            renameSync(path.join(item.directory, 'incoming'), item.copy.target);
+            item.installed = true;
+          }
         }
-        if (item.copy.content.kind !== 'remove') {
-          renameSync(path.join(item.directory, 'incoming'), item.copy.target);
-          item.installed = true;
+        if (plan.settings) settings.acceptImported(plan.settings);
+      } catch (error) {
+        keepStaging = true;
+        for (const item of staged.toReversed()) {
+          if (item.installed) renameSync(item.copy.target, path.join(item.directory, 'incoming'));
+          if (item.previous) renameSync(path.join(item.directory, 'previous'), item.copy.target);
         }
+        keepStaging = false;
+        throw error;
       }
-      if (plan.settings) settings.acceptImported(plan.settings);
-    } catch (error) {
-      keepStaging = true;
-      for (const item of staged.toReversed()) {
-        if (item.installed) renameSync(item.copy.target, path.join(item.directory, 'incoming'));
-        if (item.previous) renameSync(path.join(item.directory, 'previous'), item.copy.target);
-      }
-      keepStaging = false;
-      throw error;
-    }
+    };
+    if (plan.providers) await commitProviders(plan.providers, plan.target.dataDir, install);
+    else install();
     return { ...plan.result, backupDir };
   } finally {
     if (!keepStaging)

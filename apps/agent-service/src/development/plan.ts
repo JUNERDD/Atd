@@ -7,6 +7,7 @@ import { CommandStore } from '../commands/store.js';
 import { readStoredSettings, type SettingsStore } from '../settings/store.js';
 import { defaultDataDir, readServiceId, resolveAtdHome, servicePaths } from '../storage.js';
 import { assertCopyable, assertSeparate, exists } from './paths.js';
+import { planProviders, type ProviderImport } from './providers.js';
 
 export interface SyncProfile {
   dataDir: string;
@@ -28,13 +29,14 @@ export interface SyncPlan {
   copies: SyncCopy[];
   target: SyncProfile;
   settings: SettingsResponse | null;
+  providers: ProviderImport | null;
   result: DevelopmentSyncResponse;
 }
 
-/** Only these four categories participate. The source provider directory and keyring are unread. */
+/** Planning and offline previews never access the keyring or write to either profile. */
 export async function planDevelopmentSync(
   source: SyncProfile,
-  target: SyncProfile,
+  target: SyncProfile & { serviceId?: string },
   settings: SettingsStore,
 ): Promise<SyncPlan> {
   const installed = installedProfile();
@@ -48,10 +50,12 @@ export async function planDevelopmentSync(
     const sourceFile = path.join(source.dataDir, file);
     if (await exists(sourceFile)) await assertCopyable(sourceFile);
   }
-  await readServiceId(servicePaths(source.dataDir));
+  const sourceId = await readServiceId(servicePaths(source.dataDir));
   const copies: SyncCopy[] = [];
+  const providers = await planProviders(source.dataDir, sourceId, target, copies);
   const result: DevelopmentSyncResponse = {
     settings: false,
+    providers: providers?.incoming.connections.length ?? 0,
     commands: 0,
     skills: 0,
     agents: 0,
@@ -124,5 +128,5 @@ export async function planDevelopmentSync(
     if (copy.content.kind === 'copy') await assertCopyable(copy.content.source);
     if (await exists(copy.target)) await assertCopyable(copy.target);
   }
-  return { copies, target, settings: nextSettings, result };
+  return { copies, target, providers, settings: nextSettings, result };
 }

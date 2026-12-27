@@ -1,7 +1,7 @@
 /**
- * Offline entry for the same configuration-only import exposed in development Settings.
+ * Offline entry for the same one-way import exposed in development Settings.
  * Source: installed app by default. Target: AI_AGENT_DATA_DIR, then AgentService Dev.
- * Models, provider connections, credentials and conversation data never participate.
+ * Provider API keys go directly between keyrings. OAuth sessions and conversations stay local.
  *
  * pnpm --filter @atd/agent-service seed:dev [--dry-run] [--from <dataDir>] [--to <dataDir>]
  */
@@ -44,6 +44,13 @@ async function seed() {
     const plan = await planDevelopmentSync(source, target, settings);
     console.log(`From ${from}\nTo   ${to}`);
     for (const copy of plan.copies) console.log(`  ${copy.label}`);
+    if (plan.providers) {
+      const keys = plan.providers.incoming.connections.filter(
+        (row) => row.authType === 'api_key' && row.connected && row.hasCredential,
+      );
+      console.log(`  Provider API keys to sync (system keyring only): ${keys.length}`);
+      console.log('  OAuth sign-in stays local.');
+    }
     return;
   }
   const paths = servicePaths(to);
@@ -55,7 +62,7 @@ async function seed() {
     const plan = await planDevelopmentSync(source, target, liveSettings);
     const result = await commitDevelopmentSync(plan, liveSettings);
     console.log(
-      `Synced ${result.commands} commands, ${result.skills} skills and ${result.agents} agents.`,
+      `Synced ${result.providers} provider connections, ${result.commands} commands, ${result.skills} skills and ${result.agents} agents.`,
     );
     if (result.backupDir) console.log(`Replaced files are in ${result.backupDir}`);
     console.log('Seeded. Start pnpm dev to use the imported configuration.');

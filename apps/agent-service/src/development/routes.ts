@@ -37,6 +37,7 @@ export function registerDevelopmentRoutes(
     try {
       const target = {
         dataDir: deps.config.paths.root,
+        serviceId: deps.config.serviceId,
         home: resolveAtdHome({ envHome: process.env.AI_ATD_HOME, dataDir: deps.config.paths.root }),
       };
       const plan = await planDevelopmentSync(source, target, deps.settings);

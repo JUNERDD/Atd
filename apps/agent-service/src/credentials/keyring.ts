@@ -20,9 +20,8 @@
  * reports unavailable truthfully and the service keeps running on explicit
  * temporary credentials (see credentials.ts TempCredentialStore).
  *
- * Only `readKeyringItem` reaches outside this service's namespace: the one-time import of
- * pi-mcp-adapter's OAuth credentials reads that product's own keychain service, and nothing here
- * writes to or deletes from it.
+ * Only `readKeyringItem` reads another service's namespace, for the pi-mcp-adapter migration
+ * and the development profile's import of installed provider API keys.
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -319,9 +318,8 @@ export class KeyringBackend {
 }
 
 /**
- * Reads one item of another keychain service by its exact name (not prefixed with
- * `ai-agent-service:`): the one-time import of pi-mcp-adapter's OAuth credentials
- * (mcp/oauth-migration.ts). Answers undefined when the item does not exist and throws
+ * Reads one item of another keychain service by its exact name, bypassing the local cache
+ * because another process owns it. Answers undefined when the item does not exist and throws
  * `KeyringUnavailable` when the keychain cannot be read. There is deliberately no way to write or
  * delete a foreign item.
  */

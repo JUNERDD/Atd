@@ -112,14 +112,19 @@ export async function atomicWrite(file: string, value: unknown, mode = 0o600): P
   await writeTextAtomic(file, JSON.stringify(value), mode);
 }
 
-async function createServiceFile(paths: ServicePaths): Promise<ServiceFile> {
-  const created: ServiceFile = {
+/** An offline import can stage a new profile's identity together with its first connections. */
+export function newServiceFile(): ServiceFile {
+  return {
     version: 1,
     serviceId: randomUUID(),
     protocolVersion: PROTOCOL_VERSION,
     epoch: 0,
     createdAt: new Date().toISOString(),
   };
+}
+
+async function createServiceFile(paths: ServicePaths): Promise<ServiceFile> {
+  const created = newServiceFile();
   await atomicWrite(paths.serviceFile, created);
   return created;
 }

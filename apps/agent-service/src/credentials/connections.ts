@@ -8,6 +8,7 @@ import {
   type ServiceConnectionsFile,
 } from '@atd/agent-contracts';
 import { atomicWrite } from '../config.js';
+import { isErrnoCode } from '../config-lock.js';
 import { retireLegacyLogin } from '../providers/auth-policy.js';
 
 const CONNECTIONS_FILE_LIMIT = 8 * 1024 * 1024;
@@ -74,7 +75,8 @@ const RENAMED_PROVIDERS = new Map([
   ['azure-openai-responses', 'azure'],
 ]);
 
-async function readConnections(
+/** Read and normalize in memory only. An import must never migrate its source on disk. */
+export async function readConnections(
   file: string,
   migrated?: () => void,
 ): Promise<ServiceConnectionsFile> {
@@ -95,6 +97,14 @@ async function readConnections(
     }
   }
   return data;
+}
+
+/** Enforce the same on-disk limit on ordinary edits and development imports. */
+export function validateConnections(draft: ServiceConnectionsFile): ServiceConnectionsFile {
+  const validated = parse(ServiceConnectionsFileSchema, draft);
+  if (Buffer.byteLength(JSON.stringify(validated), 'utf8') > CONNECTIONS_FILE_LIMIT)
+    throw new ConnectionStorageLimitError();
+  return validated;
 }
 
 export class ConnectionStore {
@@ -138,12 +148,19 @@ export class ConnectionStore {
       if (migrated) await store.change(() => undefined);
       return store;
     } catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-        const store = new ConnectionStore(dataDir, file, emptyFile());
-        await atomicWrite(file, store.data);
-        return store;
-      }
-      throw new Error('Saved provider connections could not be read. The file is preserved.');
+      if (!isErrnoCode(error, 'ENOENT'))
+        throw new Error('Saved provider connections could not be read. The file is preserved.');
+      // A concurrent first import may already have installed the file while we waited.
+      return ConnectionStore.serialize(file, async () => {
+        try {
+          return new ConnectionStore(dataDir, file, await readConnections(file));
+        } catch (missing) {
+          if (!isErrnoCode(missing, 'ENOENT')) throw missing;
+          const store = new ConnectionStore(dataDir, file, emptyFile());
+          await atomicWrite(file, store.data);
+          return store;
+        }
+      });
     }
   }
 
@@ -152,8 +169,7 @@ export class ConnectionStore {
     update: (draft: ServiceConnectionsFile) => T | Promise<T>,
     beforeWrite?: () => Promise<void>,
   ): Promise<T> {
-    const prior = ConnectionStore.chains.get(this.file) ?? Promise.resolve();
-    const operation = prior.then(async () => {
+    return ConnectionStore.commit(this.dataDir, async () => {
       let draft: ServiceConnectionsFile;
       try {
         draft = await readConnections(this.file);
@@ -161,24 +177,34 @@ export class ConnectionStore {
         throw new Error('Saved provider connections could not be read. The file is preserved.');
       }
       const result = await update(draft);
-      const validated = parse(ServiceConnectionsFileSchema, draft);
-      // Discovery expands compact upstream rows into full models. Bound the exact persisted
-      // representation, including the other connections, before replacing the readable file.
-      if (Buffer.byteLength(JSON.stringify(validated), 'utf8') > CONNECTIONS_FILE_LIMIT)
-        throw new ConnectionStorageLimitError();
+      const validated = validateConnections(draft);
       await beforeWrite?.();
       await atomicWrite(this.file, validated);
       this.data = draft;
-      for (const listener of ConnectionStore.watchers.get(this.file) ?? []) listener();
       return result;
     });
+  }
+
+  /** The development import publishes by rename alongside other files, in the same write queue. */
+  static commit<T>(dataDir: string, write: () => Promise<T>): Promise<T> {
+    const file = connectionsFile(dataDir);
+    return ConnectionStore.serialize(file, async () => {
+      const result = await write();
+      for (const listener of ConnectionStore.watchers.get(file) ?? []) listener();
+      return result;
+    });
+  }
+
+  private static serialize<T>(file: string, write: () => Promise<T>): Promise<T> {
+    const prior = ConnectionStore.chains.get(file) ?? Promise.resolve();
+    const operation = prior.then(write);
     const tail = operation.then(
       () => undefined,
       () => undefined,
     );
-    ConnectionStore.chains.set(this.file, tail);
+    ConnectionStore.chains.set(file, tail);
     void tail.then(() => {
-      if (ConnectionStore.chains.get(this.file) === tail) ConnectionStore.chains.delete(this.file);
+      if (ConnectionStore.chains.get(file) === tail) ConnectionStore.chains.delete(file);
     });
     return operation;
   }

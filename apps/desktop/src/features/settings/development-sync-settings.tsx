@@ -22,11 +22,13 @@ export function DevelopmentSyncSettings() {
   // A service started without `--development` never mounts the route: the relay denies a route
   // missing from its manifest with 403 before the service could answer 404.
   const failure =
-    status === 409
-      ? t('developmentSync.busy')
-      : status === 403 || status === 404
-        ? t('developmentSync.unavailable')
-        : t('developmentSync.failed');
+    sync.error && 'code' in sync.error && sync.error.code === 'auth_required'
+      ? t('developmentSync.keyring')
+      : status === 409
+        ? t('developmentSync.busy')
+        : status === 403 || status === 404
+          ? t('developmentSync.unavailable')
+          : t('developmentSync.failed');
   return (
     <section
       className="settings-shortcut-group"
