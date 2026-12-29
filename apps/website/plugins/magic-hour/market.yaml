@@ -1,0 +1,77 @@
+category: design
+order: 645
+updated: 2026-12-24
+en:
+  title: Magic Hour
+  tagline: Turn photos, scripts, and recordings into finished AI videos.
+  summary: Sign in with Magic Hour to animate photos, make portraits talk, lip-sync clips, and generate images, voiceovers, and music.
+  overview: |-
+    Go from a still photo or a short script to a finished clip without leaving Atd. Sign in with your Magic Hour account to animate product shots, make a portrait speak a recording, match new audio to an existing video, and generate the images, voiceovers, and music that go with them.
+
+    Atd can check the credit cost before it starts a job, wait for the render, and trim, reframe, or join the finished clips. Jobs use the credits in your Magic Hour account.
+  uses:
+    - title: Animate a still photo
+      text: Describe the motion and turn a product shot, portrait, or illustration into a short video clip.
+    - title: Make a portrait talk
+      text: Pair a photo with a voice recording, or generate the voiceover first, to get a lip-synced talking video.
+    - title: Finish the cut
+      text: Trim, reframe to 9:16, add exact on-screen text, and join clips into one film with narration and music.
+  demo:
+    surface: panel
+    caption: Check the cost, then animate a product photo with Magic Hour.
+    steps:
+      - user: Animate this sneaker photo into a 5-second clip with a slow orbit. Tell me the cost first.
+      - tool:
+          name: magic-hour:estimate_video
+          input: tool="image-to-video" end_seconds=5
+          output:
+            - Credit cost returned, no job started
+      - ask:
+          title: Create the 5-second clip?
+          reason: This starts a render that uses credits from your Magic Hour account.
+          allow: Create clip
+          deny: Not now
+      - tool:
+          name: magic-hour:create_video_from_image
+          input: image="sneaker.png" end_seconds=5 prompt="slow orbit, soft studio light"
+          output:
+            - Video project started
+            - 'Status: complete, clip ready to download'
+      - agent: Your 5-second sneaker clip is ready. Would you like a 9:16 version for Reels or a voiceover on top?
+zh:
+  title: Magic Hour
+  tagline: 把照片、脚本和录音变成可直接使用的 AI 视频。
+  summary: 登录 Magic Hour 账号，让照片动起来、让人像开口说话、为视频对口型，并生成图像、配音与音乐。
+  overview: |-
+    从一张静态照片或一段短脚本到成片，全程无需离开 Atd。登录你的 Magic Hour 账号后，可以让商品图动起来、让人像按录音开口说话、为已有视频匹配新的配音，并生成配套的图像、旁白和音乐。
+
+    Atd 可以在任务开始前查询所需积分，等待渲染完成，再对成片进行裁剪、改比例或拼接。任务消耗你 Magic Hour 账号中的积分。
+  uses:
+    - title: 让静态照片动起来
+      text: 描述想要的动作，把商品图、人像或插画变成一段短视频。
+    - title: 让人像开口说话
+      text: 为照片配上录音，或先生成旁白，得到口型同步的说话视频。
+    - title: 完成剪辑收尾
+      text: 裁剪片段、改为 9:16、添加准确的画面文字，并配上旁白和音乐拼接成片。
+  demo:
+    surface: panel
+    caption: 先查询积分，再用 Magic Hour 让商品照片动起来。
+    steps:
+      - user: 把这张运动鞋照片做成 5 秒慢速环绕的短片，先告诉我需要多少积分。
+      - tool:
+          name: magic-hour:estimate_video
+          input: tool="image-to-video" end_seconds=5
+          output:
+            - 已返回所需积分，尚未开始任务
+      - ask:
+          title: 生成这段 5 秒短片？
+          reason: 此操作会开始渲染，并消耗你 Magic Hour 账号中的积分。
+          allow: 生成短片
+          deny: 暂不
+      - tool:
+          name: magic-hour:create_video_from_image
+          input: image="sneaker.png" end_seconds=5 prompt="缓慢环绕，柔和棚拍光"
+          output:
+            - 视频任务已开始
+            - 状态：已完成，短片可下载
+      - agent: 5 秒运动鞋短片已生成。需要再做一版适合 Reels 的 9:16，或者加上旁白吗？
