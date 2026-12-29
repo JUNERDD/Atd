@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { pickerSurface } from '@atd/ui/lib/picker-surface';
 import { cn } from '@atd/ui/lib/utils';
 import { Slot } from 'radix-ui';
 
@@ -9,6 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground hover:bg-primary/80',
+        picker: pickerSurface,
         outline:
           'border-border bg-transparent hover:bg-(--ata-surface-ghost-hover) hover:text-foreground aria-expanded:bg-(--ata-material-selected) aria-expanded:text-foreground dark:hover:bg-input/30',
         secondary:
@@ -43,12 +45,12 @@ const buttonVariants = cva(
     // The shared outset focus and invalid rings, for every variant but the glass ones.
     compoundVariants: [
       {
-        variant: ['default', 'outline', 'secondary', 'ghost', 'destructive', 'link'],
+        variant: ['default', 'picker', 'outline', 'secondary', 'ghost', 'destructive', 'link'],
         class:
           'focus-visible:ring-3 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40',
       },
       {
-        variant: ['default', 'outline', 'secondary', 'ghost', 'link'],
+        variant: ['default', 'picker', 'outline', 'secondary', 'ghost', 'link'],
         class: 'focus-visible:border-ring focus-visible:ring-ring/30',
       },
     ],
