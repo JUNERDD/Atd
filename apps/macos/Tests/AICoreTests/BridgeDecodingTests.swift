@@ -22,9 +22,8 @@ struct BridgeDecodingTests {
     "https://" + String(repeating: "a", count: length - "https://".count)
   }
 
-  @Test(
-    "Refuses messages outside the contract",
-    arguments: [
+  private static let invalidMessages: [(String, String)] =
+    [
       (
         "extra params member",
         #"{"type":"call","id":1,"method":"link.open","params":{"url":"https://a.b","x":1}}"#
@@ -71,7 +70,9 @@ struct BridgeDecodingTests {
         #"{"type":"post","method":"language.set","params":{"language":"fr"}}"#
       ),
       ("unknown envelope type", #"{"type":"event","event":"window.active","payload":{}}"#),
-    ])
+    ]
+
+  @Test("Refuses messages outside the contract", arguments: invalidMessages)
   func refuses(_ name: String, _ json: String) {
     #expect(throws: (any Error).self, "\(name)") { try Self.decode(json) }
   }

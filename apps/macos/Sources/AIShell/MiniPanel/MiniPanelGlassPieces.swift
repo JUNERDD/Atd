@@ -82,7 +82,7 @@ struct MiniPanelLabelView: View {
 /// The label's outline at its animated fade, in its lane: SwiftUI interpolates the fade and the
 /// rest, and only this shape's path is drawn again on each frame.
 /// Its text's transform (``MiniPanelLabelFollowEffect``) takes the same values.
-struct MiniPanelLabelOutline: Shape {
+nonisolated struct MiniPanelLabelOutline: Shape {
   typealias AnimatableData = AnimatablePair<
     AnimatablePair<Double, Double>, AnimatablePair<Double, Double>
   >
@@ -116,7 +116,7 @@ struct MiniPanelLabelOutline: Shape {
 }
 
 /// A drag session's drop zone with the body's resting shape cut out (even-odd fill).
-struct MiniPanelZoneShape: Shape {
+nonisolated struct MiniPanelZoneShape: Shape {
   let zone: MiniPanelDropZone
 
   func path(in rect: CGRect) -> Path {

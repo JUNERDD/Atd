@@ -44,7 +44,7 @@ nonisolated final class ResultTextBlock: NSTextBlock {
   }
 
   override func drawBackground(
-    withFrame frameRect: NSRect, in controlView: NSView, characterRange charRange: NSRange,
+    withFrame frameRect: NSRect, in controlView: NSView?, characterRange charRange: NSRange,
     layoutManager: NSLayoutManager
   ) {
     let box = NSRect(

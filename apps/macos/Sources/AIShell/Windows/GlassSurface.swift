@@ -257,7 +257,7 @@ private struct GlassSurfaceOutline<Outline: Shape>: ViewModifier, Animatable {
 
 /// One rendered frame, not another animation target. Empty animatable data also prevents the
 /// native glass from independently interpolating the path after SwiftUI erases its type.
-private struct GlassSurfacePresentation<Outline: Shape>: Shape {
+private nonisolated struct GlassSurfacePresentation<Outline: Shape>: Shape {
   let outline: Outline
 
   func path(in rect: CGRect) -> Path { outline.path(in: rect) }

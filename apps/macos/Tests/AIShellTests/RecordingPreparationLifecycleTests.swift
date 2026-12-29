@@ -206,16 +206,16 @@ struct RecordingPreparationLifecycleTests {
     memory: RecordingMemorySampler.Summary, descriptors: (before: Int, after: Int)
   ) {
     print(
-      "recording-cancel entry=\(entry.rawValue) round=\(round) warmup=\(warmup) "
-        + "latency-ms=\(milliseconds(latency)) "
-        + "rss-before=\(memory.baseline.residentBytes) rss-peak=\(memory.peak.residentBytes) "
-        + "rss-after=\(memory.after.residentBytes) "
-        + "footprint-before=\(memory.baseline.footprintBytes) "
-        + "footprint-peak=\(memory.peak.footprintBytes) "
-        + "footprint-after=\(memory.after.footprintBytes) samples=\(memory.sampleCount) "
-        + "max-sample-gap-ms=\(milliseconds(memory.maxSampleGap)) "
-        + "open-fds-before=\(descriptors.before) open-fds-after=\(descriptors.after) "
-        + "tracked-preparations=0 retained-takes=0 export-folders=0"
+      "recording-cancel entry=\(entry.rawValue) round=\(round) warmup=\(warmup)",
+      "latency-ms=\(milliseconds(latency))",
+      "rss-before=\(memory.baseline.residentBytes) rss-peak=\(memory.peak.residentBytes)",
+      "rss-after=\(memory.after.residentBytes)",
+      "footprint-before=\(memory.baseline.footprintBytes)",
+      "footprint-peak=\(memory.peak.footprintBytes)",
+      "footprint-after=\(memory.after.footprintBytes) samples=\(memory.sampleCount)",
+      "max-sample-gap-ms=\(milliseconds(memory.maxSampleGap))",
+      "open-fds-before=\(descriptors.before) open-fds-after=\(descriptors.after)",
+      "tracked-preparations=0 retained-takes=0 export-folders=0"
     )
   }
 
