@@ -115,10 +115,11 @@
       "computerBrowser": "浏览器 Chrome 配置文件 网站 登录",
       "computerStop": "停止 取消 中止 紧急 电脑操作",
       "computerEngines": "引擎 组件 附加组件 下载 安装 移除 浏览器 engine addon",
-      "computerChrome": "Chrome Chromium Arc Aside Brave Edge Dia Vivaldi 扩展 浏览器 配置文件 配对 连接 断开 标签页 extension",
+      "computerChrome": "Chrome Chromium Arc Aside Brave Edge Dia Vivaldi 扩展 浏览器 配置文件 配对 连接 断开 标签页 extension 连接指南 扩展安装 刷新",
       "computerApplication": "应用 程序 窗口 原生 application app",
       "computerTyping": "电脑操作 打字机 逐步输入 高亮 动画 command",
-      "computerVision": "视觉 模型 画面 监看 共享",
+      "computerVision": "视觉 模型 画面 监看 共享 画面理解",
+      "computerStatus": "运行详情 后台服务 控制应用 自动化权限 版本",
       "computerCapture": "屏幕访问 屏幕采集 屏幕录制 同意 准备 权限 弹窗 screen capture",
       "colorTheme": "颜色主题 配色 主题 色板 皮肤 外观 插件主题 颜色",
       "panelBackground": "面板背景 背景 底色 透明度 透明 不透明 半透明 深浅 色调 颜色 玻璃 液态玻璃 模糊 折射 太重 太暗 看不清",
@@ -1501,12 +1502,12 @@
   },
   "computer": {
     "title": "电脑操作",
-    "description": "Atd 会主动请求任务所需应用和网站的访问权限。在“自动批准”和“始终允许”下，获批的访问权限会保存到这里，供后续任务使用；在“手动批准”下仅在本次运行有效。移除目标即可撤销保存的授权。自动化仍只使用单独授权的范围。",
+    "description": "管理应用和网站的访问权限、浏览器连接和输入偏好。",
     "statusLabel": "电脑操作状态",
     "host": {
       "ready": {
-        "title": "已就绪",
-        "description": "Atd 可以在后台操作你的目标。在你运行的任务中，应用里后台无法完成的步骤，Atd 会短暂把应用调到前面，把这一步的点击和按键直接发给它，不会移动你的指针，然后切回你原来的应用。"
+        "title": "后台服务已就绪",
+        "description": "Atd 优先在后台操作。任务需要时会短暂切换到应用，不会移动你的指针。"
       },
       "starting": {
         "title": "正在启动…",
@@ -1555,16 +1556,18 @@
     "capture": {
       "title": "屏幕访问",
       "searchDescription": "让 macOS 在这里询问屏幕采集权限，而不是在任务进行中询问。",
-      "notPrepared": "macOS 可能会询问 Atd 能否直接采集屏幕。请在这里提前准备，这样询问就不会打断任务。",
+      "notPrepared": "提前允许 Atd 采集屏幕，避免任务中途弹出询问。",
       "preparing": "如果 macOS 询问 Atd 能否采集屏幕，请选择允许。",
-      "prepared": "已于 {{time}} 准备好。如果之后 macOS 再次询问，请在这里重新准备。",
+      "prepared": "已于 {{time}} 准备好",
       "denied": "macOS 没有允许屏幕采集。请在系统设置中为 Atd 开启屏幕录制，然后重试。",
       "unavailable": "Atd 暂时无法准备屏幕访问。请稍后重试。",
-      "prepare": "准备屏幕访问"
+      "prepare": "准备屏幕访问",
+      "start": "提前准备…",
+      "again": "重新准备…"
     },
     "pointer": {
       "title": "显示实时指针",
-      "description": "Atd 操作你能看到的目标时，标出它正在操作的位置。这只影响显示。"
+      "description": "在屏幕上标出 Atd 正在操作的位置。"
     },
     "targets": {
       "title": "目标",
@@ -1583,30 +1586,29 @@
       "disconnectTitle": "要断开“{{name}}”吗？",
       "disconnectDescription": "任务和自动化将无法再使用它；为它授权的自动化会停止运行，直到你重新授权。它的浏览器环境中的登录数据会保留。",
       "add": "添加目标",
-      "browserHint": "需要登录的网站",
-      "emptyTitle": "还没有目标",
-      "emptyDescription": "为网站添加浏览器环境，或添加允许 Atd 操作的应用。",
-      "needsEngine": "请先安装对应引擎",
+      "emptyDescription": "任务需要访问应用或网站时，Atd 会请求授权。",
+      "needsEngine": "需安装引擎",
       "addApplication": "添加应用",
-      "applicationHint": "Atd 可以操作其窗口的应用"
+      "access": "“手动批准”仅本次有效。“自动批准”和“始终允许”会保存授权，断开目标即可撤销。自动化需单独授权。",
+      "offline": "服务未连接，暂时无法添加目标。",
+      "loading": "正在载入目标…"
     },
     "stopAll": {
       "action": "停止全部电脑操作",
-      "description": "结束 Atd 在网站和应用上的所有操作，任务和自动化都包括在内。",
+      "description": "停止所有任务和自动化在应用和网站中的操作。",
       "stopped_other": "已停止 {{count}} 次运行中的电脑操作。",
-      "nothing": "当前没有正在操作的目标。",
-      "button": "全部停止"
+      "nothing": "当前没有正在操作的目标。"
     },
     "browser": {
       "title": "添加浏览器环境",
-      "description": "Atd 会为此单独打开一个 Chrome 配置文件，绝不使用你日常的配置文件。请在其中登录，完成后即会添加该环境。",
+      "description": "请在独立的 Chrome 配置文件中登录。日常使用的配置文件不受影响。",
       "label": "名称",
       "labelPlaceholder": "团队报销表",
       "startUrl": "起始页",
       "origins": "允许的网站",
-      "originsNote": "每行一个网站。Atd 不会打开这些网站之外的页面。留空则只允许起始页所在的网站。",
-      "waiting": "请在 Atd 打开的窗口中登录。你在那里完成后，此步骤即结束。",
-      "preparing": "正在等待登录…",
+      "originsNote": "每行一个网站。留空时仅允许访问起始页所在的网站。",
+      "waiting": "请在新窗口中登录。",
+      "preparing": "等待登录…",
       "add": "添加并登录",
       "errors": {
         "label": "请输入名称。",
@@ -1623,23 +1625,23 @@
     },
     "cancel": "取消",
     "groups": {
-      "status": "状态",
+      "status": "状态与权限",
       "controls": "控制",
-      "engines": "引擎"
+      "engines": "引擎与扩展"
     },
     "engines": {
-      "searchDescription": "下载或移除网站目标所用的浏览器引擎。"
+      "searchDescription": "安装或移除浏览器引擎。两种浏览器都需要它来操作网页。"
     },
     "chrome": {
       "title": "Atd for Chrome",
       "searchDescription": "连接你自己的 Chromium 浏览器，让 Atd 以你的登录身份在你交给它的标签页中工作。",
-      "browsers": "已就绪浏览器：{{browsers}}",
+      "browsers": "可用浏览器：{{browsers}}",
       "refresh": "刷新",
       "showFolder": "在访达中显示",
       "manifest": {
         "installed": {
           "title": "可以连接",
-          "description": "浏览器可以连接到 Atd。"
+          "description": "请在浏览器中完成配对。"
         },
         "chromeMissing": {
           "title": "未找到兼容的浏览器",
@@ -1654,15 +1656,19 @@
           "description": "请点击“刷新”或重新打开 Atd 再试。"
         }
       },
-      "addProfile": "要再连接一个配置文件，请在其中加载 {{name}} 并选择“连接…”。",
       "install": {
-        "title": "连接浏览器配置文件",
-        "extensions": "打开 <page>chrome://extensions</page>，开启“开发者模式”。",
-        "load": "点击“加载已解压的扩展程序”，选择 {{name}} 构建产物中的 {{folder}} 文件夹。",
-        "loadFolder": "点击“加载已解压的扩展程序”，选择这个文件夹：",
-        "loadPreparing": "点击“加载已解压的扩展程序”，选择 Atd 正在准备的文件夹，准备好后会显示在这里。",
-        "loadFailed": "Atd 无法准备扩展文件夹。请点击“刷新”重试。",
-        "connect": "点按工具栏中的 {{name}}，选择“连接…”，再在 Atd 中确认。"
+        "title": "连接 Atd for Chrome",
+        "developer": "开启开发者模式",
+        "open": "打开扩展页",
+        "loadTitle": "加载扩展",
+        "load": "点按“加载已解压的扩展程序”，选择 {{name}} 的 {{folder}} 文件夹。",
+        "loadFolder": "点按“加载已解压的扩展程序”，选择 Atd 的扩展文件夹。",
+        "path": "查看文件夹路径",
+        "loadPreparing": "正在准备扩展文件夹…",
+        "loadFailed": "点按“刷新”重新准备扩展文件夹。",
+        "pair": "核对配对码",
+        "connect": "在浏览器工具栏点按 {{name}}，选择“连接…”。确认两端的四位配对码一致后，在 Atd 中允许连接。",
+        "done": "完成"
       },
       "connected": "已连接",
       "sites_other": "已允许 {{count}} 个网站",
@@ -1671,17 +1677,21 @@
       "outdated": "它从其他文件夹加载，无法自动更新。请在 <page>chrome://extensions</page> 中移除它，再加载 Atd 保管的文件夹。",
       "disconnect": "断开",
       "disconnectTitle": "要断开“{{name}}”吗？",
-      "disconnectDescription": "Atd 将停止在这个配置文件中工作，并移除你在其中允许的网站。如需重新连接，请在 {{name}} 中选择“连接…”。"
+      "disconnectDescription": "Atd 将停止在这个配置文件中工作，并移除你在其中允许的网站。如需重新连接，请在 {{name}} 中选择“连接…”。",
+      "guide": "连接指南…",
+      "folderFailed": "扩展文件夹准备失败",
+      "description": "沿用日常浏览器的登录状态。"
     },
     "application": {
       "title": "添加应用",
-      "description": "Atd 会在后台操作此应用的窗口。在你运行的任务中，遇到后台无法完成的步骤，Atd 会短暂把应用调到前面，把这一步的点击和按键直接发给它，不会移动你的指针，然后切回你原来的应用。它会在不打开、不激活应用的情况下检查能读取哪些内容。",
+      "description": "Atd 会在不打开应用的情况下检查权限。任务需要时，应用会短暂切到前台，不会移动你的指针。",
       "label": "名称",
       "labelPlaceholder": "日历",
       "app": "应用",
       "noApp": "未选择应用",
       "chooseApp": "选择应用…",
       "add": "添加应用",
+      "adding": "正在添加…",
       "errors": {
         "label": "请输入名称。",
         "app": "请选择应用。",
@@ -1689,13 +1699,13 @@
       },
       "probe": {
         "title": "已添加“{{name}}”",
-        "description": "Atd 刚才在不打开、不激活应用的情况下读取到的内容：",
+        "description": "Atd 已检查访问权限，期间未打开或切换到此应用。",
         "windows_other": "{{count}} 个已打开的窗口",
         "noWindows": "没有已打开的窗口。打开一个窗口后 Atd 即可操作。",
         "tree": "Atd 可以读取它的控件。",
-        "noTree": "Atd 暂时无法读取它的控件。请在“状态”中检查控制应用的权限。",
+        "noTree": "Atd 暂时无法读取它的控件。请在“状态与权限”中检查控制应用的权限。",
         "screenshot": "Atd 可以拍摄它的窗口画面。",
-        "noScreenshot": "Atd 暂时无法拍摄它的窗口画面。请在“状态”中检查屏幕录制权限。",
+        "noScreenshot": "Atd 暂时无法拍摄它的窗口画面。请在“状态与权限”中检查屏幕录制权限。",
         "done": "完成"
       }
     },
@@ -1707,22 +1717,23 @@
     },
     "typing": {
       "title": "逐步输入文字",
-      "description": "在应用和浏览器中使用 Command 的输入节奏。不支持的输入框会一次填入；此设置与 Command 相互独立。",
+      "description": "在支持的输入框中逐步输入，其他输入框会一次填入。",
       "reducedMotion": "系统已开启“减少动态效果”，文字会一次填入。逐步输入的偏好仍会保留。"
     },
     "typingAnimation": {
       "title": "高亮新文字",
-      "description": "输入时短暂高亮，即使关闭逐步输入也可使用。开启“减少动态效果”时只保留高亮。"
+      "description": "短暂高亮刚输入的文字，一次填入时也有效。"
     },
     "vision": {
       "title": "画面理解",
       "model": "视觉模型",
       "followTask": "跟随任务模型",
-      "description": "每轮读取最新画面。",
+      "description": "选择每一步用来读取最新画面的视觉模型。",
       "choose": "选择视觉模型：{{model}}",
       "search": "搜索支持图像的模型",
       "unavailable": "模型不可用，请重新连接或更换。"
-    }
+    },
+    "details": "运行详情"
   },
   "interfaceLayout": {
     "title": "界面布局",

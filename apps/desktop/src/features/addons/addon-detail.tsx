@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { ItemDescription } from '@atd/ui/components/item';
 import { useTranslation } from 'react-i18next';
 import type { AddonView } from '@atd/agent-contracts';
 import { Progress } from '@atd/ui/components/progress';
@@ -6,15 +8,17 @@ import { progressPercent, type AddonState } from './addon-state';
 import { formatBytes } from './format-bytes';
 
 /**
- * The line under an add-on's description: what is true of it now. While the service works on it
- * the line is a status (`<output>`, so the progress is announced) with a spinner, and a download
+ * An add-on’s description and current state. Compact rows only explain what needs installing.
+ * During installation the line is a status (`<output>`, so the progress is announced) with a spinner, and a download
  * with a known size draws its bar below.
  */
 export function AddonDetail({
+  installHint,
   state,
   addon,
   loadError,
 }: {
+  installHint: ReactNode;
   state: AddonState;
   addon: AddonView | null;
   /** The list could not be read and nothing is cached. */
@@ -41,6 +45,16 @@ export function AddonDetail({
       );
     }
     case 'notInstalled':
+      if (installHint) {
+        return (
+          <ItemDescription className="whitespace-normal">
+            {installHint}
+            {addon.size !== undefined && (
+              <span className="whitespace-nowrap"> · {size(addon.size)}</span>
+            )}
+          </ItemDescription>
+        );
+      }
       return addon.size === undefined ? null : (
         <DetailText>{t('detail.size', { size: size(addon.size) })}</DetailText>
       );

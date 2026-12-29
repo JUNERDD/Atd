@@ -41,10 +41,9 @@
     "request": "The request could not be sent."
   },
   "computer": {
-    "label": "Engines",
     "browser": {
       "title": "Browser engine",
-      "description": "Operates web pages in Atd's own managed Chrome profile, kept apart from your everyday browser."
+      "description": "Required to operate websites"
     }
   },
   "wps": {

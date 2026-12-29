@@ -17,7 +17,7 @@ export function ComputerTypingControls({ shell }: { shell: ComputerShellState | 
         id="settings-computer-typing"
         anchor="computer-typing"
         title={t('computer.typing.title')}
-        description={t(reduced ? 'computer.typing.reducedMotion' : 'computer.typing.description')}
+        description={reduced && shell?.typing ? t('computer.typing.reducedMotion') : undefined}
         checked={shell?.typing ?? false}
         pending={controls.pending !== null}
         disabled={controls.disabled}
@@ -27,7 +27,6 @@ export function ComputerTypingControls({ shell }: { shell: ComputerShellState | 
         id="settings-computer-typing-animation"
         anchor="computer-typing-animation"
         title={t('computer.typingAnimation.title')}
-        description={t('computer.typingAnimation.description')}
         checked={shell?.typingAnimation ?? false}
         pending={controls.pending !== null}
         disabled={controls.disabled}

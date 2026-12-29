@@ -163,10 +163,11 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // Version 7 covers automations from plugins: read-only name, trigger and action, set up through
   // an update before they can run, never deleted, and copied to change more. It also names the
   // Models page, formerly Providers, as where background use is allowed.
-  skill('create-automation', 7, [
+  skill('create-automation', 9, [
     'f390806f5e7adad1ce065e0c01c93ce4aaab1422bd7b776ffe6e05e1213f2fc1', // v0.7.0
     'fedcfc22a10b6877f5deef0aa01cc31d31e6b12ae2b230463aead37f8264a0ea', // v0.8.0
     'a00c31ca75d36fdce649564ceff17e711803c02b96c57bec2d401d10705d4c96', // v0.10.0
+    'c7a06b9ada81e204543aed15508b188b9572ff2d67c675d52f45d6facf65b97a', // v0.13.0
   ]),
   // Version 2 requires ChatGPT background consent for both model calls and app-started agents, and
   // asks at most three questions, one per ask_user call, never about the app's look, name or layout.
@@ -305,8 +306,9 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // unpacked, also after they removed it; the extension updates itself with Atd. It also names
   // the approval levels as the app does: Manual approval, Auto approval and Always allow.
   // Version 41 describes navigation on a reused Chrome website and checking a write's outcome.
-  skill('computer-use', 41, [
+  skill('computer-use', 42, [
     '95e7f156fded86138d9a94d342e6b7ffc76fd145636c79df9174965b957eba67', // v0.10.0
+    '62662070cd256f582c2d98e579ae4b0a938732a5f35f91fe062313c3c601d034', // v0.13.0
   ]),
   // Teaches `show_ui` and `update_ui`: show an inline view only when seeing and handling something
   // serves the user better than text, `ask_user` or an app; wait only for input the turn needs;

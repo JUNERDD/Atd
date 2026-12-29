@@ -8,7 +8,7 @@ import type {
   ComputerShellState,
 } from '../../client/computer-contract';
 import * as toastStore from '../../components/toast-store';
-import { ComputerChromeCard } from './computer-chrome-card';
+import { ComputerChromeGuide } from './computer-chrome-guide';
 
 const EXTENSION_ID = 'eolengaocpdgjapbjdfpfcokjpgjaedi';
 
@@ -77,7 +77,13 @@ function installComputerBridge(overrides: Partial<ComputerBridge> = {}) {
   return { computer, refreshChrome, revealChromeFolder, disconnectChrome };
 }
 
-describe('ComputerChromeCard', () => {
+async function openGuide(shell: ComputerShellState | null) {
+  const view = render(<ComputerChromeGuide shell={shell} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Setup guide…' }));
+  return view;
+}
+
+describe('ComputerChromeGuide', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -105,8 +111,8 @@ describe('ComputerChromeCard', () => {
     },
   ])(
     'renders the $hostManifest host manifest state without the extension ID',
-    ({ hostManifest, title, description }) => {
-      render(<ComputerChromeCard shell={makeShell({ hostManifest })} offline={false} />);
+    async ({ hostManifest, title, description }) => {
+      await openGuide(makeShell({ hostManifest }));
 
       expect(screen.getByText(title)).toBeVisible();
       expect(screen.getByText(description)).toBeVisible();
@@ -115,19 +121,14 @@ describe('ComputerChromeCard', () => {
     },
   );
 
-  it('omits the browsers line when empty and renders the comma-joined list with hover title when populated', () => {
-    const { rerender } = render(
-      <ComputerChromeCard shell={makeShell({ browsers: [] })} offline={false} />,
-    );
-    expect(screen.queryByText(/^Browsers:/)).not.toBeInTheDocument();
+  it('omits the browsers line when empty and renders the comma-joined list with hover title when populated', async () => {
+    const { rerender } = await openGuide(makeShell({ browsers: [] }));
+    expect(screen.queryByTitle(/^Browsers:/)).not.toBeInTheDocument();
 
     rerender(
-      <ComputerChromeCard
-        shell={makeShell({ browsers: ['Arc', 'Aside', 'Google Chrome'] })}
-        offline={false}
-      />,
+      <ComputerChromeGuide shell={makeShell({ browsers: ['Arc', 'Aside', 'Google Chrome'] })} />,
     );
-    const detail = screen.getByText('Browsers: Arc, Aside, Google Chrome');
+    const detail = screen.getByText('Arc, Aside, Google Chrome');
     expect(detail).toBeVisible();
     expect(detail).toHaveAttribute('title', 'Browsers: Arc, Aside, Google Chrome');
   });
@@ -142,12 +143,7 @@ describe('ComputerChromeCard', () => {
     );
     installComputerBridge({ refreshChrome });
 
-    render(
-      <ComputerChromeCard
-        shell={makeShell({ hostManifest: 'installed', browsers: ['Aside'] })}
-        offline={false}
-      />,
-    );
+    await openGuide(makeShell({ hostManifest: 'installed', browsers: ['Aside'] }));
 
     const user = userEvent.setup();
     const button = screen.getByRole('button', { name: 'Refresh' });
@@ -182,7 +178,7 @@ describe('ComputerChromeCard', () => {
     installComputerBridge({ refreshChrome });
     const toastSpy = vi.spyOn(toastStore, 'showErrorToast').mockImplementation(() => {});
 
-    render(<ComputerChromeCard shell={makeShell({ hostManifest: 'failed' })} offline={false} />);
+    await openGuide(makeShell({ hostManifest: 'failed' }));
 
     const user = userEvent.setup();
     const button = screen.getByRole('button', { name: 'Refresh' });
@@ -195,8 +191,8 @@ describe('ComputerChromeCard', () => {
     });
   });
 
-  it('shows browser-agnostic install steps before any profile connects and hides status when shell is null', () => {
-    render(<ComputerChromeCard shell={null} offline={false} />);
+  it('shows browser-agnostic install steps before any profile connects and hides status when shell is null', async () => {
+    await openGuide(null);
 
     expect(screen.getByText('Connect a browser profile')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Refresh' })).not.toBeInTheDocument();

@@ -75,7 +75,7 @@ export function ComputerChromeRow({
             <Globe />
           </ItemMedia>
           <ItemContent className="min-w-0">
-            <ItemTitle className="min-w-0">
+            <ItemTitle className="flex items-center gap-2">
               <span className="truncate" title={label}>
                 {label}
               </span>

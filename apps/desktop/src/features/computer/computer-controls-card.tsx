@@ -3,39 +3,26 @@ import { CircleStop } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
 import { Card } from '@atd/ui/components/card';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
-} from '@atd/ui/components/item';
+import { ItemGroup } from '@atd/ui/components/item';
 import { Spinner } from '@atd/ui/components/spinner';
 import type { ComputerShellState } from '../../client/computer-contract';
+import type { SettingsSnapshot } from '../../client/settings-contract';
 import { showErrorToast, showToast } from '../../components/toast-store';
 import { SettingsSwitchRow } from '../settings/settings-switch-row';
-import { computerBridge, refreshComputer } from './use-computer';
 import { ComputerTypingControls } from './computer-typing-controls';
+import { ComputerVisionRow } from './computer-vision-row';
+import { computerBridge, refreshComputer } from './use-computer';
 
-/**
- * The page-wide controls of computer use: the live pointer switch, on until turned off, and Stop
- * all, which ends every run's computer work at once. Stop all stays available whenever the service
- * answers, since which runs are busy is only read every few seconds; its outcome, runs stopped or
- * none, is said in a toast because the runs it ends are out of sight.
- */
 export function ComputerControlsCard({
   shell,
-  offline,
+  snapshot,
 }: {
   shell: ComputerShellState | null;
-  /** No service connection: nothing can be stopped. */
-  offline: boolean;
+  snapshot: SettingsSnapshot | null;
 }) {
   const { t } = useTranslation('settings');
   const bridge = computerBridge();
   const [pointerPending, setPointerPending] = useState(false);
-  const [stopping, setStopping] = useState(false);
   function setPointer(visible: boolean) {
     if (!bridge) return;
     setPointerPending(true);
@@ -44,6 +31,30 @@ export function ComputerControlsCard({
       .catch(showErrorToast)
       .finally(() => setPointerPending(false));
   }
+  return (
+    <Card size="sm" className="settings-card">
+      <ItemGroup>
+        <SettingsSwitchRow
+          id="settings-computer-pointer"
+          anchor="computer-pointer"
+          title={t('computer.pointer.title')}
+          checked={shell?.pointerVisible ?? true}
+          pending={pointerPending}
+          disabled={!bridge || !shell}
+          onCheckedChange={setPointer}
+        />
+        <ComputerTypingControls shell={shell} />
+        <ComputerVisionRow snapshot={snapshot} />
+      </ItemGroup>
+    </Card>
+  );
+}
+
+/** Stay available even between status refreshes, when a run may have just started. */
+export function StopComputerUse({ offline }: { offline: boolean }) {
+  const { t } = useTranslation('settings');
+  const bridge = computerBridge();
+  const [stopping, setStopping] = useState(false);
   async function stopAll() {
     if (!bridge || stopping) return;
     setStopping(true);
@@ -62,52 +73,23 @@ export function ComputerControlsCard({
     setStopping(false);
   }
   return (
-    <Card size="sm" className="settings-card">
-      <ItemGroup>
-        <SettingsSwitchRow
-          id="settings-computer-pointer"
-          anchor="computer-pointer"
-          title={t('computer.pointer.title')}
-          description={t('computer.pointer.description')}
-          checked={shell?.pointerVisible ?? true}
-          pending={pointerPending}
-          disabled={!bridge || !shell}
-          onCheckedChange={setPointer}
-        />
-        <ComputerTypingControls shell={shell} />
-        <Item asChild size="sm" className="settings-card-row">
-          <li data-settings-anchor="computer-stop-all">
-            <ItemContent className="min-w-[min(200px,100%)]">
-              <ItemTitle className="whitespace-normal">{t('computer.stopAll.action')}</ItemTitle>
-              <ItemDescription
-                id="settings-computer-stop-description"
-                className="whitespace-normal"
-              >
-                {t('computer.stopAll.description')}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions className="ml-auto">
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                disabled={!bridge || offline}
-                aria-describedby="settings-computer-stop-description"
-                aria-busy={stopping || undefined}
-                aria-disabled={stopping || undefined}
-                onClick={() => void stopAll()}
-              >
-                {stopping ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <CircleStop data-icon="inline-start" />
-                )}
-                {t('computer.stopAll.button')}
-              </Button>
-            </ItemActions>
-          </li>
-        </Item>
-      </ItemGroup>
-    </Card>
+    <Button
+      data-settings-anchor="computer-stop-all"
+      title={t('computer.stopAll.description')}
+      aria-description={t('computer.stopAll.description')}
+      type="button"
+      variant="glass"
+      disabled={!bridge || offline}
+      aria-busy={stopping || undefined}
+      aria-disabled={stopping || undefined}
+      onClick={() => void stopAll()}
+    >
+      {stopping ? (
+        <Spinner data-icon="inline-start" />
+      ) : (
+        <CircleStop className="text-destructive" data-icon="inline-start" />
+      )}
+      {t('computer.stopAll.action')}
+    </Button>
   );
 }

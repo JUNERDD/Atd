@@ -26,22 +26,22 @@ There is no switch to turn computer use on: every task you start can use it. Wha
 
 ### Permissions
 
-In Mac apps, Atd needs two macOS permissions. Under Status in Settings › Computer use, a row appears for each one that is off, with Open System Settings beside it:
+In Mac apps, Atd needs two macOS permissions. Under Status and permissions in Settings › Computer use, a row appears for each one that is off, with Open System Settings beside it:
 
 - **App control.** Allow Atd under Device Control and Data Access (Accessibility on earlier macOS versions), so it can read and operate the controls of apps.
 - **Screen Recording.** Atd uses it to save pictures of a target as evidence.
 
-Then, under Screen access in the same group, choose Prepare screen access. macOS may ask whether Atd can capture the screen, and preparing it here means the question never interrupts a task. If macOS asks again later, prepare it again. Until you do, a task works through the controls it can read and asks you to prepare screen access when it needs pictures.
+Then, next to Screen access, choose **Prepare…**. macOS may ask whether Atd can capture the screen, and preparing it here means the question never interrupts a task. If macOS asks again later, prepare it again. Until you do, a task works through the controls it can read and asks you to prepare screen access when it needs pictures.
 
 ### The browser engine
 
-Websites need the browser engine, an add-on that is not part of the Atd download. Under Engines in Settings › Computer use, choose Install on Browser engine; the card shows the download size first. Atd downloads, checks and installs it while it runs, with no restart. Once installed, it updates itself when a new version of Atd needs a newer one. Remove deletes its files, and websites stop working until you install it again.
+Websites need the browser engine, an add-on that is not part of the Atd download. Under Engines and extensions in Settings › Computer use, choose Install on Browser engine; the card shows the download size first. Atd downloads, checks and installs it while it runs, with no restart. Once installed, it updates itself when a new version of Atd needs a newer one. Remove deletes its files, and websites stop working until you install it again.
 
 The engine works in Google Chrome, so install Chrome too. If Chrome is missing when you add a browser environment, Atd says so and offers Get Google Chrome.
 
 ### Screen understanding
 
-Before each step, a model reads the latest pictures of the screens Atd works with. By default that is the task's own model (Follow task model). To use another model that can read images, choose it under Screen understanding › Vision model.
+Before each step, a model reads the latest pictures of the screens Atd works with. By default that is the task's own model (Follow task model). To use another model that can read images, choose it under Controls › Screen understanding.
 
 ## Approve apps and websites
 
@@ -66,10 +66,12 @@ Each target's More menu offers Sign in again, for a browser environment, and Dis
 
 ## Work in your own Chrome
 
-With Atd for Chrome, you can ask Atd about any webpage you are reading and let it work in your own Chrome—or another signed Chromium browser such as Arc—signed in as you. Driving sites needs the browser engine too. Atd for Chrome is not in the Chrome Web Store: Atd keeps it in a folder on your Mac and updates it when Atd updates. Settings › Computer use › Atd for Chrome shows the folder and these steps:
+With Atd for Chrome, you can ask Atd about any webpage you are reading and let it work in your own Chrome—or another signed Chromium browser such as Arc—signed in as you. Driving sites needs the browser engine too. Atd for Chrome is not in the Chrome Web Store: Atd keeps it in a folder on your Mac and updates it when Atd updates.
 
-1. Open `chrome://extensions` and turn on Developer mode.
-2. Click Load unpacked and choose the folder Atd shows. Show in Finder opens it.
+In Settings › Computer use, click **Setup guide…** next to Atd for Chrome to see the folder and follow these steps.
+
+1. Click **Open extensions** and turn on Developer mode at `chrome://extensions`.
+2. Click **Show in Finder** to locate the extension folder. In the browser, click Load unpacked and select that folder.
 3. Click Atd for Chrome in the toolbar, choose Connect…, then confirm in Atd after checking that both sides show the same 4-character code.
 
 The connected profile then appears under Atd for Chrome with the number of sites you allowed. To connect another profile, load Atd for Chrome in it and choose Connect… there. In the extension panel's More › Extension Settings…, you can choose whether clicking the toolbar button opens Ask on This Page or Open Side Panel, open `chrome://extensions/shortcuts` to change shortcuts, and remove allowed websites.
@@ -112,7 +114,7 @@ You can watch in several places:
 ## Stop computer use
 
 - **One task.** Choose Stop task in the task panel. Atd stops that task's work in apps and websites.
-- **Everything.** In Settings › Computer use, under Controls, choose Stop all. It ends everything Atd is doing on websites and apps, in tasks and automations alike.
+- **Everything.** In Settings › Computer use, choose Stop all computer use in the bottom-right corner. It ends everything Atd is doing on websites and apps, in tasks and automations alike.
 - **In your own Chrome.** Choose Stop on the page's overlay, or Cancel on Chrome's debugging bar.
 - **For good.** Disconnect the target under Targets, or the profile under Atd for Chrome. A shared screen stops when the task ends, or when you stop sharing in macOS.
 
@@ -139,7 +141,7 @@ If an action changed something of yours, such as the app in front, the clipboard
 - Unless the model is checked for acting on pictures of the screen, Atd works only through the controls it can read and the text it recognizes. A control it can only see, such as an icon without text, is a step for you.
 - A task can use up to eight apps and sites in one run. Only the task itself can ask for new access; its subagents cannot.
 - Only one copy of Atd at a time can act on apps and websites.
-- Automations cannot ask for access. To repeat computer work on a schedule, do it once in a task and ask Atd to turn the task into an automation. Then, in Settings › Automations, choose Run trial and, once the trial passes, Save and authorize. In this version automations work only on websites in a browser environment: under Status, Apps shows Ready for tasks; not yet for automations.
+- Automations cannot ask for access. To repeat computer work on a schedule, do it once in a task and ask Atd to turn the task into an automation. Then, in Settings › Automations, choose Run trial and, once the trial passes, Save and authorize. In this version automations work only on websites in a browser environment. Open Details under Status and permissions to check whether apps support automations.
 
 ## Related
 

@@ -46,11 +46,16 @@ export function AddonCard({
   id,
   title,
   description,
+  anchor,
+  compact = false,
   children,
 }: {
   id: string;
   title: string;
   description: ReactNode;
+  /** Keep setup details to one line and installation secondary to the page action. */
+  compact?: boolean;
+  anchor?: string;
   /** Integration-specific recovery actions; install/remove behavior stays with this card. */
   children?: ReactNode;
 }) {
@@ -85,8 +90,18 @@ export function AddonCard({
   ) : null;
 
   const install = (label: string, Icon: typeof Download) => (
-    <Button type="button" disabled={card.disabled} onClick={card.install}>
-      {installing ? <Spinner data-icon="inline-start" /> : <Icon data-icon="inline-start" />}
+    <Button
+      type="button"
+      variant={compact ? 'outline' : 'default'}
+      size={compact ? 'sm' : 'default'}
+      disabled={card.disabled}
+      onClick={card.install}
+    >
+      {installing ? (
+        <Spinner data-icon="inline-start" />
+      ) : (
+        !compact && <Icon data-icon="inline-start" />
+      )}
       {label}
     </Button>
   );
@@ -140,12 +155,20 @@ export function AddonCard({
       <ItemContextMenu menu={menu}>
         <Item asChild size="sm" className="settings-card-row">
           <li
+            data-settings-anchor={anchor}
             aria-busy={state === 'working' || (state === 'loading' && !card.loadError) || undefined}
           >
             <ItemContent className="min-w-[min(120px,100%)]">
               <ItemTitle className="whitespace-normal">{title}</ItemTitle>
-              <ItemDescription className="whitespace-normal">{description}</ItemDescription>
-              <AddonDetail state={state} addon={card.addon} loadError={card.loadError} />
+              {!compact && (
+                <ItemDescription className="whitespace-normal">{description}</ItemDescription>
+              )}
+              <AddonDetail
+                state={state}
+                addon={card.addon}
+                loadError={card.loadError}
+                installHint={compact ? description : null}
+              />
             </ItemContent>
             <ItemActions className="ml-auto shrink-0">
               {action}

@@ -115,10 +115,11 @@
       "computerBrowser": "browser chrome profile website sign in login site",
       "computerStop": "stop cancel halt emergency computer",
       "computerEngines": "engine add-on download install remove browser component",
-      "computerChrome": "chrome chromium arc aside brave edge dia vivaldi extension browser profile pair connect disconnect tab daily signed in",
+      "computerChrome": "chrome chromium arc aside brave edge dia vivaldi extension browser profile pair connect disconnect tab daily signed in setup guide refresh install",
       "computerApplication": "application app program window native mac",
       "computerTyping": "computer typing typewriter highlight animation input command",
-      "computerVision": "vision model screen monitor sharing",
+      "computerVision": "vision model screen understanding monitor sharing",
+      "computerStatus": "details background service permissions automation version",
       "computerCapture": "screen access capture recording consent prepare permission prompt",
       "colorTheme": "color theme colour colors palette scheme skin plugin theme nord dracula solarized",
       "panelBackground": "panel background backdrop fill surface transparency transparent opacity opaque translucent see-through tone tint color glass liquid glass blur readability heavy",
@@ -1503,12 +1504,12 @@
   },
   "computer": {
     "title": "Computer use",
-    "description": "Atd requests access to the apps and websites a task needs. Under Auto approval and Always allow, approved access is saved here for later tasks; under Manual approval it lasts for one run. Remove a target here to revoke its saved access. Automations use only their separately authorized scope.",
+    "description": "Manage access to apps and websites, browser connections, and input preferences.",
     "statusLabel": "Computer use status",
     "host": {
       "ready": {
-        "title": "Ready",
-        "description": "Atd can act on your targets in the background. In tasks you run, when the background can’t do a step in an app, Atd briefly brings the app forward and sends that step’s clicks and keys straight to it, without moving your pointer, then switches back to the app you were using."
+        "title": "Service ready",
+        "description": "Atd works in the background. During a task, it may briefly switch to an app without moving your pointer."
       },
       "starting": {
         "title": "Starting…",
@@ -1558,16 +1559,18 @@
     "capture": {
       "title": "Screen access",
       "searchDescription": "Let macOS ask about screen capture here, never in the middle of a task.",
-      "notPrepared": "macOS may ask whether Atd can capture the screen directly. Prepare it here so the question never interrupts a task.",
+      "notPrepared": "Approve screen capture now to avoid a prompt during a task.",
       "preparing": "If macOS asks whether Atd can capture the screen, allow it.",
-      "prepared": "Prepared on {{time}}. If macOS asks again later, prepare it again here.",
+      "prepared": "Prepared {{time}}",
       "denied": "macOS didn’t allow screen capture. Turn on Screen Recording for Atd in System Settings, then try again.",
       "unavailable": "Atd couldn’t prepare screen access just now. Try again in a moment.",
-      "prepare": "Prepare screen access"
+      "prepare": "Prepare screen access",
+      "start": "Prepare…",
+      "again": "Prepare again…"
     },
     "pointer": {
       "title": "Show live pointer",
-      "description": "While Atd acts on a target you can see, mark where it is working. This only changes what you see."
+      "description": "Mark where Atd is working on screen."
     },
     "targets": {
       "title": "Targets",
@@ -1587,31 +1590,30 @@
       "disconnectTitle": "Disconnect {{name}}?",
       "disconnectDescription": "Tasks and automations can no longer use it, and automations authorized for it stop running until you authorize them again. Sign-in data in its browser environment is kept.",
       "add": "Add target",
-      "browserHint": "A website you sign in to",
-      "emptyTitle": "No targets yet",
-      "emptyDescription": "Add a browser environment for a website, or an app Atd may work in.",
-      "needsEngine": "Install the engine first",
+      "emptyDescription": "Atd requests access to apps and websites as needed.",
+      "needsEngine": "Engine required",
       "addApplication": "Add application",
-      "applicationHint": "An app whose windows Atd works in"
+      "access": "Manual approval lasts for one run. Auto approval and Always allow save access until you disconnect the target. Approve automations separately.",
+      "offline": "Connect to the service to add targets.",
+      "loading": "Loading targets…"
     },
     "stopAll": {
       "action": "Stop all computer use",
-      "description": "Ends everything Atd is doing on websites and apps, in tasks and automations alike.",
+      "description": "Stop actions in apps and on websites across all tasks and automations.",
       "stopped_one": "Stopped computer use in {{count}} run.",
       "stopped_other": "Stopped computer use in {{count}} runs.",
-      "nothing": "Nothing was acting on a target.",
-      "button": "Stop all"
+      "nothing": "Nothing was acting on a target."
     },
     "browser": {
       "title": "Add browser environment",
-      "description": "Atd opens a separate Chrome profile just for this, never your everyday one. Sign in there; the environment is added when you finish.",
+      "description": "Sign in to a separate Chrome profile. Your everyday profile stays private.",
       "label": "Name",
       "labelPlaceholder": "Team expense form",
       "startUrl": "Start page",
       "origins": "Allowed sites",
-      "originsNote": "One site per line. Atd won’t open pages outside them. Leave empty to allow only the start page’s site.",
-      "waiting": "Sign in in the window Atd opened. This finishes when you’re done there.",
-      "preparing": "Waiting for sign-in…",
+      "originsNote": "One site per line. Leave blank to allow only the start page’s site.",
+      "waiting": "Use the new window to sign in.",
+      "preparing": "Waiting…",
       "add": "Add and sign in",
       "errors": {
         "label": "Enter a name.",
@@ -1628,12 +1630,12 @@
     },
     "cancel": "Cancel",
     "groups": {
-      "status": "Status",
+      "status": "Status and permissions",
       "controls": "Controls",
-      "engines": "Engines"
+      "engines": "Engines and extensions"
     },
     "engines": {
-      "searchDescription": "Download or remove the browser engine that website targets run on."
+      "searchDescription": "Install or remove the engine that operates websites in either browser."
     },
     "chrome": {
       "title": "Atd for Chrome",
@@ -1659,15 +1661,19 @@
           "description": "Click Refresh or reopen Atd to try again."
         }
       },
-      "addProfile": "To add another profile, load {{name}} in it and choose Connect…",
       "install": {
         "title": "Connect a browser profile",
-        "extensions": "Open <page>chrome://extensions</page> and turn on Developer mode.",
-        "load": "Click Load unpacked and choose the {{folder}} folder of the {{name}} build.",
-        "loadFolder": "Click Load unpacked and choose this folder:",
-        "loadPreparing": "Click Load unpacked and choose the folder Atd is preparing. It appears here when it’s ready.",
-        "loadFailed": "Atd couldn’t prepare the extension folder. Click Refresh to try again.",
-        "connect": "Click {{name}} in the toolbar, choose Connect…, then confirm in Atd."
+        "developer": "Enable Developer mode",
+        "open": "Open extensions",
+        "loadTitle": "Load the extension",
+        "load": "Click Load unpacked and select the {{folder}} folder in the {{name}} build.",
+        "loadFolder": "Click Load unpacked and select the Atd extension folder.",
+        "path": "Show folder path",
+        "loadPreparing": "Preparing the extension folder…",
+        "loadFailed": "Click Refresh to prepare the extension folder again.",
+        "pair": "Check the pairing code",
+        "connect": "Choose Connect… in {{name}} on the browser toolbar. If both four-digit codes match, allow the connection in Atd.",
+        "done": "Done"
       },
       "connected": "Connected",
       "sites_one": "{{count}} site allowed",
@@ -1677,17 +1683,21 @@
       "outdated": "Loaded from another folder, so it can’t update. Remove it in <page>chrome://extensions</page>, then load the folder Atd keeps.",
       "disconnect": "Disconnect",
       "disconnectTitle": "Disconnect {{name}}?",
-      "disconnectDescription": "Atd stops working in this profile and removes the sites you allowed there. To reconnect, choose Connect… in {{name}}."
+      "disconnectDescription": "Atd stops working in this profile and removes the sites you allowed there. To reconnect, choose Connect… in {{name}}.",
+      "guide": "Setup guide…",
+      "folderFailed": "Couldn’t prepare the extension folder",
+      "description": "Use your existing browser sign-ins."
     },
     "application": {
       "title": "Add application",
-      "description": "Atd works in this app’s windows in the background. In tasks you run, when the background can’t do a step, Atd briefly brings the app forward and sends that step’s clicks and keys straight to it, without moving your pointer, then switches back to the app you were using. It checks what it can read without opening or activating the app.",
+      "description": "Atd checks the app without opening it. During tasks, Atd may briefly bring it forward without moving your pointer.",
       "label": "Name",
       "labelPlaceholder": "Calendar",
       "app": "App",
       "noApp": "No app chosen",
       "chooseApp": "Choose app…",
       "add": "Add application",
+      "adding": "Adding…",
       "errors": {
         "label": "Enter a name.",
         "app": "Choose an app.",
@@ -1695,14 +1705,14 @@
       },
       "probe": {
         "title": "{{name}} was added",
-        "description": "What Atd could read of the app just now, without opening or activating it:",
+        "description": "Atd checked access without opening or activating the app.",
         "windows_one": "{{count}} open window",
         "windows_other": "{{count}} open windows",
         "noWindows": "No open windows. Atd can work once one is open.",
         "tree": "Atd can read its controls.",
-        "noTree": "Atd can’t read its controls yet. Check app control access under Status.",
+        "noTree": "Atd can’t read its controls yet. Check app control access under Status and permissions.",
         "screenshot": "Atd can take pictures of its windows.",
-        "noScreenshot": "Atd can’t take pictures of its windows yet. Check Screen Recording under Status.",
+        "noScreenshot": "Atd can’t take pictures of its windows yet. Check Screen Recording under Status and permissions.",
         "done": "Done"
       }
     },
@@ -1714,22 +1724,23 @@
     },
     "typing": {
       "title": "Type text gradually",
-      "description": "Use the Command typing pace in apps and browsers. Unsupported fields receive text all at once. This setting is independent of Commands.",
+      "description": "Enter text gradually in supported fields. Other fields fill all at once.",
       "reducedMotion": "Reduce Motion is on, so text is entered all at once. Your typing preference is kept."
     },
     "typingAnimation": {
       "title": "Highlight new text",
-      "description": "Briefly highlight the input as text arrives, even when gradual typing is off. Reduced Motion keeps only the highlight."
+      "description": "Briefly highlight inserted text, even when entered all at once."
     },
     "vision": {
       "title": "Screen understanding",
       "model": "Vision model",
       "followTask": "Follow task model",
-      "description": "Reads the latest screens before each step.",
+      "description": "Choose the vision model that reads the latest screenshot at each step.",
       "choose": "Choose vision model: {{model}}",
       "search": "Search image-capable models",
       "unavailable": "Model unavailable. Reconnect or choose another."
-    }
+    },
+    "details": "Details"
   },
   "interfaceLayout": {
     "title": "Interface layout",

@@ -13,6 +13,7 @@ import {
 } from '@atd/ui/components/dialog';
 import { Input } from '@atd/ui/components/input';
 import { Label } from '@atd/ui/components/label';
+import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { Spinner } from '@atd/ui/components/spinner';
 import { showErrorToast } from '../../components/toast-store';
 import { messageOf } from '../../lib/errors';
@@ -109,7 +110,11 @@ export function ComputerApplicationDialog({
                 {t('computer.application.probe.description')}
               </DialogDescription>
             </DialogHeader>
-            <ComputerProbeResult probe={added.probe} />
+            <ScrollArea className="panel-dialog-scroll" gutter="stable" scrollShadow>
+              <div className="panel-dialog-body">
+                <ComputerProbeResult probe={added.probe} />
+              </div>
+            </ScrollArea>
             <DialogFooter>
               <Button onClick={() => close(false)}>{t('computer.application.probe.done')}</Button>
             </DialogFooter>
@@ -122,46 +127,53 @@ export function ComputerApplicationDialog({
                 {t('computer.application.description')}
               </DialogDescription>
             </DialogHeader>
-            <div className="settings-field">
-              <Label htmlFor="computer-application-label">{t('computer.application.label')}</Label>
-              <Input
-                id="computer-application-label"
-                value={label}
-                maxLength={120}
-                placeholder={t('computer.application.labelPlaceholder')}
-                disabled={pending}
-                aria-invalid={Boolean(labelError) || undefined}
-                aria-describedby={labelError ? 'computer-application-label-error' : undefined}
-                onChange={(event) => setLabel(event.target.value)}
-              />
-              {labelError && (
-                <FieldError id="computer-application-label-error">{labelError}</FieldError>
-              )}
-            </div>
-            <div className="settings-field">
-              <Label id="computer-application-app-label">{t('computer.application.app')}</Label>
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span
-                  id="computer-application-app-name"
-                  className="min-w-0 flex-1 truncate text-sm data-[empty]:text-muted-foreground"
-                  data-empty={app ? undefined : ''}
-                >
-                  {app?.name ?? t('computer.application.noApp')}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={pending}
-                  aria-describedby="computer-application-app-label computer-application-app-name"
-                  onClick={() => void chooseApp()}
-                >
-                  {t('computer.application.chooseApp')}
-                </Button>
+            <ScrollArea className="panel-dialog-scroll" gutter="stable" scrollShadow>
+              <div className="panel-dialog-body">
+                <div className="settings-field">
+                  <Label htmlFor="computer-application-label">
+                    {t('computer.application.label')}
+                  </Label>
+                  <Input
+                    id="computer-application-label"
+                    value={label}
+                    maxLength={120}
+                    placeholder={t('computer.application.labelPlaceholder')}
+                    disabled={pending}
+                    aria-invalid={Boolean(labelError) || undefined}
+                    aria-describedby={labelError ? 'computer-application-label-error' : undefined}
+                    onChange={(event) => setLabel(event.target.value)}
+                  />
+                  {labelError && (
+                    <FieldError id="computer-application-label-error">{labelError}</FieldError>
+                  )}
+                </div>
+                <div className="settings-field">
+                  <Label id="computer-application-app-label">{t('computer.application.app')}</Label>
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span
+                      id="computer-application-app-name"
+                      title={app?.name}
+                      className="min-w-0 flex-1 truncate text-sm data-[empty]:text-muted-foreground"
+                      data-empty={app ? undefined : ''}
+                    >
+                      {app?.name ?? t('computer.application.noApp')}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={pending}
+                      aria-describedby="computer-application-app-label computer-application-app-name"
+                      onClick={() => void chooseApp()}
+                    >
+                      {t('computer.application.chooseApp')}
+                    </Button>
+                  </div>
+                </div>
+                {failure && <FieldError id="computer-application-failure">{failure}</FieldError>}
               </div>
-            </div>
-            {failure && <FieldError id="computer-application-failure">{failure}</FieldError>}
-            <DialogFooter>
+            </ScrollArea>
+            <DialogFooter className="@container">
               <Button variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
                 {t('computer.cancel')}
               </Button>
@@ -173,9 +185,9 @@ export function ComputerApplicationDialog({
                 {pending ? (
                   <Spinner data-icon="inline-start" />
                 ) : (
-                  <AppWindow data-icon="inline-start" />
+                  <AppWindow className="hidden @xs:block" data-icon="inline-start" />
                 )}
-                {t('computer.application.add')}
+                {pending ? t('computer.application.adding') : t('computer.application.add')}
               </Button>
             </DialogFooter>
           </>

@@ -41,10 +41,9 @@
     "request": "请求未能发出。"
   },
   "computer": {
-    "label": "引擎",
     "browser": {
       "title": "浏览器引擎",
-      "description": "在 Atd 专用的受管 Chrome 配置文件中操作网页，与你日常使用的浏览器互相隔离。"
+      "description": "操作网页所需"
     }
   },
   "wps": {

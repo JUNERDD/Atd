@@ -188,36 +188,29 @@ export function PermissionsSectionPlaceholder({ label }: { label: string }) {
   );
 }
 
-/**
- * Matches `ComputerSettings`: overview heading with Add target button over Engines, Atd for
- * Chrome, and Status cards inside a block container so heading/group margins collapse identically.
- */
+/** The targets heading and the first three groups of ComputerSettings. */
 export function ComputerSectionPlaceholder({ label }: { label: string }) {
   return (
     <LoadingPlaceholder label={label}>
-      <div className="settings-computer-settings">
-        <SettingsHeadingPlaceholder
-          toolbarSlot={<Skeleton className="h-8 w-28 shrink-0 rounded-2xl" />}
-        />
-        <div className="settings-shortcut-groups">
-          <div className="settings-shortcut-group">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+        <div className="settings-shortcut-group">
+          <div className="flex items-center justify-between">
             <TextPlaceholder width="quarter" />
-            <Card size="sm" className="settings-card">
-              <ItemsPlaceholder count={1} size="sm" media="none" trailing="button" inCard />
-            </Card>
+            <Skeleton className="h-7 w-28 shrink-0 rounded-2xl" />
           </div>
-          <div className="settings-shortcut-group">
-            <TextPlaceholder width="third" />
-            <Card size="sm" className="settings-card">
-              <ItemsPlaceholder count={2} size="sm" media="icon" trailing="button" inCard />
-            </Card>
-          </div>
-          <div className="settings-shortcut-group">
-            <TextPlaceholder width="quarter" />
-            <Card size="sm" className="settings-card">
-              <ItemsPlaceholder count={3} size="sm" media="icon" trailing="none" inCard />
-            </Card>
-          </div>
+          <TextPlaceholder width="twoFifths" />
+        </div>
+        <div className="settings-shortcut-group">
+          <TextPlaceholder width="third" />
+          <Card size="sm" className="settings-card">
+            <ItemsPlaceholder count={2} size="sm" media="icon" trailing="button" inCard />
+          </Card>
+        </div>
+        <div className="settings-shortcut-group">
+          <TextPlaceholder width="quarter" />
+          <Card size="sm" className="settings-card">
+            <ItemsPlaceholder count={2} size="sm" media="none" trailing="button" inCard />
+          </Card>
         </div>
       </div>
     </LoadingPlaceholder>

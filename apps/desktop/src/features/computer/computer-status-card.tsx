@@ -7,13 +7,17 @@ import {
   Globe,
   Lock,
   Monitor,
-  ScanEye,
   ShieldAlert,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { CapabilityProfile, ComputerStatusResponse } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
 import { Card } from '@atd/ui/components/card';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@atd/ui/components/collapsible';
 import {
   Item,
   ItemActions,
@@ -27,74 +31,61 @@ import { Spinner } from '@atd/ui/components/spinner';
 import type { ComputerShellState } from '../../client/computer-contract';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import { showErrorToast } from '../../components/toast-store';
+import { SettingsDisclosure } from '../settings/settings-disclosure';
 import { useCaptureConsent, type CaptureConsentView } from './use-capture-consent';
 
 type HostState = ComputerShellState['host'];
 
 const HOST_ICONS: Record<HostState, ReactNode> = {
-  ready: <CircleCheck />,
+  ready: <CircleCheck className="text-status-green" />,
   starting: <CircleDashed />,
   locked: <Lock />,
   unavailable: <CircleOff />,
 };
 
-/**
- * One row of a status card (this one and Atd for Chrome's): an icon, a title and a wrapping
- * description, and at the trailing edge an optional action or a secondary value such as an
- * engine's version. The text keeps at least 200px, as in the other settings cards, so a trailing
- * part that does not fit beside it moves below instead of squeezing it. `note` adds a line of what
- * it can do; `detail` is the shell's own words for a failure: kept to two lines so a long path or
- * error cannot flood the card, with the whole text on hover.
- */
+/** Keep each icon with its label when a trailing action wraps onto its own line. */
 export function StatusRow({
   icon,
   title,
   description,
-  note,
   detail,
   action,
   anchor,
+  children,
 }: {
   icon: ReactNode;
   title: string;
-  description: string;
-  note?: string | undefined;
+  description?: string | undefined;
   detail?: string | undefined;
   action?: ReactNode;
   anchor?: string;
+  children?: ReactNode;
 }) {
   return (
     <Item asChild size="sm" className="settings-card-row">
       <li data-settings-anchor={anchor}>
-        <ItemMedia variant="icon">{icon}</ItemMedia>
-        <ItemContent className="min-w-[min(200px,100%)]">
-          <ItemTitle className="whitespace-normal">{title}</ItemTitle>
-          <ItemDescription className="whitespace-normal">{description}</ItemDescription>
-          {note ? (
-            <ItemDescription className="text-xs whitespace-normal">{note}</ItemDescription>
-          ) : null}
-          {detail ? (
-            <ItemDescription
-              className="line-clamp-2 text-xs break-words whitespace-normal"
-              title={detail}
-            >
-              {detail}
-            </ItemDescription>
-          ) : null}
-        </ItemContent>
-        {action && <ItemActions className="ml-auto">{action}</ItemActions>}
+        <div className="flex min-w-[min(120px,100%)] flex-1 items-center gap-3.5">
+          <ItemMedia variant="icon">{icon}</ItemMedia>
+          <ItemContent className="wrap-anywhere">
+            <ItemTitle className="whitespace-normal">{title}</ItemTitle>
+            {description && (
+              <ItemDescription className="whitespace-normal">{description}</ItemDescription>
+            )}
+            {detail ? (
+              <ItemDescription className="text-xs wrap-anywhere whitespace-normal" title={detail}>
+                {detail}
+              </ItemDescription>
+            ) : null}
+          </ItemContent>
+        </div>
+        {action && <ItemActions className="ml-auto max-w-full">{action}</ItemActions>}
+        {children}
       </li>
     </Item>
   );
 }
 
-/**
- * Screen access: whether screen capture was prepared for this app build, with the one action that
- * prepares it (again), so macOS asks here and never in the middle of a task. The description says
- * which state the row is in; the button keeps one label and one icon slot, which shows a spinner
- * while macOS may be asking, so it has the same width in every state and sits in the same place:
- * beside the text where both fit, below it where they do not.
- */
+/** Only show a second line while macOS is asking or when there is a result to report. */
 function CaptureConsentRow({ shell }: { shell: ComputerShellState }) {
   const { t, i18n } = useTranslation('settings');
   const { view, prepare, available } = useCaptureConsent(shell);
@@ -121,35 +112,28 @@ function CaptureConsentRow({ shell }: { shell: ComputerShellState }) {
       anchor="computer-capture"
       icon={<Monitor />}
       title={t('computer.capture.title')}
-      description={description(view)}
+      description={view.phase === 'notPrepared' ? undefined : description(view)}
       action={
         <Button
           type="button"
           variant="outline"
           size="sm"
           disabled={!available}
+          aria-description={view.phase === 'notPrepared' ? description(view) : undefined}
+          title={view.phase === 'notPrepared' ? description(view) : undefined}
           aria-busy={preparing || undefined}
           aria-disabled={preparing || undefined}
           onClick={() => void prepare()}
         >
-          {preparing ? <Spinner data-icon="inline-start" /> : <ScanEye data-icon="inline-start" />}
-          {t('computer.capture.prepare')}
+          {preparing && <Spinner data-icon="inline-start" />}
+          {t(view.phase === 'prepared' ? 'computer.capture.again' : 'computer.capture.start')}
         </Button>
       }
     />
   );
 }
 
-/**
- * What computer use can do right now: the host (ready, held by another Atd, starting or
- * unavailable), each engine's readiness with its version at the trailing edge, what its published
- * profile can do in plain words (in the background, also in the foreground where its host can fall
- * back to it for a task, and whether it was checked for automations, unless its state already says
- * it was not) and, when it failed, the shell's own words; the system permissions apps need with
- * the way to System Settings (Accessibility also when macOS withholds posting input to apps, which
- * System Settings lists under it); and Screen access once the shell reports its state. The shell
- * reports the host and engines; before its first report the service's view stands in.
- */
+/** Keep permissions and engine failures visible even with the runtime details collapsed. */
 export function ComputerStatusCard({
   shell,
   status,
@@ -203,48 +187,85 @@ export function ComputerStatusCard({
       />
     );
   return (
-    <Card size="sm" className="settings-card">
-      <ItemGroup aria-label={t('computer.statusLabel')}>
-        <StatusRow
-          anchor="computer-status"
-          icon={HOST_ICONS[host]}
-          title={t(`computer.host.${host}.title`)}
-          description={t(`computer.host.${host}.description`)}
-        />
-        {/* The browser engine shows only in the Engines group above while its add-on is absent. */}
-        {engines.map((engine) => {
-          const profile = profiles.get(engine.engine);
-          const version = profile?.engineVersion;
-          return (
-            <StatusRow
-              key={engine.engine}
-              icon={engine.engine === 'playwright' ? <Globe /> : <AppWindow />}
-              title={t(`computer.engine.${engine.engine}`)}
-              description={t(`computer.engineState.${engine.state}`)}
-              note={capability(profile, engine.state === 'unqualified')}
-              detail={engine.detail || undefined}
-              action={
-                version && (
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    {t('computer.engineVersion', { version })}
-                  </span>
-                )
-              }
-            />
-          );
-        })}
-        {permission(
-          'accessibility',
-          snapshot?.accessibilityTrusted === false || shell?.postEventAccess === false,
-          settings?.requestAccessibility,
-        )}
-        {permission(
-          'screenRecording',
-          snapshot?.screenRecordingTrusted === false,
-          settings?.requestScreenRecording,
-        )}
-        {shell && <CaptureConsentRow shell={shell} />}
-      </ItemGroup>
-    </Card>
+    <Collapsible>
+      <Card size="sm" className="settings-card">
+        <ItemGroup aria-label={t('computer.statusLabel')}>
+          <StatusRow
+            anchor="computer-status"
+            icon={HOST_ICONS[host]}
+            title={t(`computer.host.${host}.title`)}
+            description={host === 'ready' ? undefined : t(`computer.host.${host}.description`)}
+            action={
+              engines.length > 0 && (
+                <CollapsibleTrigger asChild>
+                  <SettingsDisclosure className="min-h-7 text-sm">
+                    {t('computer.details')}
+                  </SettingsDisclosure>
+                </CollapsibleTrigger>
+              )
+            }
+          >
+            {engines.length > 0 && (
+              <CollapsibleContent className="basis-full">
+                <div className="flex flex-col gap-3 border-t pt-3 text-sm wrap-anywhere">
+                  {host === 'ready' && (
+                    <p className="text-muted-foreground">{t('computer.host.ready.description')}</p>
+                  )}
+                  <dl className="flex flex-col gap-3">
+                    {engines.map((engine) => {
+                      const profile = profiles.get(engine.engine);
+                      const note = capability(profile, engine.state === 'unqualified');
+                      return (
+                        <div
+                          key={engine.engine}
+                          className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
+                        >
+                          <dt className="font-medium">{t(`computer.engine.${engine.engine}`)}</dt>
+                          {profile?.engineVersion && (
+                            <dd className="text-xs text-muted-foreground tabular-nums">
+                              {t('computer.engineVersion', { version: profile.engineVersion })}
+                            </dd>
+                          )}
+                          <dd className="basis-full text-muted-foreground">
+                            {[t(`computer.engineState.${engine.state}`), note]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                </div>
+              </CollapsibleContent>
+            )}
+          </StatusRow>
+          {engines
+            .filter(
+              (engine) =>
+                engine.state === 'unavailable' || engine.state === 'starting' || engine.detail,
+            )
+            .map((engine) => (
+              <StatusRow
+                key={engine.engine}
+                icon={engine.engine === 'playwright' ? <Globe /> : <AppWindow />}
+                title={t(`computer.engine.${engine.engine}`)}
+                description={t(`computer.engineState.${engine.state}`)}
+                detail={engine.detail || undefined}
+              />
+            ))}
+          {permission(
+            'accessibility',
+            snapshot?.accessibilityTrusted === false || shell?.postEventAccess === false,
+            settings?.requestAccessibility,
+          )}
+          {permission(
+            'screenRecording',
+            snapshot?.screenRecordingTrusted === false,
+            settings?.requestScreenRecording,
+          )}
+          {shell && <CaptureConsentRow shell={shell} />}
+        </ItemGroup>
+      </Card>
+    </Collapsible>
   );
 }

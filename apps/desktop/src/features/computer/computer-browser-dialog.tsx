@@ -11,6 +11,7 @@ import {
 } from '@atd/ui/components/dialog';
 import { Input } from '@atd/ui/components/input';
 import { Label } from '@atd/ui/components/label';
+import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { Spinner } from '@atd/ui/components/spinner';
 import { Textarea } from '@atd/ui/components/textarea';
 import type { ComputerPrepareResult } from '@atd/agent-contracts';
@@ -100,66 +101,72 @@ export function ComputerBrowserDialog({
     >
       <DialogContent className="panel-dialog">
         <DialogHeader>
-          <DialogTitle>{t('computer.browser.title')}</DialogTitle>
+          <DialogTitle className="leading-snug whitespace-normal">
+            {t('computer.browser.title')}
+          </DialogTitle>
           <DialogDescription className="whitespace-normal">
             {t('computer.browser.description')}
           </DialogDescription>
         </DialogHeader>
-        <div className="settings-field">
-          <Label htmlFor="computer-browser-label">{t('computer.browser.label')}</Label>
-          <Input
-            id="computer-browser-label"
-            value={label}
-            maxLength={120}
-            placeholder={t('computer.browser.labelPlaceholder')}
-            disabled={pending}
-            {...field('label')}
-            onChange={(event) => setLabel(event.target.value)}
-          />
-          {errors.label && (
-            <FieldError id="computer-browser-label-error">{errors.label}</FieldError>
-          )}
-        </div>
-        <div className="settings-field">
-          <Label htmlFor="computer-browser-start">{t('computer.browser.startUrl')}</Label>
-          <Input
-            id="computer-browser-start"
-            value={startUrl}
-            inputMode="url"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="https://example.com/form"
-            disabled={pending}
-            {...field('startUrl')}
-            onChange={(event) => setStartUrl(event.target.value)}
-          />
-          {errors.startUrl && (
-            <FieldError id="computer-browser-startUrl-error">{errors.startUrl}</FieldError>
-          )}
-        </div>
-        <div className="settings-field">
-          <Label htmlFor="computer-browser-origins">{t('computer.browser.origins')}</Label>
-          <Textarea
-            id="computer-browser-origins"
-            value={origins}
-            rows={3}
-            spellCheck={false}
-            placeholder={toOrigin(startUrl) ?? 'https://example.com'}
-            disabled={pending}
-            {...field('origins')}
-            onChange={(event) => setOrigins(event.target.value)}
-          />
-          <p className="settings-field-note">{t('computer.browser.originsNote')}</p>
-          {errors.origins && (
-            <FieldError id="computer-browser-origins-error">{errors.origins}</FieldError>
-          )}
-        </div>
-        {pending && (
-          <p className="settings-field-note" aria-live="polite">
-            {t('computer.browser.waiting')}
-          </p>
-        )}
-        {failure && <FieldError id="computer-browser-failure">{failure}</FieldError>}
+        <ScrollArea className="panel-dialog-scroll" gutter="stable" scrollShadow>
+          <div className="panel-dialog-body">
+            <div className="settings-field">
+              <Label htmlFor="computer-browser-label">{t('computer.browser.label')}</Label>
+              <Input
+                id="computer-browser-label"
+                value={label}
+                maxLength={120}
+                placeholder={t('computer.browser.labelPlaceholder')}
+                disabled={pending}
+                {...field('label')}
+                onChange={(event) => setLabel(event.target.value)}
+              />
+              {errors.label && (
+                <FieldError id="computer-browser-label-error">{errors.label}</FieldError>
+              )}
+            </div>
+            <div className="settings-field">
+              <Label htmlFor="computer-browser-start">{t('computer.browser.startUrl')}</Label>
+              <Input
+                id="computer-browser-start"
+                value={startUrl}
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="https://example.com/form"
+                disabled={pending}
+                {...field('startUrl')}
+                onChange={(event) => setStartUrl(event.target.value)}
+              />
+              {errors.startUrl && (
+                <FieldError id="computer-browser-startUrl-error">{errors.startUrl}</FieldError>
+              )}
+            </div>
+            <div className="settings-field">
+              <Label htmlFor="computer-browser-origins">{t('computer.browser.origins')}</Label>
+              <Textarea
+                id="computer-browser-origins"
+                value={origins}
+                rows={3}
+                spellCheck={false}
+                placeholder={toOrigin(startUrl) ?? 'https://example.com'}
+                disabled={pending}
+                {...field('origins')}
+                onChange={(event) => setOrigins(event.target.value)}
+              />
+              <p className="settings-field-note">{t('computer.browser.originsNote')}</p>
+              {errors.origins && (
+                <FieldError id="computer-browser-origins-error">{errors.origins}</FieldError>
+              )}
+            </div>
+            {pending && (
+              <p className="settings-field-note" aria-live="polite">
+                {t('computer.browser.waiting')}
+              </p>
+            )}
+            {failure && <FieldError id="computer-browser-failure">{failure}</FieldError>}
+          </div>
+        </ScrollArea>
         <DialogFooter>
           <Button variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
             {t('computer.cancel')}

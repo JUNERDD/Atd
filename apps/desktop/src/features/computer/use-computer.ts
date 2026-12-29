@@ -70,6 +70,7 @@ export function useComputerStatus({
   );
   return {
     available: Boolean(bridge),
+    connected,
     status: data ?? null,
     error: error ? messageOf(error) : null,
     retry: () => void refetch(),
