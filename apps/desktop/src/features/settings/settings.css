@@ -1113,7 +1113,18 @@
   flex-direction: column;
   gap: 8px;
 }
-/* Restore defaults follows every group; its error sits before it on the same line. */
+/* The editor bounds the scroll area. Only the buttons and error can intercept input above it. */
+.settings-action-page {
+  position: relative;
+}
+.settings-action-page > .settings-page-actions {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  margin-top: 0;
+}
+/* Shortcut restore belongs to the shortcut groups, not the entire General page. */
+.settings-page-actions,
 .settings-shortcut-restore {
   display: flex;
   flex-wrap: wrap;
@@ -1121,6 +1132,7 @@
   justify-content: flex-end;
   gap: 8px 12px;
 }
+.settings-page-actions > .settings-inline-error,
 .settings-shortcut-restore > .settings-inline-error {
   flex: 1 1 200px;
 }

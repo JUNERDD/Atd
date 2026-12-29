@@ -44,10 +44,11 @@ function reveal(element: Element) {
 }
 
 function scrollPageToTop() {
-  document
-    .querySelector('.settings-page:not([hidden])')
-    ?.closest('[data-slot="scroll-area-viewport"]')
-    ?.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  const page = document.querySelector('.settings-page:not([hidden])');
+  const viewport =
+    page?.querySelector('.settings-action-page [data-slot="scroll-area-viewport"]') ??
+    page?.closest('[data-slot="scroll-area-viewport"]');
+  viewport?.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
 
 /**
