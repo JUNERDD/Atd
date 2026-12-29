@@ -20,14 +20,24 @@ nonisolated struct WindowSnapshot: Sendable {
   private static let minimumSide: CGFloat = 5
 
   let entries: [Entry]
+  private(set) var keptAtdWindows: Set<Int> = []
 
   var windows: [CaptureWindow] { entries.map(\.window) }
 
-  /// On-screen windows of other apps from the normal level up to open menus, without the
-  /// desktop, invisible windows, the Dock's screen-sized window and other screen overlays
-  /// (``isScreenOverlay(_:pid:displays:)``). The app's own windows are left out: they are not in
-  /// the frozen image either.
-  static func take(through window: CGWindowID? = nil) -> WindowSnapshot {
+  /// Keep only windows visible before the first overlay. Mouse-transparent effects like the
+  /// computer pointer stay out of both the screenshot and window targeting.
+  @MainActor static func forScreenshot(hideAtd: Bool) -> WindowSnapshot {
+    guard !hideAtd else { return take() }
+    let kept = Set(
+      NSApp.windows.filter { $0.isVisible && $0.alphaValue > 0 && !$0.ignoresMouseEvents }
+        .map(\.windowNumber))
+    return take(keeping: kept)
+  }
+
+  /// On-screen windows from the normal level up to open menus, omitting the desktop and
+  /// screen overlays. Atd windows participate only when kept in the frozen image.
+  static func take(through window: CGWindowID? = nil, keeping kept: Set<Int> = []) -> WindowSnapshot
+  {
     // Revalidating a scroll target needs every occluder, but nothing
     // behind the target. Include it only while it is still on screen.
     let options: CGWindowListOption =
@@ -36,7 +46,7 @@ nonisolated struct WindowSnapshot: Sendable {
       : [.optionOnScreenAboveWindow, .optionIncludingWindow, .excludeDesktopElements]
     guard
       let infos = CGWindowListCopyWindowInfo(options, window ?? kCGNullWindowID) as? [[String: Any]]
-    else { return WindowSnapshot(entries: []) }
+    else { return WindowSnapshot(entries: [], keptAtdWindows: kept) }
     let displays = activeDisplayBounds()
     let ownPID = ProcessInfo.processInfo.processIdentifier
     let highest = Int(CGWindowLevelForKey(.popUpMenuWindow))
@@ -46,21 +56,22 @@ nonisolated struct WindowSnapshot: Sendable {
         guard
           window == nil || (info[kCGWindowIsOnscreen as String] as? NSNumber)?.boolValue == true,
           let number = info[kCGWindowNumber as String] as? NSNumber,
-          let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value, pid != ownPID,
+          let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
+          pid != ownPID || kept.contains(number.intValue),
           let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue,
           (0...highest).contains(layer), layer != dock,
           (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0,
           let bounds = info[kCGWindowBounds as String] as? NSDictionary,
           let frame = CGRect(dictionaryRepresentation: bounds),
           min(frame.width, frame.height) >= minimumSide,
-          !isScreenOverlay(frame, pid: pid, displays: displays)
+          pid == ownPID || !isScreenOverlay(frame, pid: pid, displays: displays)
         else { return nil }
         return Entry(
           window: CaptureWindow(
             windowID: number.uint32Value, pid: pid, quartzFrame: frame, layer: layer),
           title: info[kCGWindowName as String] as? String,
           ownerName: info[kCGWindowOwnerName as String] as? String)
-      })
+      }, keptAtdWindows: kept)
   }
 
   /// Whether a window of `frame` (Quartz) owned by `pid` is a see-through overlay of a whole
@@ -111,12 +122,15 @@ nonisolated struct WindowSnapshot: Sendable {
   @MainActor func subject(of rect: CGRect) -> (
     windowID: CGWindowID?, app: String?, bundleID: String?
   ) {
-    let exact = entries.first { entry in
+    // A selection can switch from screenshot to recording. The video still excludes Atd.
+    let ownPID = ProcessInfo.processInfo.processIdentifier
+    let recorded = WindowSnapshot(entries: entries.filter { $0.window.pid != ownPID })
+    let exact = recorded.entries.first { entry in
       let frame = entry.window.quartzFrame
       return abs(frame.minX - rect.minX) < 1 && abs(frame.minY - rect.minY) < 1
         && abs(frame.width - rect.width) < 1 && abs(frame.height - rect.height) < 1
     }
-    guard let entry = exact ?? frontmost(at: CGPoint(x: rect.midX, y: rect.midY)) else {
+    guard let entry = exact ?? recorded.frontmost(at: CGPoint(x: rect.midX, y: rect.midY)) else {
       return (nil, nil, nil)
     }
     let app = NSRunningApplication(processIdentifier: entry.window.pid)
@@ -125,11 +139,11 @@ nonisolated struct WindowSnapshot: Sendable {
 
   /// Recheck the target and its occluders at the handoff to live pixels.
   /// A stale snapshot cannot extend capture into a different window.
-  static func liveColumn(
+  func liveColumn(
     around selection: CGRect, in window: CaptureWindow?, on display: CGRect
   ) -> CGRect? {
     guard let window, window.layer == 0 else { return nil }
-    let current = take(through: window.windowID)
+    let current = Self.take(through: window.windowID, keeping: keptAtdWindows)
     let center = CGPoint(x: selection.midX, y: selection.midY)
     guard let visible = current.window(at: center), visible == window else { return nil }
     return current.visibleColumn(around: selection, in: visible, on: display)

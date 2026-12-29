@@ -16,8 +16,8 @@ export type WindowMessage =
   /** Settings → panel: open the automation editor session (`null` creates an automation). */
   | { type: 'automationSession'; automation: AutomationSessionTarget }
   /**
-   * Settings → panel: run a command from the settings list. The panel shows a launched command,
-   * so it also prepares it: a screenshot command then captures with the panel out of the way.
+   * Settings → panel: prepare and run a command from the settings list, including any
+   * screenshot input, before showing the launched command.
    */
   | { type: 'launchCommand'; request: Extract<AgentRequest, { action: 'launch' }> }
   /** Settings → panel: start a create-with-AI session, or an edit session when `target` is set. */

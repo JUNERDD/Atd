@@ -210,6 +210,7 @@ export function nativeSettings(
       return next === current ? snapshot() : write({ shellAllowlist: next });
     },
     saveSelectionToolbar: (value) => write({ selectionToolbar: value }),
+    setScreenshotHideAtd: (screenshotHideAtd) => write({ screenshotHideAtd }),
     setScreenshotConfirmAction: async (screenshotConfirmAction) => {
       if (!isScreenshotConfirmAction(screenshotConfirmAction)) {
         throw new TypeError('Unsupported screenshot confirm action.');

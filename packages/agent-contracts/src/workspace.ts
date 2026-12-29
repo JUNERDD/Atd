@@ -154,6 +154,7 @@ export const UserSettingsSchema = Type.Object(
     shellAllowlist: ShellAllowlistSchema,
     shortcuts: Type.Union([ShortcutBindingsSchema, Type.Null()]),
     selectionToolbar: SelectionToolbarSettingsSchema,
+    screenshotHideAtd: Type.Boolean(),
     /** Toolbar ✓ confirm action for screenshots (`DEFAULT_SCREENSHOT_CONFIRM_ACTION`). */
     screenshotConfirmAction: ScreenshotConfirmActionSchema,
     /** Whether `screenshotConfirmAction` applies to composer `+ › Screenshot` (`DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER`). */
@@ -217,6 +218,7 @@ export const PatchSettingsRequestSchema = Type.Object(
     shellAllowlist: Type.Optional(ShellAllowlistSchema),
     shortcuts: Type.Optional(Type.Union([ShortcutBindingsSchema, Type.Null()])),
     selectionToolbar: Type.Optional(SelectionToolbarSettingsSchema),
+    screenshotHideAtd: Type.Optional(Type.Boolean()),
     screenshotConfirmAction: Type.Optional(ScreenshotConfirmActionSchema),
     screenshotConfirmInComposer: Type.Optional(Type.Boolean()),
     longScreenshotConfirmAction: Type.Optional(LongScreenshotConfirmActionSchema),

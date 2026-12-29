@@ -22,6 +22,7 @@ import {
   DEFAULT_LONG_SCREENSHOT_CONFIRM_ACTION,
   DEFAULT_SCREENSHOT_CONFIRM_ACTION,
   DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER,
+  DEFAULT_SCREENSHOT_HIDE_ATD,
   LONG_SCREENSHOT_CONFIRM_ACTIONS,
   SCREENSHOT_CONFIRM_ACTIONS,
   isLongScreenshotConfirmAction,
@@ -121,16 +122,14 @@ function ScreenshotSelectRow<Mode extends string>({
   );
 }
 
-/**
- * General › Screenshot: the local save folder, what confirming a screenshot does, whether that
- * also applies when capturing from the composer's "+ › Screenshot", and what clicking Done in long
- * screenshot does.
- */
+/** General › Screenshot: save location, window visibility and confirmation actions. */
 export function ScreenshotSettings({ snapshot }: { snapshot: SettingsSnapshot | null }) {
   const { t } = useTranslation('settings');
+  const saveHideAtd = window.desktop?.settings.setScreenshotHideAtd;
   const saveConfirmAction = window.desktop?.settings.setScreenshotConfirmAction;
   const saveConfirmInComposer = window.desktop?.settings.setScreenshotConfirmInComposer;
   const saveLongConfirmAction = window.desktop?.settings.setLongScreenshotConfirmAction;
+  const hideAtdSaving = useSaving(t('screenshot.hideAtd.saveFailed'));
   const confirmSaving = useSaving(t('screenshot.confirmAction.saveFailed'));
   const composerSaving = useSaving(t('screenshot.confirmInComposer.saveFailed'));
   const longConfirmSaving = useSaving(t('screenshot.longScreenshotConfirmAction.saveFailed'));
@@ -151,6 +150,19 @@ export function ScreenshotSettings({ snapshot }: { snapshot: SettingsSnapshot | 
             label={t('saveLocation.label')}
             description={t('screenshot.saveLocation.description')}
             saveFailedMessage={t('screenshot.saveLocation.saveFailed')}
+          />
+          <SettingsSwitchRow
+            id="settings-screenshot-hide-atd"
+            anchor="settings-screenshot-hide-atd"
+            title={t('screenshot.hideAtd.title')}
+            description={t('screenshot.hideAtd.description')}
+            checked={snapshot?.screenshotHideAtd ?? DEFAULT_SCREENSHOT_HIDE_ATD}
+            disabled={!snapshot || !saveHideAtd}
+            pending={hideAtdSaving.pending}
+            note={hideAtdSaving.error}
+            onCheckedChange={(enabled) =>
+              saveHideAtd && void hideAtdSaving.run(() => saveHideAtd(enabled))
+            }
           />
           <ScreenshotSelectRow
             anchor="settings-screenshot-confirm-action"

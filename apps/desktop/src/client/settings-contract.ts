@@ -37,6 +37,7 @@ export {
   DEFAULT_RESULT_MARKDOWN,
   DEFAULT_SCREENSHOT_CONFIRM_ACTION,
   DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER,
+  DEFAULT_SCREENSHOT_HIDE_ATD,
   DEFAULT_SELECTION_TOOLBAR,
   DEFAULT_SUMMARY_TITLES,
   DEFAULT_VIEW_INITIATIVE,
@@ -171,6 +172,7 @@ export interface SettingsSnapshot {
   shellAllowlist: string[];
   /** The toolbar the shell shows over text selected in other apps, and the apps it skips. */
   selectionToolbar: SelectionToolbarSettings;
+  screenshotHideAtd: boolean;
   /** Toolbar ✓ confirm action for screenshots (`DEFAULT_SCREENSHOT_CONFIRM_ACTION`). */
   screenshotConfirmAction: ScreenshotConfirmAction;
   /** Whether `screenshotConfirmAction` applies to composer `+ › Screenshot` (`DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER`). */
@@ -273,6 +275,7 @@ export interface SettingsBridge {
   addShellAllowlistEntry: (entry: string) => Promise<SettingsSnapshot>;
   /** Replaces the selection toolbar settings as a whole. */
   saveSelectionToolbar: (value: SelectionToolbarSettings) => Promise<SettingsSnapshot>;
+  setScreenshotHideAtd: (enabled: boolean) => Promise<SettingsSnapshot>;
   setScreenshotConfirmAction: (action: ScreenshotConfirmAction) => Promise<SettingsSnapshot>;
   setScreenshotConfirmInComposer: (enabled: boolean) => Promise<SettingsSnapshot>;
   setLongScreenshotConfirmAction: (

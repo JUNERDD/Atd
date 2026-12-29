@@ -59,6 +59,7 @@ export function preferencePusher(native: NativeBridge): (next: SettingsSnapshot)
       native.post('resultMarkdown.set', { enabled: next.resultMarkdown });
     }
     const screenshotPreferences = {
+      hideAtd: next.screenshotHideAtd,
       confirmAction: next.screenshotConfirmAction,
       confirmInComposer: next.screenshotConfirmInComposer,
       longScreenshotConfirmAction: next.longScreenshotConfirmAction,

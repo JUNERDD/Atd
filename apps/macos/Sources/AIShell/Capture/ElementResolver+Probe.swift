@@ -2,6 +2,7 @@ import AICore
 import ApplicationServices
 import CoreGraphics
 import Dispatch
+import Foundation
 
 /// A bound on the Accessibility work one hover may do. A hung or enormous app (a browser with a
 /// huge page) must not hold the resolver: past either limit the walk stops with what it has.
@@ -40,7 +41,10 @@ nonisolated enum AccessibilityProbe {
   /// without the window side effects of `AXEnhancedUserInterface`.
   private static let manualAccessibility = "AXManualAccessibility"
 
-  static func application(pid: pid_t) -> AXUIElement {
+  /// A self hit-test calls AppKit synchronously on the probing queue, including the capture
+  /// overlay's main-actor hitTest. Only other processes can be queried from this queue.
+  static func application(pid: pid_t) -> AXUIElement? {
+    guard pid != ProcessInfo.processInfo.processIdentifier else { return nil }
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, messagingTimeout)
     return app

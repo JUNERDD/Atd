@@ -2,7 +2,7 @@ import AICore
 import AppKit
 
 /// The mini panel's side of the shell (``MiniPanelController``): its controls and drops reach the
-/// existing summon, panel and import flows, it leaves the screen during capture sessions and
+/// existing summon, panel and import flows, it leaves the screen during hidden captures and
 /// system open and save panels, and its shown and open-on settings reach every page as
 /// `miniPanel.state`.
 extension ShellController {
@@ -32,8 +32,8 @@ extension ShellController {
         broadcast(.miniPanelState(miniPanelState()))
       })
     replayMiniPanel(to: panelHost)
-    screenshots.onCapturingChange = { [weak self] capturing in
-      self?.miniPanel.setWithdrawn(capturing, for: .capture)
+    screenshots.setMiniPanelWithdrawn = { [weak self] withdrawn in
+      self?.miniPanel.setWithdrawn(withdrawn, for: .capture)
     }
     systemPanels.onChange = { [weak self] open in
       self?.miniPanel.setWithdrawn(open, for: .systemPanel)

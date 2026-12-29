@@ -22,6 +22,7 @@ extension LongScreenshotCapture {
     /// Extra rows are measurement candidates only. They belong to the same
     /// window and must still be visible when the stream is created.
     var windowColumn: CGRect? = nil
+    var keptAtdWindows: Set<Int> = []
   }
 
   /// Why ``start()`` could not start.
@@ -43,7 +44,8 @@ extension LongScreenshotCapture {
     }
     guard let display = content.displays.first(where: { $0.displayID == target.displayID })
     else { throw StartError.displayUnavailable }
-    return RecordingStreamSettings.filter(display: display, content: content, keeping: [])
+    return RecordingStreamSettings.filter(
+      display: display, content: content, keeping: target.keptAtdWindows)
   }
 
   static func refusal(_ error: any Error) -> StartError {

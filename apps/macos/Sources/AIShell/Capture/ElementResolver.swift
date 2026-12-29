@@ -8,9 +8,9 @@ import Synchronization
 /// Element detection for a capture session, on Accessibility.
 ///
 /// Every Accessibility call runs on this actor's own serial queue, never the main actor: calls
-/// block on the target app, a hung app must not freeze the overlay, and a call into our own
-/// process could not be answered while the main thread waits. `AXUIElement` is not `Sendable`,
-/// so references never leave the actor; callers get plain `CGRect`s.
+/// block on the target app and a hung app must not freeze the overlay. Atd's own windows
+/// use their snapshot bounds only, even when Accessibility is trusted. `AXUIElement` is not
+/// `Sendable`, so references never leave the actor; callers get plain `CGRect`s.
 ///
 /// Which app is under the pointer is decided from the session's window snapshot, not by
 /// Accessibility: the system-wide hit-test answers with whatever is topmost, which is the
@@ -34,9 +34,8 @@ actor ElementResolver: ElementTargeting {
   private let latestRequest = Mutex<UInt64>(0)
   private var session: Session?
   private var applications: [pid_t: AXUIElement] = [:]
-  /// Apps whose tree switch was looked at this session, and the ones it was turned on for.
-  private var prepared: Set<pid_t> = []
-  private var enabledByUs: Set<pid_t> = []
+  /// Apps whose accessibility tree we enabled for this session.
+  private var enabledByUs: [AXUIElement] = []
   private var lastAnswer: [CGRect] = []
 
   func begin(windows: [CaptureWindow]) async -> ElementDetection {
@@ -57,7 +56,7 @@ actor ElementResolver: ElementTargeting {
     if let location = CGEvent(source: nil)?.location,
       let window = ElementChain.topmostWindow(at: location, in: session.windows)
     {
-      prepare(pid: window.pid)
+      _ = preparedApplication(pid: window.pid)
     }
     return .elements
   }
@@ -72,10 +71,7 @@ actor ElementResolver: ElementTargeting {
   /// first of them, deepest first, that has a title describes best. Called once per capture, so
   /// its budgets are more generous than a hover's.
   func describe(at point: CGPoint, frame: CGRect) async -> ElementDescription? {
-    advanceRequest()
-    guard let session, session.trusted,
-      let window = ElementChain.topmostWindow(at: point, in: session.windows),
-      let hit = AccessibilityProbe.element(at: point, in: application(pid: window.pid))
+    guard case .element(let window, let hit) = element(at: point), let session
     else { return nil }
     var refinement = AccessibilityBudget(milliseconds: 100, calls: 96)
     let target = AccessibilityProbe.deepest(below: hit, at: point, budget: &refinement)
@@ -110,8 +106,8 @@ actor ElementResolver: ElementTargeting {
     guard let window = ElementChain.topmostWindow(at: point, in: session.windows) else {
       return .noWindow
     }
-    prepare(pid: window.pid)
-    guard let hit = AccessibilityProbe.element(at: point, in: application(pid: window.pid))
+    guard let app = preparedApplication(pid: window.pid),
+      let hit = AccessibilityProbe.element(at: point, in: app)
     else { return .silent }
     return .element(window, hit)
   }
@@ -121,7 +117,6 @@ actor ElementResolver: ElementTargeting {
     restoreChangedApplications()
     if session?.trusted == true { AccessibilityProbe.setDefaultTimeout(0) }
     session = nil
-    applications.removeAll()
     lastAnswer = []
   }
 
@@ -154,37 +149,29 @@ actor ElementResolver: ElementTargeting {
   private func accessibilityChain(of window: ElementChain.Window, at point: CGPoint)
     -> [ElementChain.Node]?
   {
-    let app = application(pid: window.pid)
-    prepare(pid: window.pid)
-    guard let hit = AccessibilityProbe.element(at: point, in: app) else { return nil }
+    guard let app = preparedApplication(pid: window.pid),
+      let hit = AccessibilityProbe.element(at: point, in: app)
+    else { return nil }
     var refinement = AccessibilityBudget(milliseconds: 35, calls: 96)
     let target = AccessibilityProbe.deepest(below: hit, at: point, budget: &refinement)
     var walk = AccessibilityBudget(milliseconds: 250, calls: 160)
     return AccessibilityProbe.chain(from: target, budget: &walk)
   }
 
-  private func application(pid: pid_t) -> AXUIElement {
+  /// Prepare each external app once per session. Electron and Chromium may need their
+  /// accessibility tree switched on temporarily.
+  private func preparedApplication(pid: pid_t) -> AXUIElement? {
     if let cached = applications[pid] { return cached }
-    let app = AccessibilityProbe.application(pid: pid)
+    guard let app = AccessibilityProbe.application(pid: pid) else { return nil }
+    if AccessibilityProbe.enableManualAccessibility(on: app) { enabledByUs.append(app) }
     applications[pid] = app
     return app
   }
 
-  /// Switches an Electron/Chromium app's accessibility tree on once per session, remembering
-  /// that we did so; `end()` puts it back.
-  private func prepare(pid: pid_t) {
-    guard prepared.insert(pid).inserted else { return }
-    if AccessibilityProbe.enableManualAccessibility(on: application(pid: pid)) {
-      enabledByUs.insert(pid)
-    }
-  }
-
   private func restoreChangedApplications() {
-    for pid in enabledByUs {
-      AccessibilityProbe.disableManualAccessibility(on: application(pid: pid))
-    }
+    for app in enabledByUs { AccessibilityProbe.disableManualAccessibility(on: app) }
     enabledByUs.removeAll()
-    prepared.removeAll()
+    applications.removeAll()
   }
 
   /// Display bounds in Quartz points, read without AppKit so it is safe off the main actor.

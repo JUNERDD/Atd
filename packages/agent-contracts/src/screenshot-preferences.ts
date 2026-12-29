@@ -27,6 +27,9 @@ export const ScreenshotConfirmActionSchema = Type.Union([
   Type.Literal('copy'),
 ]);
 
+/** Keep Atd windows out of screenshots unless the user chooses to include them. */
+export const DEFAULT_SCREENSHOT_HIDE_ATD = true;
+
 /** Default screenshot confirmation action: attach to the composer and copy to the clipboard. */
 export const DEFAULT_SCREENSHOT_CONFIRM_ACTION: ScreenshotConfirmAction = 'attachAndCopy';
 

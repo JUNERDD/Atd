@@ -95,8 +95,8 @@ const ToolbarCommand = Type.Object(
 export const NativeCaptureCalls = {
   /**
    * Lets the user capture an area, a window or the screen on the native capture overlay (element
-   * detection, annotation), with the panel out of the way, and imports the image through
-   * `/v1/resources/import`. The panel's visibility is restored afterwards. `context` is a Markdown
+   * detection, annotation) and imports the image through `/v1/resources/import`. Screenshots
+   * hide Atd by default (`screenshotPreferences.hideAtd`). `context` is a Markdown
    * attachment imported beside the image (app and window, the picked interface element,
    * recognised text), or null when there is nothing to say. `notPermitted`: Screen Recording is
    * not granted (Swift asks once per launch); `cancelled`: the user dismissed the capture. An

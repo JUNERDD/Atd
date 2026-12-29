@@ -211,9 +211,8 @@ private actor RecordingElementReader {
   /// The role and title of what app `pid` shows at `point` (Quartz); nil without the
   /// Accessibility grant or an answer. Each call waits at most the probe's messaging timeout.
   func element(at point: CGPoint, pid: pid_t) -> (role: String, title: String?)? {
-    guard AXIsProcessTrusted(),
-      let element = AccessibilityProbe.element(
-        at: point, in: AccessibilityProbe.application(pid: pid))
+    guard AXIsProcessTrusted(), let app = AccessibilityProbe.application(pid: pid),
+      let element = AccessibilityProbe.element(at: point, in: app)
     else { return nil }
     AXUIElementSetMessagingTimeout(element, AccessibilityProbe.messagingTimeout)
     guard let description = AccessibilityProbe.description(of: element) else { return nil }

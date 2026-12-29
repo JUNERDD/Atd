@@ -267,6 +267,9 @@ export function installBridge(extras?: {
         };
       },
       saveSelectionToolbar: vi.fn(async (selectionToolbar) => writeSettings({ selectionToolbar })),
+      setScreenshotHideAtd: vi.fn(async (screenshotHideAtd) =>
+        writeSettings({ screenshotHideAtd }),
+      ),
       setScreenshotConfirmAction: vi.fn(async (screenshotConfirmAction) =>
         writeSettings({ screenshotConfirmAction }),
       ),

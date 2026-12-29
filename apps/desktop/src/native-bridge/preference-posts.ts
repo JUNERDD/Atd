@@ -68,15 +68,13 @@ export const NativePreferencePosts = {
    */
   'resultMarkdown.set': Type.Object({ enabled: Type.Boolean() }, { additionalProperties: false }),
   /**
-   * How screenshot confirmation behaves (`screenshotConfirmAction`, `screenshotConfirmInComposer`,
-   * `longScreenshotConfirmAction`): whether clicking ✓ on the screenshot toolbar opens the main
-   * panel and attaches to the composer while copying, attaches only, or copies only; whether that
-   * setting also applies when started from composer "+ › Screenshot"; and whether clicking ✓ in
-   * long screenshot opens the result card, closes and copies directly, or saves to the configured
-   * folder and closes. Swift keeps them and restores the last ones at launch until the first push.
+   * Whether screenshots hide Atd, how screenshots and long screenshots are confirmed, and
+   * whether the screenshot action also applies to captures started from the composer.
+   * Swift restores the last values at launch until the first push.
    */
   'screenshotPreferences.set': Type.Object(
     {
+      hideAtd: Type.Boolean(),
       confirmAction: Type.Union([
         Type.Literal('attachAndCopy'),
         Type.Literal('attach'),

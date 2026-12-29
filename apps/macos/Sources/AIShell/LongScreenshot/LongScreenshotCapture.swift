@@ -8,7 +8,7 @@ import AppKit
 /// No interface: the capture session drives it and shows ``progress``.
 ///
 /// The stream reads the selection's columns over the vertical union of the selection and the
-/// scroll area, with Atd's windows left out (desktop pins kept), at the display's own pixels.
+/// scroll area, keeping the same Atd windows as the frozen image, at the display's own pixels.
 /// Each frame's rows that the image lacks are copied out at once, so no frame is held; full
 /// chunks of rows are compressed. ``finish()`` puts the image together and ``cancel()`` drops
 /// it; after either, nothing of it stays.

@@ -52,6 +52,7 @@ export function initialTestSettings(): SettingsSnapshot {
     permissionTier: 'manual',
     shellAllowlist: [],
     selectionToolbar: structuredClone(DEFAULT_SELECTION_TOOLBAR),
+    screenshotHideAtd: true,
     screenshotConfirmAction: 'attachAndCopy',
     screenshotConfirmInComposer: false,
     longScreenshotConfirmAction: 'card',

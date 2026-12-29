@@ -40,6 +40,7 @@ function settingsResponse(language: 'en' | 'zh-CN' = 'en', revision = 1): Settin
       shellAllowlist: [],
       shortcuts: { ...DEFAULT_SHORTCUTS },
       selectionToolbar: structuredClone(DEFAULT_SELECTION_TOOLBAR),
+      screenshotHideAtd: true,
       screenshotConfirmAction: 'attachAndCopy',
       screenshotConfirmInComposer: false,
       longScreenshotConfirmAction: 'card',

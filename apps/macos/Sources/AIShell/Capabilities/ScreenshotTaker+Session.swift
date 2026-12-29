@@ -2,8 +2,7 @@ import AICore
 import AppKit
 import UniformTypeIdentifiers
 
-/// One capture session as ``ScreenshotTaker`` runs it: what a request's session offers, the
-/// session from the panel's withdrawal to its return, and its outcome in the calls' terms.
+/// What a capture session offers, how it runs, and its outcome in the calls' terms.
 extension ScreenshotTaker {
   /// How a session went: refused before anything showed because Screen Recording is not
   /// granted, or ended with its outcome over what it presented.
@@ -61,8 +60,7 @@ extension ScreenshotTaker {
     }
   }
 
-  /// One session from the panel's withdrawal to its return. Detection runs only for a new
-  /// capture; an edit opens with `reopening` preselected instead.
+  /// Detection runs only for a new capture; an edit opens with `reopening` preselected instead.
   func run(
     reopening: ReopenBase?, request: ScreenshotRequest, writeTargets: WriteTargets?
   ) async throws(BridgeError) -> SessionRun {
@@ -78,15 +76,16 @@ extension ScreenshotTaker {
     let previousApp = NSWorkspace.shared.frontmostApplication.flatMap {
       $0 == NSRunningApplication.current ? nil : $0
     }
-    let restorePanel = panel.withdrawForCapture()
-    // Before any overlay exists: detection must see the windows the user sees.
-    let snapshot = reopening == nil ? WindowSnapshot.take() : WindowSnapshot(entries: [])
+    let restorePanel = panel.prepareForCapture(hideAtd: hideAtd)
+    let snapshot =
+      reopening == nil
+      ? WindowSnapshot.forScreenshot(hideAtd: hideAtd) : WindowSnapshot(entries: [])
     let targetRead: Task<ShortcutCommandEvent.Target?, Never>?
     let session: CaptureSession
     defer { self.session = nil }
     var presented: CapturePresentation
     do {
-      async let freezer = DisplayFreezer.prepare()
+      async let freezer = DisplayFreezer.prepare(keeping: snapshot.keptAtdWindows)
       // Read while the app in front still has its field focused; the freeze runs meanwhile.
       targetRead =
         request.toolbar

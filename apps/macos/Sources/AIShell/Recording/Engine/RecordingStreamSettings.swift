@@ -21,8 +21,8 @@ enum MicrophoneAccess {
 /// What ScreenCaptureKit is asked for: which windows the video leaves out and how the stream
 /// reads, scales and hears.
 enum RecordingStreamSettings {
-  /// The display without Atd's own windows, as ``DisplayFreezer`` filters it, except the visible
-  /// desktop pins (they belong to the desktop) and the windows in `kept` (the key badges).
+  /// Exclude Atd except desktop pins and the caller's windows: key badges for video or the
+  /// original visible windows when a long screenshot needs to rebuild its filter.
   static func filter(display: SCDisplay, content: SCShareableContent, keeping kept: Set<Int>)
     -> SCContentFilter
   {

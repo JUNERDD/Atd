@@ -97,6 +97,7 @@
       "selectionToolbarPosition": "position place placement location where appear show above below top bottom over under pointer cursor mouse near toolbar selection",
       "selectionToolbarApps": "exclude excluded apps applications ignore block toolbar selection",
       "screenshotSaveLocation": "save folder ask each time choose folder path local disk screenshot",
+      "screenshotHideAtd": "screenshot capture scrolling hide show include exclude Atd windows main panel",
       "recordingSaveLocation": "screen recording video mp4 save folder ask each time choose folder path local disk",
       "screenshotConfirmAction": "screenshot confirm action behavior open panel main attach composer input copy clipboard toolbar check return",
       "screenshotConfirmInComposer": "screenshot confirm composer attach menu plus input panel",
@@ -426,6 +427,11 @@
       "searchLabel": "Screenshot save location",
       "description": "Choose each time or save screenshots and long screenshots directly to a folder",
       "saveFailed": "The screenshot save location could not be updated."
+    },
+    "hideAtd": {
+      "title": "Hide Atd in screenshots",
+      "description": "Turn off to include visible Atd windows in screenshots and long screenshots.",
+      "saveFailed": "Couldn’t save whether to hide Atd in screenshots."
     },
     "confirmAction": {
       "title": "Screenshot confirmation",

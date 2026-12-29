@@ -127,6 +127,11 @@ final class PanelWindowController: NSObject, NSWindowDelegate {
     panel.ignoresMouseEvents = false
     panel.orderFrontRegardless()
     loadingStage.setWindowVisible(true)
+    requestKeyboard()
+    onVisibilityChange?(true)
+  }
+
+  private func requestKeyboard() {
     holdsFront = true
     awaitsKey = true
     waitForHandoff { [weak self] released in
@@ -137,7 +142,6 @@ final class PanelWindowController: NSObject, NSWindowDelegate {
       updateLevel()
     }
     updateLevel()
-    onVisibilityChange?(true)
   }
 
   func hide() {
@@ -199,14 +203,25 @@ final class PanelWindowController: NSObject, NSWindowDelegate {
     updateLevel()
   }
 
-  /// Takes the panel off screen for a capture session and returns what puts it back as it was;
-  /// a key panel hides at alpha 0 immediately and defers `orderOut` until the shortcut releases.
-  func withdrawForCapture() -> @MainActor () -> Void {
+  /// A visible panel can stay in the screenshot, but the overlay still takes its keyboard.
+  /// When hiding, defer `orderOut` on a key panel until the shortcut releases.
+  func prepareForCapture(hideAtd: Bool) -> @MainActor () -> Void {
     guard !panel.isMiniaturized else { return {} }
     let visible = isVisible
     let holdsKey = panel.isKeyWindow || panel.retainsKeyForHandoff
     let inUse = visible && (awaitsKey || (holdsKey && (holdsFront || isPinned)))
     let above = visible && !inUse ? WindowStack.windowsAbove(atLevelOf: panel) : []
+    if !hideAtd && visible {
+      return { [weak self] in
+        guard let self, isVisible else { return }
+        if inUse && !isKey {
+          panel.orderFrontRegardless()
+          requestKeyboard()
+        } else if !above.isEmpty {
+          WindowStack.orderIn(panel, below: above)
+        }
+      }
+    }
     if holdsKey {
       conceal()
       panel.retainsKeyForHandoff = true

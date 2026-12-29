@@ -10,9 +10,8 @@ import { showPanel } from './use-panel-window';
 
 /**
  * The global screenshot and record-screen shortcuts, which the shell hands to the panel page. The
- * page captures with the panel out of the way and the screenshot toolbar on, then acts on how the
- * capture ended: a screenshot goes into the composer's draft (with its screen context while there
- * is room) and the panel shows with the composer on screen (`showComposer` leaves a view that has
+ * page opens the capture toolbar. A confirmed screenshot goes into the composer's draft with
+ * its screen context if there is room. The panel shows the composer (`showComposer` leaves a view that has
  * none or covers it). `captureScreen` dispatches toolbar questions and commands for every entry;
  * a cancelled capture, a copy-only screenshot confirm, or one that became a recording, leaves the
  * panel as it was. Only a screenshot that would go into the draft needs room there, so a full draft

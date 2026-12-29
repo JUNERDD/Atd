@@ -134,6 +134,7 @@ extension CaptureSession {
       scrollValue: area?.verticalValue, pid: window?.pid ?? snapshot.pid(at: center),
       windowID: window?.windowID, appName: described.app, windowTitle: described.window,
       windowColumn: area == nil
-        ? WindowSnapshot.liveColumn(around: quartz, in: window, on: primary.quartzFrame) : nil)
+        ? snapshot.liveColumn(around: quartz, in: window, on: primary.quartzFrame) : nil,
+      keptAtdWindows: snapshot.keptAtdWindows)
   }
 }

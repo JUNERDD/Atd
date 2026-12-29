@@ -10,6 +10,7 @@ import {
   DEFAULT_RESULT_MARKDOWN,
   DEFAULT_SCREENSHOT_CONFIRM_ACTION,
   DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER,
+  DEFAULT_SCREENSHOT_HIDE_ATD,
   DEFAULT_SHORTCUTS,
   DEFAULT_SUMMARY_TITLES,
   DEFAULT_THEME_SETTING,
@@ -76,7 +77,7 @@ function withAddedTheme(file: unknown): unknown {
 
 /**
  * Older settings files upgrade legacy `screenshotCopyOnConfirm` into `screenshotConfirmAction`,
- * default composer override off, and default long screenshot to the card.
+ * hide Atd by default, leave the composer override off and open the long screenshot card.
  */
 function withAddedScreenshotPreferences(file: unknown): unknown {
   if (typeof file !== 'object' || file === null || !('settings' in file)) return file;
@@ -108,6 +109,10 @@ function withAddedScreenshotPreferences(file: unknown): unknown {
     ...file,
     settings: {
       ...rest,
+      screenshotHideAtd:
+        typeof rest.screenshotHideAtd === 'boolean'
+          ? rest.screenshotHideAtd
+          : DEFAULT_SCREENSHOT_HIDE_ATD,
       screenshotConfirmAction,
       screenshotConfirmInComposer,
       longScreenshotConfirmAction,

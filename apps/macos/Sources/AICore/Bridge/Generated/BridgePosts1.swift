@@ -96,14 +96,16 @@ public struct ResultMarkdownSetPost: Codable, Equatable, Sendable {
 
 /// Params of the `screenshotPreferences.set` post.
 public struct ScreenshotPreferencesSetPost: Codable, Equatable, Sendable {
+  public let hideAtd: Bool
   public let confirmAction: ConfirmAction
   public let confirmInComposer: Bool
   public let longScreenshotConfirmAction: LongScreenshotConfirmAction
 
   public init(
-    confirmAction: ConfirmAction, confirmInComposer: Bool,
+    hideAtd: Bool, confirmAction: ConfirmAction, confirmInComposer: Bool,
     longScreenshotConfirmAction: LongScreenshotConfirmAction
   ) {
+    self.hideAtd = hideAtd
     self.confirmAction = confirmAction
     self.confirmInComposer = confirmInComposer
     self.longScreenshotConfirmAction = longScreenshotConfirmAction
@@ -111,6 +113,7 @@ public struct ScreenshotPreferencesSetPost: Codable, Equatable, Sendable {
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    hideAtd = try container.boolean(.hideAtd)
     confirmAction = try container.value(.confirmAction, ConfirmAction.self)
     confirmInComposer = try container.boolean(.confirmInComposer)
     longScreenshotConfirmAction = try container.value(
@@ -118,6 +121,7 @@ public struct ScreenshotPreferencesSetPost: Codable, Equatable, Sendable {
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
+    case hideAtd
     case confirmAction
     case confirmInComposer
     case longScreenshotConfirmAction

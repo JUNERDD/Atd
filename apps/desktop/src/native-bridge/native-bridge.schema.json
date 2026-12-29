@@ -4855,8 +4855,16 @@
             },
             "params": {
               "type": "object",
-              "required": ["confirmAction", "confirmInComposer", "longScreenshotConfirmAction"],
+              "required": [
+                "hideAtd",
+                "confirmAction",
+                "confirmInComposer",
+                "longScreenshotConfirmAction"
+              ],
               "properties": {
+                "hideAtd": {
+                  "type": "boolean"
+                },
                 "confirmAction": {
                   "anyOf": [
                     {
@@ -14968,8 +14976,11 @@
     },
     "ScreenshotPreferencesSetPost": {
       "type": "object",
-      "required": ["confirmAction", "confirmInComposer", "longScreenshotConfirmAction"],
+      "required": ["hideAtd", "confirmAction", "confirmInComposer", "longScreenshotConfirmAction"],
       "properties": {
+        "hideAtd": {
+          "type": "boolean"
+        },
         "confirmAction": {
           "anyOf": [
             {

@@ -1,14 +1,12 @@
 import AICore
 import Foundation
 
-/// The user's Screenshot settings in the shell: what confirming a screenshot capture with
-/// the toolbar ✓ button (or Return / double-click) does (attach to composer and copy, attach
-/// only, or copy only), whether that preference also applies when confirming a screenshot started
-/// from the composer's "+ › Screenshot" menu, whether confirming a live long screenshot opens the
-/// result card, copies, or saves locally, and the local save folder (or `nil` for "Ask each time").
+/// Screenshot visibility and confirmation preferences, cached until the first renderer push,
+/// plus the local save folder (or `nil` for "Ask each time").
 final class ScreenshotPreferences {
   static let shared = ScreenshotPreferences()
 
+  private(set) var hideAtd: Bool
   private(set) var confirmAction: ScreenshotPreferencesSetPost.ConfirmAction
   private(set) var confirmInComposer: Bool
   private(set) var longScreenshotConfirmAction:
@@ -17,6 +15,7 @@ final class ScreenshotPreferences {
 
   private let defaults: UserDefaults
 
+  private static let hideAtdKey = "screenshotPreferences.hideAtd"
   private static let confirmActionKey = "screenshotPreferences.confirmAction"
   private static let confirmInComposerKey = "screenshotPreferences.confirmInComposer"
   private static let legacyCopyOnConfirmKey = "screenshotPreferences.copyOnConfirm"
@@ -27,6 +26,7 @@ final class ScreenshotPreferences {
 
   init(defaults: UserDefaults = .standard) {
     self.defaults = defaults
+    hideAtd = defaults.object(forKey: Self.hideAtdKey) as? Bool ?? true
     if let storedAction = defaults.string(forKey: Self.confirmActionKey).flatMap(
       ScreenshotPreferencesSetPost.ConfirmAction.init(rawValue:))
     {
@@ -60,11 +60,13 @@ final class ScreenshotPreferences {
   }
 
   func apply(_ post: ScreenshotPreferencesSetPost) {
+    defaults.set(post.hideAtd, forKey: Self.hideAtdKey)
     defaults.set(post.confirmAction.rawValue, forKey: Self.confirmActionKey)
     defaults.set(post.confirmInComposer, forKey: Self.confirmInComposerKey)
     defaults.removeObject(forKey: Self.legacyCopyOnConfirmKey)
     defaults.set(
       post.longScreenshotConfirmAction.rawValue, forKey: Self.longScreenshotConfirmActionKey)
+    hideAtd = post.hideAtd
     confirmAction = post.confirmAction
     confirmInComposer = post.confirmInComposer
     longScreenshotConfirmAction = post.longScreenshotConfirmAction

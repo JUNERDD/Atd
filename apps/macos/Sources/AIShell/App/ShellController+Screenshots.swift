@@ -48,7 +48,7 @@ extension ShellController {
     }
   }
 
-  /// `screenshot.capture`, which hides the panel while it runs. A summon still moving the panel
+  /// `screenshot.capture` for an image input. A summon still moving the panel
   /// would fight over it, and an open file dialog or confirmation would sit beneath the
   /// overlays, so the call is refused then.
   func captureScreenshotInput() async throws(BridgeError) -> ScreenshotCaptureResult {

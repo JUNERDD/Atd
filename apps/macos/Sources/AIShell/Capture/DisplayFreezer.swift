@@ -6,10 +6,8 @@ import AppKit
 // 26 exists on macOS 15, where the framework itself is always present.
 @_weakLinked import ScreenCaptureKit
 
-/// Freezes displays with ScreenCaptureKit (decision D6): one screenshot per display with the
-/// app's own windows filtered out, so neither the panel, the settings window nor the overlays
-/// are ever in the image. Desktop pins are the exception: they belong to the desktop like the
-/// system's widgets, which the image shows. Displays are taken one at a time, the one under the
+/// Freezes displays with ScreenCaptureKit (decision D6). Exclude Atd except desktop pins and
+/// the windows the user chose to keep. Displays are taken one at a time, the one under the
 /// cursor first:
 /// `replayd` serialises concurrent requests and charges each queued one, so a sequential run
 /// gets the cursor's display interactive soonest.
@@ -21,8 +19,7 @@ struct DisplayFreezer {
   }
 
   private let excluded: [SCRunningApplication]
-  /// The visible desktop pins, kept although their app is excluded.
-  private let pins: [SCWindow]
+  private let keptWindows: [SCWindow]
   /// Displays in capture order: the one under the cursor first.
   let targets: [Target]
 
@@ -33,7 +30,7 @@ struct DisplayFreezer {
 
   /// Reads what can be captured. Throws ScreenCaptureKit's error, for example when the Screen
   /// Recording grant no longer matches this build.
-  static func prepare() async throws -> DisplayFreezer {
+  static func prepare(keeping windowNumbers: Set<Int> = []) async throws -> DisplayFreezer {
     let content = try await SCShareableContent.excludingDesktopWindows(
       false, onScreenWindowsOnly: true)
     let ownPID = ProcessInfo.processInfo.processIdentifier
@@ -47,9 +44,10 @@ struct DisplayFreezer {
     }
     let pinNumbers = Set(
       NSApp.windows.filter { $0 is DesktopPinWindow && $0.isVisible }.map(\.windowNumber))
+    let kept = windowNumbers.union(pinNumbers)
     return DisplayFreezer(
       excluded: content.applications.filter { $0.processID == ownPID },
-      pins: content.windows.filter { pinNumbers.contains(Int($0.windowID)) },
+      keptWindows: content.windows.filter { kept.contains(Int($0.windowID)) },
       targets: targets.filter { $0.display.displayID == cursorID }
         + targets.filter { $0.display.displayID != cursorID })
   }
@@ -65,7 +63,7 @@ struct DisplayFreezer {
 
   private func filter(for target: Target) -> SCContentFilter {
     SCContentFilter(
-      display: target.display, excludingApplications: excluded, exceptingWindows: pins)
+      display: target.display, excludingApplications: excluded, exceptingWindows: keptWindows)
   }
 
   /// The display's pixels at its native scale, without the cursor, in the display's own

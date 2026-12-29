@@ -11,6 +11,7 @@ import {
   DEFAULT_RESULT_MARKDOWN,
   DEFAULT_SCREENSHOT_CONFIRM_ACTION,
   DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER,
+  DEFAULT_SCREENSHOT_HIDE_ATD,
   DEFAULT_SHORTCUTS,
   DEFAULT_SUMMARY_TITLES,
   DEFAULT_THEME_SETTING,
@@ -96,6 +97,7 @@ export function buildSettingsSnapshot(
     permissionTier: settings?.permissionTier ?? DEFAULT_PERMISSION_TIER,
     shellAllowlist: [...(settings?.shellAllowlist ?? [])],
     selectionToolbar: structuredClone(settings?.selectionToolbar ?? DEFAULT_SELECTION_TOOLBAR),
+    screenshotHideAtd: settings?.screenshotHideAtd ?? DEFAULT_SCREENSHOT_HIDE_ATD,
     screenshotConfirmAction: settings?.screenshotConfirmAction ?? DEFAULT_SCREENSHOT_CONFIRM_ACTION,
     screenshotConfirmInComposer:
       settings?.screenshotConfirmInComposer ?? DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER,

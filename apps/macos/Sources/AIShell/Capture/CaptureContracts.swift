@@ -15,7 +15,7 @@ nonisolated struct FrozenDisplay {
   let displayID: CGDirectDisplayID
   /// The display's bounds in Quartz points (`CGDisplayBounds`); may have a negative origin.
   let quartzFrame: CGRect
-  /// The display's pixels with the app's own windows excluded, origin top-left.
+  /// The display's pixels after applying the session's window filter, origin top-left.
   let image: CGImage
 
   /// Image pixels per point on this display.
@@ -79,7 +79,7 @@ nonisolated struct ElementDescription: Equatable, Sendable {
 /// Candidate areas under the pointer. Implementations run their Accessibility work off the main
 /// actor and hand back plain rects only.
 nonisolated protocol ElementTargeting: Sendable {
-  /// Starts a session over `windows` (front to back, the app's own windows already removed).
+  /// Starts a session over the windows kept for capture, front to back.
   func begin(windows: [CaptureWindow]) async -> ElementDetection
   /// The areas containing `point` (Quartz), smallest first and ending with the window; empty
   /// when no window is there (the session then offers the display). Each rect lies within its

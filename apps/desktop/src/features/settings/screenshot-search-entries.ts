@@ -11,6 +11,14 @@ export const screenshotSearchEntries: readonly SettingsSearchEntry[] = [
     keywords: 'search.keywords.screenshotSaveLocation',
   },
   {
+    id: 'screenshot-hide-atd',
+    section: 'general',
+    anchor: 'settings-screenshot-hide-atd',
+    label: 'screenshot.hideAtd.title',
+    description: 'screenshot.hideAtd.description',
+    keywords: 'search.keywords.screenshotHideAtd',
+  },
+  {
     id: 'screenshot-confirm-action',
     section: 'general',
     anchor: 'settings-screenshot-confirm-action',

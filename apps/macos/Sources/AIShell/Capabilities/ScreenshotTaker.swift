@@ -16,8 +16,8 @@ import UniformTypeIdentifiers
 /// a long screenshot, whose image goes to ``longScreenshots`` the same way, or to the clipboard
 /// when the screenshot shortcut copies it.
 ///
-/// Around the session it owns the app's state: the panel is withdrawn and later restored as it
-/// was, the app is activated for the overlays (cursor, keyboard, input methods) and hands
+/// Around the session it owns the app's state: the panel is optionally withdrawn and restored,
+/// the app is activated for the overlays (cursor, keyboard, input methods) and hands
 /// activation back to the app that was frontmost before. A session holds the interactive screen
 /// (``DeviceArbiter``) from its claim to its end, and its copy claims the clipboard.
 final class ScreenshotTaker {
@@ -71,12 +71,10 @@ final class ScreenshotTaker {
   var pinnedWindows: [CapturePinnedWindow] = []
   /// One capture or edit at a time: a second call is refused rather than queued, because each
   /// call starts an interactive session the user would otherwise face twice.
-  private(set) var isCapturing = false {
-    didSet { if isCapturing != oldValue { onCapturingChange?(isCapturing) } }
-  }
-  /// Told when a capture or edit starts and ends; the mini panel leaves the screen meanwhile, so
-  /// it is in no frozen image and never over the overlays.
-  var onCapturingChange: ((_ capturing: Bool) -> Void)?
+  private(set) var isCapturing = false
+  /// Fixed for the claim, including the transition from a frozen selection to a long screenshot.
+  private(set) var hideAtd = true
+  var setMiniPanelWithdrawn: ((_ withdrawn: Bool) -> Void)?
   /// macOS shows the Accessibility hint's prompt once per launch; asking again within a launch
   /// would only reopen System Settings uninvited. (The Screen Recording prompt follows the same
   /// rule in ``ScreenRecordingTrust``.)
@@ -233,7 +231,7 @@ final class ScreenshotTaker {
   private func attach(_ request: ScreenshotRequest, writeTargets: WriteTargets?)
     async throws(BridgeError) -> (ScreenshotOutcome, Handoff?)
   {
-    let screen = try claim()
+    let screen = try claim(hideAtd: request.mode == .record || ScreenshotPreferences.shared.hideAtd)
     defer { release(screen) }
     switch try await runSession(reopening: nil, request: request, writeTargets: writeTargets) {
     case .cancelled:
@@ -285,19 +283,23 @@ final class ScreenshotTaker {
   }
 
   /// One capture or edit at a time, holding the interactive screen; ``release(_:)`` ends it.
-  func claim() throws(BridgeError) -> ResourceClaim {
+  /// Edits and direct recording requests keep Atd out of the capture.
+  func claim(hideAtd: Bool = true) throws(BridgeError) -> ResourceClaim {
     guard !isCapturing else { throw BridgeError("A screenshot is already being taken.") }
     guard recorder?.isBusy != true else {
       throw BridgeError("The screen is being recorded; stop the recording first.")
     }
     guard let screen = try? arbiter.tryClaim([.interactiveScreen], owner: .user(.screenshot))
     else { throw BridgeError("Another action is using the screen; try again.") }
+    self.hideAtd = hideAtd
     isCapturing = true
+    if hideAtd { setMiniPanelWithdrawn?(true) }
     return screen
   }
 
   func release(_ screen: ResourceClaim) {
     isCapturing = false
+    if hideAtd { setMiniPanelWithdrawn?(false) }
     screen.release()
   }
 
