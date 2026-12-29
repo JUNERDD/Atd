@@ -8,11 +8,12 @@ const PAUSED_IDLE_CHECK_INTERVAL = 60 * 60000;
 const PAUSED_FAST_WINDOW = 30 * 60000;
 const HEALTH_MAX_AGE = 5 * 60000;
 const FAILURE_GRACE = 3 * 60000;
+const LOW_USAGE_MAX_AGE = 15 * 60000;
 
-/** @typedef {{checkedAt: number, classA: number, classB: number, projectedOperations?: {classA: number, classB: number}, storageBytes: number, storageCheckedAt: number, billingPeriod: {start: string, end: string}}} HealthySnapshot */
+/** @typedef {{checkedAt: number, classA: number, classB: number, subscriptionId?: string, projectedOperations?: {classA: number, classB: number}, storageBytes: number, storageCheckedAt: number, billingPeriod: {start: string, end: string}}} HealthySnapshot */
 /** @typedef {{checkedAt: number, nextCheckAt?: number, successes: number, periodKey?: string}} PausedCheck */
 /** @typedef {{requestedAt: string, reasons: string[], usage: object, reconfirm?: boolean}} PendingPause */
-/** @typedef {import('./billing.mjs').BillingState & {lastHealthy?: HealthySnapshot, failureSince?: number, retryNotBefore?: number, lastFailure?: import('./api.mjs').RequestFailure, pausedSince?: number, pausedCheck?: PausedCheck, pendingPause?: PendingPause}} MonitorState */
+/** @typedef {import('./billing.mjs').BillingState & {lastHealthy?: HealthySnapshot, failureSince?: number, graceUntil?: number, retryNotBefore?: number, lastFailure?: import('./api.mjs').RequestFailure, pausedSince?: number, pausedCheck?: PausedCheck, pendingPause?: PendingPause}} MonitorState */
 
 /** Preserve the scheduled interval across restarts and legacy state upgrades.
  * @param {PausedCheck} check */
@@ -39,16 +40,66 @@ export function recordPausedCheck(state, now, successes, periodKey) {
   };
 }
 
+/** @param {MonitorState} state */
+export function clearFailure(state) {
+  delete state.failureSince;
+  delete state.graceUntil;
+  delete state.retryNotBefore;
+  delete state.lastFailure;
+}
+
+/** @typedef {{classA: number, classB: number, storageBytes: number}} Limits */
+
 /**
- * A short grace needs recent, complete evidence and at least 20% headroom
- * below every pause threshold. It never carries across a billing boundary.
+ * Only a transient error on the analytics query can use the longer window.
+ * Reserve two full ten-minute intervals to cover up to 15 minutes without data.
  * @param {MonitorState} state
- * @param {{classA: number, classB: number, storageBytes: number}} limits
+ * @param {HealthySnapshot} last
+ * @param {Limits} limits
+ */
+function lowUsageOutage(state, last, limits) {
+  const error = state.lastFailure;
+  const billing = state.billing;
+  const projected = last.projectedOperations;
+  if (
+    !error?.retryable ||
+    error.method !== 'POST' ||
+    error.path !== '/graphql' ||
+    // A cooldown can defer access checks as well as analytics. Keep it short.
+    error.status === 429 ||
+    error.kind === 'rate_limit' ||
+    error.retryAfterMs > 0 ||
+    !billing ||
+    state.billingFailure ||
+    !last.subscriptionId ||
+    last.subscriptionId !== billing.subscriptionId ||
+    last.billingPeriod.start !== billing.period.start ||
+    last.billingPeriod.end !== billing.period.end ||
+    !projected ||
+    last.storageBytes >= limits.storageBytes * 0.5
+  )
+    return false;
+  return /** @type {const} */ (['classA', 'classB']).every((key) => {
+    const recent = projected[key] - last[key];
+    return recent >= 0 && projected[key] + recent < limits[key] * 0.5;
+  });
+}
+
+/**
+ * A failure can shorten an active window but cannot extend or restart it.
+ * @param {MonitorState} state
+ * @param {Limits} limits
  * @param {number} now
  */
 export function graceDeadline(state, limits, now) {
   const last = state.lastHealthy;
-  if (!last || state.failureSince === undefined) return 0;
+  if (
+    !last ||
+    state.failureSince === undefined ||
+    state.failureSince < last.checkedAt ||
+    state.failureSince - last.checkedAt >= HEALTH_MAX_AGE
+  )
+    return 0;
   if (
     ![last.checkedAt, last.storageCheckedAt, state.failureSince].every(
       (time) => Number.isFinite(time) && time <= now,
@@ -69,9 +120,12 @@ export function graceDeadline(state, limits, now) {
   const periodStart = Date.parse(last.billingPeriod.start);
   const periodEnd = Date.parse(last.billingPeriod.end);
   if (!(periodStart <= last.checkedAt && now < periodEnd)) return 0;
+  const deadline = lowUsageOutage(state, last, limits)
+    ? last.checkedAt + LOW_USAGE_MAX_AGE
+    : Math.min(state.failureSince + FAILURE_GRACE, last.checkedAt + HEALTH_MAX_AGE);
   return Math.min(
-    state.failureSince + FAILURE_GRACE,
-    last.checkedAt + HEALTH_MAX_AGE,
+    state.graceUntil ?? Infinity,
+    deadline,
     last.storageCheckedAt + INVENTORY_INTERVAL + HEALTH_MAX_AGE,
     periodEnd,
     state.billing ? state.billing.verifiedAt + BILLING_CACHE_MAX_AGE : Infinity,
