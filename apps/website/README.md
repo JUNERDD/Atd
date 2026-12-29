@@ -749,8 +749,10 @@ The Vercel project `atd-agent` is connected to `JUNERDD/Atd` with
 - A push to `main` deploys production; other branches and pull requests get preview deployments.
 - Commits that change nothing in `apps/website` or its workspace dependencies are skipped (the project's
   "skip unaffected projects" setting).
-- `vercel.json` sets the filtered install, the build, clean URLs without trailing slashes, long-lived
-  caching for hashed assets, and security headers.
+- `vercel.json` runs the filtered pnpm install from the workspace root with `--dir ../..` so it
+  reuses the cached `node_modules/.pnpm` there. The build still runs in `apps/website`.
+- The same file sets clean URLs without trailing slashes, long-lived caching for hashed assets,
+  and security headers.
 - Vercel publishes the build's media, then checks them. `assets:publish` uploads the keys the
   `atd-assets` bucket lacks, with the R2 credentials described below, so a push that changes media
   needs no manual upload or redeploy. With `VITE_ASSET_BASE_URL` configured, `assets:check` then
