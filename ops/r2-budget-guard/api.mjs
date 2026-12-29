@@ -147,6 +147,13 @@ export function createRequest(token, options = {}) {
                 typeof error?.message === 'string' ? error.message : '',
               ),
             );
+          // GraphQL can report throttling in an HTTP 200 response.
+          if (
+            retryable &&
+            Array.isArray(payload.errors) &&
+            payload.errors.some((error) => /rate limit|too many requests/i.test(error?.message))
+          )
+            kind = 'rate_limit';
           throw new Error('API reported an error');
         }
         settings.validate?.(payload, path);

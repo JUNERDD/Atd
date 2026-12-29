@@ -106,7 +106,7 @@ export function buildEmail(env, notice) {
     lines.push(
       '监控暂时异常，守护程序本轮未执行停用。',
       '账期缺失时仅在已验证账期的有效期限内复用；切换时短暂返回旧账期则使用包含上期用量的保守窗口，仍查询最新用量。',
-      '账期切换窗口最多两小时，不推测新账期或重置额度；用量查询故障使用原有短暂宽限。',
+      '账期切换窗口最多两小时。仅当账期有效、用量与预留均有充足余量时，统计接口短时故障才可宽限至上次健康检查后最多 15 分钟。其他临时请求故障最多宽限 3 分钟。',
       '达到暂停阈值、缓存或宽限到期、权限错误或数据冲突时，将执行保护性暂停。',
     );
   } else if (kind === 'monitor_recovered') {
@@ -141,7 +141,12 @@ export function buildEmail(env, notice) {
   }
   if (report.reasons?.length)
     lines.push('', `触发原因：${report.reasons.map((r) => reasonLabels[r] ?? r).join('；')}`);
-  if (report.graceUntil) lines.push('', `本次短暂宽限最晚结束于：${report.graceUntil}`);
+  if (report.graceUntil) {
+    const deadline = new Date(report.graceUntil).toLocaleString('zh-CN', {
+      timeZone: 'Asia/Shanghai',
+    });
+    lines.push('', `本次宽限最晚结束于：${deadline}（北京时间）`);
+  }
   if (report.usage) lines.push('', '本次检查数据：', JSON.stringify(report.usage, null, 2));
   if (report.error) lines.push('', `错误：${report.error.slice(0, 500)}`);
   lines.push(
