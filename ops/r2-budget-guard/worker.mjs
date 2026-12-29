@@ -3,6 +3,7 @@ import { ApiRequestError, createRequest } from './api.mjs';
 import { BillingUnavailableError, resolveBilling } from './billing.mjs';
 import { disablePublicAccess, publicAccessState, publicEndpoints } from './public-access.mjs';
 import {
+  clearFailure,
   graceDeadline,
   PAUSED_CHECK_INTERVAL,
   pausedCheckDueAt,
@@ -90,7 +91,8 @@ export function countOperations(rows) {
  * @param {{fetcher?: typeof fetch, now?: Date, checkStorage?: boolean, log?: (record: object) => void, wait?: (ms: number) => Promise<void>, monitorState?: import('./health.mjs').MonitorState, persistState?: (state: import('./health.mjs').MonitorState) => Promise<void>}} [options]
  */
 export async function runGuard(env, options = {}) {
-  const now = options.now ?? new Date();
+  const started = Date.now();
+  const now = options.now ?? new Date(started);
   const log = options.log ?? ((record) => console.log(JSON.stringify(record)));
   const monitorState = options.monitorState ?? {};
   const previousProbe = monitorState.pausedCheck;
@@ -173,9 +175,7 @@ export async function runGuard(env, options = {}) {
       checkedAt: now.toISOString(),
     };
     delete monitorState.pendingPause;
-    delete monitorState.failureSince;
-    delete monitorState.retryNotBefore;
-    delete monitorState.lastFailure;
+    clearFailure(monitorState);
     if (!reconfirm) recordPausedCheck(monitorState, +now, 0);
     log(result);
     return result;
@@ -222,9 +222,7 @@ export async function runGuard(env, options = {}) {
     if (managedEnabled) return pause(['public_entry_reopened'], {});
     if (allPaused || reconfirmed) {
       paused = true;
-      delete monitorState.failureSince;
-      delete monitorState.retryNotBefore;
-      delete monitorState.lastFailure;
+      clearFailure(monitorState);
       if (
         previousProbe &&
         previousProbe.checkedAt <= +now &&
@@ -370,15 +368,17 @@ export async function runGuard(env, options = {}) {
         ...operations,
         projectedOperations,
         billingPeriod: period,
+        // A fallback, rollover or legacy snapshot cannot authorize a longer outage.
+        ...(billing.source === 'api' || billing.source === 'cache'
+          ? { subscriptionId: billing.subscriptionId }
+          : {}),
         checkedAt: +now,
         storageBytes,
         storageCheckedAt:
           guardedUsage.storageBytes !== null ? +now : (previous?.storageCheckedAt ?? 0),
       };
     }
-    delete monitorState.failureSince;
-    delete monitorState.retryNotBefore;
-    delete monitorState.lastFailure;
+    clearFailure(monitorState);
     if (paused) {
       if (
         projectedOperations.classA >= limits.classA * 0.8 ||
@@ -419,16 +419,19 @@ export async function runGuard(env, options = {}) {
     const usage = diagnostics(error);
     if (paused) return pause(['monitor_error'], usage);
     if (!previousProbe && error instanceof ApiRequestError && error.details.retryable) {
+      // Include the elapsed retries in the age of the evidence.
+      const decisionTime = +now + Math.max(0, Date.now() - started);
       monitorState.failureSince ??= +now;
       monitorState.lastFailure = error.details;
       // Do not move a server-provided cooldown forward on each skipped alarm.
       if ((monitorState.retryNotBefore ?? 0) <= +now)
         monitorState.retryNotBefore = +now + error.details.retryAfterMs;
-      const deadline = graceDeadline(monitorState, limits, +now);
+      const deadline = graceDeadline(monitorState, limits, decisionTime);
       const hasHeadroom = Object.entries(observed).every(
         ([key, value]) => value < limits[/** @type {keyof typeof limits} */ (key)] * 0.8,
       );
-      if (+now < deadline && hasHeadroom) {
+      if (decisionTime < deadline && hasHeadroom) {
+        monitorState.graceUntil = deadline;
         const result = {
           event: 'monitor_degraded',
           mode: env.MODE,

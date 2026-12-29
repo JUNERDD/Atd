@@ -26,14 +26,14 @@ export class BudgetAlarm extends DurableObject {
   }
 
   async alarm() {
-    const now = new Date();
     // Persist the next wake-up before external I/O, so a failed check cannot
     // quietly stop the recurring scheduler. R2 disable operations are idempotent.
-    await this.ctx.storage.setAlarm(+now + 60000);
+    await this.ctx.storage.setAlarm(Date.now() + 60000);
     const monitorState = /** @type {import('./health.mjs').MonitorState} */ (
       (await this.ctx.storage.get('monitorState')) ?? {}
     );
     // Old deployments have no health snapshot: require a complete first check.
+    const now = new Date();
     const lastInventory = monitorState.lastHealthy?.storageCheckedAt;
     const checkStorage = lastInventory === undefined || +now - lastInventory >= INVENTORY_INTERVAL;
     /** @type {import('./notifications.mjs').GuardReport} */
