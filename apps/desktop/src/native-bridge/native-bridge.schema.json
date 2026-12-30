@@ -118,7 +118,8 @@
       "update.dismissReleaseNotes",
       "task.shown",
       "socket.close",
-      "userApp.pinDrag"
+      "userApp.pinDrag",
+      "window.menuHover"
     ],
     "events": [
       "window.active",
@@ -5572,6 +5573,102 @@
                               "const": "systemLarge"
                             }
                           ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "post"
+            },
+            "method": {
+              "type": "string",
+              "const": "window.menuHover"
+            },
+            "params": {
+              "type": "object",
+              "required": ["menu"],
+              "properties": {
+                "menu": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": ["rows", "red", "green", "blue", "alpha"],
+                      "properties": {
+                        "rows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": ["x", "y", "width", "height", "radius", "above", "below"],
+                            "properties": {
+                              "x": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "y": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "width": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "height": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "radius": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "above": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "below": {
+                                "type": "number",
+                                "minimum": 0
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 64
+                        },
+                        "red": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 255
+                        },
+                        "green": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 255
+                        },
+                        "blue": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 255
+                        },
+                        "alpha": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
                         }
                       },
                       "additionalProperties": false
@@ -15513,6 +15610,87 @@
                       "const": "systemLarge"
                     }
                   ]
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "WindowMenuHoverPost": {
+      "type": "object",
+      "required": ["menu"],
+      "properties": {
+        "menu": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": ["rows", "red", "green", "blue", "alpha"],
+              "properties": {
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["x", "y", "width", "height", "radius", "above", "below"],
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "width": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "height": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "radius": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "above": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "below": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 64
+                },
+                "red": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                },
+                "green": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                },
+                "blue": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                },
+                "alpha": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
                 }
               },
               "additionalProperties": false

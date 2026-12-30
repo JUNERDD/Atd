@@ -429,3 +429,8 @@ body {
     animation: none !important;
   }
 }
+
+/* While AppKit tracks the mouse, keep the row's real focus and suppress only its duplicate fill. */
+[data-native-menu-hover]:focus {
+  background-color: transparent !important;
+}

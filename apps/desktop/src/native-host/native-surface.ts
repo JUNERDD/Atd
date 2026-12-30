@@ -4,6 +4,7 @@ import type { NativeBridge } from '../native-bridge/client';
 import { setSystemAppearance } from '../theme/panel-background/system-appearance';
 import { setReducedTransparency, setWindowActive, setWindowVisible } from '../window-state';
 import { publishDragRegions } from './drag-regions';
+import { installMenuHover } from './menu-hover';
 
 /**
  * Subscribes to shell window-state and appearance events before the first `await` so initial
@@ -28,5 +29,6 @@ export function attachNativeSurfaceDom(
     );
     native.on('files.drag', publishFileDrag);
   }
+  if (surface === 'panel' || surface === 'settings') installMenuHover(native);
   publishDragRegions(native, document.getElementById('root') ?? document.body);
 }

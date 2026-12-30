@@ -27,6 +27,36 @@ export const GuideRectSchema = Type.Object(
   },
   { additionalProperties: false },
 );
+
+// CSS pixels from the top left. The invisible strips above and below a rounded row belong
+// to its pointer target only. The fill is the focused row's resolved sRGB glass wash.
+const colorChannel = Type.Integer({ minimum: 0, maximum: 255 });
+const menuRow = Type.Object(
+  {
+    ...GuideRectSchema.properties,
+    radius: Type.Number({ minimum: 0 }),
+    above: Type.Number({ minimum: 0 }),
+    below: Type.Number({ minimum: 0 }),
+  },
+  { additionalProperties: false },
+);
+export const MAX_MENU_HOVER_ROWS = 64;
+const menuHover = Type.Object(
+  {
+    rows: Type.Array(menuRow, { minItems: 1, maxItems: MAX_MENU_HOVER_ROWS }),
+    red: colorChannel,
+    green: colorChannel,
+    blue: colorChannel,
+    alpha: Type.Number({ minimum: 0, maximum: 1 }),
+  },
+  { additionalProperties: false },
+);
+/** A null menu restores WebKit painting on keyboard input, layout changes or dismissal. */
+export const MenuHoverPostSchema = Type.Object(
+  { menu: Type.Union([menuHover, Type.Null()]) },
+  { additionalProperties: false },
+);
+
 /** The service's task identifier, as the view origin accepts it (`ViewOrigin` in the shell). */
 const ViewTaskId = Type.String({ pattern: '^[a-zA-Z0-9_-]{1,128}$' });
 

@@ -4,6 +4,60 @@
 
 import Foundation
 
+/// A page → Swift one-way post with its typed params.
+public enum NativePost: Equatable, Sendable {
+  case bridgeReady(BridgeReadyPost)
+  case languageSet(LanguageSetPost)
+  case appearanceSet(AppearanceSetPost)
+  case glowEffectsSet(GlowEffectsSetPost)
+  case resultMarkdownSet(ResultMarkdownSetPost)
+  case screenshotPreferencesSet(ScreenshotPreferencesSetPost)
+  case panelBackgroundSet(PanelBackgroundSetPost)
+  case pluginThemeSet(PluginThemeSetPost)
+  case typingSet(TypingSetPost)
+  case windowDragRegions(WindowDragRegionsPost)
+  case onboardingSurface(OnboardingSurfacePost)
+  case onboardingSelection(OnboardingSelectionPost)
+  case socketOpen(SocketOpenPost)
+  case socketSend(SocketSendPost)
+  case updateCheck(UpdateCheckPost)
+  case updateInstall(UpdateInstallPost)
+  case updateReleaseNotesShown(UpdateReleaseNotesShownPost)
+  case updateDismissReleaseNotes(UpdateDismissReleaseNotesPost)
+  case taskShown(TaskShownPost)
+  case socketClose(SocketClosePost)
+  case userAppPinDrag(UserAppPinDragPost)
+  case windowMenuHover(WindowMenuHoverPost)
+
+  /// The contract name.
+  public var name: String {
+    switch self {
+    case .bridgeReady: "bridge.ready"
+    case .languageSet: "language.set"
+    case .appearanceSet: "appearance.set"
+    case .glowEffectsSet: "glowEffects.set"
+    case .resultMarkdownSet: "resultMarkdown.set"
+    case .screenshotPreferencesSet: "screenshotPreferences.set"
+    case .panelBackgroundSet: "panelBackground.set"
+    case .pluginThemeSet: "pluginTheme.set"
+    case .typingSet: "typing.set"
+    case .windowDragRegions: "window.dragRegions"
+    case .onboardingSurface: "onboarding.surface"
+    case .onboardingSelection: "onboarding.selection"
+    case .socketOpen: "socket.open"
+    case .socketSend: "socket.send"
+    case .updateCheck: "update.check"
+    case .updateInstall: "update.install"
+    case .updateReleaseNotesShown: "update.releaseNotesShown"
+    case .updateDismissReleaseNotes: "update.dismissReleaseNotes"
+    case .taskShown: "task.shown"
+    case .socketClose: "socket.close"
+    case .userAppPinDrag: "userApp.pinDrag"
+    case .windowMenuHover: "window.menuHover"
+    }
+  }
+}
+
 /// Everything the page posts: a call Swift answers by id, or a one-way post.
 public enum JsMessage: Decodable, Equatable, Sendable {
   case call(id: Int, NativeCall)
@@ -236,6 +290,8 @@ public enum JsMessage: Decodable, Equatable, Sendable {
       case "socket.close": post = try .socketClose(container.value(.params, SocketClosePost.self))
       case "userApp.pinDrag":
         post = try .userAppPinDrag(container.value(.params, UserAppPinDragPost.self))
+      case "window.menuHover":
+        post = try .windowMenuHover(container.value(.params, WindowMenuHoverPost.self))
       default:
         throw DecodingError.dataCorruptedError(
           forKey: .method, in: container, debugDescription: "Unknown method \(method).")

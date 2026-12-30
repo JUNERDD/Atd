@@ -1,10 +1,28 @@
 import WebKit
 
-/// The two private WebKit settings the shell relies on (decision R5). Neither has a public
-/// equivalent. Both are applied through key-value coding, which raises an Objective-C exception on
-/// an unknown key, so each is set only when WebKit still answers the setter; a WebKit without it
-/// keeps the public behavior (an opaque page, or the CSS glass fallback) instead of crashing.
+/// Selector signatures for optional Objective-C dispatch. WebKit exposes these on WKPreferences
+/// and its feature descriptors, without declaring conformance to a shared protocol.
+@objc private protocol WebKitFeatureAccess {
+  @objc(_features) static func webKitFeatures() -> [NSObject]?
+  @objc(key) var webKitFeatureKey: String { get }
+  @objc(_setEnabled:forFeature:) func setWebKitFeatureEnabled(
+    _ enabled: Bool, for feature: NSObject)
+}
+
+/// Keep private WebKit settings capability-checked so missing selectors leave the defaults intact.
 public enum WebKitPrivate {
+  /// WebKit can coalesce pointer moves and paint hover feedback at 60 Hz even on faster displays.
+  /// Let it follow the current display while retaining its own power and visibility throttling.
+  static func preferDisplayRefreshRate(_ preferences: WKPreferences) {
+    let preferencesClass: AnyClass = WKPreferences.self
+    guard let features = preferencesClass.webKitFeatures?(),
+      let preference = features.first(where: {
+        ($0 as AnyObject).webKitFeatureKey == "PreferPageRenderingUpdatesNear60FPSEnabled"
+      })
+    else { return }
+    (preferences as AnyObject).setWebKitFeatureEnabled?(false, for: preference)
+  }
+
   /// Lets pages use `-apple-visual-effect: -apple-system-glass-material`, WebKit's in-page system
   /// glass (spike S5). Without it `CSS.supports` reports the property unsupported and
   /// `surface-glass` renders its translucent-fill fallback.

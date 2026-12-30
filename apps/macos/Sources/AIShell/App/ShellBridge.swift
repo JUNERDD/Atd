@@ -46,6 +46,9 @@ final class ShellBridge {
       shell?.summoner.writeTargets.animatesTyping = post.animation
       shell?.summoner.writeTargets.typesAnswers = post.typing
     case .windowDragRegions(let post): host.setDragRegions(post)
+    case .windowMenuHover(let post):
+      guard host.role == .panel || host.role == .settings else { return }
+      host.menuHover.show(post.menu, over: host.webView)
     case .onboardingSurface(let post): shell?.onboarding.setSurface(post, from: host)
     case .onboardingSelection(let post): shell?.setPracticeSelection(post, from: host)
     case .socketOpen(let post): host.pipe?.open(post)

@@ -36,7 +36,12 @@ import { NativeTaskEvents } from './task-events.ts';
 import { NativeTextEvents, NativeTextPosts, NativeWriteTargetSchema } from './text-calls.ts';
 import { NativeUpdateEvents, NativeUpdatePosts } from './update-calls.ts';
 import { UserAppIdSchema } from './user-app-contract.ts';
-import { DragRectSchema, GuideRectSchema, MiniPanelOpenOnSchema } from './window-calls.ts';
+import {
+  DragRectSchema,
+  GuideRectSchema,
+  MenuHoverPostSchema,
+  MiniPanelOpenOnSchema,
+} from './window-calls.ts';
 import { NativeUserAppEvents, NativeWindowEvents, PinWidgetSchema } from './window-events.ts';
 
 /** `WKScriptMessageHandler` name the page posts to. */
@@ -133,6 +138,7 @@ export const NativePosts = {
     { appId: UserAppIdSchema, widget: Type.Union([PinWidgetSchema, Type.Null()]) },
     { additionalProperties: false },
   ),
+  'window.menuHover': MenuHoverPostSchema,
 } satisfies Record<string, TSchema>;
 
 /** One socket frame; Swift batches them per run-loop turn, in order. */

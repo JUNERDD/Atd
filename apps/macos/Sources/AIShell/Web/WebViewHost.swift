@@ -13,6 +13,7 @@ final class WebViewHost: NSObject {
   /// The view windows embed; the web view fills it and is swapped inside it on a rebuild.
   let container = NSView()
   var webView: ShellWebView
+  let menuHover = MenuHoverView()
   /// The current page's stream connections; replaced with the web view.
   private(set) var pipe: VirtualSocketPipe?
   /// Counts committed documents, so a call's answer never reaches a later page.
@@ -109,6 +110,7 @@ final class WebViewHost: NSObject {
     webView.navigationDelegate = nil
     webView.uiDelegate = nil
     webView.configuration.userContentController.removeAllScriptMessageHandlers()
+    menuHover.clear()
     webView.removeFromSuperview()
   }
 
@@ -222,6 +224,9 @@ final class WebViewHost: NSObject {
     configuration.userContentController.add(
       handler, contentWorld: .page, name: NativeBridgeContract.messageHandler)
     configuration.preferences.isElementFullscreenEnabled = false
+    if role == .panel || role == .settings {
+      WebKitPrivate.preferDisplayRefreshRate(configuration.preferences)
+    }
     if role == .onboarding {
       // The guide's music starts when the guide opens, which is not a user gesture. Web Audio
       // contexts follow this setting (`.all` leaves them interrupted); macOS's default already
@@ -262,6 +267,7 @@ final class WebViewHost: NSObject {
     onDocumentUnload?()
     document += 1
     chromeReady = false
+    menuHover.clear()
     webView.dragRegions = []
     onDragRegionsReset?()
     pipe?.resetForNewDocument()
