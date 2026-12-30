@@ -10,12 +10,13 @@ import { recordingSearchEntries } from './recording-search-entries';
 import { screenshotSearchEntries } from './screenshot-search-entries';
 import { selectionToolbarSearchEntries } from './selection-toolbar-search-entries';
 import { telemetrySearchEntries } from './telemetry-search-entries';
-import type { SettingsSearchPage } from './settings-navigation';
+import { GENERAL_FEATURES, type SettingsSearchPage } from './settings-navigation';
 import type { SettingsSectionId } from './settings-sections';
 
 /** The namespaces whose existing copy the index reuses; `settings` is the default one. */
 export const SEARCH_NAMESPACES = [
   'settings',
+  'addons',
   'commands',
   'memory',
   'automations',
@@ -80,18 +81,45 @@ export const SECTION_KEYWORDS = {
  * `data-settings-anchor`; entries of pages without markers open the section overview.
  */
 export const settingsSearchEntries: readonly SettingsSearchEntry[] = [
-  ...(import.meta.env.DEV
-    ? [
-        {
-          id: 'development-sync',
-          section: 'general',
-          anchor: 'development-sync',
-          label: 'developmentSync.title',
-          description: 'developmentSync.description',
-          keywords: 'developmentSync.keywords',
-        } satisfies SettingsSearchEntry,
-      ]
-    : []),
+  ...Object.values(GENERAL_FEATURES).map(({ page, label }): SettingsSearchEntry => ({
+    id: `general-${page}`,
+    section: 'general',
+    page,
+    label,
+    keywords: 'general.features',
+  })),
+  ...selectionToolbarSearchEntries,
+  ...notificationSearchEntries,
+  ...screenshotSearchEntries,
+  ...recordingSearchEntries,
+  ...(
+    [
+      'togglePanel',
+      'captureScreenshot',
+      'recordScreen',
+      'cycleModelAlias',
+      'newConversation',
+      'openSettings',
+      'sendMessage',
+      'newLine',
+    ] as const
+  ).map((action): SettingsSearchEntry => ({
+    id: `shortcut-${action}`,
+    section: 'general',
+    page: 'keyboard',
+    anchor: `shortcut-${action}`,
+    label: `shortcuts.actions.${action}.label`,
+    description: `shortcuts.actions.${action}.description`,
+    keywords: 'search.keywords.shortcutAction',
+  })),
+  {
+    id: 'shortcuts-restore-defaults',
+    section: 'general',
+    page: 'keyboard',
+    anchor: 'shortcuts-restore-defaults',
+    label: 'shortcuts.restoreDefaults',
+    keywords: 'search.keywords.restoreDefaults',
+  },
   ...appearanceSearchEntries,
   {
     id: 'window-open-at-login',
@@ -141,36 +169,18 @@ export const settingsSearchEntries: readonly SettingsSearchEntry[] = [
     description: 'shortcuts.miniPanelOpenOn.description',
     keywords: 'search.keywords.miniPanelOpenOn',
   },
-  ...notificationSearchEntries,
-  ...selectionToolbarSearchEntries,
-  ...screenshotSearchEntries,
-  ...recordingSearchEntries,
-  ...(
-    [
-      'togglePanel',
-      'captureScreenshot',
-      'recordScreen',
-      'cycleModelAlias',
-      'newConversation',
-      'openSettings',
-      'sendMessage',
-      'newLine',
-    ] as const
-  ).map((action): SettingsSearchEntry => ({
-    id: `shortcut-${action}`,
-    section: 'general',
-    anchor: `shortcut-${action}`,
-    label: `shortcuts.actions.${action}.label`,
-    description: `shortcuts.actions.${action}.description`,
-    keywords: 'search.keywords.shortcutAction',
-  })),
-  {
-    id: 'shortcuts-restore-defaults',
-    section: 'general',
-    anchor: 'shortcuts-restore-defaults',
-    label: 'shortcuts.restoreDefaults',
-    keywords: 'search.keywords.restoreDefaults',
-  },
+  ...(import.meta.env.DEV
+    ? [
+        {
+          id: 'development-sync',
+          section: 'general',
+          anchor: 'development-sync',
+          label: 'developmentSync.title',
+          description: 'developmentSync.description',
+          keywords: 'developmentSync.keywords',
+        } satisfies SettingsSearchEntry,
+      ]
+    : []),
   ...conversationSearchEntries,
   ...providerSearchEntries,
   {

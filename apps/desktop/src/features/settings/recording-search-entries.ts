@@ -5,6 +5,7 @@ export const recordingSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'recording-save-location',
     section: 'general',
+    page: 'capture',
     anchor: 'settings-recording-save-location',
     label: 'recording.saveLocation.searchLabel',
     description: 'recording.saveLocation.description',

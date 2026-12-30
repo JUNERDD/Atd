@@ -21,7 +21,7 @@ import {
 } from '@atd/ui/components/select';
 import { TASK_FINISHED_NOTIFY, type TaskFinishedNotify } from '../../client/notifications-contract';
 import { SettingsSwitchRow } from './settings-switch-row';
-import { useNotificationSettings } from './use-notification-settings';
+import type { useNotificationSettings } from './use-notification-settings';
 
 function isFinishedChoice(value: string): value is TaskFinishedNotify {
   return (TASK_FINISHED_NOTIFY as readonly string[]).includes(value);
@@ -33,16 +33,19 @@ function isFinishedChoice(value: string): value is TaskFinishedNotify {
  * too), and, while the system denies notifications, why nothing arrives with the way to System
  * Settings. Rows wrap their actions below the text at narrow widths, like the other settings rows.
  */
-export function NotificationSettings() {
+export function NotificationSettings({
+  settings,
+}: {
+  settings: ReturnType<typeof useNotificationSettings>;
+}) {
   const { t } = useTranslation('settings');
-  const settings = useNotificationSettings();
   const { preferences } = settings;
   const finishedError = settings.errorFor('finished');
   const permissionError = settings.errorFor('permission');
   return (
     <section className="settings-shortcut-group" aria-labelledby="settings-notifications-group">
       <h3 id="settings-notifications-group" className="settings-section-title">
-        {t('notifications.title')}
+        {t('notifications.group')}
       </h3>
       <Card size="sm" className="settings-card">
         <ItemGroup>

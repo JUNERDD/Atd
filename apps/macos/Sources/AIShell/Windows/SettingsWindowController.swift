@@ -46,6 +46,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     let host = makeHost(fragment)
     window.title = title
     UnifiedTitleBar.apply(to: window, identifier: "settings.titleBar")
+    // The sidebar's 18pt radius plus its 8pt inset (settings.css). Set the native outline
+    // before the glass reads it for the rim, keeping AppKit's default if the setter is absent.
+    if window.responds(to: NSSelectorFromString("_setCornerRadius:")) {
+      window.setValue(26.0, forKey: "cornerRadius")
+    }
     window.isOpaque = false
     window.backgroundColor = .clear
     window.hasShadow = true

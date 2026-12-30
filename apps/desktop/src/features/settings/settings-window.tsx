@@ -95,12 +95,11 @@ export function SettingsWindow() {
   useAppLanguage(snapshot?.language);
   useAppTheme(snapshot);
 
-  // Privacy details open at the top even when the selected sample was far down the list.
-  const privacyDepth = section === 'privacy' ? pages?.depth : undefined;
+  // The sections and their sub-pages share one scroller: each opens at its top, unless a search reveal scrolls later.
   const viewport = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (viewport.current) viewport.current.scrollTop = 0;
-  }, [section, privacyDepth]);
+  }, [section, pages?.depth]);
 
   useSettingsKeys(recording, {
     search: () => {

@@ -252,7 +252,17 @@
   },
   "general": {
     "title": "General",
-    "description": "Appearance, window, notifications, toolbar, screenshot, and shortcuts. Click a shortcut, then press the new keys; Escape cancels."
+    "description": "Customize the appearance, window, and everyday features of Atd.",
+    "features": "Features",
+    "capture": "Screenshots and recording",
+    "keyboard": "Keyboard shortcuts",
+    "keyboardHint": "Click a shortcut and press the new keys. Press Esc to cancel.",
+    "panelShortcut": "Show panel {{keys}}",
+    "noPanelShortcut": "No panel shortcut",
+    "toolbarOff": "Off",
+    "finished": "Task completion: {{mode}}",
+    "confirm": "After capture: {{action}}",
+    "back": "Back to General"
   },
   "colorTheme": {
     "title": "Color theme",
@@ -362,7 +372,6 @@
         "toggle": "Press keys twice"
       },
       "hints": {
-        "always": "The toolbar appears whenever you select text.",
         "hold": "Hold {{keys}} while you select text to bring up the toolbar.",
         "toggle": "Press {{keys}} twice to turn the toolbar on or off for your selections. It starts off each time Atd opens."
       },
@@ -386,9 +395,8 @@
         "off": "Full toolbar"
       },
       "hints": {
-        "click": "Shows a small icon next to the pointer first. Click it to expand the toolbar; passing over it doesn't.",
-        "hover": "Shows a small icon next to the pointer first. Rest the pointer on it to expand the toolbar.",
-        "off": "Shows the full toolbar right away."
+        "click": "Click the icon by the pointer to expand the toolbar.",
+        "hover": "Rest the pointer on the icon to expand the toolbar."
       }
     },
     "position": {
@@ -413,7 +421,7 @@
     "excluded": {
       "title": "Excluded apps",
       "description": "The toolbar doesn't appear over text selected in these apps.",
-      "empty": "The toolbar appears in every app. Add an app to keep it out of the way there.",
+      "empty": "Add apps where the toolbar should stay hidden.",
       "add": "Add app…",
       "remove": "Remove",
       "removeLabel": "Remove {{name}} from excluded apps"
@@ -423,7 +431,9 @@
       "pick": "The app picker couldn't open. Try again.",
       "limit": "Exclude at most {{max}} apps.",
       "accessibility": "System Settings couldn't open. Open Privacy & Security › Device Control and Data Access (Accessibility on earlier macOS versions)."
-    }
+    },
+    "behavior": "Activation and appearance",
+    "apps": "App settings"
   },
   "saveLocation": {
     "label": "Save location",
@@ -511,7 +521,8 @@
       "save": "The notification setting could not be saved.",
       "load": "The notification settings could not be loaded.",
       "openSystemSettings": "System Settings could not be opened."
-    }
+    },
+    "group": "Tasks and automations"
   },
   "shortcuts": {
     "appearance": {

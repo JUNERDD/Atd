@@ -1,3 +1,93 @@
+/* macOS grouped preferences. Keep the underlying Item, Radix and native control contracts,
+ * including the pointer gate and the shell's glass menus. */
+.settings-window .settings-card[data-slot='card'] {
+  --settings-inset-row: 14px;
+}
+.settings-window .settings-card .settings-card-row {
+  min-height: 46px;
+  padding: 8px var(--settings-inset-row);
+  row-gap: 6px;
+  font-size: var(--settings-body);
+}
+.settings-window .settings-card .settings-card-row + .settings-card-row {
+  border-block-start-color: transparent;
+  background-image: linear-gradient(var(--border), var(--border));
+  background-size: calc(100% - 2 * var(--settings-inset-row)) 1px;
+  background-position: top center;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+}
+.settings-window .settings-card [data-slot='item-content'] {
+  gap: 2px;
+}
+.settings-window .settings-card :is([data-slot='item-title'], [data-slot='item-description']),
+.settings-window .settings-card :is([data-slot='button'], [data-slot='select-trigger']),
+.settings-search input,
+.settings-language [data-slot='select-trigger'] {
+  font-size: var(--settings-body);
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+.settings-window .settings-card [data-slot='item-description'] {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.settings-window .settings-card [data-slot='item-actions'],
+.settings-window .settings-card [data-slot='select-trigger'] {
+  max-width: 100%;
+  min-width: 0;
+}
+.settings-window .settings-card [data-slot='item-actions'] {
+  flex-wrap: wrap;
+}
+.settings-window .settings-card [data-slot='select-trigger'] {
+  height: auto;
+  min-height: 28px;
+  padding-block: 4px;
+}
+.settings-window .settings-card [data-slot='select-value'] {
+  white-space: normal;
+  line-clamp: unset;
+  -webkit-line-clamp: unset;
+  text-align: start;
+}
+.settings-window .settings-shortcut-group > .settings-section-title {
+  padding-inline: 4px;
+  font-size: var(--settings-body);
+  line-height: 1.4;
+}
+.settings-window .settings-shortcut-groups {
+  gap: 20px;
+}
+.settings-page[data-section='general']
+  > .settings-page-heading[data-section-title]
+  + .settings-shortcut-groups {
+  margin-block-start: 0;
+}
+.settings-window .settings-card .settings-feature-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) fit-content(52%) 16px;
+  gap: 10px;
+  align-items: center;
+}
+.settings-feature-row > svg:first-of-type {
+  grid-column: 1;
+  width: 18px;
+  height: 18px;
+  color: var(--ata-text-secondary);
+}
+.settings-feature-row > [data-slot='item-title'] {
+  grid-area: 1 / 2;
+}
+.settings-feature-row > .settings-panel-chevron {
+  grid-column: 4;
+}
+.settings-feature-value {
+  grid-column: 3;
+  color: var(--ata-text-secondary);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
 /* The status belongs to the whole pane. Environment restrictions never become a third option. */
 .settings-privacy-summary {
   display: flex;
@@ -38,5 +128,49 @@
   .settings-privacy-summary > svg {
     width: 24px;
     height: 24px;
+  }
+}
+@container settings (width < 420px) {
+  .settings-window .settings-card .settings-feature-row {
+    grid-template-columns: 18px minmax(0, 1fr) 16px;
+    row-gap: 2px;
+  }
+  .settings-feature-value {
+    grid-area: 2 / 2;
+    text-align: start;
+    font-size: 0.75rem;
+  }
+  .settings-feature-row > svg {
+    grid-row: 1 / 3;
+  }
+  .settings-feature-row > .settings-panel-chevron {
+    grid-column: 3;
+  }
+}
+
+/* The label extends across the row; keep the actual switch above it for pointer and keyboard. */
+.settings-window .settings-preference-row {
+  position: relative;
+}
+.settings-window .settings-preference-row [data-slot='label']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.settings-window .settings-card .open-row > .open-row-button:active,
+.settings-window .settings-preference-row:active:has([data-slot='switch']:enabled) {
+  background-color: var(--ata-material-selected);
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-window .settings-card [data-slot='switch-thumb'] {
+    transition-property: opacity;
+  }
+}
+@media (forced-colors: active) {
+  .settings-navigation [aria-current='page'],
+  .settings-window .settings-card[data-slot='card'] {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
   }
 }

@@ -63,7 +63,7 @@ export function SelectionToolbarActivationRows({
             <ItemTitle className="whitespace-normal">
               {t('selectionToolbar.activation.title')}
             </ItemTitle>
-            {!compact && (
+            {!compact && activation !== 'always' && (
               <ItemDescription className="whitespace-normal">
                 {t(`selectionToolbar.activation.hints.${activation}`, { keys: keys.join('') })}
               </ItemDescription>

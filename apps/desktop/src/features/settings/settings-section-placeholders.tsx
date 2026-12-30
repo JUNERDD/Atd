@@ -34,22 +34,21 @@ const PERMISSION_ROWS: readonly { title: LineWidth; description: LineWidth; sele
 
 const ALLOWLIST_WIDTHS: readonly LineWidth[] = ['twoFifths', 'third'];
 
-/** Matches `GeneralSettings`: overview description over Appearance and Window settings cards. */
+/** General's disclosure list followed by Appearance and Window. */
 export function GeneralSectionPlaceholder({ label }: { label: string }) {
   return (
     <LoadingPlaceholder label={label}>
-      <SettingsHeadingPlaceholder />
       <div className="settings-shortcut-groups">
         <div className="settings-shortcut-group">
           <TextPlaceholder width="quarter" />
           <Card size="sm" className="settings-card">
-            <ItemsPlaceholder count={5} size="sm" media="none" inCard />
+            <ItemsPlaceholder count={4} size="sm" media="icon" description={false} inCard />
           </Card>
         </div>
         <div className="settings-shortcut-group">
           <TextPlaceholder width="third" />
           <Card size="sm" className="settings-card">
-            <ItemsPlaceholder count={4} size="sm" media="none" inCard />
+            <ItemsPlaceholder count={6} size="sm" media="none" inCard />
           </Card>
         </div>
       </div>

@@ -1,7 +1,7 @@
 @import '../service/plugin-preview.css';
 
 /*
- * The settings window follows Raycast's settings layout. The shell gives the window a unified
+ * The shell gives the settings window a unified
  * NSToolbar, so the native title bar is 52px tall and the traffic lights sit centered in it,
  * 19–79px from the leading edge. Below 760px the sidebar opens as a drawer from the content
  * header, so the navigation never pushes the page down as categories grow.
@@ -11,6 +11,8 @@
 .settings-drawer-overlay {
   /* The native title bar; the content header and the sidebar strip match it. */
   --settings-titlebar-height: 52px;
+  --settings-body: 0.8125rem;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   /* The gap between the window edge and the sidebar card on every side. */
   --settings-inset: 8px;
   --settings-sidebar-width: 227px;
@@ -23,12 +25,8 @@
   height: 100%;
   overflow: hidden;
   background: var(--ata-surface-panel);
-  font-size: 14px;
-  line-height: 20px;
-}
-/* Chinese text sets taller ideographs in the same 14px; the extra leading keeps lines apart. */
-.settings-window:lang(zh) {
-  line-height: 22px;
+  font-size: var(--settings-body);
+  line-height: 1.4;
 }
 /*
  * The sidebar card: an inset card whose corners follow the window's (the toolbar window's radius
@@ -117,8 +115,12 @@
   justify-content: flex-start;
   background-clip: border-box;
   gap: 8px;
-  height: 36px;
-  padding: 8px 12px;
+  min-height: 36px;
+  height: auto;
+  font-size: var(--settings-body);
+  font-weight: 400;
+  line-height: 1.38;
+  padding: 6px 12px;
   color: var(--foreground);
   flex-shrink: 0;
 }
@@ -217,15 +219,11 @@
   line-height: 16px;
 }
 /* A setting the search opened: an outline that fades out. It only changes color, so it stays
- * under reduced motion. It sits outside the element, so states that draw inside a control's box
- * are not disturbed. */
+ * under reduced motion. Keep it inside the row so the card does not clip it. */
 .settings-window [data-settings-highlight] {
   outline: 2px solid color-mix(in oklab, var(--foreground) 60%, transparent);
-  outline-offset: 2px;
-  animation: settings-anchor-highlight 1.6s ease-out;
-}
-.settings-page[data-section='privacy'] [data-settings-highlight] {
   outline-offset: -2px;
+  animation: settings-anchor-highlight 1.6s ease-out;
 }
 @keyframes settings-anchor-highlight {
   0%,
@@ -265,6 +263,7 @@
   flex: 1;
   min-width: 0;
   margin-inline: 4px;
+  font-size: 0.9375rem;
 }
 .settings-breadcrumb ol {
   display: flex;
@@ -359,12 +358,13 @@
  * content that overflowed a viewport-high box would scroll without that padding. It shrinks only
  * when the box around it is held at the viewport height (below). */
 .settings-content-scroll {
+  --settings-content-bottom: 32px;
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  padding: 8px 40px 32px;
+  padding: 8px clamp(20px, 3vw, 40px) var(--settings-content-bottom);
 }
 /*
  * The box Radix wraps the pages in is at least the viewport's height and otherwise follows the
@@ -388,13 +388,15 @@
       )
   ) {
   height: 100%;
-}
-/* Let long lists of privacy samples grow with their bottom padding. */
-.settings-content-scroll:has(> .settings-page[data-section='privacy']:not([hidden])) {
-  flex-shrink: 0;
+
+  /* Only pages with an inner scroller may shrink below their content height. */
+  & > .settings-content-scroll {
+    flex-shrink: 1;
+  }
 }
 .settings-window[data-layout='drawer'] .settings-content-scroll {
-  padding: 8px 16px 16px;
+  --settings-content-bottom: 16px;
+  padding-inline: clamp(16px, 4.5vw, 20px);
 }
 /* A failed settings read, above the pages it leaves without data, with its Retry beside it. */
 .settings-load-error {
@@ -415,7 +417,13 @@
   margin-inline: auto;
   container: settings / inline-size;
 }
-.settings-page[data-section='privacy'] {
+/* Keep preference rows within reading distance of their controls on a wide window. */
+.settings-page:is(
+  [data-section='general'],
+  [data-section='agent'],
+  [data-section='privacy'],
+  [data-section='permissions']
+) {
   max-width: 760px;
 }
 .settings-page[hidden] {
@@ -488,14 +496,14 @@
   text-wrap: pretty;
 }
 .settings-section-heading h2 {
-  font-size: 24px;
+  font-size: 1.25rem;
   font-weight: 600;
-  line-height: 32px;
+  line-height: 1.3;
 }
 .settings-section-heading p,
 .settings-status {
   color: var(--ata-text-secondary);
-  font-size: 14px;
+  font-size: var(--settings-body);
   line-height: 20px;
   overflow-wrap: anywhere;
 }
@@ -1154,8 +1162,10 @@
 .settings-preference-row:has([data-slot='switch']:not(:disabled)) {
   cursor: pointer;
 }
-.settings-preference-row:hover:has([data-slot='switch']:not(:disabled)) {
-  background: var(--ata-surface-ghost-hover);
+@media (hover: hover) and (pointer: fine) {
+  .settings-preference-row:hover:has([data-slot='switch']:not(:disabled)) {
+    background: var(--ata-surface-ghost-hover);
+  }
 }
 /* The drawer presents the sidebar card over the content: inset like the sidebar, on the same
  * subdued glass. Its content clips, so the glass element has no overflow outside its bounds. */
@@ -1294,8 +1304,7 @@
   inset: -1px;
 }
 /* The card clips its rows at its edges, so the row's focus ring draws inside it. */
-.settings-card .settings-panel-summary > .open-row-button:focus-visible,
-.settings-page[data-section='privacy'] .settings-card-row > .open-row-button:focus-visible {
+.settings-card .settings-card-row > .open-row-button:focus-visible {
   outline-offset: -1px;
   box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
 }

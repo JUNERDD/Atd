@@ -5,6 +5,7 @@ export const screenshotSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'screenshot-save-location',
     section: 'general',
+    page: 'capture',
     anchor: 'settings-screenshot-save-location',
     label: 'screenshot.saveLocation.searchLabel',
     description: 'screenshot.saveLocation.description',
@@ -13,6 +14,7 @@ export const screenshotSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'screenshot-hide-atd',
     section: 'general',
+    page: 'capture',
     anchor: 'settings-screenshot-hide-atd',
     label: 'screenshot.hideAtd.title',
     description: 'screenshot.hideAtd.description',
@@ -21,6 +23,7 @@ export const screenshotSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'screenshot-confirm-action',
     section: 'general',
+    page: 'capture',
     anchor: 'settings-screenshot-confirm-action',
     label: 'screenshot.confirmAction.title',
     description: 'screenshot.confirmAction.description',
@@ -29,6 +32,7 @@ export const screenshotSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'screenshot-confirm-in-composer',
     section: 'general',
+    page: 'capture',
     anchor: 'settings-screenshot-confirm-in-composer',
     label: 'screenshot.confirmInComposer.title',
     description: 'screenshot.confirmInComposer.description',
@@ -37,6 +41,7 @@ export const screenshotSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'long-screenshot-confirm-action',
     section: 'general',
+    page: 'capture',
     anchor: 'settings-long-screenshot-confirm-action',
     label: 'screenshot.longScreenshotConfirmAction.title',
     description: 'screenshot.longScreenshotConfirmAction.description',

@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleAlert } from 'lucide-react';
-import { Button } from '@atd/ui/components/button';
 import { Card } from '@atd/ui/components/card';
 import { ItemGroup } from '@atd/ui/components/item';
 import type { SettingsSnapshot } from '../../client/settings-contract';
@@ -14,6 +12,9 @@ import { ColorThemePage } from './color-theme-page';
 import { ColorThemeRow } from './color-theme-row';
 import { GlowEffectsRow } from './glow-effects-row';
 import { MiniPanelOpenRow } from './mini-panel-open-row';
+import { GeneralFeatures } from './general-features';
+import { KeyboardSettings } from './keyboard-settings';
+import { useNotificationSettings } from './use-notification-settings';
 import { NotificationSettings } from './notification-settings';
 import { PanelBackgroundPage } from './panel-background-page';
 import { PanelBackgroundSummaryRow } from './panel-background-summary-row';
@@ -23,19 +24,17 @@ import { ResultMarkdownRow } from './result-markdown-row';
 import { ScreenshotSettings } from './screenshot-settings';
 import { SelectionToolbarSettings } from './selection-toolbar-settings';
 import { SettingsHeading } from './settings-heading';
-import type { SettingsPageTarget, SettingsSearchPage } from './settings-navigation';
+import {
+  GENERAL_FEATURES,
+  type SettingsPageTarget,
+  type SettingsSearchPage,
+} from './settings-navigation';
 import { SettingsSwitchRow } from './settings-switch-row';
-import { ShortcutConflictHint } from './shortcut-conflict-hint';
-import { ShortcutRow } from './shortcut-row';
 import { usePanelBackground } from './use-panel-background';
 import { useSettingsPageHistory } from './use-settings-page-history';
 import { useShortcutSettings } from './use-shortcut-settings';
 import { DevelopmentSyncSettings } from './development-sync-settings';
 
-/**
- * General's pages: the overview, and the color theme's, interface layout's and panel background's
- * that rows open.
- */
 const OVERVIEW = { page: 'overview' } as const;
 const COLOR_THEME = { page: 'colorTheme' } as const;
 const INTERFACE_LAYOUT = { page: 'interfaceLayout' } as const;
@@ -44,38 +43,12 @@ type GeneralRoute =
   | typeof OVERVIEW
   | typeof COLOR_THEME
   | typeof INTERFACE_LAYOUT
-  | typeof PANEL_BACKGROUND;
+  | typeof PANEL_BACKGROUND
+  | (typeof GENERAL_FEATURES)[keyof typeof GENERAL_FEATURES];
 const SEARCH_PAGES: Partial<Record<SettingsSearchPage, GeneralRoute>> = {
   panelBackground: PANEL_BACKGROUND,
+  ...GENERAL_FEATURES,
 };
-
-const IN_APP_SHORTCUTS = [
-  {
-    action: 'cycleModelAlias',
-    labelKey: 'shortcuts.actions.cycleModelAlias.label',
-    descriptionKey: 'shortcuts.actions.cycleModelAlias.description',
-  },
-  {
-    action: 'newConversation',
-    labelKey: 'shortcuts.actions.newConversation.label',
-    descriptionKey: 'shortcuts.actions.newConversation.description',
-  },
-  {
-    action: 'openSettings',
-    labelKey: 'shortcuts.actions.openSettings.label',
-    descriptionKey: 'shortcuts.actions.openSettings.description',
-  },
-  {
-    action: 'sendMessage',
-    labelKey: 'shortcuts.actions.sendMessage.label',
-    descriptionKey: 'shortcuts.actions.sendMessage.description',
-  },
-  {
-    action: 'newLine',
-    labelKey: 'shortcuts.actions.newLine.label',
-    descriptionKey: 'shortcuts.actions.newLine.description',
-  },
-] as const;
 
 export function GeneralSettings({
   snapshot,
@@ -89,20 +62,13 @@ export function GeneralSettings({
 }) {
   const { t } = useTranslation('settings');
   const settings = useShortcutSettings(snapshot);
+  const notifications = useNotificationSettings();
   const history = useSettingsPageHistory<GeneralRoute>(OVERVIEW);
   // Here rather than on its page, so a save still running when the page closes ends in order.
   const panelBackground = usePanelBackground(snapshot);
   // Only the desktop app registers global shortcuts and owns window preferences.
   const desktopApp = window.desktop !== undefined;
   const recording = settings.recording !== null;
-  const panelFailed = desktopApp && snapshot?.shortcutAvailable === false;
-  const screenshotFailed = desktopApp && snapshot?.screenshotShortcutAvailable === false;
-  // Without keys the shortcut registers nothing, so its row says why it has none instead.
-  const recordUnbound = settings.unboundText('recordScreen');
-  const recordFailed = desktopApp && !recordUnbound && snapshot?.recordShortcutAvailable === false;
-  const restoring = settings.shortcutBusy === 'all';
-  const restoreUnavailable = settings.shortcutBusy !== null || settings.allDefault;
-
   useEffect(() => {
     onRecordingChange(recording);
     return () => onRecordingChange(false);
@@ -120,11 +86,43 @@ export function GeneralSettings({
   if (history.route === COLOR_THEME) return <ColorThemePage snapshot={snapshot} />;
   if (history.route === INTERFACE_LAYOUT) return <InterfaceLayoutPage snapshot={snapshot} />;
 
+  const route = history.route;
+  if ('label' in route) {
+    return (
+      <>
+        <SettingsHeading
+          subpage
+          title={t(route.label)}
+          backLabel={t('general.back')}
+          description={route.page === 'keyboard' ? t('general.keyboardHint') : undefined}
+        />
+        <div className="settings-shortcut-groups">
+          {route.page === 'selectionToolbar' && <SelectionToolbarSettings snapshot={snapshot} />}
+          {route.page === 'notifications' && <NotificationSettings settings={notifications} />}
+          {route.page === 'capture' && (
+            <>
+              <ScreenshotSettings snapshot={snapshot} />
+              <RecordingSettings />
+            </>
+          )}
+          {route.page === 'keyboard' && (
+            <KeyboardSettings settings={settings} snapshot={snapshot} />
+          )}
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
-      <SettingsHeading title={t('general.title')} description={t('general.description')} />
+      <SettingsHeading title={t('general.title')} />
       <div className="settings-shortcut-groups">
-        {import.meta.env.DEV && <DevelopmentSyncSettings />}
+        <GeneralFeatures
+          snapshot={snapshot}
+          notifications={notifications}
+          settings={settings}
+          onOpen={(page) => history.open(GENERAL_FEATURES[page])}
+        />
         {/* The color scheme and theme, interface layout, panel background, glows and result
             Markdown are the desktop app's: the shell mirrors them onto its windows. */}
         {desktopApp && (
@@ -220,98 +218,7 @@ export function GeneralSettings({
             </Card>
           </section>
         )}
-        {/* Task notifications are the shell's, so the group needs its bridge. */}
-        {window.desktop?.notifications && <NotificationSettings />}
-        {/* The toolbar over other apps' selected text is the desktop app's, like its window. */}
-        {desktopApp && <SelectionToolbarSettings snapshot={snapshot} />}
-        {/* Screenshot preferences push to the native macOS shell, so they require the desktop app. */}
-        {desktopApp && <ScreenshotSettings snapshot={snapshot} />}
-        {desktopApp && <RecordingSettings />}
-        <section className="settings-shortcut-group" aria-labelledby="settings-global-shortcuts">
-          <h3 id="settings-global-shortcuts" className="settings-section-title">
-            {t('shortcuts.groups.global')}
-          </h3>
-          <Card size="sm" className="settings-card">
-            <ItemGroup>
-              <ShortcutRow
-                action="togglePanel"
-                label={t('shortcuts.actions.togglePanel.label')}
-                description={t('shortcuts.actions.togglePanel.description')}
-                settings={settings}
-                error={panelFailed ? t('shortcuts.errors.register') : undefined}
-              />
-              <ShortcutRow
-                action="captureScreenshot"
-                label={t('shortcuts.actions.captureScreenshot.label')}
-                description={t('shortcuts.actions.captureScreenshot.description')}
-                settings={settings}
-                error={screenshotFailed ? t('shortcuts.errors.register') : undefined}
-              />
-              <ShortcutRow
-                action="recordScreen"
-                label={t('shortcuts.actions.recordScreen.label')}
-                description={t('shortcuts.actions.recordScreen.description')}
-                settings={settings}
-                error={recordUnbound || (recordFailed ? t('shortcuts.errors.register') : undefined)}
-              />
-            </ItemGroup>
-          </Card>
-          {/* Only global shortcuts can collide with another app's; an error says it itself. */}
-          {!panelFailed && !screenshotFailed && !recordFailed && <ShortcutConflictHint />}
-        </section>
-        <section className="settings-shortcut-group" aria-labelledby="settings-in-app-shortcuts">
-          <h3 id="settings-in-app-shortcuts" className="settings-section-title">
-            {t('shortcuts.groups.inApp')}
-          </h3>
-          <Card size="sm" className="settings-card">
-            <ItemGroup>
-              {IN_APP_SHORTCUTS.map(({ action, labelKey, descriptionKey }) => (
-                <ShortcutRow
-                  key={action}
-                  action={action}
-                  label={t(labelKey)}
-                  description={t(descriptionKey)}
-                  settings={settings}
-                  error={
-                    action === 'cycleModelAlias'
-                      ? settings.unboundText('cycleModelAlias') || undefined
-                      : undefined
-                  }
-                />
-              ))}
-            </ItemGroup>
-          </Card>
-          {/* Restores both global and in-app shortcuts, so it sits directly below the shortcut groups. */}
-          <div className="settings-shortcut-restore">
-            {settings.errors.restore && (
-              <p
-                id="settings-shortcut-restore-error"
-                className="settings-inline-error"
-                role="alert"
-              >
-                <CircleAlert aria-hidden="true" />
-                <span>{settings.errors.restore}</span>
-              </p>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="aria-disabled:opacity-50"
-              data-settings-anchor="shortcuts-restore-defaults"
-              disabled={settings.unavailable}
-              // Stays focusable once everything is default again, so focus does not drop away.
-              aria-disabled={restoreUnavailable || undefined}
-              aria-busy={restoring || undefined}
-              aria-describedby={
-                settings.errors.restore ? 'settings-shortcut-restore-error' : undefined
-              }
-              onClick={settings.restoreDefaults}
-            >
-              {restoring ? t('shortcuts.restoring') : t('shortcuts.restoreDefaults')}
-            </Button>
-          </div>
-        </section>
+        {import.meta.env.DEV && <DevelopmentSyncSettings />}
       </div>
     </>
   );

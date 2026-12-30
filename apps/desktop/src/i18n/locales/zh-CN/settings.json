@@ -252,7 +252,17 @@
   },
   "general": {
     "title": "通用",
-    "description": "外观、窗口、通知、工具栏、截图与快捷键。点击快捷键后按下新的组合键，按 Esc 取消。"
+    "description": "自定义外观、窗口和常用功能。",
+    "features": "常用功能",
+    "capture": "截图与录屏",
+    "keyboard": "键盘快捷键",
+    "keyboardHint": "点按快捷键后按下新的组合键。按 Esc 取消。",
+    "panelShortcut": "显示面板 {{keys}}",
+    "noPanelShortcut": "未设置面板快捷键",
+    "toolbarOff": "已关闭",
+    "finished": "任务完成时：{{mode}}",
+    "confirm": "截图后：{{action}}",
+    "back": "返回通用"
   },
   "colorTheme": {
     "title": "颜色主题",
@@ -362,7 +372,6 @@
         "toggle": "连按两次"
       },
       "hints": {
-        "always": "选中文字时总会显示工具栏。",
         "hold": "按住 {{keys}} 的同时选中文字，才会显示工具栏。",
         "toggle": "连按两次 {{keys}}，开启或关闭选中文字时的工具栏。每次打开 Atd 时默认关闭。"
       },
@@ -386,9 +395,8 @@
         "off": "完整工具栏"
       },
       "hints": {
-        "click": "选中后先在旁边出现一个小图标，点一下才展开，鼠标路过不会展开。",
-        "hover": "选中后先在旁边出现一个小图标，鼠标停一下就展开成工具栏。",
-        "off": "选中后直接显示完整工具栏。"
+        "click": "点按鼠标旁的小图标展开工具栏。",
+        "hover": "将指针停在小图标上即可展开。"
       }
     },
     "position": {
@@ -413,7 +421,7 @@
     "excluded": {
       "title": "排除的 App",
       "description": "在这些 App 中选中文字时不显示工具栏。",
-      "empty": "工具栏会在所有 App 中显示。添加 App 可让它在该 App 中不再出现。",
+      "empty": "添加不需要显示工具栏的 App。",
       "add": "添加 App…",
       "remove": "移除",
       "removeLabel": "从排除列表中移除 {{name}}"
@@ -423,7 +431,9 @@
       "pick": "无法打开 App 选择器，请重试。",
       "limit": "最多排除 {{max}} 个 App。",
       "accessibility": "无法打开系统设置，请手动前往“隐私与安全性 › 设备控制和数据访问”（旧版 macOS 中为“辅助功能”）。"
-    }
+    },
+    "behavior": "呼出与显示",
+    "apps": "App 设置"
   },
   "saveLocation": {
     "label": "保存位置",
@@ -511,7 +521,8 @@
       "save": "无法保存通知设置。",
       "load": "无法读取通知设置。",
       "openSystemSettings": "无法打开系统设置。"
-    }
+    },
+    "group": "任务与自动化"
   },
   "shortcuts": {
     "appearance": {

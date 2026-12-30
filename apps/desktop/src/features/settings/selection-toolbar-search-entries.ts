@@ -9,6 +9,7 @@ export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'selection-toolbar',
     section: 'general',
+    page: 'selectionToolbar',
     anchor: 'settings-selection-toolbar',
     label: 'selectionToolbar.enabled',
     description: 'selectionToolbar.enabledDescription',
@@ -17,6 +18,7 @@ export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'selection-toolbar-activation',
     section: 'general',
+    page: 'selectionToolbar',
     anchor: 'settings-selection-toolbar-activation',
     label: 'selectionToolbar.activation.title',
     description: 'selectionToolbar.activation.description',
@@ -25,6 +27,7 @@ export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'selection-toolbar-hud',
     section: 'general',
+    page: 'selectionToolbar',
     anchor: 'settings-selection-toolbar-hud',
     label: 'selectionToolbar.hud.title',
     description: 'selectionToolbar.hud.description',
@@ -33,6 +36,7 @@ export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'selection-toolbar-small-icon',
     section: 'general',
+    page: 'selectionToolbar',
     anchor: 'settings-selection-toolbar-small-icon',
     label: 'selectionToolbar.smallIcon.title',
     keywords: 'search.keywords.selectionToolbarSmallIcon',
@@ -40,13 +44,24 @@ export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'selection-toolbar-position',
     section: 'general',
+    page: 'selectionToolbar',
     anchor: 'settings-selection-toolbar-position',
     label: 'selectionToolbar.position.title',
     keywords: 'search.keywords.selectionToolbarPosition',
   },
   {
+    id: 'selection-toolbar-wps',
+    section: 'general',
+    page: 'selectionToolbar',
+    anchor: 'settings-selection-toolbar-wps',
+    label: 'addons:wps.title',
+    description: 'addons:wps.description',
+    keywords: 'addons:wps.label',
+  },
+  {
     id: 'selection-toolbar-apps',
     section: 'general',
+    page: 'selectionToolbar',
     anchor: 'settings-selection-toolbar-apps',
     label: 'selectionToolbar.excluded.title',
     description: 'selectionToolbar.excluded.description',

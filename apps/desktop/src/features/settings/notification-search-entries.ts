@@ -5,6 +5,7 @@ export const notificationSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'notifications-finished',
     section: 'general',
+    page: 'notifications',
     anchor: 'settings-notifications-finished',
     label: 'notifications.finished.title',
     description: 'notifications.finished.description',
@@ -13,6 +14,7 @@ export const notificationSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'notifications-attention',
     section: 'general',
+    page: 'notifications',
     anchor: 'settings-notifications-attention',
     label: 'notifications.attention.title',
     description: 'notifications.attention.description',
@@ -21,6 +23,7 @@ export const notificationSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'notifications-sound',
     section: 'general',
+    page: 'notifications',
     anchor: 'settings-notifications-sound',
     label: 'notifications.sound.title',
     description: 'notifications.sound.description',
@@ -29,6 +32,7 @@ export const notificationSearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'notifications-previews',
     section: 'general',
+    page: 'notifications',
     anchor: 'settings-notifications-previews',
     label: 'notifications.previews.title',
     description: 'notifications.previews.description',

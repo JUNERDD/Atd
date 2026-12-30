@@ -1,8 +1,20 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { SettingsSectionId } from './settings-sections';
 
+export const GENERAL_FEATURES = {
+  selectionToolbar: { page: 'selectionToolbar', label: 'selectionToolbar.title' },
+  notifications: { page: 'notifications', label: 'notifications.title' },
+  capture: { page: 'capture', label: 'general.capture' },
+  keyboard: { page: 'keyboard', label: 'general.keyboard' },
+} as const;
+export type GeneralFeature = keyof typeof GENERAL_FEATURES;
+
 /** A sub-page the settings search opens before revealing a setting on it. */
-export type SettingsSearchPage = 'panelBackground' | 'modelAliases' | 'telemetryPreview';
+export type SettingsSearchPage =
+  | 'panelBackground'
+  | 'modelAliases'
+  | 'telemetryPreview'
+  | GeneralFeature;
 
 /**
  * The page a search result enters its section at: `page`, or the section's top-level page when

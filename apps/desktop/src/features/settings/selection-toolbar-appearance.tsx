@@ -119,7 +119,11 @@ export function SelectionToolbarAppearanceRows({
       <ChoiceRow
         anchor={compact ? undefined : 'settings-selection-toolbar-small-icon'}
         title={t('selectionToolbar.smallIcon.title')}
-        description={compact ? undefined : t(`selectionToolbar.smallIcon.hints.${smallIcon}`)}
+        description={
+          compact || smallIcon === 'off'
+            ? undefined
+            : t(`selectionToolbar.smallIcon.hints.${smallIcon}`)
+        }
         label={t('selectionToolbar.smallIcon.label')}
         value={smallIcon}
         choices={SELECTION_TOOLBAR_ICON_MODES.map((mode) => ({

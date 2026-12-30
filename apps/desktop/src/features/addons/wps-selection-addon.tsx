@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { WPS_SELECTION_ADDON } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
 import { queryClient } from '../../lib/query-client';
-import { AddonCard, AddonCardGroup } from './addon-card';
+import { AddonCard } from './addon-card';
 import { addonKeys, addonsBridge, useAddon } from './use-addons';
 
 function useWpsConnection() {
@@ -50,28 +50,27 @@ export function WpsSelectionAddon() {
       ? t('wps.reopen')
       : t('wps.description');
   return (
-    <AddonCardGroup label={t('wps.label')}>
-      <AddonCard
-        id={WPS_SELECTION_ADDON}
-        title={t('wps.title')}
-        description={
-          <span role={connection.failed ? 'alert' : connection.needsReopen ? 'status' : undefined}>
-            {description}
-          </span>
-        }
-      >
-        {connection.failed && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={connection.disabled}
-            onClick={connection.retry}
-          >
-            {t('actions.tryAgain')}
-          </Button>
-        )}
-      </AddonCard>
-    </AddonCardGroup>
+    <AddonCard
+      id={WPS_SELECTION_ADDON}
+      anchor="settings-selection-toolbar-wps"
+      title={t('wps.title')}
+      description={
+        <span role={connection.failed ? 'alert' : connection.needsReopen ? 'status' : undefined}>
+          {description}
+        </span>
+      }
+    >
+      {connection.failed && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={connection.disabled}
+          onClick={connection.retry}
+        >
+          {t('actions.tryAgain')}
+        </Button>
+      )}
+    </AddonCard>
   );
 }
