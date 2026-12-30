@@ -64,7 +64,9 @@ const ipsSummaryFields = {
   exceptionType: Type.Optional(TelemetryCodeTokenSchema),
   signal: Type.Optional(TelemetryCodeTokenSchema),
   terminationNamespace: Type.Optional(TelemetryCodeTokenSchema),
-  terminationCode: Type.Optional(Type.Integer()),
+  terminationCode: Type.Optional(
+    Type.Integer({ minimum: Number.MIN_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER }),
+  ),
   frames: Type.Array(TelemetryCrashFrameSchema, { maxItems: 32 }),
 };
 

@@ -1,6 +1,10 @@
 // @ts-check
-import { checkRateLimit, resolveRateLimitPerMinute } from './rate-limit.mjs';
-import { extractAppVersionHint, MAX_BATCH_BYTES, validateTelemetryBatch } from './validation.mjs';
+import {
+  checkIpRateLimit,
+  checkVersionRateLimit,
+  resolveRateLimitPerMinute,
+} from './rate-limit.mjs';
+import { MAX_BATCH_BYTES, validateTelemetryBatch } from './validation.mjs';
 
 const COUNTRY_RE = /^[A-Z]{2}$/;
 const POSTHOG_TIMEOUT_MS = 5_000;
@@ -243,42 +247,52 @@ async function handleIngest(request, env, ctx) {
     if (Number(trimmed) > MAX_BATCH_BYTES) return jsonResponse(413, { error: 'payload_too_large' });
   }
 
+  // Read client IP transiently only to compute non-reversible salted bucket hashes.
+  const transientClientIp = request.headers.get('cf-connecting-ip') ?? '';
+  const limitPerMinute = resolveRateLimitPerMinute(env.RATE_LIMIT_PER_MINUTE);
+  const ipRateLimit = await checkIpRateLimit(transientClientIp, limitPerMinute);
+  if (!ipRateLimit.allowed) {
+    return jsonResponse(
+      429,
+      { error: 'rate_limited' },
+      { 'retry-after': String(ipRateLimit.retryAfterSeconds) },
+    );
+  }
+
   const bytes = await readBoundedBytes(request, MAX_BATCH_BYTES);
   if (bytes === null) return jsonResponse(413, { error: 'payload_too_large' });
   if (bytes.byteLength === 0) return jsonResponse(400, { error: 'empty_body' });
 
   /** @type {unknown} */
   let parsed;
-  let jsonValid = true;
   try {
     const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
     parsed = JSON.parse(text);
   } catch {
-    jsonValid = false;
+    return jsonResponse(400, { error: 'invalid_json' });
   }
-
-  // Read client IP transiently only to compute the non-reversible salted bucket hash.
-  const limitPerMinute = resolveRateLimitPerMinute(env.RATE_LIMIT_PER_MINUTE);
-  const rateLimit = await checkRateLimit(
-    request.headers.get('cf-connecting-ip') ?? '',
-    jsonValid ? extractAppVersionHint(parsed) : 'invalid',
-    limitPerMinute,
-  );
-  if (!rateLimit.allowed) {
-    return jsonResponse(
-      429,
-      { error: 'rate_limited' },
-      { 'retry-after': String(rateLimit.retryAfterSeconds) },
-    );
-  }
-
-  if (!jsonValid) return jsonResponse(400, { error: 'invalid_json' });
 
   const validation = validateTelemetryBatch(parsed);
   if (!validation.ok) return jsonResponse(400, { error: validation.error });
 
-  const country = extractCountry(request);
   const { batch } = validation;
+  const firstEvent = batch.events[0];
+  if (!firstEvent) return jsonResponse(400, { error: 'invalid_batch_events_length' });
+
+  const versionRateLimit = await checkVersionRateLimit(
+    transientClientIp,
+    firstEvent.appVersion,
+    limitPerMinute,
+  );
+  if (!versionRateLimit.allowed) {
+    return jsonResponse(
+      429,
+      { error: 'rate_limited' },
+      { 'retry-after': String(versionRateLimit.retryAfterSeconds) },
+    );
+  }
+
+  const country = extractCountry(request);
   for (const record of batch.events) {
     env.TELEMETRY_DATASET.writeDataPoint(toAnalyticsDataPoint(record, batch.sentAt, country));
   }

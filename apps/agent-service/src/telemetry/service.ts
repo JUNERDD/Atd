@@ -77,9 +77,7 @@ export class TelemetryService {
     this.storage = storage;
     this.exporter = new TelemetryExporter(deps.fetchImpl);
     this.ring.seed(initialRecords);
-    this.unsubscribeSettings = deps.settings.onChange((next, previous) =>
-      this.handleSettingsChange(next, previous),
-    );
+    this.unsubscribeSettings = deps.settings.onChange((next) => this.handleSettingsChange(next));
     this.flushTimer = setInterval(() => {
       if (this.stopping) return;
       void this.flush().catch((error: unknown) =>
@@ -107,7 +105,9 @@ export class TelemetryService {
         });
         return [];
       });
-    return new TelemetryService(deps, host, defaultLanguage, storage, initialRecords);
+    const service = new TelemetryService(deps, host, defaultLanguage, storage, initialRecords);
+    await service.handleSettingsChange(deps.settings.current().settings);
+    return service;
   }
 
   async getStatus(): Promise<TelemetryStatusResponse> {
@@ -238,17 +238,16 @@ export class TelemetryService {
     );
   }
 
-  private async handleSettingsChange(next: UserSettings, previous: UserSettings): Promise<void> {
+  private async handleSettingsChange(next: UserSettings): Promise<void> {
     const purges: Promise<void>[] = [];
-    const purgeIfOff = (kind: TelemetryKind, enabled: boolean, wasEnabled: boolean) => {
+    const purgeIfOff = (kind: TelemetryKind, enabled: boolean) => {
       if (enabled) return;
-      if (!wasEnabled && !this.ring.has(kind) && this.storage.pendingCount(kind) === 0) return;
       this.exporter.abort(kind);
       this.ring.purge(kind);
       purges.push(this.storage.purgeKind(kind, Date.now()));
     };
-    purgeIfOff('usage', next.telemetryUsageEnabled, previous.telemetryUsageEnabled);
-    purgeIfOff('crash', next.telemetryCrashEnabled, previous.telemetryCrashEnabled);
+    purgeIfOff('usage', next.telemetryUsageEnabled);
+    purgeIfOff('crash', next.telemetryCrashEnabled);
     if (purges.length > 0) await Promise.allSettled(purges);
   }
 

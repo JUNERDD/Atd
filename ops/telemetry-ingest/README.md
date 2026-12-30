@@ -4,11 +4,11 @@
 
 ## Privacy & Security Guarantees
 
-- **Zero IP retention (memory-level stripping):** `CF-Connecting-IP` is read transiently solely to compute a non-reversible, per-isolate salted SHA-256 rate-limit bucket key (`salt + ip + ":" + appVersion`) with a random boot salt. Raw IP addresses are never stored in memory maps, never logged to Worker Logs, never written to Analytics Engine, and never forwarded upstream.
+- **Zero IP retention (memory-level stripping):** `CF-Connecting-IP` is read transiently solely to compute non-reversible, per-isolate salted SHA-256 rate-limit bucket keys with a random boot salt: a primary per-IP aggregate bucket (`salt + "ip:" + ip`, checked before body parsing/version allocation at `2x` the per-version limit) and a post-validation per-version bucket (`salt + "ver:" + ip + ":" + appVersion`, checked at `RATE_LIMIT_PER_MINUTE`). Raw IP addresses are never stored in memory maps, never logged to Worker Logs, never written to Analytics Engine, and never forwarded upstream.
 - **Coarse geolocation only:** Only `request.cf.country` is extracted as a strict 2-letter uppercase ISO code (`/^[A-Z]{2}$/`); any other value is normalized to `'XX'`.
 - **Browser & CORS blocking:** `OPTIONS` preflights, any non-empty `Origin` header, and `Sec-Fetch-Site: cross-site` requests are rejected with `403 Forbidden`. Native `agent-service` requests carry no `Origin`.
 - **Closed wire contract:** Only `POST /v1/events` (`application/json`, `<= 32,768` bytes, `1..50` events) and `GET /healthz` are served. Every batch and event is validated against a closed allowlist of 9 `(kind, event)` pairs and closed property schemas (`additionalProperties: false`).
-- **Defense-in-depth sensitive string rejection:** Any payload string containing home-directory prefixes, Windows drive paths, URLs (`file://`, `http://`, `https://`), bearer tokens, common API key prefixes, or `@` is rejected with `400`.
+- **Defense-in-depth sensitive string rejection:** Any payload string containing home-directory prefixes, Windows drive paths, URLs (`file://`, `http://`, `https://`), bearer tokens, common API key token patterns (OpenAI/Anthropic/Stripe `sk-`/`sk_live_`/`sk_test_`, GitHub `gh*_`, Google `AIza*`), or `@` is rejected with `400`.
 - **Optional PostHog EU mirror:** When both `POSTHOG_EU_HOST` and secret `POSTHOG_PROJECT_API_KEY` are configured, validated events are mirrored asynchronously via `ctx.waitUntil` to `${POSTHOG_EU_HOST}/batch/` with `$ip: null`, `$process_person_profile: false`, and `person_profiles: 'never'`, forwarding no client headers.
 
 ## Deployment

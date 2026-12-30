@@ -27,6 +27,7 @@ import {
   REPORT_ID_RE,
   SENSITIVE_EXACT_SUBSTRINGS,
   SENSITIVE_LOWER_SUBSTRINGS,
+  SENSITIVE_PATTERNS,
   SURFACES,
   TASK_FINISHED_KEYS,
   TASK_STATUSES,
@@ -87,6 +88,9 @@ function isSensitiveString(value) {
   for (const token of SENSITIVE_EXACT_SUBSTRINGS) {
     if (value.includes(token)) return true;
   }
+  for (const pattern of SENSITIVE_PATTERNS) {
+    if (pattern.test(value)) return true;
+  }
   return false;
 }
 
@@ -111,22 +115,6 @@ export function containsSensitiveString(value, depth = 0) {
     }
   }
   return false;
-}
-
-/**
- * Extracts a safe version hint for rate-limit bucketing before full validation.
- * @param {unknown} payload
- * @returns {string}
- */
-export function extractAppVersionHint(payload) {
-  if (!isPlainObject(payload) || !Array.isArray(payload.events) || payload.events.length === 0) {
-    return 'unknown';
-  }
-  const first = payload.events[0];
-  if (isPlainObject(first) && isMatchingString(first.appVersion, VERSION_RE)) {
-    return first.appVersion;
-  }
-  return 'unknown';
 }
 
 /** @param {unknown} value */

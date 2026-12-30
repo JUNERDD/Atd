@@ -90,7 +90,13 @@ export const SENSITIVE_LOWER_SUBSTRINGS = [
   'https://',
   'bearer ',
 ];
-export const SENSITIVE_EXACT_SUBSTRINGS = ['sk-', 'ghp_', 'AIza', '@'];
+export const SENSITIVE_EXACT_SUBSTRINGS = ['@'];
+export const SENSITIVE_PATTERNS = [
+  /(?:^|[^0-9A-Za-z])sk-(?:(?:proj|live|test|ant|svcacct|admin)-)?[A-Za-z0-9_-]{12,}/,
+  /(?:^|[^0-9A-Za-z])sk_(?:live|test)_[A-Za-z0-9]{12,}/,
+  /(?:^|[^0-9A-Za-z])gh[pousr]_[A-Za-z0-9]{12,}/,
+  /(?:^|[^0-9A-Za-z])AIza[0-9A-Za-z_-]{12,}/,
+];
 
 export const BATCH_KEYS = new Set(['schemaVersion', 'sentAt', 'events']);
 export const BASE_RECORD_KEYS = new Set([

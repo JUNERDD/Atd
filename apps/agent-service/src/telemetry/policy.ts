@@ -187,11 +187,17 @@ async function resolveOsVersion(): Promise<string> {
       const { stdout } = await execFileAsync('/usr/bin/sw_vers', ['-productVersion'], {
         timeout: 2000,
       });
-      const version = sanitizeVersionToken(stdout, '');
-      if (version) return version;
+      const productVersion = sanitizeVersionToken(stdout, '');
+      if (productVersion) {
+        return sanitizeVersionToken(`macOS-${productVersion}`, 'macOS-unknown');
+      }
     } catch {
-      // Fall back to kernel release if sw_vers is unavailable.
+      // Fall back to Darwin kernel release if sw_vers is unavailable.
     }
+    const kernelRelease = sanitizeVersionToken(release(), '');
+    return kernelRelease
+      ? sanitizeVersionToken(`darwin-${kernelRelease}`, 'darwin-unknown')
+      : 'darwin-unknown';
   }
   return sanitizeVersionToken(release(), 'unknown');
 }

@@ -121,13 +121,23 @@ export class TelemetryStorage {
 
   /**
    * Loads and prunes existing spooled records without touching `telemetry.json`. Disabled kinds
-   * are purged if stale records or a stale daily token file exist on disk.
+   * are purged immediately if stale records or a stale daily token file exist on disk.
    */
   load(
     nowMs: number,
     enabled: { usage: boolean; crash: boolean },
   ): Promise<readonly TelemetryRecord[]> {
     return this.enqueue(async () => {
+      if (!enabled.usage) {
+        this.cachedToken = null;
+        await rm(this.tokenFile, { force: true });
+      }
+      if (!enabled.usage && !enabled.crash) {
+        this.records = [];
+        await rm(this.spoolFile, { force: true });
+        return [];
+      }
+
       let raw: string | null = null;
       try {
         raw = await readFile(this.spoolFile, 'utf8');
@@ -159,12 +169,8 @@ export class TelemetryStorage {
 
       const pruned = pruneRecords(loaded, nowMs);
       this.records = pruned.records;
-      if (raw !== null && (hadInvalidLines || pruned.changed)) {
+      if (raw !== null && (hadInvalidLines || pruned.changed || pruned.lines.length === 0)) {
         await this.writeSpool(pruned.lines);
-      }
-      if (!enabled.usage) {
-        this.cachedToken = null;
-        await rm(this.tokenFile, { force: true });
       }
       return [...this.records];
     });
