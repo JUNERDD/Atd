@@ -14,11 +14,11 @@ export const using = {
       answer: {
         en: [
           'Press ⌘ ⇧ Space to show or hide the main panel, or open it from the menu bar icon. Other default shortcuts: ⌘ ⇧ 2 takes a screenshot, ⌘ ⇧ 3 records the screen, ⌘ ⇧ M switches model aliases, ⌘ N starts a new conversation and ⌘ , opens Settings.',
-          'You can change these shortcuts in Settings → General. In Chrome, Atd for Chrome asks about the current page with ⌘ ⇧ K, which you change at chrome://extensions/shortcuts.',
+          'You can change these shortcuts in Settings → General → Keyboard shortcuts. In Chrome, Atd for Chrome asks about the current page with ⌘ ⇧ K, which you change at chrome://extensions/shortcuts.',
         ],
         zh: [
           '按 ⌘ ⇧ Space 显示或隐藏主面板，也可以从菜单栏图标打开。其他默认快捷键：⌘ ⇧ 2 截图，⌘ ⇧ 3 录屏，⌘ ⇧ M 切换模型别名，⌘ N 新建对话，⌘ , 打开设置。',
-          '这些快捷键都可以在“设置 → 通用”中修改。在 Chrome 中，Atd for Chrome 用 ⌘ ⇧ K 就当前页面提问，可以在 chrome://extensions/shortcuts 中修改。',
+          '这些快捷键都可以在“设置 → 通用 → 键盘快捷键”中修改。在 Chrome 中，Atd for Chrome 用 ⌘ ⇧ K 就当前页面提问，可以在 chrome://extensions/shortcuts 中修改。',
         ],
       },
     },
@@ -28,11 +28,11 @@ export const using = {
       answer: {
         en: [
           'Hold ⌥ Option while you select text in an app and the selection toolbar appears, where you can ask about the text or run a saved command on it. The answer can replace the selection, go in after it or at the cursor, be copied, or open in a conversation.',
-          'Commands can also have their own shortcuts: tap one to reuse the options you picked last, or hold it to choose them. The toolbar needs the Device Control and Data Access permission (Accessibility on earlier macOS versions), and Settings → General lets you choose how it comes up, such as on any selection, exclude apps, or start with a small icon.',
+          'Commands can also have their own shortcuts: tap one to reuse the options you picked last, or hold it to choose them. The toolbar needs the Device Control and Data Access permission (Accessibility on earlier macOS versions), and Settings → General → Selection toolbar lets you choose how it comes up, such as on any selection, exclude apps, or start with a small icon.',
         ],
         zh: [
           '在应用中按住 ⌥ Option 选中文字，选择文字工具栏就会出现：可以就这段文字提问，或对它运行已保存的命令。结果可以替换选中内容、插入到其后或光标处、复制，或在对话中打开。',
-          '命令还可以设置专属快捷键：轻按会沿用上次选择的选项，按住则可以重新选择。选择文字工具栏需要“设备控制和数据访问”权限（较早的 macOS 中称为“辅助功能”）；在“设置 → 通用”中，可以设置它的呼出方式（例如改为选中即显示）、排除特定应用，或让它先只显示一个小图标。',
+          '命令还可以设置专属快捷键：轻按会沿用上次选择的选项，按住则可以重新选择。选择文字工具栏需要“设备控制和数据访问”权限（较早的 macOS 中称为“辅助功能”）；在“设置 → 通用 → 选择文字工具栏”中，可以设置它的呼出方式（例如改为选中即显示）、排除特定应用，或让它先只显示一个小图标。',
         ],
       },
       see: 'selection-toolbar',

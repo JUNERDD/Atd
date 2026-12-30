@@ -12,7 +12,7 @@ A task is a conversation with Atd's agent. You ask; the agent works on it with t
 
 Press ⌘ ⇧ Space in any app to show the task panel, and press it again to hide it. You can also click the Atd icon in the menu bar. Right-click it, or Control-click it, for Atd's menu, which has Show task panel and Settings….
 
-To use other keys, record a new shortcut for Show or hide panel in Settings › General. New conversation in the panel's header, or ⌘ N, starts a new conversation.
+To use other keys, record a new shortcut for Show or hide panel in Settings › General › Keyboard shortcuts. New conversation in the panel's header, or ⌘ N, starts a new conversation.
 
 ### The home screen
 

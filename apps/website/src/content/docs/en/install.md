@@ -60,7 +60,7 @@ Atd asks for a macOS permission when a feature first needs it. Each one unlocks 
 
 When a permission is missing, Atd shows Open System Settings next to the feature that needs it: in the welcome guide, under Selection toolbar in Settings › General, and in Settings › Computer use. System Settings opens at the right list, with a small card below its window. Drag Atd from the card into the list above it. Atd notices within a few seconds, though macOS may ask you to reopen Atd before Screen Recording takes effect.
 
-If notifications are off, Settings › General says Notifications are turned off and offers Open System Settings. If you turn on Open at login there and macOS wants your approval, Atd asks you to approve it in System Settings › Login Items.
+If notifications are off, Settings › General › Notifications says Notifications are turned off and offers Open System Settings. If you turn on Open at login in Settings › General and macOS wants your approval, Atd asks you to approve it in System Settings › Login Items.
 
 To check every permission at once, open [Diagnostics](#diagnostics-and-troubleshooting) in Settings. To take a permission back, turn Atd off in its list in System Settings › Privacy & Security. The feature that needs it stops working until you allow it again.
 

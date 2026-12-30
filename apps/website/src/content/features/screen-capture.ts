@@ -28,7 +28,7 @@ export const screenCapture = {
             'Annotation tools: rectangle, ellipse, arrow, line, pen (with Smart Shapes), highlighter, text with plates and font picker, numbered or lettered steps, spotlight, mosaic (region or brush), custom color wheel and eyedropper.',
             'Pin any screenshot as a borderless floating window across Spaces with zoom, opacity, border and shadow controls.',
             'Save with ⌘ S to a folder you choose, or have Atd ask each time.',
-            'Choose in Settings → General → Screenshot whether confirming attaches and copies, attaches only or copies to the clipboard only.',
+            'Choose in Settings → General → Screenshots and recording → Screenshot whether confirming attaches and copies, attaches only or copies to the clipboard only.',
             'Questions and commands started from captures get their own Captures tab in task history.',
           ],
         },
@@ -37,7 +37,7 @@ export const screenCapture = {
           title: 'Long screenshots of scrolling pages',
           paragraphs: [
             'Select a scrollable area and click Long screenshot on the toolbar, or press ⌘ ↓. Scroll through the content yourself, or press Space for Auto-scroll, while Atd stitches the page live beside a preview strip. Press Return to open the Long Screenshot card.',
-            'On the card you can trim the top and bottom, check What Atd Will Read page by page, cover sensitive info, annotate in a full-screen preview, ask about the capture, or save, copy and attach it. Settings → General → Screenshot decides whether confirming a long screenshot opens the card, copies it or saves it.',
+            'On the card you can trim the top and bottom, check What Atd Will Read page by page, cover sensitive info, annotate in a full-screen preview, ask about the capture, or save, copy and attach it. Settings → General → Screenshots and recording → Screenshot decides whether confirming a long screenshot opens the card, copies it or saves it.',
           ],
         },
         {
@@ -122,7 +122,7 @@ export const screenCapture = {
             '标注工具：矩形、椭圆、箭头、直线、画笔（支持智能形状）、荧光笔、带底板与字体选择的文字、数字或字母序号、聚光灯、框选或画笔马赛克，以及自定义色轮与取色器。',
             '点击「贴图」可将截图作为无边框悬浮窗跨空间置顶显示，并支持缩放、透明度、边框与阴影调节。',
             '按 ⌘ S 保存到指定文件夹，也可以设为每次询问。',
-            '可在「设置 → 通用 → 截图」中选择确认截图时添加到输入框并复制、仅添加到输入框，或仅复制到剪贴板。',
+            '可在「设置 → 通用 → 截图与录屏 → 截图」中选择确认截图时添加到输入框并复制、仅添加到输入框，或仅复制到剪贴板。',
             '从截图或录屏发起的提问和命令，会单独归入任务历史的「截图/录屏」分类。',
           ],
         },
@@ -131,7 +131,7 @@ export const screenCapture = {
           title: '滚动长截图，一张图截完整页',
           paragraphs: [
             '框选一块可滚动的区域，点击工具栏上的「长截图」或按 ⌘ ↓。你可以自己滚动，也可以按 Space 开启「自动滚动」，Atd 会在旁边的预览条里实时拼接。按 ↩ 打开「长截图」结果卡片。',
-            '在卡片上可以裁剪首尾、逐页查看「Atd 会读到的内容」、遮盖敏感信息、进入全屏预览标注、就长图提问，或保存、复制、附加到对话。「设置 → 通用 → 截图」可以决定确认长截图后是打开结果卡片、直接复制，还是保存。',
+            '在卡片上可以裁剪首尾、逐页查看「Atd 会读到的内容」、遮盖敏感信息、进入全屏预览标注、就长图提问，或保存、复制、附加到对话。「设置 → 通用 → 截图与录屏 → 截图」可以决定确认长截图后是打开结果卡片、直接复制，还是保存。',
           ],
         },
         {

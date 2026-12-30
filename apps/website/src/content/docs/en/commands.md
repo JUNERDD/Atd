@@ -141,7 +141,7 @@ If the keys are taken by one of Atd's own shortcuts, another command or the sele
 
 ### Atd's own shortcuts
 
-Settings › General lists Atd's own shortcuts under Global shortcuts, which work in any app, and In-app shortcuts. Click one to record new keys.
+Settings › General › Keyboard shortcuts lists Atd's own shortcuts under Global shortcuts, which work in any app, and In-app shortcuts. Click one to record new keys.
 
 | Global shortcut    | Starts as |
 | ------------------ | --------- |

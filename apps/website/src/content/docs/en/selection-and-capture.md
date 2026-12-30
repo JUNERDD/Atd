@@ -58,9 +58,9 @@ The same bar switches between Screenshot and Record.
 
 Once you have an area, the annotation tools appear beside it: Rectangle, Ellipse, Arrow, Line, Pen, Highlighter, Text, Step Number, Spotlight and Mosaic, which covers what others shouldn't see. Atd remembers your annotation style across captures, including Spotlight backdrop dim opacity (and ellipse or rectangle shape) and the Step Number sequence format (`1·2·3` or `A·B·C`, while the starting number resets per capture). Then finish with one of these:
 
-- **Done**, clicking ✓, pressing Return or double-clicking the selection does what Screenshot confirmation in Settings › General says. It starts as Attach to composer and copy: the task panel opens with the screenshot attached to the message box, and the screenshot is on the clipboard too. The other choices are Attach to composer only and Copy to clipboard only. For screenshots started from the task panel's `+ › Screenshot or recording`, ✓ always attaches to that composer unless you turn on Apply to composer "+ › Screenshot or recording" in Settings › General.
+- **Done**, clicking ✓, pressing Return or double-clicking the selection does what Screenshot confirmation in Settings › General › Screenshots and recording says. It starts as Attach to composer and copy: the task panel opens with the screenshot attached to the message box, and the screenshot is on the clipboard too. The other choices are Attach to composer only and Copy to clipboard only. For screenshots started from the task panel's `+ › Screenshot or recording`, ✓ always attaches to that composer unless you turn on Apply to composer "+ › Screenshot or recording" in Settings › General › Screenshots and recording.
 - **Copy**, or ⌘ C, copies the annotated screenshot and closes.
-- **Save**, or ⌘ S, saves it. Save location, under Screenshot in Settings › General, starts as Ask each time; Choose folder… saves straight to a folder.
+- **Save**, or ⌘ S, saves it. Save location, under Screenshot in Settings › General › Screenshots and recording, starts as Ask each time; Choose folder… saves straight to a folder.
 - **Pin on Screen**, or ⌘ P, keeps the screenshot floating on top of your other windows.
 
 ## Ask about a screenshot
@@ -100,7 +100,7 @@ A long screenshot captures content taller than the screen, such as a web page or
 
 A long screenshot can't span more than one display, and the area must not be too small; the Long screenshot button says why when it is off.
 
-Done opens the Long Screenshot card, unless you change Long screenshot confirmation in Settings › General to Copy to clipboard and close or Save and close. On the card you can:
+Done opens the Long Screenshot card, unless you change Long screenshot confirmation in Settings › General › Screenshots and recording to Copy to clipboard and close or Save and close. On the card you can:
 
 - Drag the start and end of the kept range to trim it.
 - Cover Sensitive Info, Annotate, or open Full Screen Preview with Space, where you can also select text and run commands on it.
@@ -131,7 +131,7 @@ Allow Atd in System Settings › Privacy & Security under each permission a feat
 | Microphone                      | Recording your voice with a screen recording                                                                                             |
 | Speech Recognition              | Turning what you say during a recording into text                                                                                        |
 
-On earlier macOS versions, Device Control and Data Access is called Accessibility. Without it, Settings › General shows App control access needed with Open System Settings, and a screenshot finds whole windows but not the elements inside them. After you allow Screen & System Audio Recording, macOS may ask you to reopen Atd.
+On earlier macOS versions, Device Control and Data Access is called Accessibility. Without it, Settings › General › Selection toolbar shows App control access needed with Open System Settings, and a screenshot finds whole windows but not the elements inside them. After you allow Screen & System Audio Recording, macOS may ask you to reopen Atd.
 
 ## Related
 
