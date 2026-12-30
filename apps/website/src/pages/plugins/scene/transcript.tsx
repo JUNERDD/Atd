@@ -224,7 +224,7 @@ export function TranscriptStep({ step, plugin }: { step: PluginDemoStep; plugin:
           {'user' in step ? (
             step.user
           ) : (
-            <span className="atd-user__command">/{step.command.title}</span>
+            <span className="atd-user__command">{step.command.title.replace(/^\/*/, '/')}</span>
           )}
         </p>
         <p className="atd-turn-header" aria-hidden="true">

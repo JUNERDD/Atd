@@ -27,6 +27,14 @@
 ## Plugins
 
 - [Plugins](https://atd.best/plugins): Official plugins for Atd on macOS: safety guardrails, pings when long tasks finish, GitHub in the menu bar, a morning brief and color themes. See what each one does, then install it in one click. ([中文](https://atd.best/zh/plugins))
+- [Business plugins](https://atd.best/plugins/category/business): Browse the Business category ([中文](https://atd.best/zh/plugins/category/business))
+- [Developer plugins](https://atd.best/plugins/category/developer): Browse the Developer category ([中文](https://atd.best/zh/plugins/category/developer))
+- [Data plugins](https://atd.best/plugins/category/data): Browse the Data category ([中文](https://atd.best/zh/plugins/category/data))
+- [Productivity plugins](https://atd.best/plugins/category/productivity): Browse the Productivity category ([中文](https://atd.best/zh/plugins/category/productivity))
+- [Design plugins](https://atd.best/plugins/category/design): Browse the Design category ([中文](https://atd.best/zh/plugins/category/design))
+- [Science plugins](https://atd.best/plugins/category/science): Browse the Science category ([中文](https://atd.best/zh/plugins/category/science))
+- [Safety plugins](https://atd.best/plugins/category/safety): Browse the Safety category ([中文](https://atd.best/zh/plugins/category/safety))
+- [Appearance plugins](https://atd.best/plugins/category/appearance): Browse the Appearance category ([中文](https://atd.best/zh/plugins/category/appearance))
 - [Plugin Catalog JSON](https://atd.best/plugins/catalog.json): version 1 machine-readable catalog with SHA-512 SRI integrity hashes and tarball paths
 - [Secret Shield](https://atd.best/plugins/secret-shield): Hides API keys, tokens, passwords and private keys from the agent wherever they appear, and asks you before it changes, deletes, commits or uploads .env and other credential files. ([中文](https://atd.best/zh/plugins/secret-shield))
 - [GitHub Radar](https://atd.best/plugins/github-radar): Counts the reviews waiting on you in the menu bar, lists them with your pull requests that need changes and your assigned issues, and lets Atd's agent take a first pass at a review. ([中文](https://atd.best/zh/plugins/github-radar))

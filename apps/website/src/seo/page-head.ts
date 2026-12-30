@@ -1,15 +1,9 @@
 import { faq } from '../content/faq/index.ts';
 import { featurePage, featuresHub } from '../content/features/index.ts';
+import { pluginListingOf } from '../content/plugin-listing.ts';
 import { privacyPolicy } from '../content/privacy-policy/index.ts';
 import { site } from '../content/site.ts';
-import {
-  docSlugOf,
-  featureSlugOf,
-  pluginSlugOf,
-  type Lang,
-  type Localized,
-  type Page,
-} from '../i18n/routes.ts';
+import { docSlugOf, featureSlugOf, type Lang, type Localized, type Page } from '../i18n/routes.ts';
 import { blogCopy } from '../pages/blog/copy.ts';
 import { debugCopy } from '../pages/debug/copy.ts';
 import { docsCopy } from '../pages/docs/copy.ts';
@@ -89,7 +83,7 @@ export interface HeadOptions {
   docs?: readonly DocHead[];
   /** A plugin's page: the plugin. */
   plugin?: PluginHead;
-  /** The plugins hub: every plugin, in catalog order. */
+  /** A listing's initial batch, in display order. */
   plugins?: readonly PluginHead[];
   preloadImage?: string;
 }
@@ -218,14 +212,17 @@ export function pageHead(
       pluginStructuredData(lang, siteUrl, homeName, copy.title, plugin, facts),
     );
   }
-  if (page === 'plugins' || pluginSlugOf(page) !== null) {
+  const listing = pluginListingOf(page);
+  if (listing) {
     const copy = pluginsCopy[lang];
-    return indexed(
-      copy.headTitle,
-      copy.headDescription,
-      page === 'plugins'
-        ? (facts) => pluginsHubStructuredData(lang, siteUrl, homeName, copy.title, facts, plugins)
-        : undefined,
+    const category = listing.shelf === 'all' ? null : copy.categoryNames[listing.shelf];
+    const title = copy.listingTitle(category, listing.number);
+    const names = plugins.slice(0, 3).map((item) => item.title);
+    const examples = lang === 'zh' ? names.join('、') : new Intl.ListFormat('en').format(names);
+    const description =
+      page === 'plugins' ? copy.headDescription : copy.listingDescription(category, examples);
+    return indexed(title, description, (facts) =>
+      pluginsHubStructuredData(lang, siteUrl, homeName, copy.title, facts, plugins, listing),
     );
   }
   if (doc) {

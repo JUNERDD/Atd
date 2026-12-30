@@ -4,7 +4,7 @@ import { loadPlugins, pluginsDir, type LoadedPlugins } from './plugins-load.ts';
 import { pluginSearchRecords } from './plugins-search-index.ts';
 import { isLang, LANGS, pagePath } from './src/i18n/routes.ts';
 
-export { listPluginSlugs, loadPlugins, pluginsDir } from './plugins-load.ts';
+export { listPluginRoutes, loadPlugins, pluginsDir } from './plugins-load.ts';
 
 const indexId = 'virtual:atd-plugins';
 const detailPrefix = 'virtual:atd-plugin/';

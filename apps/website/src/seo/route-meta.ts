@@ -4,6 +4,7 @@ import { docs } from 'virtual:atd-docs';
 import { plugins } from 'virtual:atd-plugins';
 import type { DocEntry } from '../content/docs-schema.ts';
 import { docSection } from '../content/docs-sections.ts';
+import { pluginBatch, pluginListingOf } from '../content/plugin-listing.ts';
 import type { PluginEntry } from '../content/plugins-schema.ts';
 import { headTags } from '../head.ts';
 import {
@@ -88,9 +89,13 @@ function pluginHead(lang: Lang, plugin: PluginEntry): PluginHead {
   };
 }
 
-/** A plugin page's facts for its head tags, or every plugin's for the hub's. */
+/** Use exactly the plugins linked in this listing's initial HTML, including its featured card. */
 function pluginsHead(lang: Lang, page: Page): Pick<HeadOptions, 'plugin' | 'plugins'> {
-  if (page === 'plugins') return { plugins: plugins.map((plugin) => pluginHead(lang, plugin)) };
+  const listing = pluginListingOf(page);
+  if (listing) {
+    const { entries } = pluginBatch(plugins, listing);
+    return { plugins: entries.map((plugin) => pluginHead(lang, plugin)) };
+  }
   const slug = pluginSlugOf(page);
   const plugin = slug === null ? undefined : plugins.find((candidate) => candidate.slug === slug);
   return plugin ? { plugin: pluginHead(lang, plugin) } : {};

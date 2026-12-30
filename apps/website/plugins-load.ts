@@ -25,6 +25,7 @@ import {
   validateAtdBundle,
   validateThemeDefinition,
 } from './plugins-validate.ts';
+import type { ListingEntry } from './src/content/plugin-listing.ts';
 import {
   PluginCatalogSchema,
   type PluginCatalog,
@@ -60,16 +61,21 @@ function pluginFolders(root: string): string[] {
     .sort(bySlug);
 }
 
-/** Synchronous slug listing for `src/routes.ts`, ordered by `market.yaml` `order`. */
-export function listPluginSlugs(root: string): { slug: string }[] {
+/** Synchronous catalog listing for `src/routes.ts`, ordered by `market.yaml` `order`. */
+export function listPluginRoutes(root: string): ListingEntry[] {
   return pluginFolders(root)
     .map((slug) => {
       assertPluginSlug(slug);
       const market = readPluginMarket(join(root, pluginsDir, slug, 'market.yaml'), slug);
-      return { slug, order: market.order };
+      return {
+        slug,
+        order: market.order,
+        category: market.category,
+        featured: market.featured === true,
+        shelfFeatured: market.shelfFeatured === true,
+      };
     })
-    .sort((a, b) => a.order - b.order || bySlug(a.slug, b.slug))
-    .map(({ slug }) => ({ slug }));
+    .sort((a, b) => a.order - b.order || bySlug(a.slug, b.slug));
 }
 
 export interface LoadedPlugins {

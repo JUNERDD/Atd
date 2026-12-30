@@ -6,6 +6,7 @@ import type { BlogPost } from '../src/content/blog-schema.ts';
 import type { DocEntry } from '../src/content/docs-schema.ts';
 import { faq } from '../src/content/faq/index.ts';
 import { featurePage } from '../src/content/features/index.ts';
+import { pluginBatch, pluginListingOf } from '../src/content/plugin-listing.ts';
 import type { PluginEntry } from '../src/content/plugins-schema.ts';
 import { privacyPolicy } from '../src/content/privacy-policy/index.ts';
 import { feedPath } from '../src/head.ts';
@@ -64,7 +65,8 @@ function lastmodOf(
     if (!plugin) throw new Error(`The sitemap lists ${page}, which has no plugin.`);
     return plugin.updated;
   }
-  if (page === 'plugins') return pluginsUpdated(plugins) ?? latestDate;
+  const listing = pluginListingOf(page);
+  if (listing) return pluginsUpdated(pluginBatch(plugins, listing).entries) ?? latestDate;
   const docSlug = docSlugOf(page);
   if (docSlug !== null) {
     const doc = docs.find((candidate) => candidate.slug === docSlug);

@@ -1,20 +1,7 @@
+import type { PluginShelf } from '../../content/plugin-listing.ts';
 import type { PluginCategory } from '../../content/plugins-market-schema.ts';
 import type { PluginPlaceId } from '../../content/plugins-schema.ts';
 import type { Localized } from '../../i18n/routes.ts';
-
-/** The hub's shelves: every marketplace category, and All. */
-export const PLUGIN_SHELVES = [
-  'all',
-  'business',
-  'developer',
-  'data',
-  'productivity',
-  'design',
-  'science',
-  'safety',
-  'appearance',
-] as const satisfies readonly ('all' | PluginCategory)[];
-export type PluginShelf = (typeof PLUGIN_SHELVES)[number];
 
 interface PluginsSearchCopy {
   open: string;
@@ -59,7 +46,6 @@ interface PluginInstallCopy {
 interface PluginsCopy {
   title: string;
   lede: string;
-  headTitle: string;
   headDescription: string;
   pluginTitle: (title: string) => string;
   back: string;
@@ -67,9 +53,12 @@ interface PluginsCopy {
   shelvesLabel: string;
   shelves: Record<PluginShelf, string>;
   categoryNames: Record<PluginCategory, string>;
-  showing: (count: number, shelf: string | null) => string;
+  showing: (shelf: string, visible: number, total: number) => string;
   emptyShelf: string;
   loadMore: string;
+  previousPage: string;
+  listingTitle: (shelf: string | null, page: number) => string;
+  listingDescription: (shelf: string | null, names: string) => string;
   noPlugins: string;
   featured: string;
   details: string;
@@ -113,7 +102,6 @@ export const pluginsCopy = {
   en: {
     title: 'Plugins',
     lede: 'Teach Atd new tricks: stop risky commands, get a ping when long tasks finish, see GitHub in your menu bar, or give it new colors. Every plugin shows what it can do before you turn it on.',
-    headTitle: 'Plugins — Atd',
     headDescription:
       'Official plugins for Atd on macOS: safety guardrails, pings when long tasks finish, GitHub in the menu bar, a morning brief and color themes. See what each one does, then install it in one click.',
     pluginTitle: (title) => `${title} — Atd Plugins`,
@@ -122,12 +110,14 @@ export const pluginsCopy = {
     shelvesLabel: 'Show plugins for',
     shelves: { all: 'All', ...enCategoryNames },
     categoryNames: enCategoryNames,
-    showing: (count, shelf) => {
-      const plugins = count === 1 ? '1 plugin' : `${count} plugins`;
-      return shelf ? `${plugins} in ${shelf}` : `All ${plugins}`;
-    },
+    showing: (shelf, visible, total) => `${shelf}, showing ${visible} of ${total}`,
     emptyShelf: 'Nothing on this shelf yet.',
     loadMore: 'Load more',
+    previousPage: 'Previous page',
+    listingTitle: (shelf, page) =>
+      `${shelf ? shelf + ' plugins' : 'Plugins'}${page > 1 ? ' · Page ' + page : ''} — Atd`,
+    listingDescription: (shelf, names) =>
+      `Browse ${shelf ? shelf + ' plugins' : 'plugins'} for Atd on macOS, including ${names}. Review permissions before installing.`,
     noPlugins: 'The first plugins are on their way.',
     featured: 'Featured',
     details: 'See details',
@@ -212,7 +202,6 @@ export const pluginsCopy = {
   zh: {
     title: '插件',
     lede: '让 Atd 学会新本领：拦下危险命令、长任务结束时提醒你、在菜单栏里看 GitHub，或者换一套配色。每个插件在你打开之前，都会先说清楚它能做什么。',
-    headTitle: '插件 — Atd',
     headDescription:
       '适用于 macOS 版 Atd 的官方插件：危险操作防护、长任务完成提醒、菜单栏里的 GitHub、每日简报和配色主题。先看清每个插件能做什么，再一键安装。',
     pluginTitle: (title) => `${title} — Atd 插件`,
@@ -221,9 +210,14 @@ export const pluginsCopy = {
     shelvesLabel: '按类别查看插件',
     shelves: { all: '全部', ...zhCategoryNames },
     categoryNames: zhCategoryNames,
-    showing: (count, shelf) => (shelf ? `${shelf}类共 ${count} 个插件` : `全部 ${count} 个插件`),
+    showing: (shelf, visible, total) => `${shelf}，共 ${total} 个，已显示 ${visible} 个`,
     emptyShelf: '这个类别还没有插件。',
     loadMore: '加载更多',
+    previousPage: '上一页',
+    listingTitle: (shelf, page) =>
+      `${shelf ?? ''}插件${page > 1 ? ' · 第 ' + page + ' 页' : ''} — Atd`,
+    listingDescription: (shelf, names) =>
+      `浏览 Atd 的${shelf ?? ''}插件，了解 ${names} 的功能和使用场景，在安装前查看所需权限。`,
     noPlugins: '首批插件即将上线。',
     featured: '精选',
     details: '查看详情',

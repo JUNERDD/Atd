@@ -1,3 +1,4 @@
+import { listingPage, type PluginListing } from '../content/plugin-listing.ts';
 import { htmlLang, pagePath, type Lang } from '../i18n/routes.ts';
 import {
   baseNodes,
@@ -19,7 +20,7 @@ export interface PluginHead {
   requirements: string;
 }
 
-/** Latest `updated` date across all plugins: hub `dateModified` and sitemap `lastmod`. */
+/** Use the latest update among the listed plugins for dateModified and sitemap lastmod. */
 export function pluginsUpdated(plugins: readonly { updated: string }[]): string | undefined {
   return plugins.reduce<string | undefined>(
     (latest, plugin) => (latest === undefined || plugin.updated > latest ? plugin.updated : latest),
@@ -32,8 +33,7 @@ function hubCrumb(lang: Lang, siteUrl: string, pluginsName: string) {
 }
 
 /**
- * Schema.org graph for `/plugins` and `/zh/plugins`: a `CollectionPage` whose main entity is an
- * `ItemList` of every curated plugin, plus its `BreadcrumbList`.
+ * A catalog or category page lists the plugins on this page and links back to the catalog.
  */
 export function pluginsHubStructuredData(
   lang: Lang,
@@ -42,9 +42,11 @@ export function pluginsHubStructuredData(
   pluginsName: string,
   page: PageFacts,
   plugins: readonly PluginHead[],
+  listing: PluginListing,
 ): object {
   const ids = schemaIds(siteUrl);
-  const url = `${siteUrl}${pagePath(lang, 'plugins')}`;
+  const route = listingPage(listing.shelf, listing.number);
+  const url = `${siteUrl}${pagePath(lang, route)}`;
   const listId = `${url}#plugins`;
   const updated = pluginsUpdated(plugins);
   return {
@@ -79,6 +81,7 @@ export function pluginsHubStructuredData(
       breadcrumbList(`${url}#breadcrumb`, [
         homeCrumb(lang, siteUrl, homeName),
         hubCrumb(lang, siteUrl, pluginsName),
+        ...(route === 'plugins' ? [] : [{ name: page.title, item: url }]),
       ]),
     ],
   };

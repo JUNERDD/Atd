@@ -356,9 +356,10 @@ Atd installs.
 Each plugin folder holds a built `bundle/` (from `atd plugin build`'s `.atd/build`, or `plugin/`
 directly when declarative-only) and a bilingual `market.yaml`, validated at build time
 (`plugins-validate.ts`, schema in `src/content/plugins-market-schema.ts`). `market.yaml` holds only
-what the bundle cannot say: `category` (the shelf: `safety`, `productivity`, `integrations` or
-`appearance`), `order`, `updated`, an optional `featured: true` (exactly one plugin sets it; the hub
-shows it first), and per language a `title`, a one-line `tagline`, a `summary` for search, SEO,
+what the bundle cannot say, including `category` (one of the shelves in
+`src/content/plugin-listing.ts` other than `all`), `order`, `updated`, `shelfFeatured` (priority on
+multi-page shelves), and `featured` (true for exactly one plugin, the hub's featured card). Each
+language supplies a `title`, a one-line `tagline`, a `summary` for search, SEO,
 `catalog.json` and `llms.txt`, an `overview`, three or four `uses`, and a `demo`. The demo is a short
 scene on one surface (`panel`, `desktop` or `home`) of up to seven steps (a message, the agent's
 reply, a tool call, an approval card, a refused call, a command, a notification, a menu bar item or
@@ -397,19 +398,29 @@ tiers and module names the privacy section uses live in `src/content/plugins-cap
   plugin with a live demo and direct installation, the filtered list, installation steps and a link
   to the plugin docs. Each catalog card pairs the plugin's mark with its name, tagline, category,
   locations in Atd and trust summary. Clicking the card opens the detail page.
-- Each shelf initially shows up to 24 cards. Load more reveals the next 24 in order.
-  Switching shelves resets the list to its first batch.
+- Each nonempty category links to `/plugins/category/<category>`. Switching shelves starts at the
+  first batch. On the All shelf the featured plugin appears above the grid on page one. On its
+  category shelf it appears as an ordinary card.
+- Load more links to the next batch of up to 24 cards, for example `/plugins/page/2` or
+  `/plugins/category/developer/page/2`. Ordinary activation appends the cards in place without
+  changing the URL. A direct visit opens just that batch with a Previous page link. The last batch
+  has no Load more link. All routes also have a `/zh` edition.
+- Only populated batches have routes. Each has a self-referencing canonical URL, language alternates
+  and a sitemap entry. Its structured `ItemList` and modification date use the initial cards.
+  Categories and individual plugins also have direct links in `llms.txt`.
 - A detail page: the hero (shelf, title, tagline, summary, install bar, license, required Atd,
   updated date and trust badges) beside the demo, or a light and dark gallery of each theme; What
   you can do; Where it shows up in Atd; Make it yours (the settings, when there are any); Privacy &
   permissions in plain words, with a collapsed Technical details list (id, version, layer, parts,
   capability operations, hooks, runtime entry, archive size, SHA-512 and source); then more plugins
-  from the same shelf first.
+  from the same shelf first. Recommendations start after the current plugin in catalog order, wrap
+  at the end and fill any remaining slots from other categories.
 - Catalog and related-plugin cards show the plugin's brand mark alone in their preview. Plugins
   without a mark use initials from their localized name.
 - Demos (`src/pages/plugins/scene/`) are HTML and CSS drawn from the demo steps, never images. Each
-  step reveals after the one before it, the whole scene reads as text to screen readers, and it
-  shows complete and still under reduced motion. On the `desktop` surface a list opens in Atd's own
+  command in a panel transcript displays exactly one leading slash. Home launch pills keep the
+  authored label. Each step appears in sequence. Screen readers can read the entire scene as text.
+  Reduced motion shows it all at once. On the `desktop` surface a list opens in Atd's own
   panel over the desktop, as a status item's command does in Atd. A full scene keeps Atd's default
   500 × 680 pt panel: a longer conversation scrolls inside it and follows its latest step, as Atd's
   transcript does (`scene/use-follow-latest.ts`), and rests at its end under reduced motion.
@@ -426,6 +437,7 @@ The marketplace pages are designed in `Website / Plugins · Review · code-backe
   mode.
 - Hub and detail parts: `Website / Plugin shelf` (`4937:29051`), `Website / Plugin chip`
   (`4946:29779`), `Website / Plugin action` (`4946:29846`, filled, bordered and plain),
+  `Website / Plugin pagination` (`5700:34883`, compact examples at `5701:34867`),
   `Website / Plugin card` (`4951:29994`: Default, Hover and Focus), `Website / Plugin glance`
   (`5005:36668`, the detail hero's six facts, Regular and Narrow) with its `glance fact`
   (`5005:36567`), `Website / Plugin use card` (`4952:29937`), `Website / Plugin install step`
@@ -630,10 +642,10 @@ with an `ItemList` of the capabilities, a capability page a `WebPage` with bread
 describes.
 
 The sitemap's `lastmod` is a post's date for posts, `updated` for a capability page, a doc, a
-plugin and the FAQ, the latest `updated` for each hub, and the newest post's date for the other
-pages; posts list their images. `robots.txt` allows everything except `/api/` and `/downloads/`.
-`llms.txt` indexes every page; `llms-full.txt` holds the capabilities, the FAQ, the docs, the
-plugins and every release in English.
+plugin and the FAQ, the latest `updated` among entries on each listing, and the newest post's
+date for the other pages. Posts list their images. `robots.txt` allows everything except `/api/`
+and `/downloads/`. `llms.txt` indexes content pages and category entry points. `llms-full.txt`
+holds the capabilities, the FAQ, the docs, the plugins and every release in English.
 `public/llms.txt` is the static copy the build replaces; keep its page list in step.
 
 ## Header language menu and GitHub entry

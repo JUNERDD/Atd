@@ -92,13 +92,13 @@
   color: var(--fg-3);
 }
 
-.plugin-shelf[aria-pressed='true'] {
+.plugin-shelf[aria-current='true'] {
   border-color: var(--fg-1);
   background-color: var(--fg-1);
   color: var(--ink-0);
 }
 
-.plugin-shelf[aria-pressed='true'] .plugin-shelf__count {
+.plugin-shelf[aria-current='true'] .plugin-shelf__count {
   background-color: var(--ink-0);
   color: var(--fg-1);
 }
@@ -114,15 +114,12 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .plugin-shelf:not([aria-pressed='true'], :disabled):hover {
+  .plugin-shelf:not([aria-current='true'], :disabled):hover {
     border-color: var(--line-hover);
     color: var(--fg-1);
   }
 }
 
-.plugins-hub__featured[hidden],
-.plugins-hub__item[hidden],
-.plugins-hub__more[hidden],
 .plugin-install__fallback[hidden] {
   display: none;
 }
@@ -220,6 +217,8 @@
 
 .plugins-hub__more {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: center;
 }
 
@@ -566,7 +565,7 @@
 }
 
 @media (forced-colors: active) {
-  .plugin-shelf[aria-pressed='true'] {
+  .plugin-shelf[aria-current='true'] {
     border-color: Highlight;
     background-color: Highlight;
     color: HighlightText;

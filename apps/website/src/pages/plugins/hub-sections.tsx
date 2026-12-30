@@ -1,46 +1,46 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
+import { plugins } from 'virtual:atd-plugins';
+import { listingPage, PLUGIN_SHELVES, type PluginShelf } from '../../content/plugin-listing';
 import { useCopy, useLang } from '../../i18n/lang';
 import { pagePath } from '../../i18n/routes';
-import { PLUGIN_SHELVES, pluginsCopy, type PluginShelf } from './copy';
+import { pluginsCopy } from './copy';
 
-/**
- * The shelves: one row of toggle buttons with each shelf's count. An empty shelf stays in the row,
- * disabled, so the row never shifts as plugins arrive. The polite status line says what shows.
- */
-export function ShelfFilter({
-  shelf,
-  counts,
-  onChange,
-}: {
-  shelf: PluginShelf;
-  counts: Readonly<Record<PluginShelf, number>>;
-  onChange: (shelf: PluginShelf) => void;
-}) {
+const shelves = PLUGIN_SHELVES.map((item) => ({
+  item,
+  count: item === 'all' ? plugins.length : plugins.filter((p) => p.category === item).length,
+}));
+
+/** Switching categories opens the first batch at the current scroll position. */
+export function ShelfFilter({ shelf }: { shelf: PluginShelf }) {
   const t = useCopy(pluginsCopy);
-  const status = t.showing(counts[shelf], shelf === 'all' ? null : t.shelves[shelf]);
+  const lang = useLang();
   return (
-    <div className="plugin-shelves-bar">
-      <fieldset className="plugin-shelves">
-        <legend className="sr-only">{t.shelvesLabel}</legend>
-        {PLUGIN_SHELVES.map((item) => (
-          <button
-            key={item}
-            type="button"
-            className="plugin-shelf"
-            aria-pressed={shelf === item}
-            disabled={item !== 'all' && counts[item] === 0}
-            onClick={() => onChange(item)}
-          >
+    <nav className="plugin-shelves" aria-label={t.shelvesLabel}>
+      {shelves.map(({ item, count }) => {
+        const label = (
+          <>
             <span>{t.shelves[item]}</span>
-            <span className="plugin-shelf__count">{counts[item]}</span>
+            <span className="plugin-shelf__count">{count}</span>
+          </>
+        );
+        return count === 0 ? (
+          <button key={item} type="button" className="plugin-shelf" disabled>
+            {label}
           </button>
-        ))}
-      </fieldset>
-      <p className="sr-only" aria-live="polite">
-        {status}
-      </p>
-    </div>
+        ) : (
+          <Link
+            key={item}
+            className="plugin-shelf"
+            aria-current={shelf === item ? 'true' : undefined}
+            to={pagePath(lang, listingPage(item))}
+            preventScrollReset
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 

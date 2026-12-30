@@ -4,6 +4,7 @@
  * what you can do with it, where it shows up in Atd, its settings, and what it runs, reaches and
  * asks for.
  */
+import { listingPage, PLUGIN_SHELVES } from '../src/content/plugin-listing.ts';
 import { capabilityModule } from '../src/content/plugins-capabilities.ts';
 import type { PluginDetail, PluginEntry, PluginPart } from '../src/content/plugins-schema.ts';
 import { pluginsCopy } from '../src/pages/plugins/copy.ts';
@@ -15,10 +16,17 @@ const hub = pluginsCopy.en;
 const page = detailCopy.en;
 const privacy = privacyCopy.en;
 
-/** The `llms.txt` lines: the marketplace hub, its JSON catalog, and each plugin. */
+/** The `llms.txt` lines: the hub, populated categories, JSON catalog and each plugin. */
 export function pluginsIndexLines(origin: string, plugins: readonly PluginEntry[]): string[] {
   return [
     indexLine(origin, 'plugins', hub.title, hub.headDescription),
+    ...PLUGIN_SHELVES.flatMap((shelf) => {
+      if (shelf === 'all' || !plugins.some((plugin) => plugin.category === shelf)) return [];
+      const name = hub.categoryNames[shelf];
+      return [
+        indexLine(origin, listingPage(shelf), `${name} plugins`, `Browse the ${name} category`),
+      ];
+    }),
     `- [Plugin Catalog JSON](${origin}/plugins/catalog.json): version 1 machine-readable catalog with SHA-512 SRI integrity hashes and tarball paths`,
     ...plugins.map((plugin) =>
       indexLine(origin, `plugins/${plugin.slug}`, plugin.copy.en.title, plugin.copy.en.summary),

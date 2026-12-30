@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { plugins } from 'virtual:atd-plugins';
-import type { PluginEntry } from '../../content/plugins-schema';
+import { listingPage, pluginBatch, pluginListingOf } from '../../content/plugin-listing';
 import { useCopy } from '../../i18n/lang';
-import { PLUGIN_SHELVES, pluginsCopy, type PluginShelf } from './copy';
+import { pagePath } from '../../i18n/routes';
+import { usePage } from '../../i18n/use-page';
+import { pluginsCopy } from './copy';
 import { FeaturedPlugin } from './featured';
 import { BuildCta, InstallSteps, ShelfFilter } from './hub-sections';
 import { PluginCard } from './plugin-card';
@@ -10,48 +13,18 @@ import { PluginsSearchProvider, PluginsSearchTrigger } from './search/plugins-se
 import '../blog/blog.css';
 import './plugins.css';
 
-const HUB_BATCH_SIZE = 24;
-
-const shelfCounts = (list: readonly PluginEntry[]) =>
-  Object.fromEntries(
-    PLUGIN_SHELVES.map((shelf) => [
-      shelf,
-      shelf === 'all' ? list.length : list.filter((plugin) => plugin.category === shelf).length,
-    ]),
-  ) as Record<PluginShelf, number>;
-
-function browseOrder(matching: readonly PluginEntry[]): readonly PluginEntry[] {
-  if (matching.length <= HUB_BATCH_SIZE) return matching;
-  return [
-    ...matching.filter((plugin) => plugin.shelfFeatured),
-    ...matching.filter((plugin) => !plugin.shelfFeatured),
-  ];
-}
-
 /**
- * The plugins hub (`/plugins`, `/zh/plugins`): the dot-lit heading, a plain lede and the search key
- * (`⌘K` / `/`); the shelves; the featured plugin with its live demo and install action; the
- * filtered list; how installing works; and the call to build your own.
- *
- * Load more appends a batch in the shelf's browsing order. All shows the featured plugin in its
- * own card and leaves it out of the grid; a shelf shows it with the rest.
+ * The route selects the shelf and starting batch. Ordinary Load more clicks extend it in place,
+ * while following the href directly opens just the next batch.
  */
 export function PluginsHub() {
   const t = useCopy(pluginsCopy);
-  const [shelf, setShelf] = useState<PluginShelf>('all');
-  const [visibleCount, setVisibleCount] = useState(HUB_BATCH_SIZE);
-  const featured = plugins.find((plugin) => plugin.featured) ?? null;
-  const counts = shelfCounts(plugins);
-  const matching =
-    shelf === 'all'
-      ? plugins.filter((plugin) => plugin !== featured)
-      : plugins.filter((plugin) => plugin.category === shelf);
-  const visible = browseOrder(matching).slice(0, visibleCount);
-  const hasMore = visible.length < matching.length;
-  const selectShelf = (next: PluginShelf) => {
-    setShelf(next);
-    setVisibleCount(HUB_BATCH_SIZE);
-  };
+  const { page, lang } = usePage();
+  const [extraBatches, setExtraBatches] = useState(0);
+  const listing = pluginListingOf(page);
+  if (!listing) throw new Error(`No plugin listing for ${page}.`);
+  const { shelf, number } = listing;
+  const { featured, cards, entries, total, next } = pluginBatch(plugins, listing, extraBatches);
 
   return (
     <PluginsSearchProvider>
@@ -79,34 +52,65 @@ export function PluginsHub() {
           ) : (
             <div className="plugins-hub__catalog">
               <div data-reveal="fade">
-                <ShelfFilter shelf={shelf} counts={counts} onChange={selectShelf} />
+                <ShelfFilter shelf={shelf} />
               </div>
               {featured ? (
-                <div className="plugins-hub__featured" hidden={shelf !== 'all'}>
+                <div className="plugins-hub__featured">
                   <FeaturedPlugin plugin={featured} />
                 </div>
               ) : null}
-              <h2 className="sr-only">{shelf === 'all' ? t.allPlugins : t.shelves[shelf]}</h2>
-              {visible.length === 0 ? (
+              <h2 className="sr-only" aria-live="polite" aria-atomic="true">
+                {t.showing(
+                  shelf === 'all' ? t.allPlugins : t.shelves[shelf],
+                  entries.length,
+                  total,
+                )}
+              </h2>
+              {cards.length === 0 ? (
                 <p className="card plugins-hub__empty">{t.emptyShelf}</p>
               ) : (
                 <ul className="plugins-hub__grid">
-                  {visible.map((plugin) => (
+                  {cards.map((plugin) => (
                     <li key={plugin.slug} className="plugins-hub__item" data-reveal="rise">
                       <PluginCard plugin={plugin} level="h3" />
                     </li>
                   ))}
                 </ul>
               )}
-              <div className="plugins-hub__more" data-reveal="fade" hidden={!hasMore}>
-                <button
-                  type="button"
-                  className="btn-bordered btn-large"
-                  onClick={() => setVisibleCount((count) => count + HUB_BATCH_SIZE)}
-                >
-                  {t.loadMore}
-                </button>
-              </div>
+              {number > 1 || next ? (
+                <div className="plugins-hub__more" data-reveal="fade">
+                  {number > 1 ? (
+                    <Link
+                      className="btn-plain btn-large"
+                      rel="prev"
+                      to={pagePath(lang, listingPage(shelf, number - 1))}
+                    >
+                      {t.previousPage}
+                    </Link>
+                  ) : null}
+                  {next ? (
+                    <a
+                      className="btn-bordered btn-large"
+                      rel="next"
+                      href={pagePath(lang, next)}
+                      onClick={(event) => {
+                        if (
+                          event.button !== 0 ||
+                          event.metaKey ||
+                          event.ctrlKey ||
+                          event.shiftKey ||
+                          event.altKey
+                        )
+                          return;
+                        event.preventDefault();
+                        setExtraBatches(extraBatches + 1);
+                      }}
+                    >
+                      {t.loadMore}
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           )}
 

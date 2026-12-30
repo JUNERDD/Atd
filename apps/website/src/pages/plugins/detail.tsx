@@ -18,9 +18,10 @@ import './detail.css';
 
 const MORE_PLUGINS = 3;
 
-/** Up to three other plugins: the same shelf first, then the rest, each in catalog order. */
+/** Start after this card and wrap around, so every plugin has a neighbor linking back to it. */
 function morePlugins(entry: PluginEntry): PluginEntry[] {
-  const others = plugins.filter((plugin) => plugin.slug !== entry.slug);
+  const index = plugins.indexOf(entry);
+  const others = [...plugins.slice(index + 1), ...plugins.slice(0, index)];
   return [
     ...others.filter((plugin) => plugin.category === entry.category),
     ...others.filter((plugin) => plugin.category !== entry.category),
