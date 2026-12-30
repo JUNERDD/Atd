@@ -25,18 +25,37 @@ public struct WindowActiveEvent: Codable, Equatable, Sendable {
 /// Payload of the `window.visibility` event.
 public struct WindowVisibilityEvent: Codable, Equatable, Sendable {
   public let visible: Bool
+  public let entry: Entry?
 
-  public init(visible: Bool) {
+  public init(visible: Bool, entry: Entry?) {
     self.visible = visible
+    self.entry = entry
   }
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
     visible = try container.boolean(.visible)
+    entry = try container.optional(.entry) { try container.value($0, Entry.self) }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(visible, forKey: .visible)
+    try container.encodeIfPresent(entry, forKey: .entry)
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
     case visible
+    case entry
+  }
+
+  public enum Entry: String, Codable, Equatable, Sendable {
+    case shortcut
+    case statusItem = "status_item"
+    case miniPanel = "mini_panel"
+    case onboarding
+    case command
+    case other
   }
 }
 

@@ -36,7 +36,7 @@ export function useScreenshotShortcut({
   async function refuse(message: unknown) {
     showErrorToast(message);
     latest.current.showComposer();
-    await showPanel();
+    await showPanel('shortcut');
   }
 
   const capture = useEffectEvent(async (mode: CaptureMode) => {
@@ -48,7 +48,7 @@ export function useScreenshotShortcut({
       if (room <= 0) return refuse(t('composer.attachLimit'));
       current.changeDraft(appendChip(current.draft, screenshotChip(shot, room)));
       current.showComposer();
-      await showPanel();
+      await showPanel('shortcut');
     } catch (error) {
       return refuse(error);
     }

@@ -13,9 +13,9 @@ import { showPanel } from './use-panel-window';
 export function useNewTaskRequest(newTask: () => void): void {
   const start = useEffectEvent(() => {
     flushSync(newTask);
-    if (document.visibilityState === 'hidden') return void showPanel();
+    if (document.visibilityState === 'hidden') return void showPanel('mini_panel');
     // The second frame's callback runs once the first, which holds the new task, is drawn.
-    requestAnimationFrame(() => requestAnimationFrame(() => void showPanel()));
+    requestAnimationFrame(() => requestAnimationFrame(() => void showPanel('mini_panel')));
   });
   useEffect(() => window.desktop?.onNewTask?.(() => start()), []);
 }

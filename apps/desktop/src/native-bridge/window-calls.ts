@@ -60,6 +60,16 @@ export const PanelPlacementSchema = Type.Union([
   Type.Literal('lastPosition'),
 ]);
 
+/** Where a panel reveal came from, for opt-in usage telemetry (`panel.opened`). */
+export const PanelOpenEntrySchema = Type.Union([
+  Type.Literal('shortcut'),
+  Type.Literal('status_item'),
+  Type.Literal('mini_panel'),
+  Type.Literal('onboarding'),
+  Type.Literal('command'),
+  Type.Literal('other'),
+]);
+
 /** The most apps the desktop holds pins of; the shell refuses a pin beyond it. */
 export const MAX_DESKTOP_PINS = 24;
 
@@ -98,8 +108,14 @@ export const NativeWindowCalls = {
     ),
     result: Type.Object({ onboardingShown: Type.Boolean() }, { additionalProperties: false }),
   },
-  /** Shows and focuses the panel. */
-  'window.show': { params: Empty, result: Empty },
+  /** Shows and focuses the panel, optionally tagging the entry point for `panel.opened` telemetry. */
+  'window.show': {
+    params: Type.Object(
+      { entry: Type.Optional(PanelOpenEntrySchema) },
+      { additionalProperties: false },
+    ),
+    result: Empty,
+  },
   /** Hides the panel (alpha 0; it stays ordered in). */
   'window.hide': { params: Empty, result: Empty },
   'window.setPinned': {

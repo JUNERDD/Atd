@@ -13,7 +13,9 @@ import type { NativeBridge } from '../native-bridge/client';
 import { publishDragRegions } from './drag-regions';
 import { NativeCommands } from './native-commands';
 import type { NativeConnection } from './native-connection';
+import { nativeOnboarding } from './native-onboarding';
 import { nativeSettings } from './native-settings';
+import { trackPanelOpenedTelemetry } from './native-telemetry';
 import type { WindowMessages } from './window-messages';
 
 const BASE = 'ai-app://renderer';
@@ -249,5 +251,73 @@ describe('nativeSettings prime & onConnected', () => {
     });
     expect(onLoadError).not.toHaveBeenCalled();
     await expect(settings.bridge.get()).resolves.toMatchObject({ language: 'zh-CN' });
+  });
+});
+
+describe('telemetry panel.opened & onboarding.completed', () => {
+  it('attributes panel.opened from window.visibility entry without duplicate opens', () => {
+    const listeners = new Set<(state: { visible: boolean; entry?: string }) => void>();
+    const native = {
+      on: (event: string, listener: (state: { visible: boolean; entry?: string }) => void) => {
+        if (event === 'window.visibility') listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    } as unknown as NativeBridge;
+    const reportEvent = vi.fn();
+    const stop = trackPanelOpenedTelemetry(native, { getStatus: vi.fn(), reportEvent });
+    const emit = (state: { visible: boolean; entry?: string }) =>
+      listeners.forEach((fn) => fn(state));
+
+    emit({ visible: true, entry: 'shortcut' });
+    emit({ visible: true, entry: 'status_item' });
+    emit({ visible: false });
+    emit({ visible: true });
+    emit({ visible: false });
+    emit({ visible: true, entry: 'mini_panel' });
+    stop();
+
+    expect(reportEvent.mock.calls).toEqual([
+      [{ kind: 'usage', event: 'panel.opened', entry: 'shortcut' }],
+      [{ kind: 'usage', event: 'panel.opened', entry: 'other' }],
+      [{ kind: 'usage', event: 'panel.opened', entry: 'mini_panel' }],
+    ]);
+  });
+
+  it('emits onboarding.completed only on first-time FinishStep completion', async () => {
+    const run = async (initiallyCompleted: boolean, summon: boolean) => {
+      const telemetryBodies: unknown[] = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn<typeof fetch>(async (url, init) => {
+          const href = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+          if (href.endsWith('/v1/settings')) {
+            const resp = settingsResponse();
+            resp.settings.onboardingCompleted = initiallyCompleted;
+            return json(resp);
+          }
+          if (href.endsWith('/v1/telemetry/events')) {
+            if (typeof init?.body === 'string') telemetryBodies.push(JSON.parse(init.body));
+            return new Response(null, { status: 204 });
+          }
+          throw new Error(`Unexpected URL: ${href}`);
+        }),
+      );
+      const native = { call: vi.fn(async () => ({})), post: vi.fn() } as unknown as NativeBridge;
+      const messages = { post: vi.fn(), listen: () => () => {} } as unknown as WindowMessages;
+      const onboarding = nativeOnboarding(native, messages, connectionStub('connected').connection);
+      await onboarding.getProgress();
+      await onboarding.saveProgress({
+        step: 'finish',
+        furthest: 'finish',
+        hotkeyTested: true,
+        musicMuted: false,
+      });
+      await onboarding.close(summon);
+      return telemetryBodies;
+    };
+
+    expect(await run(false, false)).toEqual([]);
+    expect(await run(true, true)).toEqual([]);
+    expect(await run(false, true)).toEqual([{ kind: 'usage', event: 'onboarding.completed' }]);
   });
 });

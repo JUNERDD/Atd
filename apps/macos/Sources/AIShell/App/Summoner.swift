@@ -51,7 +51,10 @@ final class Summoner {
   /// whether the summon started; one already running, a capture session or an open file panel
   /// leave it out.
   @discardableResult
-  func summon(_ trigger: SummonTrigger, selectedText: String? = nil, held: HeldIntent? = nil)
+  func summon(
+    _ trigger: SummonTrigger, selectedText: String? = nil, held: HeldIntent? = nil,
+    beforeShowPanel: (() -> Void)? = nil
+  )
     -> Bool
   {
     guard !isSummoning, !isCapturing() else { return false }
@@ -72,7 +75,7 @@ final class Summoner {
       return true
     }
     if steps.last == .showPanel, !steps.contains(.deliverAsk) {
-      summonShowPanel(steps: steps, selectedText: selectedText)
+      summonShowPanel(steps: steps, selectedText: selectedText, beforeShowPanel: beforeShowPanel)
       return true
     }
     if case .command(let launch) = trigger {
@@ -104,6 +107,7 @@ final class Summoner {
         case .captureTarget:
           target = await writeTargets.capture(after: selection)
         case .showPanel:
+          beforeShowPanel?()
           panel.placeForSummon()
           panel.show()
         case .deliverCommand(var launch):
@@ -124,8 +128,11 @@ final class Summoner {
 
   /// Shows the panel immediately on toggle without blocking on Accessibility or posting ⌘C; any
   /// wanted selection is stashed in the background from the app that was frontmost at the press.
-  private func summonShowPanel(steps: [SummonStep], selectedText: String?) {
+  private func summonShowPanel(
+    steps: [SummonStep], selectedText: String?, beforeShowPanel: (() -> Void)?
+  ) {
     stashBackgroundSelection(steps: steps, selectedText: selectedText)
+    beforeShowPanel?()
     panel.placeForSummon()
     panel.show()
   }

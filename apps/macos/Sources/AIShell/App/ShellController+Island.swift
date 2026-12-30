@@ -27,7 +27,7 @@ extension ShellController {
     ShortcutHolds(
       catalog: { [weak self] in self?.commandOptions ?? CommandOptionsCatalog() },
       summon: { [weak self] trigger, held in
-        self?.summoner.summon(trigger, held: held) ?? false
+        self?.summon(trigger, held: held, entry: .shortcut) ?? false
       },
       progress: commandProgress)
   }

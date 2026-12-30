@@ -2,6 +2,7 @@ import {
   isLegacyAppId,
   isStandaloneSurfaceType,
   type PluginOpenContext,
+  type TelemetryPanelEntry,
 } from '@atd/agent-contracts';
 import i18n from '../../../i18n';
 import { showPanel } from '../../agent/use-panel-window';
@@ -22,6 +23,7 @@ export async function openPluginSurface(
   surface: string,
   context: PluginOpenContext,
   title: string,
+  entry?: TelemetryPanelEntry,
 ): Promise<void> {
   // An app's plugin (its id is the app's) opens its one window on the app's own path (C38 §2).
   if (isLegacyAppId(pluginId)) return appsBridge().open(pluginId);
@@ -32,7 +34,7 @@ export async function openPluginSurface(
     );
   if (description.type === 'overlay') {
     openOverlaySurface({ pluginId, surface, context }, description.title ?? title);
-    await showPanel();
+    await showPanel(entry);
     return;
   }
   if (!isStandaloneSurfaceType(description.type))

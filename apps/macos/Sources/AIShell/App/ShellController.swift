@@ -88,6 +88,9 @@ public final class ShellController {
   private(set) var registrar: HotKeyRegistrar?
   var menuStatus = MenuBarStatus(availability: .connecting, running: 0, attention: 0)
   var hasPanelModals = true
+  var pendingPanelOpenEntry: WindowVisibilityEvent.Entry?
+  var activePanelOpenEntry: WindowVisibilityEvent.Entry?
+  var panelWasVisible = false
   /// The first `toolbar.set` of this launch has arrived.
   private var toolbarConfigured = false
 
@@ -179,14 +182,8 @@ public final class ShellController {
       self?.broadcast(.speechState(.init(speaking: speaking)))
     }
     wireUpdates()
-    panel.onVisibilityChange = { [weak self, weak panelHost] visible in
-      self?.releaseNotes.panelVisibilityChanged(visible)
-      panelHost?.setState(.windowVisibility(.init(visible: visible)))
-      // A command the page took to the panel ends its shortcut's press capsule.
-      if visible { self?.commandProgress.panelShown() }
-      if visible { self?.taskActivity.readShownConversation() }
-      self?.panelFocus.panelVisible(visible)
-      self?.notificationsPanelVisibility(visible)
+    panel.onVisibilityChange = { [weak self] visible in
+      self?.handlePanelVisibilityChange(visible)
     }
     panel.onGaveUpKey = { [weak self] in self?.passFocusOnFromPanel() }
     panelHost.setState(.accessibilityTrust(.init(trusted: trust.isTrusted)))
@@ -224,7 +221,7 @@ public final class ShellController {
       onPress: { [weak self] id in self?.pressShortcut(id) },
       onRelease: { [weak self] id in self?.shortcutHolds.released(id) })
     statusItem = StatusItemController(
-      toggle: { [weak self] in self?.summon(.toggle) },
+      toggle: { [weak self] in self?.summon(.toggle, entry: .statusItem) },
       menu: { [weak self] in AppMenus.statusMenu(self?.menuActions ?? .inert) })
     wireControlStream()
     refreshStatus()
@@ -255,22 +252,30 @@ public final class ShellController {
   /// Runs the summon flow of `SummonPolicy`: capture before the panel can take focus, or take
   /// `selectedText` as the selection when it is already known
   /// (``Summoner/summon(_:selectedText:)``).
-  func summon(_ trigger: SummonTrigger, selectedText: String? = nil) {
-    summoner.summon(trigger, selectedText: selectedText)
+  @discardableResult
+  func summon(
+    _ trigger: SummonTrigger, selectedText: String? = nil, held: HeldIntent? = nil,
+    entry: WindowVisibilityEvent.Entry? = nil
+  ) -> Bool {
+    summoner.summon(
+      trigger, selectedText: selectedText, held: held,
+      beforeShowPanel: { [weak self] in self?.notePanelOpenEntry(entry) })
   }
 
   /// Files and folders from the Finder service, a drop on the Dock icon or `open -a`: the panel
   /// shows as it is, and the items go into its composer once imported, never sent by
   /// themselves.
-  func openItems(_ urls: [URL]) {
+  func openItems(_ urls: [URL], entry: WindowVisibilityEvent.Entry? = nil) {
     guard !urls.isEmpty else { return }
-    showPanel()
+    showPanel(entry: entry)
     attachments.importOpened(urls)
   }
 
   /// Shows the panel where it is, as Show task panel and the page's `window.show` do.
-  func showPanel() {
+  func showPanel(entry: WindowVisibilityEvent.Entry? = nil) {
     guard !systemPanels.isOpen, !screenshots.isCapturing else { return }
+    notePanelOpenEntry(entry)
+    defer { pendingPanelOpenEntry = nil }
     panel.show()
   }
 
