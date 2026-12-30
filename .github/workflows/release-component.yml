@@ -128,6 +128,33 @@ jobs:
           echo "component=$component" >> "$GITHUB_OUTPUT"
           if [ -n "$PRIOR_RUN" ]; then status="reused from run $PRIOR_RUN"; else status="built in this run"; fi
           echo "$KIND/$RELEASE_ARCH: $status, artifact $ARTIFACT, source $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Archive native dSYMs
+        if: inputs.kind == 'native' && steps.source.outputs.artifact-id == ''
+        run: |
+          products="apps/macos/DerivedData/Build/Products/Release"
+          shopt -s nullglob
+          dsyms=()
+          for entry in "$products"/*.dSYM; do
+            dsyms+=("$(basename "$entry")")
+          done
+          if [ "${#dsyms[@]}" -eq 0 ]; then
+            echo "::warning::No .dSYM bundles found in $products."
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/dsyms"
+          archive="$RUNNER_TEMP/dsyms/Atd-$VERSION-$RELEASE_ARCH-dSYMs.tar.gz"
+          tar -czf "$archive" -C "$products" "${dsyms[@]}"
+          (cd "$RUNNER_TEMP/dsyms" && shasum -a 256 "$(basename "$archive")" > "$(basename "$archive").sha256")
+          dwarfdump --uuid "$products"/*.dSYM > "$RUNNER_TEMP/dsyms/uuids-$RELEASE_ARCH.txt" || true
+      - name: Upload native dSYMs
+        if: inputs.kind == 'native' && steps.source.outputs.artifact-id == ''
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: atd-dsyms-${{ inputs.marketing_version }}-${{ inputs.arch }}
+          path: ${{ runner.temp }}/dsyms/
+          if-no-files-found: warn
+          compression-level: 0
+          overwrite: true
       - name: Upload release diagnostics
         if: always() && inputs.kind == 'native' && steps.source.outputs.artifact-id == ''
         uses: actions/upload-artifact@v7.0.2

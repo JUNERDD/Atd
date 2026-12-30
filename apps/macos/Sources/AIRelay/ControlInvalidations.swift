@@ -19,6 +19,8 @@ public final class ControlInvalidations {
   public var onExtensions: (@MainActor () -> Void)?
   /// Saved access for a Chrome site may have changed.
   public var onChromeSites: (@MainActor () -> Void)?
+  /// User settings changed (`settings`), including opt-in telemetry preferences.
+  public var onSettings: (@MainActor () -> Void)?
 
   init() {}
 
@@ -33,6 +35,7 @@ public final class ControlInvalidations {
     case .addonsInvalidated: onAddons?()
     case .extensionsInvalidated: onExtensions?()
     case .chromeSitesInvalidated: onChromeSites?()
+    case .settingsInvalidated: onSettings?()
     case .status, .taskActivity, .capabilityCall, .capabilityUnreadable, .capabilityCancel,
       .capabilityDeclared, .pong, .error, .computerRequest, .computerCancel, .shellPresent,
       .shellPresentUnreadable:

@@ -233,7 +233,7 @@ public final class ControlStreamClient {
       RelayLog.control.info("Shell modules registered as \(ack.connectionId, privacy: .public).")
     case .widgetsInvalidated, .automationsInvalidated, .taskNoticesInvalidated,
       .pluginNoticesInvalidated, .addonsInvalidated, .extensionsInvalidated,
-      .chromeSitesInvalidated:
+      .chromeSitesInvalidated, .settingsInvalidated:
       invalidations.notify(frame)
     case .computerRequest(let request):
       serveComputer(request)

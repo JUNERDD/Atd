@@ -226,21 +226,7 @@ public final class ShellController {
     statusItem = StatusItemController(
       toggle: { [weak self] in self?.summon(.toggle) },
       menu: { [weak self] in AppMenus.statusMenu(self?.menuActions ?? .inert) })
-    control.onConnectionState = { [weak self] state in
-      self?.refreshStatus()
-      self?.computerConnectionChanged(state)
-      if state == .disconnected { _ = try? self?.presentLaunch(.unavailable) }
-      if state == .connected {
-        self?.attachments.serviceDidConnect()
-        self?.widgets.serviceDidConnect()
-        self?.notifications?.pull()
-      }
-    }
-    control.onStatus = { [weak self] _ in
-      self?.refreshStatus()
-      self?.taskActivity.refresh()
-    }
-    control.invalidations.onExtensions = { [weak self] in self?.backgroundRuntimes.refresh() }
+    wireControlStream()
     refreshStatus()
     services.start()
     startWidgets()

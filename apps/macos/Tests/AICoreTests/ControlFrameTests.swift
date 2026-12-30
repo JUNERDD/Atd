@@ -34,6 +34,7 @@ struct ControlFrameTests {
       (#"{"type":"invalidate","scope":"widgets"}"#, ControlFrame.widgetsInvalidated),
       (#"{"type":"invalidate","scope":"automations"}"#, .automationsInvalidated),
       (#"{"type":"invalidate","scope":"automations","taskId":"t1"}"#, .automationsInvalidated),
+      (#"{"type":"invalidate","scope":"settings"}"#, .settingsInvalidated),
     ])
   func decodesInvalidations(text: String, frame: ControlFrame) {
     #expect(decode(text) == .frame(frame))
@@ -64,7 +65,6 @@ struct ControlFrameTests {
       (#"{"type":"event","event":{"taskId":"t"}}"#, "event"),
       (#"{"type":"resumed","seq":3}"#, "resumed"),
       (#"{"type":"invalidate","domains":["settings"]}"#, "invalidate"),
-      (#"{"type":"invalidate","scope":"settings"}"#, "invalidate"),
       (#"{"type":"invalidate","scope":"apps"}"#, "invalidate"),
       (#"{"type":"invalidate","scope":"task","taskId":"t1"}"#, "invalidate"),
       (#"{"type":"invalidate","scope":"automation"}"#, "invalidate"),
