@@ -1,3 +1,4 @@
+import type { TelemetryPanelEntry } from '@atd/agent-contracts';
 import type { AgentRequest } from '../client/agent/bridge';
 import type {
   AutomationSessionTarget,
@@ -36,6 +37,8 @@ export type WindowMessage =
   | { type: 'openApp'; appId: string }
   /** Panel → others: the shell showed or hid the panel (the welcome guide's hotkey try-out). */
   | { type: 'panelVisibility'; visible: boolean }
+  /** Another window → panel: attributes the next panel open transition to its entry point. */
+  | { type: 'telemetryPanelEntry'; entry: TelemetryPanelEntry }
   /**
    * Panel → settings: what the shell answered for the latest global shortcut set, posted after
    * every push and in reply to `shortcutStateRequest`. Only the panel pushes the set, so it alone

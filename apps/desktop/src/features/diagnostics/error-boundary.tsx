@@ -3,6 +3,7 @@ import { CircleAlert, Download, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
+import { reportTelemetryEvent } from '../../client/telemetry';
 import { detachText320, diagnosticsBreadcrumbs } from './breadcrumbs';
 import './diagnostics.css';
 
@@ -126,6 +127,12 @@ export class DiagnosticsErrorBoundary extends Component<ErrorBoundaryProps, Erro
       code: null,
       name: error.name || 'Error',
       message: error.message || 'Render failure',
+    });
+    reportTelemetryEvent({
+      kind: 'crash',
+      event: 'error.captured',
+      surface: 'renderer',
+      errorCategory: 'render',
     });
   }
 

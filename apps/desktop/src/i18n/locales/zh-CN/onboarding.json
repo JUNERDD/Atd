@@ -148,6 +148,16 @@
     "login": {
       "title": "登录时打开 Atd",
       "approval": "请在“系统设置 › 登录项”中允许 Atd 以完成设置。"
+    },
+    "telemetry": {
+      "label": "隐私与遥测",
+      "usageTitle": "共享匿名使用指标",
+      "usageDescription": "通过粗粒度的匿名功能统计帮助改进 Atd，默认关闭。",
+      "crashTitle": "共享匿名崩溃与错误摘要",
+      "crashDescription": "发送不含符号的崩溃与错误分类以帮助修复稳定性问题，默认关闭。",
+      "privacyPromise": "绝不收集 Prompt、文件路径、网址或 API 密钥。",
+      "privacyPolicy": "隐私政策",
+      "saveFailed": "无法保存遥测偏好设置。"
     }
   },
   "intro": {

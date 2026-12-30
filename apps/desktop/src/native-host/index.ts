@@ -42,6 +42,7 @@ import { nativeSocketTransport } from './socket-transport';
 import { windowMessages } from './window-messages';
 import { nativeSpeech } from './native-speech';
 import { nativeStatusItems } from './native-status-items';
+import { nativeTelemetry, trackPanelOpenedTelemetry } from './native-telemetry';
 import { nativeToolbar } from './native-toolbar';
 import { nativeAbout, nativeUpdate } from './native-update';
 import { nativeViews } from './native-views';
@@ -88,6 +89,9 @@ export async function installNativeHost(
     transport: nativeSocketTransport(native),
   });
   const messages = windowMessages();
+  const telemetry = nativeTelemetry(connection);
+  // Subscribe before the first await so shell visibility replay on `bridge.ready` is observed.
+  if (surface === 'panel') trackPanelOpenedTelemetry(native, messages, telemetry);
   // Subscribes to `userApp.state` before the first await, like `update.state`.
   const apps = nativeApps(connection, native, messages, surface);
   // `computer.state` too: the shell replays it when the page becomes ready.
@@ -233,6 +237,7 @@ export async function installNativeHost(
     automations: nativeAutomations(connection, native, messages),
     computer,
     diagnostics: installHostDiagnostics(native, connection),
+    telemetry,
     notifications: nativeNotifications(native, surface),
     saveLocation: nativeSaveLocation(native),
     views: nativeViews(native),

@@ -1,10 +1,4 @@
-import type {
-  FileSearchQuery,
-  FileSearchReply,
-  FolderRef,
-  OnboardingProgress,
-  QueueState,
-} from '@atd/agent-contracts';
+import type { FileSearchQuery, FileSearchReply, FolderRef, QueueState } from '@atd/agent-contracts';
 import type { AgentBridge } from './agent/bridge';
 import type { AddonsBridge } from './addons-contract';
 import type { AppsBridge } from './apps-contract';
@@ -15,6 +9,7 @@ import type { Screenshot } from './agent/screenshot-input';
 import type { CaptureBridge } from './capture-bridge';
 import type { FileRef } from './agent/task-schema';
 import type { NotificationsBridge } from './notifications-contract';
+import type { OnboardingBridge, SurfaceRect } from './onboarding-contract';
 import type { PluginSurfacesBridge } from './plugin-surfaces-contract';
 import type {
   SaveLocationBridge,
@@ -23,8 +18,17 @@ import type {
   SaveLocationState,
 } from './save-location-contract';
 import type { MiniPanelOpenOn, PanelPlacement, SettingsBridge } from './settings-contract';
+import type { TelemetryBridge } from './telemetry';
 
-export type { SaveLocationBridge, SaveLocationFolder, SaveLocationKind, SaveLocationState };
+export type {
+  OnboardingBridge,
+  SaveLocationBridge,
+  SaveLocationFolder,
+  SaveLocationKind,
+  SaveLocationState,
+  SurfaceRect,
+  TelemetryBridge,
+};
 import type { ServiceBridge } from './service/ipc';
 
 /** Application menu edits the renderer runs itself (`lib/edit-commands.ts`). */
@@ -211,6 +215,8 @@ export interface DesktopBridge {
   readonly computer?: ComputerBridge;
   /** Diagnostics checks, live probes, and redacted support bundle export; absent in tests that need none. */
   readonly diagnostics?: DiagnosticsBridge;
+  /** Opt-in telemetry status inspection and fire-and-forget event reporting; absent in tests that need none. */
+  readonly telemetry?: TelemetryBridge;
   /** The shell's task notifications and their settings; absent in tests that need none. */
   readonly notifications?: NotificationsBridge;
   /** The shell's save-location preferences and folder picker; absent in tests that need none. */
@@ -306,42 +312,4 @@ export interface DesktopBridge {
   onPanelModalOpen?: (listener: () => void) => () => void;
   /** The welcome guide window's own controls; present only in that window. */
   readonly onboarding?: OnboardingBridge;
-}
-
-/** What the welcome guide window can do beyond the settings every window shares. */
-export interface OnboardingBridge {
-  /** Reads durable progress before the guide mounts; null starts a new guide. */
-  getProgress: () => Promise<OnboardingProgress | null>;
-  /** Resolves only once progress is saved, before an external permission prompt can restart us. */
-  saveProgress: (progress: OnboardingProgress) => Promise<void>;
-  /** Records an explicit finish/dismissal, then closes; `summon` shows the panel. */
-  close: (summon: boolean) => Promise<void>;
-  /** The full-screen intro ended: the guide's window drops to the normal level. */
-  settle: () => Promise<void>;
-  /**
-   * Where the guide's glass surface is (the opening page's or the card's), in CSS pixels from the
-   * viewport's top-left, with its corner radius, so the shell lays the window glass under it;
-   * `null` hides that glass. Hidden glass fades in, and `null` fades it out, over `fade` seconds;
-   * shown glass moves at once.
-   */
-  surface: (rect: SurfaceRect | null, radius: number, fade: number) => void;
-  /**
-   * Text selected in the selection step's practice area, with its bounding box in CSS pixels from
-   * the viewport's top-left, so the shell shows the real selection toolbar beside it; `null` hides
-   * that toolbar (`text` is then empty).
-   */
-  selection: (rect: SurfaceRect | null, text: string) => void;
-  /**
-   * Every time the shell shows or hides the panel (as the panel page reports it), so the guide
-   * can confirm a hotkey try-out; returns the unsubscribe.
-   */
-  onPanelVisibility: (listener: (visible: boolean) => void) => () => void;
-}
-
-/** A rectangle in CSS pixels from the viewport's top-left. */
-export interface SurfaceRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 }

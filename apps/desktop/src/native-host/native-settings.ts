@@ -239,6 +239,8 @@ export function nativeSettings(
       }
       return write({ nextStepClick });
     },
+    setTelemetryUsageEnabled: (telemetryUsageEnabled) => write({ telemetryUsageEnabled }),
+    setTelemetryCrashEnabled: (telemetryCrashEnabled) => write({ telemetryCrashEnabled }),
     requestAccessibility: async () => void (await native.call('accessibility.request', {})),
     requestScreenRecording: async () => void (await native.call('screenRecording.request', {})),
     openFilesPrivacySettings: async () => void (await native.call('files.openPrivacySettings', {})),

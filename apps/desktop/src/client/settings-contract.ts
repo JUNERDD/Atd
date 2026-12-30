@@ -40,6 +40,8 @@ export {
   DEFAULT_SCREENSHOT_HIDE_ATD,
   DEFAULT_SELECTION_TOOLBAR,
   DEFAULT_SUMMARY_TITLES,
+  DEFAULT_TELEMETRY_CRASH_ENABLED,
+  DEFAULT_TELEMETRY_USAGE_ENABLED,
   DEFAULT_VIEW_INITIATIVE,
   isAppAppearance,
   isAppLanguage,
@@ -218,6 +220,10 @@ export interface SettingsSnapshot {
    * interrupted guide, so the next launch resumes it. True until service settings load.
    */
   onboardingCompleted: boolean;
+  /** Opt-in anonymous usage metrics (`DEFAULT_TELEMETRY_USAGE_ENABLED`). */
+  telemetryUsageEnabled: boolean;
+  /** Opt-in anonymized crash and error summaries (`DEFAULT_TELEMETRY_CRASH_ENABLED`). */
+  telemetryCrashEnabled: boolean;
 }
 
 export interface SettingsBridge {
@@ -293,6 +299,8 @@ export interface SettingsBridge {
   setNextSteps: (enabled: boolean) => Promise<SettingsSnapshot>;
   /** Applies to suggestions clicked after this preference is saved; automations always confirm. */
   setNextStepClick: (value: NextStepClick) => Promise<SettingsSnapshot>;
+  setTelemetryUsageEnabled: (enabled: boolean) => Promise<SettingsSnapshot>;
+  setTelemetryCrashEnabled: (enabled: boolean) => Promise<SettingsSnapshot>;
   /**
    * Shows the system's Accessibility prompt while the app is not trusted and opens its pane in
    * System Settings; `accessibilityTrusted` follows the outcome.

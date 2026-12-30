@@ -51,6 +51,8 @@ function settingsResponse(language: 'en' | 'zh-CN' = 'en', revision = 1): Settin
       nextStepClick: 'fill',
       onboardingCompleted: true,
       onboardingProgress: null,
+      telemetryUsageEnabled: false,
+      telemetryCrashEnabled: false,
     },
   };
 }
