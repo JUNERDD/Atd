@@ -133,5 +133,7 @@ export * from './wps-selection.js';
 export * from './computer-access.js';
 export * from './diagnostics.js';
 export * from './diagnostics-snapshot.js';
+export * from './telemetry.js';
+export * from './telemetry-events.js';
 export * from './plugin-dev.js';
 export * from './shell-present.js';
