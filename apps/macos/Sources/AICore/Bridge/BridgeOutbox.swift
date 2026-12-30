@@ -208,3 +208,10 @@ extension NativeEvent {
     return name
   }
 }
+
+extension WindowVisibilityEvent {
+  /// Convenience initializer when no open entry is associated (such as hidden visibility).
+  public init(visible: Bool) {
+    self.init(visible: visible, entry: nil)
+  }
+}

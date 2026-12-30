@@ -91,7 +91,7 @@ export async function installNativeHost(
   const messages = windowMessages();
   const telemetry = nativeTelemetry(connection);
   // Subscribe before the first await so shell visibility replay on `bridge.ready` is observed.
-  if (surface === 'panel') trackPanelOpenedTelemetry(native, messages, telemetry);
+  if (surface === 'panel') trackPanelOpenedTelemetry(native, telemetry);
   // Subscribes to `userApp.state` before the first await, like `update.state`.
   const apps = nativeApps(connection, native, messages, surface);
   // `computer.state` too: the shell replays it when the page becomes ready.
@@ -257,7 +257,7 @@ export async function installNativeHost(
       ...(focusWrite ? { focusWrite } : {}),
     },
     service,
-    show: async () => void (await native.call('window.show', {})),
+    show: async (entry) => void (await native.call('window.show', entry ? { entry } : {})),
     hide: async () => void (await native.call('window.hide', {})),
     getState: async () => ({
       pinned: settings.shell().pinned,

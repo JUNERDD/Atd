@@ -91,8 +91,8 @@ final class ShellBridge {
         throw BridgeError("Only the task panel can resolve the launch window.")
       }
       return try Self.encode(shell.presentLaunch(params.state))
-    case .windowShow:
-      shell.showPanel()
+    case .windowShow(let params):
+      shell.showPanel(entry: params.entry.map(WindowVisibilityEvent.Entry.init))
       return try Self.encode(NativeEmpty())
     case .windowHide:
       shell.hidePanel()

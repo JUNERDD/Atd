@@ -1,9 +1,16 @@
 import { useId, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
 import { Card } from '@atd/ui/components/card';
-import { ItemGroup } from '@atd/ui/components/item';
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from '@atd/ui/components/item';
 import {
   DEFAULT_TELEMETRY_CRASH_ENABLED,
   DEFAULT_TELEMETRY_USAGE_ENABLED,
@@ -12,6 +19,11 @@ import {
 import { privacyPolicyUrl } from '../../client/telemetry';
 import { showErrorToast } from '../../components/toast-store';
 import { SettingsSwitchRow } from '../settings/settings-switch-row';
+import {
+  TELEMETRY_DISABLED_KEYS,
+  isEnvDisabledReason,
+  useTelemetryStatus,
+} from '../settings/use-telemetry-status';
 
 /**
  * Opt-in Privacy & Telemetry card on onboarding Step 7 (`FinishStep`). Both switches start off by
@@ -19,6 +31,7 @@ import { SettingsSwitchRow } from '../settings/settings-switch-row';
  */
 export function OnboardingTelemetryCard({ snapshot }: { snapshot: SettingsSnapshot | null }) {
   const { t, i18n } = useTranslation('onboarding');
+  const { t: tSettings } = useTranslation('settings');
   const headingId = useId();
   const [usagePending, setUsagePending] = useState(false);
   const [crashPending, setCrashPending] = useState(false);
@@ -29,10 +42,14 @@ export function OnboardingTelemetryCard({ snapshot }: { snapshot: SettingsSnapsh
   const saveCrash = window.desktop?.settings.setTelemetryCrashEnabled;
   const usageEnabled = snapshot?.telemetryUsageEnabled ?? DEFAULT_TELEMETRY_USAGE_ENABLED;
   const crashEnabled = snapshot?.telemetryCrashEnabled ?? DEFAULT_TELEMETRY_CRASH_ENABLED;
+  const { status } = useTelemetryStatus(usageEnabled, crashEnabled);
+  const disabledReason = status?.effectiveDisabledReason ?? null;
+  const envVetoed = isEnvDisabledReason(disabledReason);
+  const envNotice = envVetoed && disabledReason ? TELEMETRY_DISABLED_KEYS[disabledReason] : null;
   const privacyUrl = privacyPolicyUrl(i18n.language);
 
   async function toggleUsage(next: boolean) {
-    if (!saveUsage || usagePending) return;
+    if (!saveUsage || usagePending || (next && envVetoed)) return;
     setUsageError(undefined);
     setUsagePending(true);
     try {
@@ -48,7 +65,7 @@ export function OnboardingTelemetryCard({ snapshot }: { snapshot: SettingsSnapsh
   }
 
   async function toggleCrash(next: boolean) {
-    if (!saveCrash || crashPending) return;
+    if (!saveCrash || crashPending || (next && envVetoed)) return;
     setCrashError(undefined);
     setCrashPending(true);
     try {
@@ -79,7 +96,7 @@ export function OnboardingTelemetryCard({ snapshot }: { snapshot: SettingsSnapsh
             title={t('finish.telemetry.usageTitle')}
             description={t('finish.telemetry.usageDescription')}
             checked={usageEnabled}
-            disabled={!snapshot || !saveUsage}
+            disabled={!snapshot || !saveUsage || (envVetoed && !usageEnabled)}
             pending={usagePending}
             note={usageError}
             onCheckedChange={(next) => void toggleUsage(next)}
@@ -89,11 +106,26 @@ export function OnboardingTelemetryCard({ snapshot }: { snapshot: SettingsSnapsh
             title={t('finish.telemetry.crashTitle')}
             description={t('finish.telemetry.crashDescription')}
             checked={crashEnabled}
-            disabled={!snapshot || !saveCrash}
+            disabled={!snapshot || !saveCrash || (envVetoed && !crashEnabled)}
             pending={crashPending}
             note={crashError}
             onCheckedChange={(next) => void toggleCrash(next)}
           />
+          {envNotice && (
+            <Item asChild size="sm" className="settings-card-row">
+              <li>
+                <ItemMedia variant="icon">
+                  <Info aria-hidden="true" className="text-muted-foreground" />
+                </ItemMedia>
+                <ItemContent className="min-w-[min(160px,100%)]">
+                  <ItemTitle className="whitespace-normal">{tSettings(envNotice.title)}</ItemTitle>
+                  <ItemDescription className="whitespace-normal">
+                    {tSettings(envNotice.description)}
+                  </ItemDescription>
+                </ItemContent>
+              </li>
+            </Item>
+          )}
         </ItemGroup>
       </Card>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">

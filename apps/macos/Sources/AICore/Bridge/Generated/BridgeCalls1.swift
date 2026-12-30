@@ -47,7 +47,36 @@ public struct AppStartupResult: Codable, Equatable, Sendable {
 }
 
 /// Params of the `window.show` call.
-public typealias WindowShowParams = NativeEmpty
+public struct WindowShowParams: Codable, Equatable, Sendable {
+  public let entry: Entry?
+
+  public init(entry: Entry?) {
+    self.entry = entry
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    entry = try container.optional(.entry) { try container.value($0, Entry.self) }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encodeIfPresent(entry, forKey: .entry)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case entry
+  }
+
+  public enum Entry: String, Codable, Equatable, Sendable {
+    case shortcut
+    case statusItem = "status_item"
+    case miniPanel = "mini_panel"
+    case onboarding
+    case command
+    case other
+  }
+}
 
 /// Result of the `window.show` call.
 public typealias WindowShowResult = NativeEmpty
@@ -230,23 +259,5 @@ public struct AppSetShowInDockResult: Codable, Equatable, Sendable {
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
     case show
-  }
-}
-
-/// Params of the `app.setOpenAtLogin` call.
-public struct AppSetOpenAtLoginParams: Codable, Equatable, Sendable {
-  public let open: Bool
-
-  public init(open: Bool) {
-    self.open = open
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    open = try container.boolean(.open)
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case open
   }
 }

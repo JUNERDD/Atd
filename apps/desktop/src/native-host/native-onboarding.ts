@@ -63,6 +63,10 @@ export function nativeOnboarding(
   // to its caller without preventing a later user action from saving again.
   let writes = Promise.resolve();
   let closing = false;
+  // Latched from the first settings read before `saveProgress` resets `onboardingCompleted` to
+  // false for resumability, so replaying Welcome Guide from the menu never re-emits completion.
+  let initialCompleted: boolean | null = null;
+  let completionReported = false;
   const save = (
     patch: Pick<PatchSettingsRequest, 'onboardingCompleted' | 'onboardingProgress'>,
   ) => {
@@ -75,6 +79,7 @@ export function nativeOnboarding(
   return {
     getProgress: async () => {
       const { settings } = await getSettings(connection.options());
+      if (initialCompleted === null) initialCompleted = settings.onboardingCompleted;
       return settings.onboardingCompleted ? null : settings.onboardingProgress;
     },
     saveProgress: (progress) =>
@@ -84,15 +89,25 @@ export function nativeOnboarding(
     close: async (summon) => {
       closing = true;
       try {
+        if (summon && initialCompleted === null) {
+          try {
+            const { settings } = await getSettings(connection.options());
+            initialCompleted = settings.onboardingCompleted;
+          } catch {
+            initialCompleted = true;
+          }
+        }
         await save({ onboardingCompleted: true, onboardingProgress: null });
-        if (summon) messages.post({ type: 'telemetryPanelEntry', entry: 'onboarding' });
-        await Promise.race([
-          submitTelemetryEvent(connection.options(), {
-            kind: 'usage',
-            event: 'onboarding.completed',
-          }),
-          new Promise<void>((resolve) => setTimeout(resolve, TELEMETRY_FLUSH_TIMEOUT_MS)),
-        ]);
+        if (summon && initialCompleted === false && !completionReported) {
+          completionReported = true;
+          await Promise.race([
+            submitTelemetryEvent(connection.options(), {
+              kind: 'usage',
+              event: 'onboarding.completed',
+            }),
+            new Promise<void>((resolve) => setTimeout(resolve, TELEMETRY_FLUSH_TIMEOUT_MS)),
+          ]);
+        }
         await native.call('onboarding.close', { summon });
       } catch (error) {
         closing = false;

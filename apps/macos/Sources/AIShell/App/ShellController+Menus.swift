@@ -10,7 +10,7 @@ extension ShellController {
   var menuActions: AppMenuActions {
     let services = services
     return AppMenuActions(
-      showPanel: { [weak self] in self?.showPanel() },
+      showPanel: { [weak self] in self?.showPanel(entry: .statusItem) },
       hidePanel: { [weak self] in self?.hidePanel() },
       openSettings: { [weak self] in self?.openSettings(commandId: nil, section: nil) },
       openOnboarding: { [weak self] in self?.openOnboarding() },

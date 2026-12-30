@@ -1,4 +1,10 @@
-import type { FileSearchQuery, FileSearchReply, FolderRef, QueueState } from '@atd/agent-contracts';
+import type {
+  FileSearchQuery,
+  FileSearchReply,
+  FolderRef,
+  QueueState,
+  TelemetryPanelEntry,
+} from '@atd/agent-contracts';
 import type { AgentBridge } from './agent/bridge';
 import type { AddonsBridge } from './addons-contract';
 import type { AppsBridge } from './apps-contract';
@@ -225,7 +231,7 @@ export interface DesktopBridge {
   readonly views?: ViewsBridge;
   /** Standalone plugin surfaces; absent in tests that need none. */
   readonly pluginSurfaces?: PluginSurfacesBridge;
-  show: () => Promise<void>;
+  show: (entry?: TelemetryPanelEntry) => Promise<void>;
   hide: () => Promise<void>;
   getState: () => Promise<DesktopState>;
   setPinned: (pinned: boolean) => Promise<boolean>;

@@ -42,7 +42,7 @@ export async function runPluginCommand(
       return;
     }
     openPluginView({ pluginId, view, context: openContext(input, subject) }, command.name);
-    await showPanel();
+    await showPanel('command');
     return;
   }
   if (command.dispatch === 'surface') {
@@ -51,7 +51,13 @@ export async function runPluginCommand(
       // The service names the surface of every surface command; one without opens nothing.
       if (pluginId === undefined || surface === undefined)
         throw new Error(i18n.t('plugins:surface.notOpenable'));
-      await openPluginSurface(pluginId, surface, openContext(input, subject), command.name);
+      await openPluginSurface(
+        pluginId,
+        surface,
+        openContext(input, subject),
+        command.name,
+        'command',
+      );
     } catch (error) {
       failed?.();
       showErrorToast(error);

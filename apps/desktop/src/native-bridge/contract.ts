@@ -42,6 +42,7 @@ import {
   GuideRectSchema,
   MAX_DESKTOP_PINS,
   MiniPanelOpenOnSchema,
+  PanelOpenEntrySchema,
   PinWidgetSchema,
 } from './window-calls.ts';
 
@@ -168,7 +169,10 @@ export const NativeEvents = {
   /** The window became or stopped being key; drives the inactive glass dimming. */
   'window.active': Type.Object({ active: Type.Boolean() }, { additionalProperties: false }),
   /** The panel hides at alpha 0 and keeps running, so the page pauses optional work meanwhile. */
-  'window.visibility': Type.Object({ visible: Type.Boolean() }, { additionalProperties: false }),
+  'window.visibility': Type.Object(
+    { visible: Type.Boolean(), entry: Type.Optional(PanelOpenEntrySchema) },
+    { additionalProperties: false },
+  ),
   ...NativeAppearanceEvents,
   /**
    * A command shortcut or selection toolbar command fired; Swift already captured the selection.

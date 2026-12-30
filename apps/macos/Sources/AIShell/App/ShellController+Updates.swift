@@ -21,7 +21,7 @@ extension ShellController {
           guard let self else { return }
           let visible = self.panel.isVisible
           self.releaseNotes.panelVisibilityChanged(visible)
-          self.panelHost.setState(.windowVisibility(.init(visible: visible)))
+          self.publishPanelVisibility(visible)
         }
       }
     }

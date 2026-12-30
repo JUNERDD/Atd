@@ -114,6 +114,6 @@ export function useCommandLaunch({
     });
   }, [runInPanel]);
   useEffect(() => {
-    if (revealCount) void showPanel();
+    if (revealCount) void showPanel('command');
   }, [revealCount]);
 }

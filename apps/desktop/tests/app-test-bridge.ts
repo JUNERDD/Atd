@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import type { TelemetryPanelEntry } from '@atd/agent-contracts';
 import type { FolderBridge } from '../src/client/contract';
 import type { SettingsItemLink, SettingsSnapshot } from '../src/client/settings-contract';
 import type {
@@ -214,7 +215,7 @@ export function installBridge(extras?: {
     setShowInDock,
     setPanelPlacement,
     setOpenAtLogin: vi.fn(async (_open: boolean) => false),
-    show: vi.fn(async () => {}),
+    show: vi.fn(async (_entry?: TelemetryPanelEntry) => {}),
     hide,
     chooseFiles: vi.fn(async () => []),
     captureScreenshotInput: vi.fn(async () => null),

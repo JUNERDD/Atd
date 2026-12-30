@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { TelemetryPanelEntry } from '@atd/agent-contracts';
 import { EditorView } from '@codemirror/view';
 import { showErrorToast } from '../../components/toast-store';
 
@@ -21,14 +22,14 @@ export function focusPanelInput() {
 }
 
 /** Reveals the panel window through the desktop bridge; the renderer owns when a panel appears. */
-export async function showPanel() {
+export async function showPanel(entry?: TelemetryPanelEntry) {
   const restore = () => {
     document.removeEventListener('visibilitychange', restore);
     focusPanelInput();
   };
   if (document.visibilityState === 'hidden') document.addEventListener('visibilitychange', restore);
   try {
-    await window.desktop?.show();
+    await window.desktop?.show(entry);
     focusPanelInput();
   } catch (error) {
     document.removeEventListener('visibilitychange', restore);

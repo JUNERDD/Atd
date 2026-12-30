@@ -15,16 +15,18 @@ extension ShellController {
     }
     _ = taskActivity
     miniPanel.actions = MiniPanelController.Actions(
-      toggle: { [weak self] in self?.summon(.toggle) },
+      toggle: { [weak self] in self?.summon(.toggle, entry: .miniPanel) },
       newTask: { [weak self] in self?.startNewTask() },
-      ask: { [weak self] in self?.summon(.ask) },
+      ask: { [weak self] in self?.summon(.ask, entry: .miniPanel) },
       screenshot: { [weak self] in self?.summon(.screenshot) },
-      command: { [weak self] id in self?.summon(.command(CommandLaunch(id: id))) },
+      command: { [weak self] id in
+        self?.summon(.command(CommandLaunch(id: id)), entry: .miniPanel)
+      },
       openSettings: { [weak self] in self?.openSettings(commandId: nil, section: "general") },
-      openItems: { [weak self] urls in self?.openItems(urls) },
+      openItems: { [weak self] urls in self?.openItems(urls, entry: .miniPanel) },
       importImage: { [weak self] data in self?.importDroppedImage(data) },
-      askAbout: { [weak self] text in self?.summon(.ask, selectedText: text) },
-      showPanel: { [weak self] in self?.showPanel() },
+      askAbout: { [weak self] text in self?.summon(.ask, selectedText: text, entry: .miniPanel) },
+      showPanel: { [weak self] in self?.showPanel(entry: .miniPanel) },
       reportFailures: { [weak self] failures in self?.reportDropFailures(failures) },
       panelIsKey: { [weak self] in self?.panel.isKey ?? false },
       stateChanged: { [weak self] in
@@ -78,20 +80,20 @@ extension ShellController {
   /// that view is drawn, so the view the panel was left on never shows first. A page that is not
   /// up yet has no such view and takes the request when ready; the panel shows at once meanwhile.
   private func startNewTask() {
-    if !panelHost.isPageReady { showPanel() }
+    if !panelHost.isPageReady { showPanel(entry: .miniPanel) }
     panelHost.send(.taskNew(.init()))
   }
 
   /// A dropped bitmap without a file goes in like a pasted image, with the panel shown.
   private func importDroppedImage(_ data: Data) {
-    showPanel()
+    showPanel(entry: .miniPanel)
     Task { await attachments.importPastedImage(data) }
   }
 
   /// A drop that came to nothing shows the panel and reaches its page as an import's failures,
   /// as a pasted image that cannot be stored does.
   private func reportDropFailures(_ failures: [ResourcesImportedEvent.Failure]) {
-    showPanel()
+    showPanel(entry: .miniPanel)
     panelHost.send(
       .resourcesImported(ResourcesImportedEvent(resources: [], folders: [], failures: failures)))
   }

@@ -107,12 +107,13 @@ export function TelemetrySettings({ snapshot }: { snapshot: SettingsSnapshot | n
             title={t('telemetry.usage.title')}
             description={t('telemetry.usage.description')}
             checked={usageEnabled}
-            disabled={!snapshot || !saveUsage || envVetoed}
+            disabled={!snapshot || !saveUsage || (envVetoed && !usageEnabled)}
             pending={usageSaving.pending}
             note={usageSaving.error}
-            onCheckedChange={(enabled) =>
-              saveUsage && void usageSaving.run(() => saveUsage(enabled))
-            }
+            onCheckedChange={(enabled) => {
+              if (enabled && envVetoed) return;
+              if (saveUsage) void usageSaving.run(() => saveUsage(enabled));
+            }}
           />
           <SettingsSwitchRow
             id="settings-telemetry-crash"
@@ -120,12 +121,13 @@ export function TelemetrySettings({ snapshot }: { snapshot: SettingsSnapshot | n
             title={t('telemetry.crash.title')}
             description={t('telemetry.crash.description')}
             checked={crashEnabled}
-            disabled={!snapshot || !saveCrash || envVetoed}
+            disabled={!snapshot || !saveCrash || (envVetoed && !crashEnabled)}
             pending={crashSaving.pending}
             note={crashSaving.error}
-            onCheckedChange={(enabled) =>
-              saveCrash && void crashSaving.run(() => saveCrash(enabled))
-            }
+            onCheckedChange={(enabled) => {
+              if (enabled && envVetoed) return;
+              if (saveCrash) void crashSaving.run(() => saveCrash(enabled));
+            }}
           />
           {statusNotice && (
             <Item asChild size="sm" className="settings-card-row">

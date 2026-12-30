@@ -233,7 +233,36 @@
             },
             "params": {
               "type": "object",
-              "properties": {},
+              "properties": {
+                "entry": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "shortcut"
+                    },
+                    {
+                      "type": "string",
+                      "const": "status_item"
+                    },
+                    {
+                      "type": "string",
+                      "const": "mini_panel"
+                    },
+                    {
+                      "type": "string",
+                      "const": "onboarding"
+                    },
+                    {
+                      "type": "string",
+                      "const": "command"
+                    },
+                    {
+                      "type": "string",
+                      "const": "other"
+                    }
+                  ]
+                }
+              },
               "additionalProperties": false
             }
           },
@@ -5640,6 +5669,34 @@
               "properties": {
                 "visible": {
                   "type": "boolean"
+                },
+                "entry": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "shortcut"
+                    },
+                    {
+                      "type": "string",
+                      "const": "status_item"
+                    },
+                    {
+                      "type": "string",
+                      "const": "mini_panel"
+                    },
+                    {
+                      "type": "string",
+                      "const": "onboarding"
+                    },
+                    {
+                      "type": "string",
+                      "const": "command"
+                    },
+                    {
+                      "type": "string",
+                      "const": "other"
+                    }
+                  ]
                 }
               },
               "additionalProperties": false
@@ -9594,7 +9651,36 @@
     },
     "WindowShowParams": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "entry": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "shortcut"
+            },
+            {
+              "type": "string",
+              "const": "status_item"
+            },
+            {
+              "type": "string",
+              "const": "mini_panel"
+            },
+            {
+              "type": "string",
+              "const": "onboarding"
+            },
+            {
+              "type": "string",
+              "const": "command"
+            },
+            {
+              "type": "string",
+              "const": "other"
+            }
+          ]
+        }
+      },
       "additionalProperties": false
     },
     "WindowShowResult": {
@@ -15455,6 +15541,34 @@
       "properties": {
         "visible": {
           "type": "boolean"
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "shortcut"
+            },
+            {
+              "type": "string",
+              "const": "status_item"
+            },
+            {
+              "type": "string",
+              "const": "mini_panel"
+            },
+            {
+              "type": "string",
+              "const": "onboarding"
+            },
+            {
+              "type": "string",
+              "const": "command"
+            },
+            {
+              "type": "string",
+              "const": "other"
+            }
+          ]
         }
       },
       "additionalProperties": false

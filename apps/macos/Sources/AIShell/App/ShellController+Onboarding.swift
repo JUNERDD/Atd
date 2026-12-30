@@ -65,6 +65,6 @@ extension ShellController {
   /// Closes the guide; `summon` then shows the panel as `window.show` does.
   func closeOnboarding(summon: Bool) {
     onboarding.close(steppingAside: !summon)
-    if summon { showPanel() }
+    if summon { showPanel(entry: .onboarding) }
   }
 }
