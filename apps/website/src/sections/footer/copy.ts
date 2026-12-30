@@ -15,6 +15,7 @@ export interface DirectoryLabels {
   plugins: string;
   docs: string;
   blog: string;
+  privacy: string;
   github: string;
   releases: string;
 }
@@ -38,6 +39,7 @@ export const footerCopy = {
       plugins: 'Plugins',
       docs: 'Docs',
       blog: 'Blog',
+      privacy: 'Privacy',
       github: 'GitHub',
       releases: 'Releases',
     },
@@ -60,6 +62,7 @@ export const footerCopy = {
       plugins: '插件',
       docs: '文档',
       blog: '博客',
+      privacy: '隐私政策',
       github: 'GitHub',
       releases: '版本发布',
     },

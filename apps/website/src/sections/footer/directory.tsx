@@ -69,6 +69,7 @@ export function FooterDirectory({ page, labels }: { page: Page; labels: Director
           <PageLink current={page} target="plugins" label={labels.plugins} />
           <PageLink current={page} target="docs" label={labels.docs} />
           <PageLink current={page} target="blog" label={labels.blog} />
+          <PageLink current={page} target="privacy" label={labels.privacy} />
           <ExternalLink href={site.repoUrl} label={labels.github} />
           <ExternalLink href={site.releasesUrl} label={labels.releases} />
         </ul>

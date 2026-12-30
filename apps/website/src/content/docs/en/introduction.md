@@ -3,7 +3,7 @@ title: Introduction
 description: What Atd is, where it appears on your Mac, how a task runs, what stays on your Mac and what goes to your model provider, and where to read next.
 section: start
 order: 1
-updated: 2026-12-05
+updated: 2026-12-30
 ---
 
 Atd is a free, open-source AI agent for macOS. It runs on your Mac and takes on the tasks you give it with the models you connect: it answers questions, writes and rewrites text, works with files and the terminal, and, with your permission, works in websites and Mac apps.
@@ -63,6 +63,7 @@ What leaves your Mac:
 - **To the web:** the agent's web searches go to DuckDuckGo, and the pages it opens come from their own sites.
 - **To your tools:** tools and MCP servers reach the files and services that their configuration and the task's permission level allow.
 - **For updates:** Atd checks downloads.atd.best for new versions.
+- **Optional telemetry (off by default):** Atd sends zero usage or crash telemetry unless you explicitly opt in under Onboarding or Settings › General. When enabled, strictly schema-allowlisted, IP-stripped anonymous counts or scrubbed crash summaries are sent to telemetry.atd.best. See the [Privacy Policy](/privacy).
 
 ## Where to go next
 

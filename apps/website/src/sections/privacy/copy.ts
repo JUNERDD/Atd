@@ -23,8 +23,10 @@ interface PrivacyCopy {
   model: Record<ModelMode, Line>;
   /** What leaves the Mac: the task, or nothing at all. */
   out: Record<ModelMode, Line>;
-  /** Things Atd never has, printed under the board. */
+  /** Things Atd never does by default, printed under the board. */
   never: readonly string[];
+  /** Link under the legends to the full `/privacy` policy. */
+  policy: string;
 }
 
 export const privacyCopy = {
@@ -48,7 +50,8 @@ export const privacyCopy = {
       cloud: { name: 'The task you send', detail: 'Straight to the provider you chose' },
       local: { name: 'Nothing.', detail: 'The model runs on this Mac too.' },
     },
-    never: ['No account to create', 'No Atd server in between', 'No usage tracking'],
+    never: ['No account to create', 'No Atd server in between', 'No telemetry by default'],
+    policy: 'Read the privacy policy',
   },
   zh: {
     title: '本地运行，设计使然。',
@@ -70,6 +73,7 @@ export const privacyCopy = {
       cloud: { name: '你发出的任务', detail: '直接发给你选择的提供商' },
       local: { name: '什么也没有。', detail: '模型也在这台 Mac 上运行。' },
     },
-    never: ['无需注册账号', '没有 Atd 服务器中转', '不收集使用数据'],
+    never: ['无需注册账号', '没有 Atd 服务器中转', '默认零遥测'],
+    policy: '阅读隐私政策',
   },
 } satisfies Localized<PrivacyCopy>;

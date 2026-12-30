@@ -11,11 +11,29 @@ export const privacy = {
       answer: {
         en: [
           'On your Mac. The installed app keeps task history, settings and memories in ~/Library/Application Support/AgentService, and personal skills and agents in ~/.atd. Provider and MCP credentials are stored in the macOS keychain, and browser environments for computer use keep their sign-in data in separate profiles on your Mac.',
-          'There is no Atd account. Model requests go directly from your Mac to the providers you configure, carrying the prompt, conversation context and any attachments or tool results the task includes. Web searches send their queries to DuckDuckGo, and Atd checks downloads.atd.best for updates and downloads optional add-ons from it, with GitHub as a fallback. A plugin you install from the plugin marketplace downloads from atd.best and is checked against the catalog’s integrity hash.',
+          'There is no Atd account. Model requests go directly from your Mac to the providers you configure, carrying the prompt, conversation context and any attachments or tool results the task includes. Web searches send their queries to DuckDuckGo, and Atd checks downloads.atd.best for updates and downloads optional add-ons from it, with GitHub as a fallback. A plugin you install from the plugin marketplace downloads from atd.best and is checked against the catalog’s integrity hash. By default Atd sends zero usage or crash telemetry; only if you explicitly opt in under Onboarding or Settings → General does it send strictly schema-allowlisted, IP-stripped anonymous counts or crash summaries to telemetry.atd.best (see atd.best/privacy).',
         ],
         zh: [
           '保存在你的 Mac 上。安装版会把任务历史、设置和记忆保存在 ~/Library/Application Support/AgentService，个人技能和子代理保存在 ~/.atd。提供商和 MCP 的凭据存放在 macOS 钥匙串中；电脑操作使用的浏览器环境会把登录数据保存在 Mac 上单独的浏览器配置中。',
-          'Atd 没有账号体系。模型请求会从你的 Mac 直接发往你配置的提供商，内容包括提示词、对话上下文，以及任务中附带的附件或工具结果。网络搜索会把查询发往 DuckDuckGo；Atd 会从 downloads.atd.best 检查更新并下载可选扩展组件，无法访问时改从 GitHub 下载。从插件市场安装的插件会从 atd.best 下载，并按目录中的完整性哈希校验。',
+          'Atd 没有账号体系。模型请求会从你的 Mac 直接发往你配置的提供商，内容包括提示词、对话上下文，以及任务中附带的附件或工具结果。网络搜索会把查询发往 DuckDuckGo；Atd 会从 downloads.atd.best 检查更新并下载可选扩展组件，无法访问时改从 GitHub 下载。从插件市场安装的插件会从 atd.best 下载，并按目录中的完整性哈希校验。默认情况下 Atd 发送零使用数据与零崩溃遥测；只有你在欢迎引导或“设置 → 通用”中明确开启后，才会向 telemetry.atd.best 发送严格按封闭白名单校验且剥离 IP 的匿名计数或崩溃摘要（详见 atd.best/zh/privacy）。',
+        ],
+      },
+      see: 'privacy',
+    },
+    {
+      id: 'telemetry',
+      question: {
+        en: 'Does Atd collect usage or crash telemetry?',
+        zh: 'Atd 会收集使用或崩溃遥测吗？',
+      },
+      answer: {
+        en: [
+          'Not by default. Both Anonymous Usage Metrics and Anonymous Crash & Error Summaries start turned off on fresh installs and remain off when you upgrade. Turning them on in Onboarding or Settings → General is completely optional, and turning either off immediately aborts in-flight requests and purges queued local events.',
+          'When enabled, Atd sends only strictly schema-allowlisted coarse feature counts or scrubbed native crash summaries to its first-party gateway at telemetry.atd.best, where raw client IP addresses are stripped before storage. Prompts, file paths, usernames, terminal commands, API keys, custom plugin configs and Chrome browsing data are never collected. You can inspect exact local JSON samples in Settings → General, disable all telemetry unconditionally with DO_NOT_TRACK=1, ATD_TELEMETRY_DISABLED=1 or PI_OFFLINE=1, and read the full Privacy Policy at atd.best/privacy.',
+        ],
+        zh: [
+          '默认不会。无论是全新安装还是从旧版本升级，“匿名使用指标”和“匿名崩溃与错误摘要”两项开关都默认关闭。是否前往欢迎引导或“设置 → 通用”开启完全由你决定；随时关闭都会立即中止进行中的请求并清空本地队列。',
+          '即使开启，Atd 也只会向第一方网关 telemetry.atd.best 发送严格受封闭 Schema 约束的粗粒度功能计数或脱敏原生崩溃摘要，并在写入存储前剥离客户端 IP。提示词、文件路径、用户名、终端命令、API 密钥、自定义插件配置和 Chrome 浏览数据绝不会被收集。你可以在“设置 → 通用”中预览本地 JSON 示例，也可以设置 DO_NOT_TRACK=1、ATD_TELEMETRY_DISABLED=1 或 PI_OFFLINE=1 无条件关闭；完整说明见 atd.best/zh/privacy。',
         ],
       },
       see: 'privacy',

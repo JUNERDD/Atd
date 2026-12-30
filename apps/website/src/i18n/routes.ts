@@ -7,7 +7,7 @@ export const LANGS = ['en', 'zh'] as const;
  * A page of the site, which is also its path below the language's root: the home page, the
  * capability hub (`features`) and one capability (`features/<slug>`), the questions page (`faq`),
  * the docs' hub (`docs`) and one doc (`docs/<slug>`), the blog's list of posts, one post
- * (`blog/<slug>`), diagnostic downloads, or a missing route.
+ * (`blog/<slug>`), the privacy policy (`privacy`), diagnostic downloads, or a missing route.
  */
 export type Page =
   | 'home'
@@ -20,6 +20,7 @@ export type Page =
   | `docs/${string}`
   | 'blog'
   | `blog/${string}`
+  | 'privacy'
   | 'debug'
   | 'not-found';
 
@@ -45,13 +46,15 @@ export function pageFromPath(path: string): Page {
   const clean = path.replace(/\/+$/, '') || '/';
   if (clean === '/' || clean === '/index.html' || clean === '/zh' || clean === '/zh/index.html')
     return 'home';
-  const page = /^\/(?:zh\/)?(debug|faq|(?:blog|docs|features|plugins)(?:\/[a-z0-9-]+)?)$/.exec(
-    clean,
-  )?.[1];
+  const page =
+    /^\/(?:zh\/)?(debug|faq|privacy|(?:blog|docs|features|plugins)(?:\/[a-z0-9-]+)?)$/.exec(
+      clean,
+    )?.[1];
   if (page === undefined) return 'not-found';
   if (
     page === 'debug' ||
     page === 'faq' ||
+    page === 'privacy' ||
     page === 'blog' ||
     page === 'docs' ||
     page === 'features' ||
@@ -101,6 +104,7 @@ export function sitePages(
     ...docs.map((doc) => `docs/${doc.slug}` as const),
     'blog',
     ...posts.map((post) => `blog/${post.slug}` as const),
+    'privacy',
     'debug',
   ];
 }

@@ -9,6 +9,7 @@ import type { DocContent, DocEntry } from '../src/content/docs-schema.ts';
 import { faq, type FaqPage } from '../src/content/faq/index.ts';
 import { featurePage, featurePages, featuresHub } from '../src/content/features/index.ts';
 import type { PluginDetail, PluginEntry } from '../src/content/plugins-schema.ts';
+import { privacyPolicy } from '../src/content/privacy-policy/index.ts';
 import { site } from '../src/content/site.ts';
 import { pagePath } from '../src/i18n/routes.ts';
 import { docsIndexLines, docsReferenceLines } from './llms-docs.ts';
@@ -37,7 +38,13 @@ export function buildLlmsTxt(
     `- [Blog & Release Notes (English)](${origin}/blog): version updates, newest first ([RSS feed](${origin}/feed.xml))`,
     `- [博客与更新日志 (简体中文)](${origin}/zh/blog): release notes in Simplified Chinese ([RSS feed](${origin}/zh/feed.xml))`,
     indexLine(origin, 'faq', faq.copy.en.title, faq.copy.en.headDescription),
-    `- [Full LLM Reference](${origin}/llms-full.txt): complete plain-text product summary, capability pages, FAQ, docs, and release history`,
+    indexLine(
+      origin,
+      'privacy',
+      privacyPolicy.copy.en.eyebrow,
+      privacyPolicy.copy.en.headDescription,
+    ),
+    `- [Full LLM Reference](${origin}/llms-full.txt): complete plain-text product summary, capability pages, FAQ, privacy policy, docs, and release history`,
     '',
     '## Features',
     '',
@@ -118,6 +125,27 @@ function faqSections(origin: string): string[] {
   ]);
 }
 
+/** The English privacy policy rendered as clean Markdown sections. */
+function privacyPolicyLines(origin: string): string[] {
+  const resolveHref = (href: string) => (href.startsWith('/') ? `${origin}${href}` : href);
+  const copy = privacyPolicy.copy.en;
+  const lines = [...editionLines(origin, 'privacy'), '', copy.lede, ''];
+  for (const section of copy.sections) {
+    lines.push(`### ${section.title}`, '');
+    for (const paragraph of section.paragraphs)
+      lines.push(inlineToText(paragraph, resolveHref), '');
+    if (section.points && section.points.length > 0)
+      lines.push(...section.points.map((point) => `- ${inlineToText(point, resolveHref)}`), '');
+    for (const sub of section.subsections ?? []) {
+      lines.push(`#### ${sub.title}`, '');
+      for (const paragraph of sub.paragraphs) lines.push(inlineToText(paragraph, resolveHref), '');
+      if (sub.points && sub.points.length > 0)
+        lines.push(...sub.points.map((point) => `- ${inlineToText(point, resolveHref)}`), '');
+    }
+  }
+  return lines;
+}
+
 /** Every release post's English notes, newest first. */
 function releaseSections(origin: string, posts: readonly BlogPost[]): string[] {
   return posts.flatMap((post) => {
@@ -191,6 +219,9 @@ export function buildLlmsFullTxt(
     ...editionLines(origin, 'faq'),
     '',
     ...faqSections(origin),
+    '## Privacy Policy',
+    '',
+    ...privacyPolicyLines(origin),
     '## Plugins',
     '',
     ...editionLines(origin, 'plugins'),

@@ -1,5 +1,8 @@
+import { ArrowRight } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { useCopy } from '../../i18n/lang';
+import { Link } from 'react-router';
+import { useCopy, useLang } from '../../i18n/lang';
+import { pagePath } from '../../i18n/routes';
 import { useInView } from '../../lib/use-in-view';
 import { Section } from '../../ui/section';
 import { PrivacyBoard } from './board';
@@ -14,6 +17,7 @@ const MODES: readonly ModelMode[] = ['cloud', 'local'];
  * works once the page hydrates. The "never" legends close the plate.
  */
 export function PrivacySection() {
+  const lang = useLang();
   const t = useCopy(privacyCopy);
   const [mode, setMode] = useState<ModelMode>('cloud');
   const boardRef = useRef<HTMLDivElement>(null);
@@ -52,6 +56,10 @@ export function PrivacySection() {
             </li>
           ))}
         </ul>
+        <Link className="btn-plain" to={pagePath(lang, 'privacy')} data-reveal="fade">
+          {t.policy}
+          <ArrowRight aria-hidden="true" />
+        </Link>
       </div>
     </Section>
   );
