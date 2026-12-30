@@ -2,8 +2,8 @@ import Foundation
 
 /// The only service frames the shell's control stream acts on. Task events, `summaries`,
 /// `resumed`, `invalidate` of any scope but `widgets`, `automations`, `taskNotices`,
-/// `pluginNotices`, `addons`, `extensions` and `chromeSites`, and anything newer are dropped: the shell holds
-/// the activity projection, not a task cache.
+/// `pluginNotices`, `addons`, `extensions`, `chromeSites` and `settings`, and anything newer are
+/// dropped: the shell holds the activity projection, not a task cache.
 public enum ControlFrame: Equatable, Sendable {
   /// Menu bar counts: root tasks running (queued, running, stopping) and needing attention.
   case status(running: Int, attention: Int)
@@ -41,6 +41,8 @@ public enum ControlFrame: Equatable, Sendable {
   case extensionsInvalidated
   /// The saved access backing Chrome's per-profile site switches changed.
   case chromeSitesInvalidated
+  /// `invalidate` with scope `settings`: user settings changed, so telemetry status is re-checked.
+  case settingsInvalidated
   /// `computer.request`: one request to this shell as the bound computer host.
   case computerRequest(HostRequestWire)
   /// `computer.cancel`: stop a run's computer work, or one operation's.
@@ -119,6 +121,7 @@ public enum ControlFrameDecoder {
       case "addons": frame = .addonsInvalidated
       case "extensions": frame = .extensionsInvalidated
       case "chromeSites": frame = .chromeSitesInvalidated
+      case "settings": frame = .settingsInvalidated
       // Other scopes concern the renderer's data, which the shell does not hold.
       default: return .ignored(type: envelope.type)
       }

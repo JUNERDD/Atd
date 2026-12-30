@@ -51,20 +51,33 @@ public nonisolated enum IpsCrashSummarizer {
   public struct CrashFrameSummary: Codable, Equatable, Sendable {
     public let frameIndex: Int
     public let imageName: String
+    public let imageUuid: String?
     public let imageOffset: Int
     public let symbolLocation: Int?
 
-    public init(frameIndex: Int, imageName: String, imageOffset: Int, symbolLocation: Int?) {
+    public init(
+      frameIndex: Int,
+      imageName: String,
+      imageOffset: Int,
+      symbolLocation: Int?,
+      imageUuid: String? = nil
+    ) {
       self.frameIndex = frameIndex
       self.imageName = imageName
+      self.imageUuid = imageUuid
       self.imageOffset = imageOffset
       self.symbolLocation = symbolLocation
     }
   }
 
   public struct IpsReportSummary: Codable, Equatable, Sendable {
+    public let reportId: String
     public let processName: String
     public let captureTime: String
+    public let arch: String
+    public let appVersion: String
+    public let buildVersion: String
+    public let osVersion: String?
     public let bugType: String?
     public let exceptionType: String?
     public let signal: String?
@@ -82,10 +95,20 @@ public nonisolated enum IpsCrashSummarizer {
       terminationNamespace: String?,
       terminationCode: Int64?,
       faultingThread: Int?,
-      appFrames: [CrashFrameSummary]
+      appFrames: [CrashFrameSummary],
+      reportId: String = "",
+      arch: String = IpsCrashSummarizer.hostArch,
+      appVersion: String = "0.0.0",
+      buildVersion: String = "0.0.0",
+      osVersion: String? = nil
     ) {
+      self.reportId = reportId
       self.processName = processName
       self.captureTime = captureTime
+      self.arch = arch
+      self.appVersion = appVersion
+      self.buildVersion = buildVersion
+      self.osVersion = osVersion
       self.bugType = bugType
       self.exceptionType = exceptionType
       self.signal = signal
@@ -163,79 +186,35 @@ public nonisolated enum IpsCrashSummarizer {
     return .scrubbed(scrubbed)
   }
 
-  /// Parses one raw `.ips` v2 payload (first line JSON header + second JSON body) in memory.
-  public static func parseIpsV2(_ rawData: Data) -> IpsReportSummary? {
-    guard !rawData.isEmpty && rawData.count <= maxInputReportBytes else { return nil }
-    return autoreleasepool {
-      guard let newlineIndex = rawData.firstIndex(of: 0x0A) else { return nil }
-      let headerSlice = rawData[..<newlineIndex]
-      let bodyStart = rawData.index(after: newlineIndex)
-      guard bodyStart < rawData.endIndex else { return nil }
-      let bodySlice = rawData[bodyStart...]
-
-      guard
-        let header = (try? JSONSerialization.jsonObject(with: Data(headerSlice))) as? [String: Any],
-        let body = (try? JSONSerialization.jsonObject(with: Data(bodySlice))) as? [String: Any]
-      else { return nil }
-
-      let rawProc =
-        (body["procName"] as? String) ?? (header["app_name"] as? String)
-        ?? (header["name"] as? String) ?? "unknown"
-      guard rawProc == "Atd" || rawProc == "atd-computer-driver" else { return nil }
-
-      let captureTime =
-        (body["captureTime"] as? String) ?? (header["timestamp"] as? String) ?? ""
-      let bugType = header["bug_type"] as? String
-      let exception = body["exception"] as? [String: Any]
-      let exceptionType = exception?["type"] as? String
-      let signal = exception?["signal"] as? String
-      let termination = body["termination"] as? [String: Any]
-      let termNamespace = termination?["namespace"] as? String
-      let termCode = (termination?["code"] as? NSNumber)?.int64Value
-      let faultingThread = body["faultingThread"] as? Int
-
-      // Extract ONLY `name` from `usedImages` (NEVER touch `usedImages[].path`!).
-      let usedImages = (body["usedImages"] as? [[String: Any]]) ?? []
-      let imageNames: [String?] = usedImages.map { $0["name"] as? String }
-
-      var appFrames: [CrashFrameSummary] = []
-      if let threads = body["threads"] as? [[String: Any]],
-        let threadIdx = faultingThread,
-        threadIdx >= 0 && threadIdx < threads.count,
-        let frames = threads[threadIdx]["frames"] as? [[String: Any]]
-      {
-        for (frameIdx, frame) in frames.prefix(64).enumerated() {
-          guard let imageIndex = frame["imageIndex"] as? Int,
-            imageIndex >= 0 && imageIndex < imageNames.count,
-            let imageName = imageNames[imageIndex],
-            allowedImageNames.contains(imageName),
-            let imageOffset = (frame["imageOffset"] as? NSNumber)?.intValue
-          else { continue }
-          let symbolLoc = (frame["symbolLocation"] as? NSNumber)?.intValue
-          appFrames.append(
-            CrashFrameSummary(
-              frameIndex: frameIdx,
-              imageName: imageName,
-              imageOffset: imageOffset,
-              symbolLocation: symbolLoc))
-        }
-      }
-
-      return IpsReportSummary(
-        processName: rawProc,
-        captureTime: captureTime,
-        bugType: bugType,
-        exceptionType: exceptionType,
-        signal: signal,
-        terminationNamespace: termNamespace,
-        terminationCode: termCode,
-        faultingThread: faultingThread,
-        appFrames: appFrames)
-    }
+  /// Collects recent parsed `.ips` v2 crash summaries ONLY when `optedIn == true`.
+  ///
+  /// When `optedIn == false`, returns `[]` immediately without opening, statting, or enumerating
+  /// `~/Library/Logs/DiagnosticReports`.
+  public static func collectSummaries(
+    optedIn: Bool,
+    reportsDirectory: URL? = nil,
+    now: Date = Date(),
+    dataDirectoryURL: URL? = nil,
+    fallbackAppVersion: String? = nil,
+    fallbackOSVersion: String? = nil
+  ) -> [IpsReportSummary] {
+    guard optedIn else { return [] }
+    let dir = reportsDirectory ?? defaultReportsDirectory()
+    return collectRecentReports(
+      in: dir,
+      now: now,
+      dataDirectoryURL: dataDirectoryURL,
+      fallbackAppVersion: fallbackAppVersion,
+      fallbackOSVersion: fallbackOSVersion
+    ).reports
   }
 
   private static func collectRecentReports(
-    in directory: URL, now: Date, dataDirectoryURL: URL?
+    in directory: URL,
+    now: Date,
+    dataDirectoryURL: URL?,
+    fallbackAppVersion: String? = nil,
+    fallbackOSVersion: String? = nil
   ) -> (reports: [IpsReportSummary], allSkippedBySizeCap: Bool) {
     guard !DiagnosticsPathPolicy.isHardExcludedSource(directory, dataDirectoryURL: dataDirectoryURL)
     else { return ([], false) }
@@ -290,7 +269,11 @@ public nonisolated enum IpsCrashSummarizer {
           oversizedCount += 1
           return
         }
-        if let summary = parseIpsV2(raw) {
+        if let summary = parseIpsV2(
+          raw,
+          fallbackAppVersion: fallbackAppVersion,
+          fallbackOSVersion: fallbackOSVersion)
+        {
           reports.append(summary)
         } else {
           otherSkipCount += 1

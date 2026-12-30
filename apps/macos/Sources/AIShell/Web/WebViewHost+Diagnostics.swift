@@ -41,6 +41,7 @@ extension WebViewHost {
       return
     }
     replaceAndLoadWebView()
+    services.telemetry.reportWebContentRecovered()
   }
 
   /// Triggered from ``WindowRecoveryView``'s `Reload Page` action: resets the 60s crash counter,

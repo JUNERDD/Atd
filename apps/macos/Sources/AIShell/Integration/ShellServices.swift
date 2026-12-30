@@ -33,6 +33,7 @@ public final class ShellServices {
   let supervisor: ServiceSupervisor?
   let logDirectory: URL?
   let liveProbes = LiveProbeCoordinator()
+  let telemetry: ShellTelemetryReporter
   var diagnosticsTemporaryDirectoryURL = FileManager.default.temporaryDirectory
   var nativeDiagnosticsConsentOverrideForTesting: (() async -> Bool?)?
   private var cachedSchemeHandler: RendererSchemeHandler?
@@ -94,6 +95,7 @@ public final class ShellServices {
     self.decisionRings = decisionRings
     self.shellLog = shellLog
     self.chromeExtensionLog = chromeExtensionLog
+    self.telemetry = ShellTelemetryReporter(link: link, dataDirectory: dataDirectory)
     linkResolutionObservation = link.observeResolutionChanges { [weak self] _ in
       guard let self else { return }
       for observer in self.devAvailabilityObservers.values { observer() }
@@ -201,6 +203,7 @@ public final class ShellServices {
   /// A committed quit: disarms live probes, stops the supervised service, and flushes/closes
   /// `shell.log`. Debug leaves the development service running.
   func stopForQuit() async {
+    telemetry.stop()
     liveProbes.stop()
     await supervisor?.stop()
     shellLog.close(timeout: .milliseconds(500))
