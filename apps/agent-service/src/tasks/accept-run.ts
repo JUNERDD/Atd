@@ -12,6 +12,7 @@ import { ResourceStore } from '../resources.js';
 import { ResourceBatch } from '../resources/batch.js';
 import { assertAttached, currentInput } from '../resources/refresh.js';
 import type { RunnerContext, TaskRunner } from '../task-runner.js';
+import { noteShortcutRun } from '../telemetry/index.js';
 import { checkChipRanges } from './input-chips.js';
 import {
   branchUserEntries,
@@ -154,6 +155,7 @@ export class RunAcceptance {
       data: { status: 'queued', error: '' },
     });
     ctx.nextSteps.cancel(taskId);
+    if (internal.fromShortcut) noteShortcutRun(ctx.telemetry, runId);
     if (!previous) this.deps.titles.start(taskId, ledger.run(taskId, runId));
     return { taskId, runId, duplicate: false };
   }

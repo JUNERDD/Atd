@@ -1,6 +1,11 @@
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import type { DevelopmentSyncResponse, SettingsResponse } from '@atd/agent-contracts';
+import {
+  DEFAULT_TELEMETRY_CRASH_ENABLED,
+  DEFAULT_TELEMETRY_USAGE_ENABLED,
+  type DevelopmentSyncResponse,
+  type SettingsResponse,
+} from '@atd/agent-contracts';
 import { BUILTIN_SKILLS } from '../builtins/manifest.js';
 import { starterMarkerFile } from '../commands/starters.js';
 import { CommandStore } from '../commands/store.js';
@@ -62,9 +67,15 @@ export async function planDevelopmentSync(
     backupDir: null,
   };
   const stored = await readStoredSettings(source.dataDir);
+  // Telemetry switches are always forced off in dev profiles, and `telemetry.json` /
+  // `telemetry-spool.jsonl` are never copied from the installed profile.
   const nextSettings = stored
     ? {
-        settings: stored.settings,
+        settings: {
+          ...stored.settings,
+          telemetryUsageEnabled: DEFAULT_TELEMETRY_USAGE_ENABLED,
+          telemetryCrashEnabled: DEFAULT_TELEMETRY_CRASH_ENABLED,
+        },
         initialized: stored.initialized,
         revision: settings.current().revision + 1,
       }

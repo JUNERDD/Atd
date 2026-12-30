@@ -15,6 +15,8 @@ import {
   DEFAULT_SCREENSHOT_HIDE_ATD,
   DEFAULT_SHORTCUTS,
   DEFAULT_SUMMARY_TITLES,
+  DEFAULT_TELEMETRY_CRASH_ENABLED,
+  DEFAULT_TELEMETRY_USAGE_ENABLED,
   DEFAULT_THEME_SETTING,
   DEFAULT_VIEW_INITIATIVE,
   parse,
@@ -95,6 +97,12 @@ function shortcutHolders(
   };
 }
 
+/** Listener notified after `SettingsStore` commits a settings change or dev import. */
+export type SettingsChangeListener = (
+  settings: UserSettings,
+  previous: UserSettings,
+) => void | Promise<void>;
+
 /**
  * The user settings every client shares (`settings.json` in the data dir). A missing file means
  * no client has written settings yet: the store answers defaults with `initialized: false`, so
@@ -103,6 +111,7 @@ function shortcutHolders(
  */
 export class SettingsStore {
   private chain: Promise<void> = Promise.resolve();
+  private readonly listeners = new Set<SettingsChangeListener>();
 
   private constructor(
     private readonly file: string,
@@ -142,6 +151,8 @@ export class SettingsStore {
         nextStepClick: DEFAULT_NEXT_STEP_CLICK,
         onboardingCompleted: false,
         onboardingProgress: null,
+        telemetryUsageEnabled: DEFAULT_TELEMETRY_USAGE_ENABLED,
+        telemetryCrashEnabled: DEFAULT_TELEMETRY_CRASH_ENABLED,
       };
       return new SettingsStore(file, { settings, revision: 0, initialized: false });
     }
@@ -169,10 +180,28 @@ export class SettingsStore {
     return structuredClone(this.state);
   }
 
+  /** Subscribes to persisted patches and development imports; returns an unsubscribe callback. */
+  onChange(listener: SettingsChangeListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
   /** The dev import already committed this validated snapshot while route writes were excluded. */
   acceptImported(snapshot: SettingsResponse): void {
+    const previous = this.state.settings;
     this.state = structuredClone(snapshot);
     setUserShellAllowlist(snapshot.settings.shellAllowlist);
+    for (const listener of this.listeners) {
+      try {
+        void Promise.resolve(
+          listener(structuredClone(this.state.settings), structuredClone(previous)),
+        ).catch(() => undefined);
+      } catch {
+        // An import has already committed on disk; listener failures must not roll back renames.
+      }
+    }
   }
 
   /** Tier a task created now freezes. */
@@ -249,10 +278,20 @@ export class SettingsStore {
 
   private async write(next: UserSettings, initialized: boolean): Promise<SettingsResponse> {
     const settings = parse(UserSettingsSchema, next);
+    const previous = this.state.settings;
     const revision = this.state.revision + 1;
     await atomicWrite(this.file, { version: 1, revision, initialized, settings });
     this.state = { settings, revision, initialized };
     setUserShellAllowlist(settings.shellAllowlist);
+    if (this.listeners.size > 0) {
+      await Promise.allSettled(
+        [...this.listeners].map((listener) =>
+          Promise.resolve().then(() =>
+            listener(structuredClone(settings), structuredClone(previous)),
+          ),
+        ),
+      );
+    }
     return this.current();
   }
 }

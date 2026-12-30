@@ -46,6 +46,7 @@ import { registerPluginSettingsRoutes } from './settings/routes.js';
 import { registerPluginShortcutRoutes } from './shortcut-routes.js';
 import { setItemEnabled, setPluginEnabled, type PluginActions } from './toggle.js';
 import { RENDERER_ROUTE } from '../relay-routes.js';
+import type { TelemetryService } from '../telemetry/index.js';
 
 export interface PluginRouteContext {
   dataDir: string;
@@ -55,6 +56,8 @@ export interface PluginRouteContext {
   mcp: () => Promise<McpAuthority>;
   /** Enables local built website plugin catalog resolution for `--development` services. */
   development?: boolean | undefined;
+  /** Optional opt-in telemetry engine for coarse plugin install source counts. */
+  telemetry?: TelemetryService | undefined;
 }
 
 const ItemName = Type.String({ minLength: 1, maxLength: 256 });
@@ -255,6 +258,10 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
     }
     await changed();
     await collectRenderedSkills(plugins);
+    // Only record coarse source category (`catalog` | `custom`), never plugin ID, name, or URL.
+    void ctx.telemetry?.recordPluginInstalled(
+      installed.source.kind === 'catalog' ? 'catalog' : 'custom',
+    );
     return detail(installed.id);
   });
   app.delete('/v1/plugins/:id', RENDERER_ROUTE, async (request) => {

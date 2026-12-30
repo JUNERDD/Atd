@@ -50,6 +50,8 @@ export interface InternalSubmitOptions {
   captureOutput?: CaptureAnswerAction;
   /** Frozen as `RunSnapshot.fromCapture` when the run started on a screenshot or capture text. */
   fromCapture?: true;
+  /** Ephemeral launch marker when a command shortcut initiated the run (not persisted in ledger). */
+  fromShortcut?: true;
 }
 
 /**

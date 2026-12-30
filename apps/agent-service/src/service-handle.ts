@@ -10,6 +10,7 @@ import type { Logger } from './logging.js';
 import type { RecoveryReport } from './recovery.js';
 import type { ResourceStore } from './resources.js';
 import type { RunnerManager } from './runner-manager.js';
+import type { TelemetryService } from './telemetry/index.js';
 
 /**
  * What `createService` (index.ts) gives its host: the profile's stores and runtimes, and `start`
@@ -26,6 +27,7 @@ export interface ServiceHandle {
   computer: ComputerRuntime;
   manager: RunnerManager;
   automations: AutomationService;
+  telemetry: TelemetryService;
   log: Logger;
   startedAt: string;
   report: RecoveryReport;

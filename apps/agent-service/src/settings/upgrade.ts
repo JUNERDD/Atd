@@ -13,6 +13,8 @@ import {
   DEFAULT_SCREENSHOT_HIDE_ATD,
   DEFAULT_SHORTCUTS,
   DEFAULT_SUMMARY_TITLES,
+  DEFAULT_TELEMETRY_CRASH_ENABLED,
+  DEFAULT_TELEMETRY_USAGE_ENABLED,
   DEFAULT_THEME_SETTING,
   DEFAULT_VIEW_INITIATIVE,
   LONG_SCREENSHOT_CONFIRM_ACTIONS,
@@ -26,18 +28,20 @@ import {
  * stores every field.
  */
 export function upgradeSettingsFile(raw: unknown): unknown {
-  return withAddedHomeEmpty(
-    withAddedLayout(
-      withAddedTheme(
-        withAddedScreenshotPreferences(
-          withAddedResultMarkdown(
-            withAddedPanelBackground(
-              withAddedTaskPreferences(
-                withAddedVisionModel(
-                  withAddedAppearance(
-                    withAddedCommandTypingAnimation(
-                      withAddedCommandTyping(
-                        withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+  return withAddedTelemetry(
+    withAddedHomeEmpty(
+      withAddedLayout(
+        withAddedTheme(
+          withAddedScreenshotPreferences(
+            withAddedResultMarkdown(
+              withAddedPanelBackground(
+                withAddedTaskPreferences(
+                  withAddedVisionModel(
+                    withAddedAppearance(
+                      withAddedCommandTypingAnimation(
+                        withAddedCommandTyping(
+                          withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+                        ),
                       ),
                     ),
                   ),
@@ -49,6 +53,31 @@ export function upgradeSettingsFile(raw: unknown): unknown {
       ),
     ),
   );
+}
+
+/**
+ * A file written before opt-in telemetry existed, or storing a non-boolean value for either switch,
+ * keeps both usage telemetry and crash reporting off so upgrades never opt users in silently.
+ */
+function withAddedTelemetry(file: unknown): unknown {
+  if (typeof file !== 'object' || file === null || !('settings' in file)) return file;
+  const { settings } = file;
+  if (typeof settings !== 'object' || settings === null) return file;
+  const record = settings as Record<string, unknown>;
+  return {
+    ...file,
+    settings: {
+      ...settings,
+      telemetryUsageEnabled:
+        typeof record.telemetryUsageEnabled === 'boolean'
+          ? record.telemetryUsageEnabled
+          : DEFAULT_TELEMETRY_USAGE_ENABLED,
+      telemetryCrashEnabled:
+        typeof record.telemetryCrashEnabled === 'boolean'
+          ? record.telemetryCrashEnabled
+          : DEFAULT_TELEMETRY_CRASH_ENABLED,
+    },
+  };
 }
 
 /** A file written before plugins could fill the empty home screen shows the welcome block. */

@@ -1,13 +1,10 @@
 import path from 'node:path';
 import { withInferencePurpose } from './providers/chatgpt-usage.js';
-import { inferenceError } from './providers/inference-result.js';
 import {
-  errorMessage,
   isTerminalStatus,
   rootExecutionId,
   type PermissionTier,
   type QueueState,
-  type RunStatus,
   type TaskRun,
 } from '@atd/agent-contracts';
 import {
@@ -16,7 +13,6 @@ import {
   NOTHING_TO_COMPACT,
   startManualCompaction,
 } from './compaction/manual.js';
-import { AuthRequired } from './credentials.js';
 import type { EventLog } from './event-log.js';
 import { Ledger } from './ledger.js';
 import type { Logger } from './logging.js';
@@ -26,7 +22,6 @@ import type { ShellHost } from './capabilities/shell-host.js';
 import type { ComputerRuntime } from './computer/runtime.js';
 import type { ConfirmStore } from './confirms.js';
 import { AuditWriter } from './audit.js';
-import { finalAnswer } from './automations/outcome.js';
 import type { RunFolders } from './folders/material.js';
 import { createReviewer } from './harness/auto-review.js';
 import type { RunAttachment, SessionFactoryDeps } from './pi-session.js';
@@ -34,7 +29,6 @@ import { keptMaterial, NO_RUN_MATERIAL, type RunMaterial } from './run-material.
 import { runPromptOptions, runPromptText } from './run-prompt.js';
 import { releaseRunSelections } from './run-freeze.js';
 import type { LiveState } from './live-state.js';
-import { lastAssistant } from './task-view.js';
 import {
   abortSubagentsForTask,
   disposeSubagentsForTask,
@@ -46,9 +40,15 @@ import { compactInstructions } from './plugins/hooks/compact-before.js';
 import { fireRunEnd } from './plugins/hooks/run-end.js';
 import type { PluginRuntimes } from './plugins/runtime/index.js';
 import type { NextStepJobs } from './tasks/next-steps.js';
-import { writeRunStatus } from './tasks/run-status.js';
+import {
+  settlePromptResult,
+  settleRunError,
+  writeRunStatus,
+  type RunStatusChange,
+} from './tasks/run-status.js';
 import { isBackgroundOrigin } from './tasks/submit-options.js';
 import { TaskQueue } from './tasks/task-queue.js';
+import type { TelemetryService } from './telemetry/index.js';
 import {
   finishRunPreparation,
   promptWithPreparation,
@@ -74,6 +74,8 @@ export interface RunnerContext {
   runtimes: PluginRuntimes;
   /** Plugin notices; the service queues one when it pauses a plugin's hooks (plugins/hooks). */
   notices: Pick<PluginNotices, 'hooksPaused'>;
+  /** Optional opt-in telemetry engine for coarse run lifecycle and service error signals. */
+  telemetry?: TelemetryService | undefined;
 }
 
 /**
@@ -129,7 +131,7 @@ export class TaskRunner {
       }),
       audit: (entry) => this.audit?.append(entry),
       setStatus: (runId, status) => {
-        void this.setStatus(runId, status, '').catch(() => undefined);
+        void this.setStatus({ runId, status }).catch(() => undefined);
       },
       stopRequested: () => this.runAbort.signal.aborted,
       runSignal: () => this.runAbort.signal,
@@ -231,14 +233,16 @@ export class TaskRunner {
     );
     recordPreparationQueue(run.createdAt);
     try {
-      await timePreparation('running_status', () => this.setStatus(run.id, 'running', ''));
+      await timePreparation('running_status', () =>
+        this.setStatus({ runId: run.id, status: 'running' }),
+      );
       // Load the session and tool graph only for an executing run; failures settle this run below.
       const { openRunSession, prepareRun } = await timePreparation(
         'session_modules',
         () => import('./run-prepare.js'),
       );
       if (this.isStopping(run.id)) {
-        await this.setStatus(run.id, 'stopped', '');
+        await this.setStatus({ runId: run.id, status: 'stopped' });
         return;
       }
       if (!run.snapshot.lite) this.ctx.runtimes.onRun(run.id);
@@ -246,7 +250,12 @@ export class TaskRunner {
         prepareRun(this.session, run, attachments, folders),
       );
       if (prepared.blocked !== null) {
-        await this.setStatus(run.id, 'failed', prepared.blocked);
+        await this.setStatus({
+          runId: run.id,
+          status: 'failed',
+          error: prepared.blocked,
+          failure: { kind: 'blocked' },
+        });
         return;
       }
       this.material = prepared.material;
@@ -262,24 +271,17 @@ export class TaskRunner {
       await promptWithPreparation(live.session, () =>
         live.session.prompt(runPromptText(run), runPromptOptions(attachments)),
       );
-      const last = lastAssistant(live.manager.getBranch());
-      const error = last ? (inferenceError(last) ?? '') : '';
-      if (!error && !this.isStopping(run.id)) await this.beforeCompleted(run.id);
-      if (this.isStopping(run.id)) await this.setStatus(run.id, 'stopped', '');
-      else if (error) await this.setStatus(run.id, 'failed', error);
-      else {
-        const answer = finalAnswer(live.transcript.snapshot().blocks, run.id);
-        await this.setStatus(run.id, 'completed', '', answer);
-      }
+      await settlePromptResult({
+        runId: run.id,
+        live,
+        isStopping: () => this.isStopping(run.id),
+        beforeCompleted: () => this.beforeCompleted(run.id),
+        setStatus: (change) => this.setStatus(change),
+      });
     } catch (error) {
-      if (error instanceof AuthRequired) {
-        await this.setStatus(run.id, 'failed', `auth_required: ${error.message}`);
-        return;
-      }
-      const state = this.statusOf(run.id);
-      if (this.isStopping(run.id)) await this.setStatus(run.id, 'stopped', '');
-      else if (state !== 'cancelled' && state !== 'interrupted')
-        await this.setStatus(run.id, 'failed', errorMessage(error));
+      await settleRunError(this.ctx, this.taskId, run.id, this.isStopping(run.id), error, (c) =>
+        this.setStatus(c),
+      );
     } finally {
       finishRunPreparation(this.isStopping(run.id) ? 'stopped' : 'error');
       // Before its runtimes are let go below; it never delays the run's end.
@@ -330,21 +332,17 @@ export class TaskRunner {
     await this.dispose();
   }
 
-  private statusOf(runId: string): RunStatus {
-    return this.ctx.ledger.run(this.taskId, runId).status;
-  }
-
   /** Stop was requested for the run. */
   private isStopping(runId: string): boolean {
-    const status = this.statusOf(runId);
+    const status = this.ctx.ledger.run(this.taskId, runId).status;
     return status === 'stopping' || status === 'cancelled' || this.runAbort.signal.aborted;
   }
 
   /** `answer` is the run's final answer when it completed (`writeRunStatus`). */
-  private async setStatus(runId: string, status: RunStatus, error: string, answer = '') {
+  private async setStatus(change: RunStatusChange) {
     // The run's audit is complete before anyone hears it ended (audit.ts): the automation engine
     // reads its unattended declines and writes then (unattended.ts).
-    if (isTerminalStatus(status)) await this.audit?.flush();
-    await writeRunStatus(this.ctx, this.taskId, { runId, status, error, answer });
+    if (isTerminalStatus(change.status)) await this.audit?.flush();
+    await writeRunStatus(this.ctx, this.taskId, change);
   }
 }
