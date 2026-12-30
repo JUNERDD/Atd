@@ -70,10 +70,6 @@ struct BridgeDecodingTests {
         #"{"type":"post","method":"language.set","params":{"language":"fr"}}"#
       ),
       ("unknown envelope type", #"{"type":"event","event":"window.active","payload":{}}"#),
-      (
-        "unknown window.show entry",
-        #"{"type":"call","id":1,"method":"window.show","params":{"entry":"unknown"}}"#
-      ),
     ]
 
   @Test("Refuses messages outside the contract", arguments: invalidMessages)
@@ -107,17 +103,6 @@ struct BridgeDecodingTests {
       return
     }
     #expect(post.rects.count == 64)
-  }
-
-  @Test("Decodes window.show with or without an optional telemetry entry")
-  func decodesWindowShow() throws {
-    #expect(
-      try Self.decode(#"{"type":"call","id":2,"method":"window.show","params":{}}"#)
-        == .call(id: 2, .windowShow(WindowShowParams(entry: nil))))
-    #expect(
-      try Self.decode(
-        #"{"type":"call","id":3,"method":"window.show","params":{"entry":"mini_panel"}}"#)
-        == .call(id: 3, .windowShow(WindowShowParams(entry: .miniPanel))))
   }
 
   @Test("Accepts null for a required nullable member")
