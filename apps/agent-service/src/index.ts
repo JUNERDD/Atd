@@ -47,6 +47,7 @@ import { SystemActivity } from './system-activity.js';
 import type { RunnerContext } from './task-runner.js';
 import { NextStepJobs } from './tasks/next-steps.js';
 import { TaskTitles } from './tasks/titles.js';
+import { TelemetryService } from './telemetry/index.js';
 import type { SyncProfile } from './development/plan.js';
 
 export type { ServiceConfig } from './config.js';
@@ -95,17 +96,25 @@ export async function createService(
   const isDev = options.development !== undefined;
   setDevCatalogEnabled(config.paths.root, isDev);
   // Load independent profile stores and migrate legacy MCP secrets concurrently before recovery.
-  const [ledger, addons, settings, folders] = await Promise.all([
+  const [ledger, addons, settings, folders, buildId] = await Promise.all([
     Ledger.load(config.paths),
     AddonRegistry.create({ dataDir: config.paths.root, development: isDev, log }),
     SettingsStore.load(config.paths.root, tier),
     FolderStore.load(config.paths.root),
+    readBuildId(),
     migrateMcpSecrets(config.paths.root, config.serviceId, log).catch((error: unknown) =>
       log.warn('MCP values were not moved into the OS keyring; the next start retries.', {
         error: errorMessage(error),
       }),
     ),
   ]);
+  const telemetry = await TelemetryService.create({
+    dataDir: config.paths.root,
+    settings,
+    isDevelopment: isDev,
+    buildId,
+    log,
+  });
   const events = new EventLog(config.serviceId, config.epoch);
   const confirms = new ConfirmStore(ledger, events, log);
   const resources = new ResourceStore(ledger, config.paths);
@@ -183,6 +192,7 @@ export async function createService(
     nextSteps,
     runtimes,
     notices: pluginNotices,
+    telemetry,
   };
   const titles = new TaskTitles({
     ledger,
@@ -236,6 +246,7 @@ export async function createService(
     settings,
     folders,
     automations,
+    telemetry,
     log,
     startedAt,
     onShutdown:
@@ -272,6 +283,7 @@ export async function createService(
     await McpAuthority.closeFor(config.paths.root);
     await PluginHost.closeFor(config.paths.root);
     await AppOverlayStore.closeFor(config.paths.root);
+    await telemetry.shutdown();
     await systemProxy.close();
     await clearEndpoint(config.paths);
     await releaseLock(config.paths);
@@ -291,12 +303,11 @@ export async function createService(
     computer,
     manager,
     automations,
+    telemetry,
     log,
     startedAt,
     report,
     start: async () => {
-      // Read before listening: a broken build-info file fails startup before the port opens.
-      const buildId = await readBuildId();
       const address = await app.listen({ host: config.host, port: config.port });
       const bound = app.server.address();
       const port = typeof bound === 'object' && bound ? bound.port : config.port;
@@ -325,5 +336,6 @@ export async function createService(
     stop: () => (stopped ??= stopService()),
   };
   stopping = handle.stop;
+  void telemetry.recordSessionStarted();
   return handle;
 }

@@ -33,6 +33,7 @@ import { startHeldRun } from './tasks/held-queue.js';
 import { TaskSearch } from './tasks/search.js';
 import type { InternalSubmitOptions } from './tasks/submit-options.js';
 import type { TaskTitles } from './tasks/titles.js';
+import { recordTaskRunTelemetry, recordUnexpectedServiceError } from './telemetry/index.js';
 
 export interface ManagerDeps {
   ctx: RunnerContext;
@@ -162,8 +163,10 @@ export class RunnerManager {
         type: 'run.status',
         data: { status: 'cancelled', error: '' },
       });
+      const task = ledger.task(taskId);
+      recordTaskRunTelemetry(this.deps.ctx.telemetry, task, run, 'cancelled', '');
       const kept = this.runners.get(taskId)?.pending.held.withdraw() ?? [];
-      return { task: ledger.task(taskId), unsent: { steering: [], followUp: kept } };
+      return { task, unsent: { steering: [], followUp: kept } };
     }
     if (!isActiveStatus(run.status)) return { task: ledger.task(taskId), unsent: nothingQueued };
     await ledger.change((data) => {
@@ -319,6 +322,7 @@ export class RunnerManager {
       const folders = () => runFolders(this.deps.folders, taskId, this.deps.log);
       await this.runnerFor(taskId).execute(run, attachments, folders);
     } catch (error) {
+      recordUnexpectedServiceError(this.deps.ctx.telemetry, error);
       this.deps.log.warn('Run execution failed.', { taskId, error: errorMessage(error) });
     }
   }

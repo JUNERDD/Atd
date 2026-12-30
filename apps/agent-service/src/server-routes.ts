@@ -21,6 +21,7 @@ import type { ServerDeps } from './server.js';
 import { effectiveLanguage } from './settings/language.js';
 import { registerSkillRoutes } from './skills/mount.js';
 import { registerTaskNotices } from './task-notices/routes.js';
+import { registerTelemetryRoutes } from './telemetry/index.js';
 
 /**
  * Registers all `/v1` domain route groups and background resource/extraction sweeps
@@ -78,6 +79,7 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
     log: deps.log,
     mcp: resolveMcp,
     development: deps.development !== undefined,
+    telemetry: deps.telemetry,
   });
   registerPluginThemeRoutes(app, { dataDir: deps.config.paths.root, log: deps.log });
 
@@ -88,6 +90,7 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
   registerMcpRoutes(app, resolveMcp);
   registerApprovalPrompts(app, deps.shellHost.presenter);
   registerDiagnosticsRoutes(app, deps);
+  registerTelemetryRoutes(app, deps.telemetry);
 }
 
 /**

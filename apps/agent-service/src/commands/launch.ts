@@ -247,6 +247,7 @@ export async function launchCommand(
     ...(instructions ? { instructions } : {}),
     ...(lite ? { lite } : {}),
     ...(captureOutput ? { captureOutput } : {}),
+    ...(request.shortcutId !== undefined ? { fromShortcut: true as const } : {}),
     ...(request.screenshotText !== undefined && !internal.trigger
       ? { fromCapture: true as const }
       : {}),

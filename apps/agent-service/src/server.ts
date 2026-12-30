@@ -35,6 +35,7 @@ import { ConflictError, DrainingError, type RunnerManager } from './runner-manag
 import { registerDomainRoutes } from './server-routes.js';
 import type { SettingsStore } from './settings/store.js';
 import { registerStream } from './stream-mount.js';
+import type { TelemetryService } from './telemetry/index.js';
 
 export interface ServerDeps {
   systemProxy: SystemProxy;
@@ -53,6 +54,7 @@ export interface ServerDeps {
   settings: SettingsStore;
   folders: FolderStore;
   automations: AutomationService;
+  telemetry: TelemetryService;
   log: Logger;
   startedAt: string;
   onShutdown: () => void;
