@@ -69,7 +69,7 @@ export function SlashPreview({ items }: { items: readonly PreviewItem[] }) {
           /<span className="layout-preview-caret" />
         </span>
         <div className="composer-actions">
-          <Button type="button" variant="default" size="icon-sm" className="composer-send">
+          <Button type="button" variant="default" size="icon-sm">
             <ArrowUp />
           </Button>
         </div>

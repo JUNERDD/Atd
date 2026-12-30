@@ -67,28 +67,15 @@ export function createPointerGate(initiallyLocked = false): PointerGate {
       lastMousePoint = { x: event.clientX, y: event.clientY };
       if (!locked) return true;
 
-      const rect =
-        typeof Element !== 'undefined' && event.currentTarget instanceof Element
-          ? event.currentTarget.getBoundingClientRect()
-          : null;
-      const hasLayout = Boolean(rect && (rect.width > 0 || rect.height > 0));
-      if (
-        !hasLayout &&
-        event.clientX === 0 &&
-        event.clientY === 0 &&
-        (!lockedPoint || (lockedPoint.x === 0 && lockedPoint.y === 0))
-      ) {
-        locked = false;
-        lockedPoint = null;
-        return true;
-      }
-
-      if (lockedPoint === null) {
-        lockedPoint = { x: event.clientX, y: event.clientY };
-        return false;
-      }
-      if (event.clientX === lockedPoint.x && event.clientY === lockedPoint.y) {
-        return false;
+      // Only a known, unchanged position can be a stationary pointer. A menu opened before
+      // the first mouse event must respond even if the pointer lands on a row and stops.
+      if (lockedPoint && event.clientX === lockedPoint.x && event.clientY === lockedPoint.y) {
+        if (event.clientX !== 0 || event.clientY !== 0) return false;
+        // A layoutless target can report (0, 0) for every move.
+        if (typeof Element !== 'undefined' && event.currentTarget instanceof Element) {
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (rect.width > 0 || rect.height > 0) return false;
+        }
       }
 
       locked = false;

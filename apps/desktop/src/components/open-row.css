@@ -15,7 +15,6 @@
   background: transparent;
   cursor: pointer;
   outline: none;
-  transition: background-color 100ms;
 }
 .open-row > :not(.open-row-button) {
   position: relative;

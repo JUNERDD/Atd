@@ -49,7 +49,7 @@ export function ConfigOption({
       type="button"
       aria-pressed={checked}
       data-checked={checked}
-      className="model-config-effort-option"
+      className="model-config-effort-option menu-hit-area"
       onClick={onSelect}
     >
       <span className="model-config-option-text">{children}</span>

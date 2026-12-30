@@ -255,7 +255,7 @@ export function ModelConfigPopover(props: ModelConfigPopoverProps) {
                 type="button"
                 data-root-item
                 data-drill="context"
-                className="model-config-row model-config-row-nav"
+                className="model-config-row model-config-row-nav menu-hit-area"
                 onClick={() => show('context')}
               >
                 {renderRowContent(t('modelConfig.context'), contextText)}
@@ -271,7 +271,7 @@ export function ModelConfigPopover(props: ModelConfigPopoverProps) {
                 type="button"
                 data-root-item
                 data-drill="effort"
-                className="model-config-row model-config-row-nav"
+                className="model-config-row model-config-row-nav menu-hit-area"
                 disabled={effortDisabled}
                 title={
                   !thinkingLevel || selected === thinkingLevel
@@ -290,7 +290,7 @@ export function ModelConfigPopover(props: ModelConfigPopoverProps) {
               type="button"
               data-root-item
               data-drill="model"
-              className="model-config-row model-config-row-nav"
+              className="model-config-row model-config-row-nav menu-hit-area"
               onClick={() => show('model')}
             >
               {renderRowContent(t('modelConfig.model'), displayName, true, true)}

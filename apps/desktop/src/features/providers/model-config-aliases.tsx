@@ -108,7 +108,7 @@ export function ModelConfigAliases({
           )}
         </div>
         <ScrollArea barInset="flush" gutter="none" scrollShadow className="max-h-48">
-          <div className="flex flex-col gap-0.5 py-px">
+          <div className="model-config-effort-list py-px">
             {aliases.map((alias) => {
               const connection = connections.find(
                 (item) => item.connectionId === alias.connectionId,
@@ -132,7 +132,7 @@ export function ModelConfigAliases({
                           provider: connection?.name ?? alias.connectionId,
                         })
                   }
-                  className="model-config-effort-option w-full disabled:pointer-events-none disabled:opacity-50"
+                  className="model-config-effort-option menu-hit-area w-full disabled:pointer-events-none disabled:opacity-50"
                   onClick={() => {
                     onSelectAlias(alias);
                     onClosePopover();

@@ -212,13 +212,6 @@
   gap: 4px;
 }
 
-/* Send enables with the first character and disables when the draft empties; that switch (and the
-   placeholder it accompanies) is immediate, so the button's opacity never fades. Hover and focus
-   keep the shared Button transitions. */
-.composer-send {
-  transition-property: color, background-color, border-color, box-shadow;
-}
-
 .composer-configuration {
   display: flex;
   align-items: center;

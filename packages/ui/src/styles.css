@@ -478,9 +478,6 @@
     z-index: -1;
     border-radius: inherit;
     pointer-events: none;
-    transition:
-      background-color 150ms ease-out,
-      box-shadow 150ms ease-out;
   }
 
   &:hover::before {
@@ -553,6 +550,31 @@
 @layer base {
   [data-radix-popper-content-wrapper]:has(> [data-slot='tooltip-content']) {
     pointer-events: none;
+  }
+
+  /* A round highlight leaves holes between rows near the edges. Keep the hit area rectangular
+     behind the content, so labels, tooltips and nested controls still receive pointer events. */
+  :where([role^='menuitem'], [role='option'], .menu-hit-area:enabled) {
+    position: relative;
+    z-index: 0;
+
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+    }
+  }
+
+  /* Spaced buttons share the gap only with an enabled neighbor. Leave the visible fill,
+     outer padding and scroll bounds alone. */
+  .menu-hit-area:enabled {
+    & + &::before {
+      top: calc(var(--menu-item-gap) / -2);
+    }
+    &:has(+ &)::before {
+      bottom: calc(var(--menu-item-gap) / -2);
+    }
   }
 
   /* Stack non-backdrop direct children of a `glass-host` above its `z-0` glass backdrop without

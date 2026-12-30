@@ -491,9 +491,10 @@
   color: var(--muted-foreground);
 }
 .model-config-root {
+  --menu-item-gap: 4px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--menu-item-gap);
   padding: 4px;
 }
 .model-config-row {
@@ -597,9 +598,10 @@ button.model-config-row-nav:disabled {
 /* A long list (many offered context windows) scrolls, in its ScrollArea, between the back header
    and the footnote within the popover's bounded height. */
 .model-config-effort-list {
+  --menu-item-gap: 2px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--menu-item-gap);
 }
 .model-config-effort-option {
   display: flex;
