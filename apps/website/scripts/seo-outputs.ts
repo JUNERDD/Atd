@@ -7,6 +7,7 @@ import type { DocEntry } from '../src/content/docs-schema.ts';
 import { faq } from '../src/content/faq/index.ts';
 import { featurePage } from '../src/content/features/index.ts';
 import type { PluginEntry } from '../src/content/plugins-schema.ts';
+import { privacyPolicy } from '../src/content/privacy-policy/index.ts';
 import { feedPath } from '../src/head.ts';
 import {
   docSlugOf,
@@ -79,6 +80,7 @@ function lastmodOf(
   }
   if (page === 'features') return featuresHubUpdated();
   if (page === 'faq') return faq.updated;
+  if (page === 'privacy') return privacyPolicy.updated;
   return latestDate;
 }
 

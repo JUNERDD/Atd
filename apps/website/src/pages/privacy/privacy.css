@@ -1,0 +1,30 @@
+/* The privacy policy reads like a post/FAQ (blog.css). Without a back bar, the header keeps the
+   same distance from the floating nav as `/faq`. */
+.post.privacy-policy {
+  padding-block-start: calc(var(--nav-top) + var(--nav-h) + round(clamp(48px, 7vw, 96px), 24px));
+}
+
+.privacy-policy :is(h1, h2, h3) {
+  overflow-wrap: break-word;
+}
+
+.privacy-policy__subsection {
+  display: grid;
+  gap: 14px;
+  inline-size: 100%;
+  padding-block-start: 12px;
+}
+
+.privacy-policy__subheading {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  font-weight: 650;
+  line-height: var(--lh-title);
+  letter-spacing: var(--tr-title);
+  color: var(--fg-1);
+  text-wrap: balance;
+}
+
+:lang(zh) .privacy-policy__subheading {
+  font-weight: 600;
+}

@@ -9,7 +9,8 @@
 - [Blog & Release Notes (English)](https://atd.best/blog): release notes, newest first ([RSS feed](https://atd.best/feed.xml))
 - [博客与更新日志 (简体中文)](https://atd.best/zh/blog): release notes in Simplified Chinese ([RSS feed](https://atd.best/zh/feed.xml))
 - [Frequently asked questions about Atd](https://atd.best/faq): Answers about Atd, the free, open-source AI agent for macOS: supported Macs, installing and updating, models and cost, data storage and permissions. ([中文](https://atd.best/zh/faq))
-- [Full LLM Reference](https://atd.best/llms-full.txt): generated full product, capability, FAQ, docs, and release notes reference in production builds
+- [Privacy Policy](https://atd.best/privacy): How Atd handles data on macOS and atd.best: local-first storage, no Atd account or prompt proxy, strict opt-in desktop telemetry off by default, and first-party IP stripping. ([中文](https://atd.best/zh/privacy))
+- [Full LLM Reference](https://atd.best/llms-full.txt): generated full product, capability, FAQ, privacy policy, docs, and release notes reference in production builds
 
 ## Features
 

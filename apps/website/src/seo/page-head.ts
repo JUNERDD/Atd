@@ -1,5 +1,6 @@
 import { faq } from '../content/faq/index.ts';
 import { featurePage, featuresHub } from '../content/features/index.ts';
+import { privacyPolicy } from '../content/privacy-policy/index.ts';
 import { site } from '../content/site.ts';
 import {
   docSlugOf,
@@ -28,6 +29,7 @@ import {
   pluginStructuredData,
   type PluginHead,
 } from './plugins-structured-data.ts';
+import { privacyStructuredData } from './privacy-structured-data.ts';
 
 interface SiteHeadCopy {
   /** The search result and share card title: the name, then what it is in the words people search. */
@@ -260,6 +262,12 @@ export function pageHead(
     const copy = faq.copy[lang];
     return indexed(copy.headTitle, copy.headDescription, (facts) =>
       faqStructuredData(lang, siteUrl, homeName, facts),
+    );
+  }
+  if (page === 'privacy') {
+    const copy = privacyPolicy.copy[lang];
+    return indexed(copy.headTitle, copy.headDescription, (facts) =>
+      privacyStructuredData(lang, siteUrl, homeName, facts),
     );
   }
   if (page === 'home') {
