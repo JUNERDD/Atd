@@ -1,18 +1,34 @@
 import type { SettingsSearchEntry } from './settings-search-index';
 
-/** General › Privacy & telemetry, in page order (`telemetry-settings.tsx` marks the anchors). */
+/** Privacy, in page order. The preview result opens the samples page directly. */
 export const telemetrySearchEntries: readonly SettingsSearchEntry[] = [
   {
     id: 'telemetry-usage',
-    section: 'general',
+    section: 'privacy',
     anchor: 'settings-telemetry-usage',
     label: 'telemetry.usage.title',
     description: 'telemetry.usage.description',
     keywords: 'search.keywords.telemetryUsage',
   },
   {
+    id: 'telemetry-performance',
+    section: 'privacy',
+    anchor: 'settings-telemetry-performance',
+    label: 'telemetry.performance.title',
+    description: 'telemetry.performance.description',
+    keywords: 'search.keywords.telemetryPerformance',
+  },
+  {
+    id: 'telemetry-advanced',
+    section: 'privacy',
+    anchor: 'settings-telemetry-advanced',
+    label: 'telemetry.advanced.title',
+    description: 'telemetry.advanced.description',
+    keywords: 'search.keywords.telemetryAdvanced',
+  },
+  {
     id: 'telemetry-crash',
-    section: 'general',
+    section: 'privacy',
     anchor: 'settings-telemetry-crash',
     label: 'telemetry.crash.title',
     description: 'telemetry.crash.description',
@@ -20,10 +36,17 @@ export const telemetrySearchEntries: readonly SettingsSearchEntry[] = [
   },
   {
     id: 'telemetry-preview',
-    section: 'general',
-    anchor: 'settings-telemetry-preview',
-    label: 'telemetry.preview.rowTitle',
+    section: 'privacy',
+    page: 'telemetryPreview',
+    label: 'telemetry.preview.action',
     description: 'telemetry.preview.rowDescription',
     keywords: 'search.keywords.telemetryPreview',
+  },
+  {
+    id: 'privacy-policy',
+    section: 'privacy',
+    anchor: 'settings-privacy-policy',
+    label: 'telemetry.privacyPolicy',
+    keywords: 'search.keywords.privacyPolicy',
   },
 ];

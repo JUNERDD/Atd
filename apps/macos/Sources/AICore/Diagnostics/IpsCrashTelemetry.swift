@@ -1,202 +1,112 @@
 import Foundation
 
-/// Wire response fields of `GET /v1/telemetry/status` that the native shell acts on.
-public nonisolated struct TelemetryStatus: Decodable, Equatable, Sendable {
-  public let usageEnabled: Bool
-  public let crashEnabled: Bool
-  public let effectiveUsageActive: Bool
-  public let effectiveCrashActive: Bool
+/// A missing or inactive grant never enables collection. Only the local service learns
+/// `sinceMs` on submission so it can reject results from an earlier consent period.
+public nonisolated struct TelemetryStatus: Decodable, Sendable {
+  private let usageEnabled: Bool
+  private let performanceEnabled: Bool
+  private let advancedEnabled: Bool
+  private let crashEnabled: Bool
+  private let effectiveUsageActive: Bool
+  private let effectivePerformanceActive: Bool
+  private let effectiveAdvancedActive: Bool
+  private let effectiveCrashActive: Bool
+  private let usageSinceMs: Int64?
+  private let performanceSinceMs: Int64?
+  private let advancedSinceMs: Int64?
+  private let crashSinceMs: Int64?
 
-  public init(
-    usageEnabled: Bool,
-    crashEnabled: Bool,
-    effectiveUsageActive: Bool,
-    effectiveCrashActive: Bool
-  ) {
-    self.usageEnabled = usageEnabled
-    self.crashEnabled = crashEnabled
-    self.effectiveUsageActive = effectiveUsageActive
-    self.effectiveCrashActive = effectiveCrashActive
+  public var usage: Int64? { usageEnabled && effectiveUsageActive ? usageSinceMs : nil }
+  public var performance: Int64? {
+    performanceEnabled && effectivePerformanceActive ? performanceSinceMs : nil
   }
+  public var advanced: Int64? { advancedEnabled && effectiveAdvancedActive ? advancedSinceMs : nil }
+  public var crash: Int64? { crashEnabled && effectiveCrashActive ? crashSinceMs : nil }
 }
 
-/// One allowlisted Mach-O crash frame matching `TelemetryCrashFrameSchema`.
-public nonisolated struct ShellTelemetryCrashFrame: Codable, Equatable, Sendable {
-  public let frameIndex: Int
-  public let imageName: String
-  public let imageUuid: String
-  public let imageOffset: Int
-
-  public init(frameIndex: Int, imageName: String, imageUuid: String, imageOffset: Int) {
-    self.frameIndex = frameIndex
-    self.imageName = imageName
-    self.imageUuid = imageUuid
-    self.imageOffset = imageOffset
+/// Closed shell inputs to the local service. No incident ID, stack, version, or user data
+/// is part of a submission. The service owns the mapping to consent categories.
+public nonisolated struct ShellTelemetryEvent: Encodable, Sendable {
+  public enum UpdateAction: String, Sendable { case check, install }
+  public enum Download: String, Sendable { case completed, failed, interrupted }
+  public enum Process: String, Sendable { case app, driver }
+  public enum Capture: String, Sendable {
+    case screenshot, recording, cancelled, denied, failed
+    case longScreenshot = "long_screenshot"
   }
-}
+  public enum Recording: String, Sendable { case completed, failed, cancelled }
+  public enum OCR: String, Sendable { case completed, failed }
+  public enum Selection: String, Sendable { case ask, command }
+  public enum Approval: String, Sendable { case approved, denied }
 
-/// Closed payload for the `crash.ips_summary` shell telemetry event (`POST /v1/admin/telemetry/events`).
-public nonisolated struct ShellTelemetryCrashPayload: Encodable, Equatable, Sendable {
-  public let kind: String
-  public let event: String
-  public let reportId: String
-  public let processName: String
-  public let arch: String
-  public let appVersion: String
-  public let buildVersion: String
-  public let osVersion: String
-  public let exceptionType: String?
-  public let signal: String?
-  public let terminationNamespace: String?
-  public let terminationCode: Int?
-  public let frames: [ShellTelemetryCrashFrame]
-
-  public init(
-    reportId: String,
-    processName: String,
-    arch: String,
-    appVersion: String,
-    buildVersion: String,
-    osVersion: String,
-    exceptionType: String? = nil,
-    signal: String? = nil,
-    terminationNamespace: String? = nil,
-    terminationCode: Int? = nil,
-    frames: [ShellTelemetryCrashFrame]
-  ) {
-    self.kind = "crash"
-    self.event = "crash.ips_summary"
-    self.reportId = reportId
-    self.processName = processName
-    self.arch = arch
-    self.appVersion = appVersion
-    self.buildVersion = buildVersion
-    self.osVersion = osVersion
-    self.exceptionType = exceptionType
-    self.signal = signal
-    self.terminationNamespace = terminationNamespace
-    self.terminationCode = terminationCode
-    self.frames = frames
-  }
-}
-
-/// Closed union of events accepted by `POST /v1/admin/telemetry/events`.
-public nonisolated enum ShellTelemetryEvent: Encodable, Equatable, Sendable {
-  case shellStarted(arch: String, appVersion: String, buildVersion: String, osVersion: String)
-  case webContentRecovered(
-    arch: String, appVersion: String, buildVersion: String, osVersion: String)
-  case crashIpsSummary(ShellTelemetryCrashPayload)
-
-  private static let maxFrames = 32
-  private static let maxFrameIndex = 63
-  private static let maxImageOffset = 2_147_483_647
-  private static let maxSafeJSInteger: Int64 = 9_007_199_254_740_991
-
-  private struct SimpleEvent: Encodable {
-    let kind: String
-    let event: String
-    let arch: String
-    let appVersion: String
-    let buildVersion: String
-    let osVersion: String
+  public enum Timing: String, Sendable {
+    case freeze = "capture_freeze"
+    case ocr = "capture_ocr_duration"
   }
 
-  public func encode(to encoder: any Encoder) throws {
-    switch self {
-    case .shellStarted(let arch, let appVersion, let buildVersion, let osVersion):
-      try SimpleEvent(
-        kind: "usage",
-        event: "shell.started",
-        arch: arch,
-        appVersion: appVersion,
-        buildVersion: buildVersion,
-        osVersion: osVersion
-      ).encode(to: encoder)
-    case .webContentRecovered(let arch, let appVersion, let buildVersion, let osVersion):
-      try SimpleEvent(
-        kind: "crash",
-        event: "shell.webcontent_recovered",
-        arch: arch,
-        appVersion: appVersion,
-        buildVersion: buildVersion,
-        osVersion: osVersion
-      ).encode(to: encoder)
-    case .crashIpsSummary(let payload):
-      try payload.encode(to: encoder)
+  public enum Advanced: Sendable {
+    case capture(Capture)
+    case recording(Recording)
+    case ocr(OCR)
+    case selection(Selection)
+    case approval(Approval)
+  }
+
+  public enum Measurement: Sendable {
+    case shellStarted
+    case updateAction(UpdateAction)
+    case updateDownload(Download)
+    case webContentRecovered
+    case webContentExhausted
+    case nativeCrash(Process)
+    case advanced(Advanced)
+    case elapsed(Timing, milliseconds: UInt64, advancedSinceMs: Int64)
+  }
+
+  private let event: String
+  private let bucket: String
+  private let sinceMs: Int64
+  private let advancedSinceMs: Int64?
+
+  public init(_ measurement: Measurement, sinceMs: Int64) {
+    self.sinceMs = sinceMs
+    if case .elapsed(_, _, let advancedSinceMs) = measurement {
+      self.advancedSinceMs = advancedSinceMs
+    } else {
+      self.advancedSinceMs = nil
     }
-  }
-
-  /// Projects a parsed `.ips` v2 summary into a schema-validated `crash.ips_summary` event.
-  public static func fromIpsReport(
-    _ report: IpsCrashSummarizer.IpsReportSummary,
-    fallbackOSVersion: String = IpsCrashSummarizer.currentOSVersion()
-  ) -> ShellTelemetryEvent? {
-    guard report.processName == "Atd" || report.processName == "atd-computer-driver" else {
-      return nil
-    }
-    guard isValidReportId(report.reportId) else { return nil }
-    let arch =
-      report.arch == "arm64" || report.arch == "x64"
-      ? report.arch : IpsCrashSummarizer.normalizeArch(report.arch)
-    let appVersion = IpsCrashSummarizer.sanitizeVersionString(report.appVersion) ?? "0.0.0"
-    let buildVersion = IpsCrashSummarizer.sanitizeVersionString(report.buildVersion) ?? appVersion
-    let osVersion =
-      IpsCrashSummarizer.sanitizeVersionString(report.osVersion)
-      ?? IpsCrashSummarizer.sanitizeVersionString(fallbackOSVersion)
-      ?? "macOS-unknown"
-
-    let exceptionType = IpsCrashSummarizer.validateCodeToken(report.exceptionType)
-    let signal = IpsCrashSummarizer.validateCodeToken(report.signal)
-    let terminationNamespace = IpsCrashSummarizer.validateCodeToken(report.terminationNamespace)
-    let terminationCode: Int? =
-      if let code = report.terminationCode, (-maxSafeJSInteger...maxSafeJSInteger).contains(code) {
-        Int(code)
-      } else {
-        nil
+    let pair: (String, String) =
+      switch measurement {
+      case .shellStarted: ("shell_started", "count")
+      case .updateAction(let action): ("update_action", action.rawValue)
+      case .updateDownload(let outcome): ("update_download", outcome.rawValue)
+      case .webContentRecovered: ("webcontent_recovered", "count")
+      case .webContentExhausted: ("webcontent_exhausted", "count")
+      case .nativeCrash(let process): ("native_crash", process.rawValue)
+      case .elapsed(let timing, let ms, _): (timing.rawValue, Self.durationBucket(ms))
+      case .advanced(.capture(let outcome)): ("capture_session", outcome.rawValue)
+      case .advanced(.recording(let outcome)): ("recording", outcome.rawValue)
+      case .advanced(.ocr(let outcome)): ("capture_ocr", outcome.rawValue)
+      case .advanced(.selection(let action)): ("selection_action", action.rawValue)
+      case .advanced(.approval(let outcome)): ("native_approval", outcome.rawValue)
       }
-
-    var telemetryFrames: [ShellTelemetryCrashFrame] = []
-    telemetryFrames.reserveCapacity(min(maxFrames, report.appFrames.count))
-    for frame in report.appFrames {
-      guard telemetryFrames.count < maxFrames else { break }
-      guard (0...maxFrameIndex).contains(frame.frameIndex),
-        IpsCrashSummarizer.allowedImageNames.contains(frame.imageName),
-        let uuid = IpsCrashSummarizer.validateImageUuid(frame.imageUuid),
-        (0...maxImageOffset).contains(frame.imageOffset)
-      else { continue }
-      telemetryFrames.append(
-        ShellTelemetryCrashFrame(
-          frameIndex: frame.frameIndex,
-          imageName: frame.imageName,
-          imageUuid: uuid,
-          imageOffset: frame.imageOffset))
-    }
-
-    return .crashIpsSummary(
-      ShellTelemetryCrashPayload(
-        reportId: report.reportId,
-        processName: report.processName,
-        arch: arch,
-        appVersion: appVersion,
-        buildVersion: buildVersion,
-        osVersion: osVersion,
-        exceptionType: exceptionType,
-        signal: signal,
-        terminationNamespace: terminationNamespace,
-        terminationCode: terminationCode,
-        frames: telemetryFrames))
+    (event, bucket) = pair
   }
 
-  private static func isValidReportId(_ id: String) -> Bool {
-    guard (16...64).contains(id.count) else { return false }
-    return id.unicodeScalars.allSatisfy {
-      ($0.value >= 0x30 && $0.value <= 0x39) || ($0.value >= 0x61 && $0.value <= 0x66)
+  /// Same millisecond boundaries as the service. Only the bucket crosses the relay.
+  private static func durationBucket(_ ms: UInt64) -> String {
+    switch ms {
+    case ..<250: "under_250ms"
+    case ..<1_000: "250ms_to_1s"
+    case ..<5_000: "1s_to_5s"
+    case ..<30_000: "5s_to_30s"
+    case ..<120_000: "30s_to_2m"
+    default: "over_2m"
     }
   }
 }
 
-/// Wire body of `POST /v1/admin/telemetry/events`.
-public nonisolated struct ShellTelemetryBatchRequest: Encodable, Equatable, Sendable {
+public nonisolated struct ShellTelemetryBatchRequest: Encodable, Sendable {
   public let events: [ShellTelemetryEvent]
 
   public init(events: [ShellTelemetryEvent]) {
@@ -204,84 +114,6 @@ public nonisolated struct ShellTelemetryBatchRequest: Encodable, Equatable, Send
   }
 }
 
-/// Wire response of `POST /v1/admin/telemetry/events`.
-public nonisolated struct ShellTelemetryBatchResponse: Decodable, Equatable, Sendable {
+public nonisolated struct ShellTelemetryBatchResponse: Decodable, Sendable {
   public let accepted: Int
-
-  public init(accepted: Int) {
-    self.accepted = accepted
-  }
-}
-
-/// Bounded local deduplication cursor for opt-in `.ips` crash summaries.
-public nonisolated struct IpsCrashCursor: Codable, Equatable, Sendable {
-  public let schemaVersion: Int
-  public let lastScannedAt: String
-  public let reportedIds: [String]
-
-  public static let empty = IpsCrashCursor(schemaVersion: 1, lastScannedAt: "", reportedIds: [])
-
-  public init(schemaVersion: Int = 1, lastScannedAt: String, reportedIds: [String]) {
-    self.schemaVersion = schemaVersion
-    self.lastScannedAt = lastScannedAt
-    self.reportedIds = reportedIds
-  }
-
-  /// Appends unseen report IDs, keeping at most the `maxEntries` most recent IDs.
-  public func recording(
-    _ newIds: [String],
-    scannedAt: String,
-    maxEntries: Int = IpsCrashCursorStore.maxReportedIds
-  ) -> IpsCrashCursor {
-    let limit = max(1, maxEntries)
-    var merged = reportedIds
-    var seen = Set(reportedIds)
-    for id in newIds where !id.isEmpty && seen.insert(id).inserted {
-      merged.append(id)
-    }
-    if merged.count > limit {
-      merged = Array(merged.suffix(limit))
-    }
-    return IpsCrashCursor(schemaVersion: 1, lastScannedAt: scannedAt, reportedIds: merged)
-  }
-}
-
-/// Atomic persistence for ``IpsCrashCursor`` inside the shell's service data directory.
-public nonisolated enum IpsCrashCursorStore {
-  public static let maxReportedIds = 50
-  public static let fileName = "telemetry-crash-cursor.json"
-
-  public static func defaultURL(in dataDirectory: URL) -> URL {
-    dataDirectory.appending(path: fileName, directoryHint: .notDirectory)
-  }
-
-  public static func load(from url: URL) -> IpsCrashCursor {
-    guard let data = try? Data(contentsOf: url),
-      data.count <= 32_768,
-      let cursor = try? JSONDecoder().decode(IpsCrashCursor.self, from: data),
-      cursor.schemaVersion == 1
-    else { return .empty }
-    return IpsCrashCursor(
-      schemaVersion: 1,
-      lastScannedAt: cursor.lastScannedAt,
-      reportedIds: Array(cursor.reportedIds.suffix(maxReportedIds)))
-  }
-
-  public static func save(_ cursor: IpsCrashCursor, to url: URL) throws {
-    let bounded = IpsCrashCursor(
-      schemaVersion: 1,
-      lastScannedAt: cursor.lastScannedAt,
-      reportedIds: Array(cursor.reportedIds.suffix(maxReportedIds)))
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.sortedKeys]
-    let data = try encoder.encode(bounded)
-    let parent = url.deletingLastPathComponent()
-    try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
-    try data.write(to: url, options: .atomic)
-  }
-
-  /// Removes the cursor file when present without creating any directories.
-  public static func clear(at url: URL) {
-    try? FileManager.default.removeItem(at: url)
-  }
 }

@@ -7,6 +7,7 @@ import {
 } from '@atd/agent-contracts';
 import type { ExtensionAPI, ExtensionFactory, ModelRuntime } from '@earendil-works/pi-coding-agent';
 import type { HintResolver } from '../file-loader/read-tool.js';
+import type { TelemetryObservation } from '../telemetry/index.js';
 import type { PermissionLookup } from '../transcript-lookups.js';
 import type { ChildApprovals, ChildApprovalsRequest } from './approvals.js';
 import type { ParentAgents } from './task-agents.js';
@@ -19,6 +20,8 @@ import type { ParentAgents } from './task-agents.js';
  */
 
 export interface ParentRecord {
+  /** Resolve the current run on each admitted child, even on a reused parent session. */
+  observation: () => TelemetryObservation | undefined;
   taskId: string;
   runId: string;
   sessionId: string;

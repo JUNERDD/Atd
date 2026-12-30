@@ -6,6 +6,7 @@ import type {
   ProviderLoginState,
   ServiceConnection,
 } from '@atd/agent-contracts';
+import type { TelemetryObservation } from '../telemetry/index.js';
 import { ConflictError } from '../errors.js';
 import { LedgerNotFound } from '../ledger.js';
 import { connectionCredentials, connectionRuntime, type ProviderStores } from './runtime.js';
@@ -37,6 +38,7 @@ export class ProviderLogins {
     stores: ProviderStores,
     connection: ServiceConnection,
     options: ProviderLoginRequest = {},
+    observation?: TelemetryObservation,
   ): Promise<ProviderLoginState> {
     if (connection.authType !== 'oauth')
       throw new TypeError('Only account-login connections sign in.');
@@ -112,6 +114,7 @@ export class ProviderLogins {
         throw error;
       }
     };
+    const started = observation?.active('performance') ? performance.now() : undefined;
     login.done = attempt()
       .catch(async (error: unknown) => {
         if (
@@ -174,6 +177,16 @@ export class ProviderLogins {
       })
       .then(async () => {
         clearTimeout(timeout);
+        // Count a launched sign-in once, including its device-code fallback and human wait.
+        const outcome =
+          login.state.status === 'complete'
+            ? 'completed'
+            : login.interruption === 'timed-out'
+              ? 'timeout'
+              : (login.interruption ?? 'failed');
+        observation?.observe('provider_login', outcome);
+        if (started !== undefined)
+          observation?.duration('provider_login_duration', performance.now() - started);
         await callback?.finish({
           status: login.interruption === 'cancelled' ? 'cancelled' : 'error',
         });

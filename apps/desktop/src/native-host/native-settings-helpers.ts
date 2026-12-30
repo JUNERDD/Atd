@@ -14,7 +14,9 @@ import {
   DEFAULT_SCREENSHOT_HIDE_ATD,
   DEFAULT_SHORTCUTS,
   DEFAULT_SUMMARY_TITLES,
+  DEFAULT_TELEMETRY_ADVANCED_ENABLED,
   DEFAULT_TELEMETRY_CRASH_ENABLED,
+  DEFAULT_TELEMETRY_PERFORMANCE_ENABLED,
   DEFAULT_TELEMETRY_USAGE_ENABLED,
   DEFAULT_THEME_SETTING,
   DEFAULT_VIEW_INITIATIVE,
@@ -113,6 +115,10 @@ export function buildSettingsSnapshot(
     nextStepClick: settings?.nextStepClick ?? DEFAULT_NEXT_STEP_CLICK,
     onboardingCompleted: settings?.onboardingCompleted ?? false,
     telemetryUsageEnabled: settings?.telemetryUsageEnabled ?? DEFAULT_TELEMETRY_USAGE_ENABLED,
+    telemetryPerformanceEnabled:
+      settings?.telemetryPerformanceEnabled ?? DEFAULT_TELEMETRY_PERFORMANCE_ENABLED,
+    telemetryAdvancedEnabled:
+      settings?.telemetryAdvancedEnabled ?? DEFAULT_TELEMETRY_ADVANCED_ENABLED,
     telemetryCrashEnabled: settings?.telemetryCrashEnabled ?? DEFAULT_TELEMETRY_CRASH_ENABLED,
   };
 }

@@ -10,6 +10,7 @@ import {
 import type { EventLog } from '../event-log.js';
 import type { Ledger } from '../ledger.js';
 import type { Logger } from '../logging.js';
+import type { TelemetryObservation } from '../telemetry/index.js';
 import type { AutomationRuns } from './engine-deps.js';
 import { readUnattendedAudit } from '../unattended.js';
 import { finalAnswer, type RunEnd } from './outcome.js';
@@ -27,6 +28,8 @@ const RunStatusData = Compile(RunStatusDataSchema);
 
 /** A task run the engine supervises. */
 export interface WatchedRun {
+  /** Absent for runs adopted after restart. */
+  observation?: TelemetryObservation | undefined;
   automationId: string;
   /** The automation's run record (`AutomationRun.id`). */
   recordId: string;

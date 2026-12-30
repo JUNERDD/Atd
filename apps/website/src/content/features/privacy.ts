@@ -1,3 +1,4 @@
+import { telemetryAnswer } from '../privacy-policy/summary.ts';
 import type { FeaturePage } from './types.ts';
 
 export const privacy = {
@@ -35,7 +36,7 @@ export const privacy = {
           title: 'No Atd account, your own providers',
           paragraphs: [
             'There’s no Atd account to create. Connect your own model providers in Settings › Models with an account sign-in, an API key or a local endpoint, and requests go to the providers you configure. Tools and MCP servers a task uses can reach the files and services their configuration and the task’s permissions allow. Web searches send their queries to DuckDuckGo, Atd checks downloads.atd.best for updates and optional add-ons (with GitHub as a fallback), and marketplace plugins download from atd.best.',
-            'By default, Atd sends zero usage or crash telemetry. Only if you explicitly enable Anonymous Usage Metrics or Anonymous Crash & Error Summaries in Onboarding or Settings › General does Atd send strictly schema-allowlisted, IP-stripped anonymous counts or scrubbed crash summaries to telemetry.atd.best — never prompts, file paths, keys or browsing data. See the full Privacy Policy at atd.best/privacy.',
+            ...telemetryAnswer.en,
             'Before you connect a ChatGPT plan, Atd shows what the connection shares and asks you to agree. Its sign-in tokens stay in your keychain and aren’t sent to an Atd server, and background use by automations, memory maintenance and apps stays off until you allow it.',
           ],
         },
@@ -95,8 +96,7 @@ export const privacy = {
         },
         {
           question: 'Does Atd collect usage or crash telemetry?',
-          answer:
-            'Not by default — both fresh installs and upgrades keep Anonymous Usage Metrics and Anonymous Crash & Error Summaries turned off. Only if you explicitly opt in under Onboarding or Settings › General does Atd send strictly schema-allowlisted, IP-stripped anonymous counts or scrubbed native crash summaries to telemetry.atd.best, and never prompts, files, paths, keys or Chrome browsing history. Turning a toggle off immediately aborts in-flight requests and purges queued events; you can inspect exact local JSON samples in Settings › General or veto all transmission with DO_NOT_TRACK=1, ATD_TELEMETRY_DISABLED=1 or PI_OFFLINE=1. Full details live at atd.best/privacy.',
+          answer: telemetryAnswer.en.join(' '),
         },
         {
           question: 'Can I keep sensitive details out of a screenshot?',
@@ -136,7 +136,7 @@ export const privacy = {
           title: '无需 Atd 账号，直连你的服务商',
           paragraphs: [
             '不需要注册 Atd 账号。在“设置 › 模型”中用账号登录、API 密钥或本地端点连接你自己的模型服务商，请求会发往你配置的服务商。任务使用的工具和 MCP 服务器，能访问它们自身配置和任务权限所允许的文件与服务。网络搜索会把查询发往 DuckDuckGo；Atd 会从 downloads.atd.best 检查更新并下载可选扩展组件（无法访问时改从 GitHub 下载），插件市场的插件包则从 atd.best 下载。',
-            '默认情况下，Atd 发送零使用数据、零崩溃报告。只有当你在欢迎引导或“设置 › 通用”中明确开启“匿名使用指标”或“匿名崩溃与错误摘要”后，Atd 才会向第一方边缘网关 telemetry.atd.best 发送严格符合封闭白名单、且在存储前剥离 IP 的匿名计数或脱敏崩溃摘要，绝不包含提示词、文件路径、密钥或浏览记录。完整说明见隐私政策（atd.best/zh/privacy）。',
+            ...telemetryAnswer.zh,
             '连接 ChatGPT 订阅前，Atd 会说明这个连接会共享哪些数据，并请你同意。它的登录凭据保存在钥匙串中，不会发送到 Atd 服务器；自动化、记忆整理和应用等后台调用默认关闭，由你决定是否允许。',
           ],
         },
@@ -196,8 +196,7 @@ export const privacy = {
         },
         {
           question: 'Atd 会收集使用数据或崩溃报告吗？',
-          answer:
-            '默认不会——无论是全新安装还是从旧版本升级，“匿名使用指标”和“匿名崩溃与错误摘要”两项开关都默认关闭。只有你在欢迎引导或“设置 › 通用”中明确开启后，Atd 才会向 telemetry.atd.best 发送严格受封闭 Schema 约束、并在边缘剥离 IP 的匿名计数或脱敏崩溃摘要，绝不收集提示词、文件、路径、密钥或 Chrome 浏览记录。关闭开关会立即中止请求并清空本地队列；你也可以在“设置 › 通用”中预览本地 JSON 示例，或通过 DO_NOT_TRACK=1、ATD_TELEMETRY_DISABLED=1、PI_OFFLINE=1 无条件禁用。完整条款见 atd.best/zh/privacy。',
+          answer: telemetryAnswer.zh.join(''),
         },
         {
           question: '截图里的敏感信息能不发出去吗？',

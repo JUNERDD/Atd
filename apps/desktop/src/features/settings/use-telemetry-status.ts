@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { TelemetryDisabledReason, TelemetryStatusResponse } from '@atd/agent-contracts';
-import { getTelemetryStatus } from '../../client/telemetry';
+import type { SettingsSnapshot } from '../../client/settings-contract';
+import { getTelemetryStatus, TELEMETRY_PREFERENCES } from '../../client/telemetry';
 
 export interface TelemetryStatusState {
   status: TelemetryStatusResponse | null;
@@ -54,54 +55,55 @@ export const TELEMETRY_DISABLED_KEYS = {
 >;
 
 /**
- * Fetches `GET /v1/telemetry/status` when mounted, whenever either telemetry toggle changes in the
- * settings snapshot, or when explicitly refreshed (such as opening the sample preview modal).
+ * Recheck on page entry (including Forward), preference changes and manual refresh.
+ * Only a refresh within the same preferences can keep the last samples on screen.
  */
 export function useTelemetryStatus(
-  usageEnabled: boolean | undefined,
-  crashEnabled: boolean | undefined,
+  snapshot: SettingsSnapshot | null,
+  page: 'overview' | 'telemetryPreview' = 'overview',
 ): TelemetryStatusState {
-  const [nonce, setNonce] = useState(0);
-  const requestKey = `${String(usageEnabled)}:${String(crashEnabled)}:${nonce}`;
+  const preferences = Object.values(TELEMETRY_PREFERENCES)
+    .map((key) => snapshot?.[key])
+    .join(',');
+  const [request, setRequest] = useState({ preferences, page });
   const [settled, setSettled] = useState<{
-    key: string;
+    request: typeof request;
     status: TelemetryStatusResponse | null;
     error: boolean;
-  }>({ key: '', status: null, error: false });
-  const seqRef = useRef(0);
+  } | null>(null);
 
-  const refresh = useCallback(() => {
-    setNonce((current) => current + 1);
-  }, []);
+  const changed = preferences !== request.preferences;
+  if (changed || page !== request.page) {
+    setRequest({ preferences, page });
+    // Turning a channel off purges its samples, even if the next read is cancelled or fails.
+    if (changed) setSettled(null);
+  }
+
+  const refresh = useCallback(() => setRequest((current) => ({ ...current })), []);
 
   useEffect(() => {
     if (!window.desktop?.telemetry) return;
     const controller = new AbortController();
-    const seq = ++seqRef.current;
-
     void getTelemetryStatus(controller.signal)
-      .then((next) => {
-        if (controller.signal.aborted || seqRef.current !== seq) return;
-        setSettled({ key: requestKey, status: next, error: false });
+      .then((status) => {
+        if (!controller.signal.aborted) setSettled({ request, status, error: false });
       })
       .catch(() => {
-        if (controller.signal.aborted || seqRef.current !== seq) return;
-        setSettled((previous) => ({ key: requestKey, status: previous.status, error: true }));
+        if (controller.signal.aborted) return;
+        setSettled((previous) => ({
+          request,
+          status: previous?.request.preferences === request.preferences ? previous.status : null,
+          error: true,
+        }));
       });
+    return () => controller.abort();
+  }, [request]);
 
-    return () => {
-      controller.abort();
-      seqRef.current += 1;
-    };
-  }, [requestKey]);
-
-  const available = Boolean(window.desktop?.telemetry);
-  const loading = available && settled.key !== requestKey;
-
+  const loading = Boolean(window.desktop?.telemetry) && settled?.request !== request;
   return {
-    status: settled.status,
+    status: settled?.request.preferences === preferences ? settled.status : null,
     loading,
-    error: settled.error && !loading,
+    error: !loading && Boolean(settled?.error),
     refresh,
   };
 }

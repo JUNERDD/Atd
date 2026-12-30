@@ -151,13 +151,8 @@
     },
     "telemetry": {
       "label": "隐私与遥测",
-      "usageTitle": "共享匿名使用指标",
-      "usageDescription": "通过粗粒度的匿名功能统计帮助改进 Atd，默认关闭。",
-      "crashTitle": "共享匿名崩溃与错误摘要",
-      "crashDescription": "发送不含符号的崩溃与错误分类以帮助修复稳定性问题，默认关闭。",
-      "privacyPromise": "绝不收集 Prompt、文件路径、网址或 API 密钥。",
-      "privacyPolicy": "隐私政策",
-      "saveFailed": "无法保存遥测偏好设置。"
+      "privacyPromise": "所有选项默认关闭，只统计开启后的活动。Atd 按日共享汇总，每份附带独立的随机码，防止重复计数。汇总不含对话、文件或设备标识。在隐私设置中关闭任意一项即可清除该项本机数据。",
+      "privacyPolicy": "隐私政策"
     }
   },
   "intro": {

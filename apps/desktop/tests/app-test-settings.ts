@@ -66,6 +66,8 @@ export function initialTestSettings(): SettingsSnapshot {
     screenRecordingTrusted: true,
     onboardingCompleted: true,
     telemetryUsageEnabled: false,
+    telemetryPerformanceEnabled: false,
+    telemetryAdvancedEnabled: false,
     telemetryCrashEnabled: false,
   };
 }

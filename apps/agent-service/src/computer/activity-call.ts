@@ -25,7 +25,10 @@ export function activityTarget(
     : { ...base, kind: 'browser' };
 }
 
-export function beginComputerActivity(base: CallBase, call: ComputerCall): void {
+export function beginComputerActivity(
+  base: CallBase,
+  call: ComputerCall,
+): ComputerActivityTarget['kind'] | undefined {
   const ref =
     'targetRefId' in call
       ? base.runtime.coordinator.target(base.runId, call.targetRefId)
@@ -45,9 +48,11 @@ export function beginComputerActivity(base: CallBase, call: ComputerCall): void 
     },
     ...(target ? { target } : {}),
   });
+  if (call.action === 'requestAccess') return call.target.kind === 'website' ? 'browser' : 'native';
+  return target?.kind;
 }
 
-export function finishComputerActivity(base: CallBase, details: ComputerDetails): void {
+export function finishComputerActivity(base: CallBase, details: ComputerDetails) {
   const completed = details.result?.completedSteps ?? details.steps.length;
   const step = details.steps[Math.max(0, Math.min(completed, details.steps.length) - 1)];
   const error = details.error ?? details.result?.error;
@@ -61,6 +66,9 @@ export function finishComputerActivity(base: CallBase, details: ComputerDetails)
     ...(step ? { step } : {}),
     ...(problem ? { problem } : {}),
   });
+  if (unconfirmed || (details.op === 'act' && !details.result)) return 'unconfirmed';
+  if (error?.code === 'cancelled') return 'cancelled';
+  return problem ? 'failed' : 'completed';
 }
 
 export function failComputerActivity(base: CallBase, error: unknown): void {

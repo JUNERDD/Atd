@@ -89,7 +89,8 @@ export async function installNativeHost(
     transport: nativeSocketTransport(native),
   });
   const messages = windowMessages();
-  const telemetry = nativeTelemetry(connection);
+  const settings = nativeSettings(connection, messages, native, surface);
+  const telemetry = nativeTelemetry(connection, settings.telemetryEnabled);
   // Subscribe before the first await so shell visibility replay on `bridge.ready` is observed.
   if (surface === 'panel') trackPanelOpenedTelemetry(native, telemetry);
   // Subscribes to `userApp.state` before the first await, like `update.state`.
@@ -115,7 +116,6 @@ export async function installNativeHost(
       channels[channel].delete(listener);
     };
   };
-  const settings = nativeSettings(connection, messages, native, surface);
   const onboarding = surface === 'panel' ? nativeOnboardingTrigger(native, messages) : undefined;
   settings.onLoadError(() => onboarding?.onUnavailable());
   // Replayed when the page becomes ready, so subscribed before the first await too.
@@ -285,7 +285,11 @@ export async function installNativeHost(
     ...taskEvents,
     ...panelModals,
     ...(surface === 'onboarding'
-      ? { onboarding: nativeOnboarding(native, messages, connection) }
+      ? {
+          onboarding: nativeOnboarding(native, messages, connection, () =>
+            settings.telemetryEnabled('usage'),
+          ),
+        }
       : {}),
   };
   window.desktop = bridge;

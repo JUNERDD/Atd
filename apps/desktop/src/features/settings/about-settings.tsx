@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
-import { privacyPolicyUrl } from '../../client/telemetry';
+import { privacyPolicyUrl, reportTelemetryEvent } from '../../client/telemetry';
 import { showErrorToast } from '../../components/toast-store';
 import { openReleaseNotes, releaseNotesUrl } from '../updates/release-notes';
 import { aboutLinks } from './about-links';
@@ -78,6 +78,12 @@ export function AboutSettings() {
                 title={href}
                 onClick={(event) => {
                   event.preventDefault();
+                  if (id === 'issues')
+                    reportTelemetryEvent({
+                      kind: 'usage',
+                      event: 'settings_navigation',
+                      bucket: 'issues',
+                    });
                   open(href);
                 }}
               >

@@ -291,6 +291,12 @@ export function installBridge(extras?: {
       setTelemetryUsageEnabled: vi.fn(async (telemetryUsageEnabled) =>
         writeSettings({ telemetryUsageEnabled }),
       ),
+      setTelemetryPerformanceEnabled: vi.fn(async (telemetryPerformanceEnabled) =>
+        writeSettings({ telemetryPerformanceEnabled }),
+      ),
+      setTelemetryAdvancedEnabled: vi.fn(async (telemetryAdvancedEnabled) =>
+        writeSettings({ telemetryAdvancedEnabled }),
+      ),
       setTelemetryCrashEnabled: vi.fn(async (telemetryCrashEnabled) =>
         writeSettings({ telemetryCrashEnabled }),
       ),

@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import type { TelemetryObservation } from './telemetry/index.js';
 import { recordRunPrepTiming } from './diagnostics/run-prep-ring.js';
 
 type PreparationOutcome = 'completed' | 'error' | 'stopped' | 'no_turn';
@@ -11,6 +12,7 @@ interface PreparationScope {
   startedAt: number;
   startedMono: number;
   finished: boolean;
+  observation: TelemetryObservation | undefined;
 }
 
 const preparation = new AsyncLocalStorage<PreparationScope>();
@@ -30,6 +32,7 @@ export function withRunPreparation<T>(
       startedAt: Date.now(),
       startedMono: performance.now(),
       finished: false,
+      observation: undefined,
     },
     action,
   );
@@ -57,11 +60,17 @@ function record(
 }
 
 /** Server acceptance precedes execution; this is not the caller's untrusted capturedAt. */
-export function recordPreparationQueue(acceptedAt: string): void {
+export function recordPreparationQueue(
+  acceptedAt: string,
+  observation: TelemetryObservation | undefined,
+): void {
   const scope = preparation.getStore();
   if (scope) {
+    scope.observation = observation;
     const accepted = Date.parse(acceptedAt);
-    record(scope, 'accepted_to_execute', accepted, scope.startedAt - accepted, 'completed');
+    const elapsed = scope.startedAt - accepted;
+    record(scope, 'accepted_to_execute', accepted, elapsed, 'completed');
+    if (elapsed >= 0) observation?.duration('queue_wait', elapsed);
   }
 }
 
@@ -87,13 +96,11 @@ export function finishRunPreparation(outcome: PreparationOutcome): void {
   const scope = preparation.getStore();
   if (!scope || scope.finished) return;
   scope.finished = true;
-  record(
-    scope,
-    'execute_to_first_turn',
-    scope.startedAt,
-    performance.now() - scope.startedMono,
-    outcome,
-  );
+  const elapsed = performance.now() - scope.startedMono;
+  record(scope, 'execute_to_first_turn', scope.startedAt, elapsed, outcome);
+  scope.observation?.observe('preparation_result', outcome);
+  // Failed or stopped preparations never reached a first turn.
+  if (outcome === 'completed') scope.observation?.duration('run_preparation', elapsed);
 }
 
 /** Times Pi's prompt preparation only; app-inference owns the interval from turn_start onward. */

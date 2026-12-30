@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../apps/website/node_modules/wrangler/config-schema.json",
+  "name": "atd-telemetry-console",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-07",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "build": { "command": "node build.mjs" },
+  "d1_databases": [{ "binding": "DB", "database_name": "atd-telemetry-daily" }],
+  // Set CONSOLE_HOST, ACCESS_AUD and ACCESS_ORIGIN in the private deployment profile and OWNER_EMAIL as a secret.
+}

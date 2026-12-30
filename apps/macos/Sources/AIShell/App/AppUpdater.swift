@@ -21,6 +21,7 @@ final class AppUpdater: NSObject {
   var state: UpdateStateEvent { driver?.state ?? .idle(.init()) }
   /// Runs after ``state`` changes.
   var onChange: (() -> Void)?
+  weak var telemetry: ShellTelemetryReporter?
   private var updater: SPUUpdater?
   private var driver: UpdateUserDriver?
   /// The feed last written to the log by ``feedURLString(for:)``.
@@ -34,6 +35,7 @@ final class AppUpdater: NSObject {
     #if !DEBUG
       let driver = UpdateUserDriver(
         standard: SPUStandardUserDriver(hostBundle: .main, delegate: self))
+      driver.telemetry = telemetry
       driver.onChange = { [weak self] in self?.onChange?() }
       let updater = SPUUpdater(
         hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: self)
@@ -55,6 +57,7 @@ final class AppUpdater: NSObject {
   /// already downloading or ready moves into them. Does nothing in a build that never updates.
   func checkForUpdates() {
     guard let updater else { return }
+    telemetry?.reportUpdateAction(.check)
     NSApp.activate()
     updater.checkForUpdates()
   }

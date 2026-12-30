@@ -5,6 +5,7 @@ import { errorMessage } from '@atd/agent-contracts';
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { ModelRuntime, SessionEntry } from '@earendil-works/pi-coding-agent';
 import type { Logger } from '../../logging.js';
+import type { TelemetryService } from '../../telemetry/index.js';
 import type { LearnerCommit, MemoryRunScope, MemoryRuntimeStore } from '../engine-types.js';
 import { parseLearnerReply, replyChannel, type LearnerReply } from './ops.js';
 import { LEARNER_SYSTEM_PROMPT, learnerPrompt, localDate } from './prompts.js';
@@ -22,6 +23,7 @@ export interface LearnerSource {
 
 /** What the learner needs from its session's host; index.ts says how the cutover builds it. */
 export interface LearnerHost {
+  telemetry?: TelemetryService | undefined;
   store: MemoryRuntimeStore;
   /** The memory scope of the run the session serves now, not of the run that built it. */
   scope: () => MemoryRunScope;
@@ -49,6 +51,8 @@ export async function runLearnerJob(
   signal: AbortSignal,
 ): Promise<void> {
   const scope = host.scope();
+  const observation = host.telemetry?.capture();
+  let outcome: 'completed' | 'failed' | undefined;
   const fields = { taskId: scope.taskId, runId: scope.runId, trigger: request.trigger };
   try {
     const source = host.store.canLearn(scope) ? host.source() : null;
@@ -64,6 +68,8 @@ export async function runLearnerJob(
       memories: memories.text,
       conversation: conversation.text,
     });
+    // A trigger may be ineligible or find nothing to review. Count only actual model reviews.
+    outcome = 'failed';
     const parsed = parseLearnerReply(await completeLearner(source, prompt, signal));
     if (!parsed) {
       host.log.warn('A memory review answered without operations.', fields);
@@ -72,11 +78,16 @@ export async function runLearnerJob(
     const { ops, dropped } = parsed;
     if (dropped.length)
       host.log.debug('A memory review dropped operations.', { ...fields, reasons: dropped });
-    if (!ops.length || signal.aborted) return;
+    if (signal.aborted) return;
+    if (!ops.length) {
+      outcome = 'completed';
+      return;
+    }
     // The store replaces only the bodies the review saw (learn-commit.ts).
     const commit = await serialized(host.store, () =>
       host.store.commitLearned(ops, scope, version, request.trigger, memories.bodies),
     );
+    outcome = 'completed';
     host.log.info('A memory review committed.', {
       ...fields,
       applied: commit.applied,
@@ -94,6 +105,12 @@ export async function runLearnerJob(
       ...fields,
       error: errorMessage(error),
     });
+  } finally {
+    if (outcome)
+      observation?.observe(
+        'memory_review',
+        outcome === 'failed' && signal.aborted ? 'cancelled' : outcome,
+      );
   }
 }
 

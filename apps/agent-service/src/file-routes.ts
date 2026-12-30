@@ -23,9 +23,11 @@ import type { Logger } from './logging.js';
 import type { ResourceStore } from './resources.js';
 import { AttachableRejected } from './resources/attachable-read.js';
 import { importResources } from './resources/import.js';
+import type { TelemetryService } from './telemetry/index.js';
 import type { RouteExposure } from './route-exposure.js';
 
 export interface FileRouteDeps {
+  telemetry?: TelemetryService | undefined;
   resources: ResourceStore;
   /**
    * The service data dir; the file index keeps its store in `file-index/` below it, and file
@@ -105,19 +107,38 @@ export function registerFileRoutes(app: FastifyInstance, deps: FileRouteDeps): v
 
   app.post('/v1/files/search', { config: renderer }, async (request, reply) => {
     const { channel, ...query } = parse(FileSearchRequestSchema, request.body);
+    const observation = deps.telemetry?.capture();
+    const started =
+      observation?.active('advanced') && observation.active('performance')
+        ? performance.now()
+        : undefined;
     try {
-      return (await search.search(channel, query)) satisfies FileSearchReply;
+      const result = (await search.search(channel, query)) satisfies FileSearchReply;
+      observation?.observe('file_search', result.state);
+      return result;
     } catch (error) {
+      observation?.observe('file_search', 'failed');
       // FileSearchService replaces backend failures with a message that carries no path.
       return refuse(reply, 500, 'internal', errorMessage(error));
+    } finally {
+      if (
+        started !== undefined &&
+        observation?.active('advanced') &&
+        observation.active('performance')
+      )
+        observation.duration('file_search_duration', performance.now() - started);
     }
   });
 
   app.post('/v1/files/attach', { config: renderer }, async (request, reply) => {
     const { channel, resultIds } = parse(FileAttachRequestSchema, request.body);
+    const observation = deps.telemetry?.capture();
     try {
-      return { resources: await search.attach(channel, resultIds) } satisfies FileAttachResponse;
+      const resources = await search.attach(channel, resultIds);
+      observation?.observe('file_attach', 'completed');
+      return { resources } satisfies FileAttachResponse;
     } catch (error) {
+      observation?.observe('file_attach', error instanceof SearchResultGone ? 'gone' : 'failed');
       if (error instanceof SearchResultGone) return refuse(reply, 410, 'gone', error.message);
       // The file changed since the search: it no longer passes the rules or the scope.
       if (error instanceof AttachRefused || error instanceof AttachableRejected)

@@ -1,5 +1,6 @@
 import type { AssistantMessage, AssistantMessageEvent } from '@earendil-works/pi-ai';
 import type { AgentSession } from '@earendil-works/pi-coding-agent';
+import type { TelemetryObservation } from './telemetry/index.js';
 
 export const APP_INFERENCE = 'app-inference';
 
@@ -34,17 +35,24 @@ interface PendingInference {
   startedAt: number;
   timestamp?: number;
   firstOutputAt?: number;
+  /** The first text measurement stays out of the local session history. */
+  reportedText?: boolean;
+  observation: TelemetryObservation | undefined;
 }
 
 /** Per-session inference timing, independent of the streaming clock used for token rates. */
 export class InferenceClock {
   private pending: PendingInference | undefined;
 
-  observe(event: InferenceTimingEvent): InferenceRecord[] {
+  observe(event: InferenceTimingEvent, observation?: TelemetryObservation): InferenceRecord[] {
     const now = Date.now();
     if (event.type === 'turn_start' || event.type === 'agent_end') {
       const previous = this.finish(now, 'interrupted');
-      if (event.type === 'turn_start') this.pending = { startedAt: now };
+      if (event.type === 'turn_start')
+        this.pending = {
+          startedAt: now,
+          observation: observation?.active('performance') ? observation : undefined,
+        };
       return previous;
     }
     const { message } = event;
@@ -53,13 +61,31 @@ export class InferenceClock {
     pending.timestamp ??= message.timestamp;
     if (pending.timestamp !== message.timestamp) return [];
     if (event.type === 'message_update') {
-      if (hasOutput(event.assistantMessageEvent)) pending.firstOutputAt ??= now;
+      const part = event.assistantMessageEvent;
+      if (hasOutput(part)) {
+        pending.firstOutputAt ??= now;
+        // Time nonblank body text when Pi makes it available for transcript projection.
+        if (
+          pending.observation &&
+          !pending.reportedText &&
+          (part.type === 'text_start' || part.type === 'text_delta' || part.type === 'text_end')
+        ) {
+          pending.reportedText = true;
+          pending.observation.duration('first_text', now - pending.startedAt);
+        }
+      }
       return [];
     }
     if (event.type !== 'message_end') return [];
     // Some providers deliver a complete part/message without deltas. Count that as output only
     // when it arrives, never backdate it to an empty *_start or a request timestamp.
     if (message.content.some(hasContent)) pending.firstOutputAt ??= now;
+    if (
+      pending.observation &&
+      !pending.reportedText &&
+      message.content.some((part) => part.type === 'text' && hasContent(part))
+    )
+      pending.observation.duration('first_text', now - pending.startedAt);
     return this.finish(
       now,
       message.stopReason === 'error' || message.stopReason === 'aborted'
@@ -72,17 +98,22 @@ export class InferenceClock {
     const pending = this.pending;
     this.pending = undefined;
     if (!pending) return [];
-    return [
-      {
-        startedAt: pending.startedAt,
-        ...(pending.timestamp === undefined ? {} : { timestamp: pending.timestamp }),
-        durationMs: Math.max(0, now - pending.startedAt),
-        ...(pending.firstOutputAt === undefined
-          ? {}
-          : { firstOutputMs: Math.max(0, pending.firstOutputAt - pending.startedAt) }),
-        outcome,
-      },
-    ];
+    const elapsed = (at: number) => Math.max(0, at - pending.startedAt);
+    const record: InferenceRecord = {
+      startedAt: pending.startedAt,
+      ...(pending.timestamp === undefined ? {} : { timestamp: pending.timestamp }),
+      durationMs: elapsed(now),
+      ...(pending.firstOutputAt === undefined
+        ? {}
+        : { firstOutputMs: elapsed(pending.firstOutputAt) }),
+      outcome,
+    };
+    const { observation } = pending;
+    observation?.observe('inference_result', outcome);
+    observation?.duration('inference_duration', record.durationMs);
+    if (record.firstOutputMs !== undefined)
+      observation?.duration('first_output', record.firstOutputMs);
+    return [record];
   }
 }
 

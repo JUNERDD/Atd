@@ -1,4 +1,16 @@
-import type { RendererTelemetryEventRequest, TelemetryStatusResponse } from '@atd/agent-contracts';
+import type {
+  RendererTelemetryEventRequest,
+  TelemetryKind,
+  TelemetryStatusResponse,
+} from '@atd/agent-contracts';
+
+/** Both the native host and the consent UI read the same switch for each category. */
+export const TELEMETRY_PREFERENCES = {
+  usage: 'telemetryUsageEnabled',
+  performance: 'telemetryPerformanceEnabled',
+  advanced: 'telemetryAdvancedEnabled',
+  crash: 'telemetryCrashEnabled',
+} as const satisfies { [K in TelemetryKind]: `telemetry${Capitalize<K>}Enabled` };
 
 /** Renderer bridge for inspecting opt-in telemetry state and reporting closed-schema events. */
 export interface TelemetryBridge {

@@ -1,3 +1,4 @@
+import { runObservation } from '../telemetry/index.js';
 import { resourceHints } from '../file-loader/read-tool.js';
 import type { SessionFactoryDeps } from '../pi-session.js';
 import { childPluginBuilder } from '../plugins/hooks/session-plugins.js';
@@ -266,6 +267,7 @@ function registerParentSession(
   });
   registrations.push(taskAgents);
   registerParent({
+    observation: () => runObservation(deps.ctx.telemetry, deps.currentRunId()),
     taskId,
     runId,
     sessionId,

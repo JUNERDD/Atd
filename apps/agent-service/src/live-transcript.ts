@@ -5,6 +5,7 @@ import { NestedStepLog } from './codemode/steps.js';
 import type { RunningCompaction } from './compaction/records.js';
 import { GenerationClock } from './generation.js';
 import { SUBAGENT_TOOL } from './subagents/tool-contract.js';
+import type { TelemetryObservation } from './telemetry/index.js';
 import { TrailingFlush } from './trailing-flush.js';
 import { nextRetrying, type RetryingRequest } from './transcript-retry.js';
 import { subagentRows, type SubagentRow } from './transcript-details/subagent.js';
@@ -63,6 +64,7 @@ export interface LiveTranscriptSink {
   /** The whole pending queue after it changed; clients hold no other live queue source. */
   queue: (runId: string, queue: QueueState) => void;
   sessionFile: (file: string) => void;
+  observation?: () => TelemetryObservation | undefined;
 }
 
 /**
@@ -141,7 +143,8 @@ export class LiveTranscript {
       ) {
         // Pi persists the message itself after this listener, so its records precede it; the
         // projection joins them by message timestamp and thinking block id.
-        for (const { customType, data } of this.generation.observe(event))
+        const observation = event.type === 'turn_start' ? this.sink.observation?.() : undefined;
+        for (const { customType, data } of this.generation.observe(event, observation))
           this.manager.appendCustomEntry(customType, data);
       }
       if (event.type === 'message_update' && event.message.role === 'assistant')

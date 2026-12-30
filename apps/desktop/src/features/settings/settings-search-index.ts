@@ -49,6 +49,7 @@ export const SECTION_DESCRIPTIONS = {
   agent: 'agent.description',
   providers: 'providers.overview.description',
   permissions: 'permissions.description',
+  privacy: 'telemetry.description',
   computer: 'computer.description',
   commands: 'commands:list.description',
   automations: 'automations:list.description',
@@ -63,6 +64,7 @@ export const SECTION_KEYWORDS = {
   agent: 'search.keywords.sectionAgent',
   providers: 'search.keywords.sectionProviders',
   permissions: 'search.keywords.sectionPermissions',
+  privacy: 'search.keywords.sectionPrivacy',
   computer: 'search.keywords.computer',
   commands: 'search.keywords.sectionCommands',
   automations: 'search.keywords.sectionAutomations',
@@ -169,7 +171,6 @@ export const settingsSearchEntries: readonly SettingsSearchEntry[] = [
     label: 'shortcuts.restoreDefaults',
     keywords: 'search.keywords.restoreDefaults',
   },
-  ...telemetrySearchEntries,
   ...conversationSearchEntries,
   ...providerSearchEntries,
   {
@@ -204,6 +205,7 @@ export const settingsSearchEntries: readonly SettingsSearchEntry[] = [
     description: 'permissions.shellAllowlist.description',
     keywords: 'search.keywords.allowlist',
   },
+  ...telemetrySearchEntries,
   ...computerSearchEntries,
   {
     id: 'commands-new',

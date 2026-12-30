@@ -1,11 +1,11 @@
 import {
   parse,
-  RendererTelemetryEventRequestSchema,
+  RendererTelemetryEnvelopeSchema,
   ShellTelemetryBatchRequestSchema,
   ShellTelemetryBatchResponseSchema,
   TelemetryEventAckSchema,
   TelemetryStatusResponseSchema,
-  type RendererTelemetryEventRequest,
+  type RendererTelemetryEnvelope,
   type ShellTelemetryBatchRequest,
   type ShellTelemetryBatchResponse,
   type TelemetryEventAck,
@@ -34,7 +34,7 @@ export function getTelemetryStatus(
 /** Submits a single closed-schema renderer telemetry event to the local service. */
 export function postTelemetryEvent(
   options: AgentClientOptions,
-  request: RendererTelemetryEventRequest,
+  request: RendererTelemetryEnvelope,
   fetchImpl?: typeof fetch,
   signal?: AbortSignal,
 ): Promise<TelemetryEventAck> {
@@ -42,7 +42,7 @@ export function postTelemetryEvent(
     options,
     '/v1/telemetry/events',
     'POST',
-    parse(RendererTelemetryEventRequestSchema, request),
+    parse(RendererTelemetryEnvelopeSchema, request),
     (json) => parse(TelemetryEventAckSchema, json),
     fetchImpl,
     signal,

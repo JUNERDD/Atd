@@ -322,7 +322,7 @@ export class RunnerManager {
       const folders = () => runFolders(this.deps.folders, taskId, this.deps.log);
       await this.runnerFor(taskId).execute(run, attachments, folders);
     } catch (error) {
-      recordUnexpectedServiceError(this.deps.ctx.telemetry, error);
+      recordUnexpectedServiceError(this.deps.ctx.telemetry, run.id, error);
       this.deps.log.warn('Run execution failed.', { taskId, error: errorMessage(error) });
     }
   }

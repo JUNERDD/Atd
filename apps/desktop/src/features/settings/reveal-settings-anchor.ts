@@ -6,7 +6,7 @@ const HIGHLIGHT_MS = 1600;
 /** About 0.75s of frames for the section to render and the drawer to leave. */
 const MAX_FRAMES = 45;
 const FOCUSABLE =
-  'input:not([disabled]), button:not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="switch"]:not([disabled])';
+  'a[href], input:not([disabled]), button:not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="switch"]:not([disabled])';
 
 let highlighted: { element: Element; timer: number } | null = null;
 

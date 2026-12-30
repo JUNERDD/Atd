@@ -4,6 +4,7 @@ import {
   parseShortcutBindings,
   type PatchSettingsRequest,
   type SettingsResponse,
+  type TelemetryKind,
 } from '@atd/agent-contracts';
 import {
   AutomationSessionTargetSchema,
@@ -26,6 +27,7 @@ import {
   parseShellAllowlistEntry,
   withShellAllowlistEntry,
 } from '../client/settings-shell';
+import { TELEMETRY_PREFERENCES } from '../client/telemetry';
 import type { NativeBridge } from '../native-bridge/client';
 import type { NativeConnection } from './native-connection';
 import {
@@ -57,6 +59,7 @@ export function nativeSettings(
   setShell: (patch: Partial<ShellState>) => SettingsSnapshot;
   /** Whether the service's settings loaded; until then the snapshot holds defaults. */
   loaded: () => boolean;
+  telemetryEnabled: (kind: TelemetryKind) => boolean;
   onLoadError: (listener: () => void) => () => void;
   prime: () => Promise<void>;
   ready: Promise<void>;
@@ -239,8 +242,14 @@ export function nativeSettings(
       }
       return write({ nextStepClick });
     },
-    setTelemetryUsageEnabled: (telemetryUsageEnabled) => write({ telemetryUsageEnabled }),
-    setTelemetryCrashEnabled: (telemetryCrashEnabled) => write({ telemetryCrashEnabled }),
+    setTelemetryUsageEnabled: (telemetryUsageEnabled) =>
+      write({ telemetryConsentVersion: 3, telemetryUsageEnabled }),
+    setTelemetryPerformanceEnabled: (telemetryPerformanceEnabled) =>
+      write({ telemetryConsentVersion: 3, telemetryPerformanceEnabled }),
+    setTelemetryAdvancedEnabled: (telemetryAdvancedEnabled) =>
+      write({ telemetryConsentVersion: 3, telemetryAdvancedEnabled }),
+    setTelemetryCrashEnabled: (telemetryCrashEnabled) =>
+      write({ telemetryConsentVersion: 3, telemetryCrashEnabled }),
     requestAccessibility: async () => void (await native.call('accessibility.request', {})),
     requestScreenRecording: async () => void (await native.call('screenRecording.request', {})),
     openFilesPrivacySettings: async () => void (await native.call('files.openPrivacySettings', {})),
@@ -285,6 +294,7 @@ export function nativeSettings(
     providers,
     shell: () => shell,
     loaded: () => shared !== null,
+    telemetryEnabled: (kind) => shared?.settings[TELEMETRY_PREFERENCES[kind]] === true,
     onLoadError: (listener) => {
       loadErrorListeners.add(listener);
       return () => loadErrorListeners.delete(listener);

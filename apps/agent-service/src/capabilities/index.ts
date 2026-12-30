@@ -1,4 +1,5 @@
 import type { Logger } from '../logging.js';
+import type { TelemetryService } from '../telemetry/index.js';
 import type { ServicePaths } from '../storage.js';
 import { CapabilityAudit } from './audit.js';
 import type { CapabilityNotifier, CapabilityPrompts, PluginPermissionSource } from './authorize.js';
@@ -29,6 +30,7 @@ export {
 } from './registry.js';
 
 export interface CapabilityLayerDeps {
+  telemetry?: TelemetryService | undefined;
   paths: ServicePaths;
   log: Logger;
   /** The plugin host's permissions view (current and last reviewed declarations, hash). */
@@ -62,6 +64,7 @@ export async function createCapabilityLayer(deps: CapabilityLayerDeps): Promise<
   const consents = await CapabilityConsents.load(paths.root, log);
   const audit = new CapabilityAudit(paths.auditDir, log);
   const broker = new CapabilityBroker({
+    telemetry: deps.telemetry,
     modules,
     consents,
     audit,

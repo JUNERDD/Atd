@@ -8,6 +8,7 @@ import { sessionMemory } from '../memory/session-memory.js';
 import { memoryTools } from '../memory/tools.js';
 import type { SessionFactoryDeps } from '../pi-session.js';
 import type { ServicePaths } from '../storage.js';
+import type { TelemetryService } from '../telemetry/index.js';
 import type { HarnessDeps } from './deps.js';
 
 /**
@@ -16,7 +17,11 @@ import type { HarnessDeps } from './deps.js';
  */
 export type MemoryExtensionDeps = Pick<HarnessDeps, 'run' | 'source'> & {
   runner: Pick<SessionFactoryDeps, 'taskId' | 'currentRunId' | 'currentMaterial' | 'deleted'> & {
-    ctx: { paths: Pick<ServicePaths, 'agentDir'>; log: Logger };
+    ctx: {
+      paths: Pick<ServicePaths, 'agentDir'>;
+      log: Logger;
+      telemetry?: TelemetryService | undefined;
+    };
   };
 };
 
@@ -67,7 +72,7 @@ export async function memoryExtension(deps: MemoryExtensionDeps): Promise<Extens
     // An unattended run reads memory but never changes it; its binding (run-binding.ts) differs
     // from an attended run's, so a session serves runs of one kind only.
     memoryTools({ store, scope, readOnly: run.snapshot.trigger !== undefined }),
-    memoryLearner({ store, scope, source: deps.source, log }),
+    memoryLearner({ store, scope, source: deps.source, log, telemetry: runner.ctx.telemetry }),
   ];
   return async (pi) => {
     // Pi starts a run's agent loop before its first tool call, and only on the run's own session.

@@ -5,6 +5,7 @@ import {
   type ExtensionFactory,
   type SessionManager,
 } from '@earendil-works/pi-coding-agent';
+import type { TelemetryObservation } from '../telemetry/index.js';
 import { recordCompleted, recordFailed, type RunningCompaction } from './records.js';
 
 type CompactionEnd = Extract<AgentSessionEvent, { type: 'compaction_end' }>;
@@ -21,7 +22,12 @@ type CompactionEnd = Extract<AgentSessionEvent, { type: 'compaction_end' }>;
  * visible when prepared, outside any session event, so `onChange` reprojects then too.
  */
 export class CompactionObserver {
-  private current: (RunningCompaction & { prepared: boolean }) | null = null;
+  private current:
+    | (RunningCompaction & {
+        prepared: boolean;
+        observation: TelemetryObservation | undefined;
+      })
+    | null = null;
   private readonly listeners = new Set<() => void>();
   private preparedWaiters: Array<() => void> = [];
 
@@ -47,10 +53,18 @@ export class CompactionObserver {
     };
   }
 
-  attach(session: AgentSession): void {
+  attach(
+    session: AgentSession,
+    capture: (reason: RunningCompaction['reason']) => TelemetryObservation | undefined,
+  ): void {
     session.subscribe((event) => {
       if (event.type === 'compaction_start') {
-        this.current = { reason: event.reason, startedAt: Date.now(), prepared: false };
+        this.current = {
+          reason: event.reason,
+          startedAt: Date.now(),
+          prepared: false,
+          observation: capture(event.reason),
+        };
         if (event.reason !== 'manual') this.changed();
       } else if (event.type === 'compaction_end') this.end(event);
     });
@@ -79,19 +93,30 @@ export class CompactionObserver {
   private end(event: CompactionEnd): void {
     const current = this.current;
     this.current = null;
+    // Overflow recovery can give up without starting a compaction; that failure shows too.
+    const failure =
+      !event.aborted && (event.reason !== 'manual' || current?.prepared)
+        ? event.errorMessage
+        : undefined;
+    if (current?.observation) {
+      const outcome = event.result
+        ? 'completed'
+        : event.aborted
+          ? 'cancelled'
+          : failure
+            ? 'failed'
+            : 'skipped';
+      current.observation.observe('compaction_reason', current.reason);
+      current.observation.observe('compaction_result', outcome);
+      current.observation.duration('compaction_duration', Date.now() - current.startedAt);
+    }
     // A compaction that ended unprepared never resolves its waiters; its caller saw it end.
     this.preparedWaiters = [];
     if (event.result) {
       const entry = getLatestCompactionEntry(this.manager.getBranch());
       if (entry?.summary === event.result.summary)
         recordCompleted(this.manager, entry.id, event.reason, event.result.estimatedTokensAfter);
-    } else if (
-      !event.aborted &&
-      event.errorMessage &&
-      // Overflow recovery can give up without starting a compaction; that failure shows too.
-      (event.reason !== 'manual' || current?.prepared)
-    )
-      recordFailed(this.manager, event.reason, event.errorMessage);
+    } else if (failure) recordFailed(this.manager, event.reason, failure);
     this.changed();
   }
 

@@ -1,5 +1,6 @@
 import { errorMessage, type Automation } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
+import type { TelemetryObservation } from '../telemetry/index.js';
 import type { ConsolidateMemory, ConsolidationResult } from '../memory/consolidation/index.js';
 import { resolveAutomationPolicy, type ResolvedAutomationPolicy } from './model-policy.js';
 import { clip } from './prompt.js';
@@ -55,6 +56,7 @@ export interface ConsolidationDeps {
     result: Settlement,
     depth: number,
     answer: string,
+    observation: TelemetryObservation | undefined,
   ) => Promise<void>;
   /** A consolidation settled, so its slot is free. */
   released: () => void;
@@ -72,7 +74,12 @@ export class ConsolidationRuns {
   }
 
   /** Starts the consolidation of a fire whose receipt is durable. */
-  start(automation: Automation, recordId: string, depth: number): void {
+  start(
+    automation: Automation,
+    recordId: string,
+    depth: number,
+    observation: TelemetryObservation | undefined,
+  ): void {
     const run: LiveConsolidation = {
       automationId: automation.id,
       recordId,
@@ -84,7 +91,7 @@ export class ConsolidationRuns {
       done: Promise.resolve(),
     };
     this.live.set(recordId, run);
-    run.done = this.run(automation, run)
+    run.done = this.run(automation, run, observation)
       .catch((error: unknown) => {
         this.deps.log.warn('Settling a memory consolidation failed.', {
           automationId: run.automationId,
@@ -133,7 +140,11 @@ export class ConsolidationRuns {
     }
   }
 
-  private async run(automation: Automation, run: LiveConsolidation): Promise<void> {
+  private async run(
+    automation: Automation,
+    run: LiveConsolidation,
+    observation: TelemetryObservation | undefined,
+  ): Promise<void> {
     const { policy } = automation;
     const { signal } = run.controller;
     let result: Settlement;
@@ -173,7 +184,14 @@ export class ConsolidationRuns {
     run.ending = true;
     // Nothing to open: its changes surface as new memory units and suggestions instead.
     const read: Settlement = { ...result, read: true };
-    await this.deps.settle(run.automationId, run.recordId, read, run.depth, result.summary ?? '');
+    await this.deps.settle(
+      run.automationId,
+      run.recordId,
+      read,
+      run.depth,
+      result.summary ?? '',
+      observation,
+    );
   }
 }
 

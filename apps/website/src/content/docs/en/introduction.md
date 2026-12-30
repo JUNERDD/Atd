@@ -63,7 +63,7 @@ What leaves your Mac:
 - **To the web:** the agent's web searches go to DuckDuckGo, and the pages it opens come from their own sites.
 - **To your tools:** tools and MCP servers reach the files and services that their configuration and the task's permission level allow.
 - **For updates:** Atd checks downloads.atd.best for new versions.
-- **Optional telemetry (off by default):** Atd sends zero usage or crash telemetry unless you explicitly opt in under Onboarding or Settings › General. When enabled, strictly schema-allowlisted, IP-stripped anonymous counts or scrubbed crash summaries are sent to telemetry.atd.best. See the [Privacy Policy](/privacy).
+- **Optional telemetry** is off by default. Choose basic usage, performance and resources, advanced features or crash summaries independently in Settings › Privacy. Earlier consent doesn’t carry over to the new format. Each daily summary includes counts and a separate random code to prevent double counting. Summaries exclude your content and device IDs. See the [Privacy Policy](/privacy).
 
 ## Where to go next
 

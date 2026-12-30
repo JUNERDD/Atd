@@ -4,6 +4,7 @@ import {
   Brain,
   Command,
   Info,
+  LockKeyhole,
   MousePointerClick,
   Plug,
   Settings,
@@ -20,6 +21,7 @@ import { mousePointerClickMotion } from '@atd/ui/lib/icon-motions/mouse-pointer-
 import { plugMotion } from '@atd/ui/lib/icon-motions/plug';
 import { settingsMotion } from '@atd/ui/lib/icon-motions/settings';
 import { shieldMotion } from '@atd/ui/lib/icon-motions/shield';
+import { strokeTrace } from '@atd/ui/lib/icon-motions/stroke-trace';
 import { stethoscopeMotion } from '@atd/ui/lib/icon-motions/stethoscope';
 import { zapMotion } from '@atd/ui/lib/icon-motions/zap';
 
@@ -29,6 +31,12 @@ export const settingsListedSections = [
   { id: 'agent', labelKey: 'nav.agent', icon: Bot, motion: botMotion },
   { id: 'providers', labelKey: 'nav.providers', icon: Plug, motion: plugMotion },
   { id: 'permissions', labelKey: 'nav.permissions', icon: Shield, motion: shieldMotion },
+  {
+    id: 'privacy',
+    labelKey: 'nav.privacy',
+    icon: LockKeyhole,
+    motion: [strokeTrace('path', { duration: 320 })],
+  },
   {
     id: 'computer',
     labelKey: 'nav.computer',

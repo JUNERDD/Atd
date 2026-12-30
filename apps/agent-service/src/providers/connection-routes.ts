@@ -28,6 +28,7 @@ import {
 } from './connection-view.js';
 import { modelDefaultThinkingLevel } from './default-thinking.js';
 import { connectionModelTiers, contextChoices, contextsResponse } from './context-tiers.js';
+import type { TelemetryService } from '../telemetry/index.js';
 import type { ProviderLogins } from './login.js';
 import { connectionModel, refreshCatalog, verifyModel, type ProviderStores } from './runtime.js';
 import { RENDERER_ROUTE } from '../relay-routes.js';
@@ -56,6 +57,7 @@ export function registerConnectionRoutes(
   app: FastifyInstance,
   stores: () => Promise<ProviderStores>,
   logins: ProviderLogins,
+  telemetry?: TelemetryService,
 ): void {
   const load = async (rawId: string) => {
     const opened = await stores();
@@ -236,16 +238,28 @@ export function registerConnectionRoutes(
 
   app.post<Params>('/v1/providers/:connectionId/verify', RENDERER_ROUTE, async (request) => {
     const body = parse(ProviderVerifyRequestSchema, request.body);
+    const observation = telemetry?.capture();
     const { live, ...opened } = await load(request.params.connectionId);
-    await withInferencePurpose(false, () => verifyModel(opened, live, body.modelId));
+    const started = observation?.active('performance') ? performance.now() : undefined;
+    try {
+      await withInferencePurpose(false, () => verifyModel(opened, live, body.modelId));
+      observation?.observe('provider_verify', 'completed');
+    } catch (error) {
+      observation?.observe('provider_verify', 'failed');
+      throw error;
+    } finally {
+      if (started !== undefined)
+        observation?.duration('provider_verify_duration', performance.now() - started);
+    }
     clearCredentialIssue(opened.dataDir, live.connectionId);
     return { connection: await presentStored(opened.connections, live.connectionId) };
   });
 
   app.post<Params>('/v1/providers/:connectionId/login', RENDERER_ROUTE, async (request) => {
+    const observation = telemetry?.capture();
     const { live, ...opened } = await load(request.params.connectionId);
     const options = parse(ProviderLoginRequestSchema, request.body ?? {});
-    return { login: await logins.start(opened, live, options) };
+    return { login: await logins.start(opened, live, options, observation) };
   });
 
   app.get<{ Params: { loginId: string } }>(

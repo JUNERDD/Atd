@@ -18,6 +18,8 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
   private(set) var state: UpdateStateEvent = .idle(.init())
   /// Runs after ``state`` changes.
   var onChange: (() -> Void)?
+  weak var telemetry: ShellTelemetryReporter?
+  private var download: ShellTelemetryReporter.DownloadObservation?
   private let standard: SPUStandardUserDriver
   /// Whether the session in progress runs here without windows rather than in ``standard``.
   private var quiet = false
@@ -36,7 +38,9 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
   }
 
   func installNow() {
-    install?()
+    guard let install else { return }
+    telemetry?.reportUpdateAction(.install)
+    install()
   }
 
   func show(
@@ -82,6 +86,7 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
   }
 
   func showUpdaterError(_ error: any Error, acknowledgement: @escaping () -> Void) {
+    endDownload(.failed)
     guard quiet else {
       standard.showUpdaterError(error, acknowledgement: acknowledgement)
       return
@@ -95,6 +100,8 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
   }
 
   func showDownloadInitiated(cancellation: @escaping () -> Void) {
+    endDownload(.interrupted)
+    download = telemetry?.updateDownload()
     cancelDownload = cancellation
     expectedLength = 0
     receivedLength = 0
@@ -156,6 +163,7 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
   }
 
   func dismissUpdateInstallation() {
+    endDownload(.interrupted)
     if !quiet { standard.dismissUpdateInstallation() }
     quiet = false
     cancelDownload = nil
@@ -163,11 +171,19 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
     report(.idle(.init()))
   }
 
+  /// A download completes once it is ready to install. Silent checks without a download
+  /// and already staged updates never start an observation.
+  private func endDownload(_ outcome: ShellTelemetryEvent.Download) {
+    download?(outcome)
+    download = nil
+  }
+
   // MARK: State
 
   /// Keeps Sparkle's install reply for both the panel and the standard window. It must run only
   /// once, and only ever with `.install`, the one choice either offers.
   private func becomeReady(_ reply: @escaping (SPUUserUpdateChoice) -> Void) {
+    endDownload(.completed)
     var pending: ((SPUUserUpdateChoice) -> Void)? = reply
     install = {
       pending?(.install)
@@ -177,7 +193,7 @@ final class UpdateUserDriver: NSObject, SPUUserDriver {
   }
 
   private func showReadyInStandard() {
-    standard.showReady(toInstallAndRelaunch: { [weak self] _ in self?.install?() })
+    standard.showReady(toInstallAndRelaunch: { [weak self] _ in self?.installNow() })
   }
 
   /// Hands the quiet session to the standard windows, replaying where it stands; they show the

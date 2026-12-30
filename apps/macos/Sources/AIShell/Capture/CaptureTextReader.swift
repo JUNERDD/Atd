@@ -18,6 +18,7 @@ final class CaptureTextReader {
   static let settleDelay = Duration.milliseconds(300)
 
   var onChange: ((CaptureText?) -> Void)?
+  weak var telemetry: ShellTelemetryReporter?
   private var reading: Task<Void, Never>?
 
   /// Reads `selection` (desktop points) once no other request came for `delay`: `pixels`
@@ -25,12 +26,18 @@ final class CaptureTextReader {
   func read(_ selection: CGRect, after delay: Duration = .zero, pixels: @escaping () -> CGImage?) {
     reading?.cancel()
     onChange?(nil)
+    let observe = telemetry?.advanced()
+    let duration = telemetry?.captureTiming(.ocr)
     reading = Task { [weak self] in
       if delay > .zero { try? await Task.sleep(for: delay) }
       guard !Task.isCancelled else { return }
       var scan: ScreenText.Scan?
       if let image = pixels() {
+        let start = duration == nil ? nil : MonotonicTimestampAnchor.nowUptimeNs()
         scan = await ScreenText.scan(in: image, timeout: Self.timeout, glyphs: true)
+        guard !Task.isCancelled else { return }
+        if let start { duration?((MonotonicTimestampAnchor.nowUptimeNs() &- start) / 1_000_000) }
+        observe?(.ocr(scan == nil ? .failed : .completed))
       }
       guard !Task.isCancelled, let self else { return }
       reading = nil

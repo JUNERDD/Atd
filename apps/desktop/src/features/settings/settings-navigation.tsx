@@ -2,11 +2,11 @@ import { createContext, useCallback, useContext, useLayoutEffect, useRef, useSta
 import type { SettingsSectionId } from './settings-sections';
 
 /** A sub-page the settings search opens before revealing a setting on it. */
-export type SettingsSearchPage = 'panelBackground' | 'modelAliases';
+export type SettingsSearchPage = 'panelBackground' | 'modelAliases' | 'telemetryPreview';
 
 /**
  * The page a search result enters its section at: `page`, or the section's top-level page when
- * null. Each request has a new nonce, which a section with sub-pages (General) follows once by
+ * null. Each request has a new nonce, which a section with sub-pages follows once by
  * resetting its page history there; the others ignore it.
  */
 export interface SettingsPageTarget {

@@ -153,6 +153,9 @@ export async function installManagedLaunchTrigger(): Promise<{ installed: boolea
         if (!admission.ok) throw new Error(admission.reason);
         tracked = { parentSessionId, key: admission.record.key, record: admission.record };
       }
+      const observation = tracked
+        ? parentBySession(tracked.parentSessionId)?.observation()
+        : undefined;
       try {
         if (tracked) assertRegisteredModel(launch, tracked.record);
         const modelRuntime = taskId ? hostForTask(taskId)?.childRuntime : undefined;
@@ -187,8 +190,10 @@ export async function installManagedLaunchTrigger(): Promise<{ installed: boolea
             closeTranscript();
           }
         };
+        observation?.observe('subagent_launch', 'completed');
         return child;
       } catch (error) {
+        observation?.observe('subagent_launch', 'failed');
         if (tracked) trackChildEnd(tracked.parentSessionId, tracked.key);
         throw error;
       }

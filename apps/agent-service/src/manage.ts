@@ -16,9 +16,11 @@ import { registerSettingsRoutes } from './settings/routes.js';
 import type { SettingsStore } from './settings/store.js';
 import { registerTaskManageRoutes } from './tasks/manage.js';
 import { registerPreviewRoute } from './tasks/preview.js';
+import type { TelemetryService } from './telemetry/index.js';
 import { registerViewRoutes } from './views/routes.js';
 
 export interface ManageContext {
+  telemetry?: TelemetryService | undefined;
   config: ServiceConfig;
   ledger: Ledger;
   manager: RunnerManager;
@@ -40,11 +42,13 @@ export interface ManageContext {
  */
 export function registerManageRoutes(app: FastifyInstance, ctx: ManageContext): void {
   registerProviderRoutes(app, {
+    telemetry: ctx.telemetry,
     serviceId: ctx.config.serviceId,
     dataDir: ctx.config.paths.root,
   });
   registerCommandRoutes(app, {
     dataDir: ctx.config.paths.root,
+    telemetry: ctx.telemetry,
     launch: { paths: ctx.config.paths, ledger: ctx.ledger, manager: ctx.manager },
     log: ctx.log,
   });

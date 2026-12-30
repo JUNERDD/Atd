@@ -1,0 +1,15 @@
+{
+  "name": "@atd/telemetry-ops",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node console/build.mjs && node build.mjs"
+  },
+  "dependencies": {
+    "jose": "6.2.18"
+  },
+  "devDependencies": {
+    "d3": "7.9.0",
+    "esbuild": "0.28.2"
+  }
+}

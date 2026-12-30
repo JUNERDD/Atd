@@ -4,27 +4,20 @@ import {
   type Automation,
   type AutomationRun,
   type AutomationRunReason,
-  type FolderRef,
 } from '@atd/agent-contracts';
+import type { TelemetryObservation } from '../telemetry/index.js';
 import { chainedTo } from './chain.js';
 import { ConsolidationRuns } from './consolidate-run.js';
-import {
-  CHANGED_SINCE_FIRE,
-  decideFire,
-  fireFingerprint,
-  stillFrozen,
-  type FrozenComputer,
-} from './computer-fire.js';
+import { CHANGED_SINCE_FIRE, stillFrozen } from './computer-fire.js';
 import { endedSettlement } from './computer-outcome.js';
 import type { EngineDeps } from './engine-deps.js';
-import { absoluteFiles, type FolderWatch } from './folder-watch.js';
+import type { FolderWatch } from './folder-watch.js';
 import { launchRun, launchSettlement, type LaunchDeps } from './launch-run.js';
 import type { RunEnd } from './outcome.js';
-import { fireFacts, type FireFacts, type Upstream } from './prompt.js';
+import { issueReceipt, observeSettlement, type FireExtras, type Queued } from './receipt.js';
 import {
   AUTOMATION_GONE,
   previousDelivered,
-  recordFire,
   settleRun,
   skipFire,
   type FireRequest,
@@ -42,25 +35,6 @@ import { RunSupervisor, type WatchedRun } from './supervisor.js';
 const MAX_RUNS_AT_ONCE = 2;
 /** Chained fires allowed after the run that started a chain. */
 export const MAX_CHAIN_DEPTH = 3;
-
-/** What a fire carries besides its request. */
-export interface FireExtras {
-  folder?: FolderRef;
-  upstream?: Upstream;
-  /** Chained fires before this one (0: no other automation fired it). */
-  depth: number;
-}
-
-interface Queued {
-  automationId: string;
-  record: AutomationRun;
-  taskId: string;
-  facts: FireFacts;
-  filePaths: string[];
-  depth: number;
-  /** What a computer automation's receipt froze. */
-  frozen?: FrozenComputer;
-}
 
 export class Dispatcher {
   readonly supervisor: RunSupervisor;
@@ -91,8 +65,8 @@ export class Dispatcher {
       dataDir: deps.paths.root,
       log: deps.log,
       now: deps.now,
-      settle: (automationId, recordId, result, depth, answer) =>
-        this.settle(automationId, recordId, result, depth, answer),
+      settle: (automationId, recordId, result, depth, answer, observation) =>
+        this.settle(automationId, recordId, result, depth, answer, observation),
       released: () => this.pump(),
     });
   }
@@ -112,36 +86,16 @@ export class Dispatcher {
     now: number,
     extras: FireExtras,
   ): Promise<AutomationRun | null> {
-    const recordId = randomUUID();
-    const fingerprint = await fireFingerprint(automation, this.deps.paths.root);
-    const unresolved = extras.upstream?.unresolved ?? false;
-    const receipt = await this.deps.store.change((draft) => {
-      const live = draft.definitions.automations.find((item) => item.id === automation.id);
-      if (!live) return null;
-      const state = draft.state.automations[live.id];
-      const decision = decideFire(live, state, this.deps.computer, fingerprint, unresolved);
-      const blocked = 'blocked' in decision ? decision.blocked : undefined;
-      const fired = recordFire(draft, live, request, now, recordId, blocked);
-      return fired && { ...fired, frozen: 'frozen' in decision ? decision.frozen : undefined };
-    });
-    if (!receipt?.fired) return receipt?.record ?? null;
-    // Only once the receipt is durable do the files count as handled (decision D8). A snapshot
-    // that cannot be written may fire the files again later; the run itself still starts.
-    if (request.files?.length)
-      await this.folderWatch
-        .consume(automation.id, request.files)
-        .catch(
-          this.onWarn(automation.id, 'Fired files could not be marked in the folder snapshot.'),
-        );
-    this.queue.push({
-      automationId: automation.id,
-      record: receipt.record,
-      taskId: randomUUID(),
-      facts: fireFacts(request, now, extras.folder?.name, extras.upstream),
-      filePaths: extras.folder ? absoluteFiles(extras.folder, request.files ?? []) : [],
-      depth: extras.depth,
-      ...(receipt.frozen ? { frozen: receipt.frozen } : {}),
-    });
+    const receipt = await issueReceipt(
+      this.deps,
+      this.folderWatch,
+      automation,
+      request,
+      now,
+      extras,
+    );
+    if (!receipt?.queued) return receipt?.record ?? null;
+    this.queue.push(receipt.queued);
     this.pump();
     return receipt.record;
   }
@@ -153,10 +107,13 @@ export class Dispatcher {
     request: FireRequest,
     now: number,
   ): Promise<void> {
-    await this.deps.store.change((draft) => {
+    const observation = this.deps.telemetry?.capture();
+    const recordId = randomUUID();
+    const record = await this.deps.store.change((draft) => {
       const live = draft.definitions.automations.find((item) => item.id === automationId);
-      if (live) skipFire(draft, live, reason, request, now, randomUUID());
+      return live && skipFire(draft, live, reason, request, now, recordId);
     });
+    if (record?.id === recordId) observation?.observe('automation_result', 'skipped');
   }
 
   /** Settles a record with its result, then fires the automations chained to that result. */
@@ -166,12 +123,16 @@ export class Dispatcher {
     result: Settlement,
     depth: number,
     answer: string,
+    observation?: TelemetryObservation,
   ): Promise<void> {
     const now = this.deps.now();
     const settled = await this.deps.store.change((draft) =>
       settleRun(draft, automationId, recordId, result, now),
     );
-    if (settled) await this.chain(automationId, settled, depth, answer, now);
+    if (settled) {
+      observeSettlement(observation, settled.outcome);
+      await this.chain(automationId, settled, depth, answer, now);
+    }
   }
 
   /** Resolves once no dispatch, settlement or run end is in flight. */
@@ -206,7 +167,7 @@ export class Dispatcher {
       // Once stopped, nothing more starts.
       if (this.shutdown.signal.aborted) return;
       const settleEntry = (s: Settlement) =>
-        this.settle(entry.automationId, entry.record.id, s, entry.depth, '');
+        this.settle(entry.automationId, entry.record.id, s, entry.depth, '', entry.observation);
       if (!automation) return await settleEntry(AUTOMATION_GONE);
       // Only non-manual fires skip while paused; Run now still starts.
       const paused = !automation.enabled || this.deps.store.data.definitions.paused;
@@ -215,7 +176,7 @@ export class Dispatcher {
         return;
       }
       if (automation.action.kind === 'consolidateMemory') {
-        this.consolidations.start(automation, entry.record.id, entry.depth);
+        this.consolidations.start(automation, entry.record.id, entry.depth, entry.observation);
         return;
       }
       if (!stillFrozen(automation, entry.frozen)) {
@@ -253,6 +214,7 @@ export class Dispatcher {
         maxDurationMs: automation.policy.maxDurationMinutes * 60_000,
         depth: entry.depth,
         timedOut: false,
+        observation: entry.observation,
       });
     } catch (error) {
       this.onWarn(entry.automationId, 'An automation run could not be dispatched.')(error);
@@ -303,7 +265,14 @@ export class Dispatcher {
           ),
         );
     const result = endedSettlement(end, automation, this.deps.computer);
-    await this.settle(run.automationId, run.recordId, result, run.depth, end.answer);
+    await this.settle(
+      run.automationId,
+      run.recordId,
+      result,
+      run.depth,
+      end.answer,
+      run.observation,
+    );
   }
 
   private async chain(

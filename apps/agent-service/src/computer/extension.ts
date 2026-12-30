@@ -1,5 +1,6 @@
 import type { ExtensionFactory } from '@earendil-works/pi-coding-agent';
 import { COMPUTER_TOOL, type ComputerDetails } from '@atd/agent-contracts';
+import { runObservation } from '../telemetry/index.js';
 import type { HarnessDeps } from '../harness/deps.js';
 import { ResourceStore } from '../resources.js';
 import { isUnattendedRun } from '../unattended.js';
@@ -116,14 +117,34 @@ export function computerExtension(deps: HarnessDeps): ExtensionFactory {
           if (hasLoneSurrogate(params))
             refuse(base, 'The call contains invalid Unicode; nothing was sent.');
           const blockImages = () => pi.getSettings().images?.blockImages === true;
-          beginComputerActivity(base, call);
+          const target = beginComputerActivity(base, call);
+          const observation = runObservation(ctx.telemetry, runId);
+          const started =
+            observation?.active('advanced') && observation.active('performance')
+              ? performance.now()
+              : undefined;
+          observation?.observe('computer_operation', operationGroup(call.action));
+          if (target) observation?.observe('computer_target', target);
           try {
             const answer = await operate(base, call, blockImages);
-            finishComputerActivity(base, answer.details);
-            return complete(base, call, answer, toolContext);
+            const outcome = finishComputerActivity(base, answer.details);
+            const result = complete(base, call, answer, toolContext);
+            observation?.observe('computer_result', outcome);
+            return result;
           } catch (error) {
             failComputerActivity(base, error);
+            const cancelled =
+              signal?.aborted ||
+              (error instanceof ComputerRefusal && error.error?.code === 'cancelled');
+            observation?.observe('computer_result', cancelled ? 'cancelled' : 'failed');
             return refusalResult(base, call.action, error);
+          } finally {
+            if (
+              started !== undefined &&
+              observation?.active('advanced') &&
+              observation.active('performance')
+            )
+              observation.duration('computer_duration', performance.now() - started);
           }
         },
       });
@@ -227,5 +248,23 @@ function dispatch(
       return runStatus(ctx, call.actionIds);
     case 'release':
       return runRelease(ctx, call.targetRefId);
+  }
+}
+
+function operationGroup(action: ComputerCall['action']) {
+  switch (action) {
+    case 'requestAccess':
+      return 'access';
+    case 'act':
+    case 'observe':
+      return action;
+    case 'shareScreen':
+    case 'watchScreen':
+    case 'stopSharing':
+      return 'sharing';
+    case 'release':
+    case 'status':
+    case 'targets':
+      return 'other';
   }
 }

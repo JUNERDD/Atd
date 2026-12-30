@@ -35,13 +35,13 @@ extension WebViewHost {
     let crashTotal = crashes.count
     recordCrashTelemetry(countInWindow: crashTotal, exhausted: crashTotal > 3)
 
+    services.telemetry.reportWebContentRecovery(exhausted: crashTotal > 3)
     guard crashTotal <= 3 else {
       Self.log.fault("The \(self.role.rawValue) page keeps crashing; not rebuilding it again.")
       onCrashLoopExhausted?()
       return
     }
     replaceAndLoadWebView()
-    services.telemetry.reportWebContentRecovered()
   }
 
   /// Triggered from ``WindowRecoveryView``'s `Reload Page` action: resets the 60s crash counter,

@@ -13,6 +13,7 @@ import {
 import { HighlightedText } from '@atd/ui/components/highlighted-text';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { isComposingKey, useCompositionQuery } from '@atd/ui/lib/ime';
+import { reportTelemetryEvent } from '../../client/telemetry';
 import { IconButton } from '../../components/icon-button';
 import { revealSettingsAnchor } from './reveal-settings-anchor';
 import type { SettingsSearchPage } from './settings-navigation';
@@ -74,6 +75,7 @@ export function SettingsNavPanel({
     // A control outside every section (the language selector) stays on the current page; the
     // navigation still runs so the drawer closes.
     onNavigate(result.section ?? current, () => {
+      reportTelemetryEvent({ kind: 'usage', event: 'settings_navigation', bucket: 'search' });
       search.change('');
       // A setting on a sub-page opens that page; any other returns a section with sub-pages to
       // its top-level page.
@@ -143,7 +145,10 @@ export function SettingsNavPanel({
       disabled,
       onPointerEnter: () => preloadSettingsSection(id),
       onFocus: () => preloadSettingsSection(id),
-      onClick: () => onNavigate(id),
+      onClick: () =>
+        onNavigate(id, () => {
+          reportTelemetryEvent({ kind: 'usage', event: 'settings_navigation', bucket: 'section' });
+        }),
       onKeyDown: onRowKeyDown,
     };
   }

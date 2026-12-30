@@ -48,7 +48,7 @@ import {
 } from './tasks/run-status.js';
 import { isBackgroundOrigin } from './tasks/submit-options.js';
 import { TaskQueue } from './tasks/task-queue.js';
-import type { TelemetryService } from './telemetry/index.js';
+import { runObservation, type TelemetryService } from './telemetry/index.js';
 import {
   finishRunPreparation,
   promptWithPreparation,
@@ -231,7 +231,7 @@ export class TaskRunner {
       path.join(this.ctx.paths.auditDir, `${run.id}.jsonl`),
       this.ctx.log,
     );
-    recordPreparationQueue(run.createdAt);
+    recordPreparationQueue(run.createdAt, runObservation(this.ctx.telemetry, run.id));
     try {
       await timePreparation('running_status', () =>
         this.setStatus({ runId: run.id, status: 'running' }),

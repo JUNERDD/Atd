@@ -1,6 +1,7 @@
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { Type, type Static } from 'typebox';
 import { Compile } from 'typebox/compile';
+import type { TelemetryObservation } from './telemetry/index.js';
 import {
   APP_INFERENCE,
   InferenceClock,
@@ -98,8 +99,8 @@ export class GenerationClock {
    * Reads one session event and returns what to record now: an `app-thinking` entry for each
    * thought it ended and, at an assistant message's end, its `app-generation` entry when timed.
    */
-  observe(event: GenerationEvent): GenerationEntry[] {
-    const timings: GenerationEntry[] = this.inference.observe(event).map((data) => ({
+  observe(event: GenerationEvent, observation?: TelemetryObservation): GenerationEntry[] {
+    const timings: GenerationEntry[] = this.inference.observe(event, observation).map((data) => ({
       customType: APP_INFERENCE,
       data,
     }));

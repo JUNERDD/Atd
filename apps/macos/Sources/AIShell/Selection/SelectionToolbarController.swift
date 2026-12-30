@@ -61,15 +61,20 @@ final class SelectionToolbarController {
     self.wps = wpsAdapter
     self.probeRunner = SelectionToolbarProbeRunner(
       ring: services.decisionRings.selection, wps: wpsAdapter)
-    panel.onAsk = { [weak self] in
-      let text = self?.practice.text
-      self?.dismiss()
-      self?.onAsk?(text)
+    panel.onAsk = { [weak self, telemetry = services.telemetry] in
+      guard let self else { return }
+      let text = practice.text
+      dismiss()
+      if text == nil { telemetry.advanced()?(.selection(.ask)) }
+      onAsk?(text)
     }
-    panel.onCommand = { [weak self] launch in
-      let isPractice = self?.practice.text != nil
-      self?.dismiss()
-      if !isPractice { self?.onCommand?(launch) }
+    panel.onCommand = { [weak self, telemetry = services.telemetry] launch in
+      guard let self else { return }
+      let isPractice = practice.text != nil
+      dismiss()
+      guard !isPractice else { return }
+      telemetry.advanced()?(.selection(.command))
+      onCommand?(launch)
     }
     panel.onPick = { [weak self] id, values in
       if self?.practice.text == nil { self?.onPick?(id, values) }

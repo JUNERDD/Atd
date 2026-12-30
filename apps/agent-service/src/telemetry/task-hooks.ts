@@ -1,9 +1,9 @@
 import {
-  bucketTelemetryDurationMs,
   type AgentTask,
   type RunStatus,
   type TaskRun,
-  type TelemetryErrorCategory,
+  TELEMETRY_KINDS,
+  type TelemetryKind,
   type TelemetryNonEmptyErrorCategory,
   type TelemetryTaskStatus,
   type TelemetryTriggerKind,
@@ -12,69 +12,62 @@ import { AuthRequired } from '../credentials.js';
 import { ConflictError, DrainingError, UpstreamError } from '../errors.js';
 import { LedgerNotFound } from '../ledger.js';
 import type { TelemetryService } from './service.js';
-
-const EPHEMERAL_RUN_TRACK_LIMIT = 512;
+import type { TelemetryObservation } from './observation.js';
 
 interface RunTrackingState {
-  shortcutRuns: Set<string>;
-  runStartTimes: Map<string, number>;
+  fromShortcut: boolean;
+  followUp: boolean;
+  started?: number;
+  observation: TelemetryObservation;
 }
 
-const runTrackingByService = new WeakMap<TelemetryService, RunTrackingState>();
+const runs = new WeakMap<TelemetryService, Map<string, RunTrackingState>>();
 
-function trackingFor(telemetry: TelemetryService): RunTrackingState {
-  let state = runTrackingByService.get(telemetry);
-  if (!state) {
-    state = { shortcutRuns: new Set(), runStartTimes: new Map() };
-    runTrackingByService.set(telemetry, state);
-  }
-  return state;
-}
-
-/** Tracks a run launched from a command shortcut so `task.finished` records `shortcut`. */
-export function noteShortcutRun(telemetry: TelemetryService | undefined, runId: string): void {
-  if (!telemetry) return;
-  const { shortcutRuns } = trackingFor(telemetry);
-  shortcutRuns.add(runId);
-  while (shortcutRuns.size > EPHEMERAL_RUN_TRACK_LIMIT) {
-    const oldest = shortcutRuns.values().next().value;
-    if (oldest === undefined) break;
-    shortcutRuns.delete(oldest);
-  }
-}
-
-/** Records the execution start timestamp for coarse duration bucketing on run completion. */
-export function noteRunStarted(
+export function noteRunAccepted(
   telemetry: TelemetryService | undefined,
+  observation: TelemetryObservation | undefined,
   runId: string,
-  nowMs = Date.now(),
-): void {
-  if (!telemetry) return;
-  const { runStartTimes } = trackingFor(telemetry);
-  runStartTimes.set(runId, nowMs);
-  while (runStartTimes.size > EPHEMERAL_RUN_TRACK_LIMIT) {
-    const oldest = runStartTimes.keys().next().value;
-    if (oldest === undefined) break;
-    runStartTimes.delete(oldest);
+  fromShortcut: boolean,
+  followUp: boolean,
+) {
+  if (!telemetry || !observation) return;
+  if (!TELEMETRY_KINDS.some((kind) => observation.active(kind))) return;
+  observation.observe('task_accepted', followUp ? 'follow_up' : 'new');
+  const tracked = runs.get(telemetry) ?? new Map<string, RunTrackingState>();
+  tracked.set(runId, {
+    observation,
+    followUp: observation.active('advanced') && followUp,
+    fromShortcut: observation.active('advanced') && fromShortcut,
+  });
+  runs.set(telemetry, tracked);
+  if (tracked.size > 512) {
+    const first = tracked.keys().next().value;
+    if (first !== undefined) tracked.delete(first);
   }
 }
 
-function consumeRunMetadata(
-  telemetry: TelemetryService,
-  runId: string,
-  fallbackCreatedAt: string,
-  nowMs = Date.now(),
-): { fromShortcut: boolean; durationMs: number } {
-  const state = trackingFor(telemetry);
-  const fromShortcut = state.shortcutRuns.delete(runId);
-  const started = state.runStartTimes.get(runId);
-  state.runStartTimes.delete(runId);
-  if (started !== undefined) return { fromShortcut, durationMs: Math.max(0, nowMs - started) };
-  const createdMs = Date.parse(fallbackCreatedAt);
-  return {
-    fromShortcut,
-    durationMs: Number.isNaN(createdMs) ? 0 : Math.max(0, nowMs - createdMs),
-  };
+export function forgetRunTracking(telemetry: TelemetryService, kind: TelemetryKind) {
+  const tracked = runs.get(telemetry);
+  if (!tracked) return;
+  for (const [id, state] of tracked) {
+    if (kind === 'advanced') {
+      state.fromShortcut = false;
+      state.followUp = false;
+    }
+    if (kind === 'performance') delete state.started;
+    const { observation } = state;
+    if (!TELEMETRY_KINDS.some((kind) => observation.active(kind))) tracked.delete(id);
+  }
+}
+
+export function runObservation(telemetry: TelemetryService | undefined, runId: string) {
+  return telemetry && runs.get(telemetry)?.get(runId)?.observation;
+}
+
+/** Do not reset on continuation after a confirmation or an input request. */
+export function noteRunStarted(telemetry: TelemetryService | undefined, runId: string) {
+  const state = telemetry && runs.get(telemetry)?.get(runId);
+  if (state?.observation.active('performance')) state.started ??= performance.now();
 }
 
 /** Coarse provenance of a run failure so telemetry classifies errors without reading user text. */
@@ -235,7 +228,6 @@ function toTelemetryTaskStatus(status: RunStatus): TelemetryTaskStatus | null {
   }
 }
 
-/** Emits coarse `task.finished` usage telemetry and `error.captured` for unexpected service failures. */
 export function recordTaskRunTelemetry(
   telemetry: TelemetryService | undefined,
   task: { origin?: AgentTask['origin'] | undefined },
@@ -245,40 +237,39 @@ export function recordTaskRunTelemetry(
   failure?: RunFailureContext,
 ): void {
   if (!telemetry) return;
-  const telemetryStatus = toTelemetryTaskStatus(status);
-  const { fromShortcut, durationMs } = consumeRunMetadata(telemetry, run.id, run.createdAt);
-  if (!telemetryStatus) return;
-
-  const errorCategory: TelemetryErrorCategory =
-    telemetryStatus === 'failed' ? classifyTaskErrorCategory(errorText, failure) : 'none';
-
-  void telemetry.recordTaskFinished({
-    triggerKind: resolveTaskTriggerKind(task, run, fromShortcut),
-    status: telemetryStatus,
-    errorCategory,
-    durationBucket: bucketTelemetryDurationMs(durationMs),
-  });
-
-  if (
-    telemetryStatus === 'failed' &&
-    failure?.kind === 'unexpected' &&
-    (errorCategory === 'internal' || errorCategory === 'crash')
-  ) {
-    void telemetry.recordErrorCaptured('service', errorCategory);
+  const state = runs.get(telemetry)?.get(run.id);
+  if (!state) return;
+  runs.get(telemetry)?.delete(run.id);
+  const result = toTelemetryTaskStatus(status);
+  if (!result) return;
+  const { observation, started, fromShortcut } = state;
+  observation.observe('task_result', result);
+  if (observation.active('advanced')) {
+    if (run.snapshot.fromCommand === true) observation.observe('command_result', result);
+    observation.observe(
+      'task_trigger',
+      resolveTaskTriggerKind(state.followUp ? {} : task, run, fromShortcut),
+    );
   }
+  if (started !== undefined) observation.duration('task_duration', performance.now() - started);
+  if (result !== 'failed' || (!observation.active('performance') && !observation.active('crash')))
+    return;
+  const category = classifyTaskErrorCategory(errorText, failure);
+  observation.observe('task_failure', category);
+  if (failure?.kind === 'unexpected' && category === 'internal')
+    observation.observe('service_error', category);
 }
 
-/** Emits `error.captured` when an unexpected exception escapes run orchestration outside `TaskRunner`. */
 export function recordUnexpectedServiceError(
   telemetry: TelemetryService | undefined,
+  runId: string,
   error: unknown,
 ): void {
-  if (!telemetry) return;
+  const observation = runObservation(telemetry, runId);
+  if (!observation?.active('crash')) return;
   const category = classifyTaskErrorCategory(error instanceof Error ? error.message : '', {
     kind: 'unexpected',
     cause: error,
   });
-  if (category === 'internal' || category === 'crash') {
-    void telemetry.recordErrorCaptured('service', category);
-  }
+  if (category === 'internal') observation.observe('service_error', category);
 }

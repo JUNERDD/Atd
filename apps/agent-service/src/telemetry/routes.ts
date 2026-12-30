@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
   parse,
-  RendererTelemetryEventRequestSchema,
+  RendererTelemetryEnvelopeSchema,
   ShellTelemetryBatchRequestSchema,
   type ShellTelemetryBatchResponse,
   type TelemetryEventAck,
@@ -22,8 +22,8 @@ export function registerTelemetryRoutes(app: FastifyInstance, telemetry: Telemet
   );
 
   app.post('/v1/telemetry/events', RENDERER_ROUTE, async (request): Promise<TelemetryEventAck> => {
-    const body = parse(RendererTelemetryEventRequestSchema, request.body);
-    return { accepted: await telemetry.recordRendererEvent(body) };
+    const body = parse(RendererTelemetryEnvelopeSchema, request.body);
+    return { accepted: telemetry.recordRendererEvent(body.event, body.occurredAtMs) };
   });
 
   app.post(
@@ -31,7 +31,7 @@ export function registerTelemetryRoutes(app: FastifyInstance, telemetry: Telemet
     SHELL_ROUTE,
     async (request): Promise<ShellTelemetryBatchResponse> => {
       const body = parse(ShellTelemetryBatchRequestSchema, request.body);
-      return { accepted: await telemetry.recordShellBatch(body.events) };
+      return { accepted: telemetry.recordShellBatch(body.events) };
     },
   );
 }

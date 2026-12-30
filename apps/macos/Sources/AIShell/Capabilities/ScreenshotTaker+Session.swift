@@ -7,6 +7,7 @@ extension ScreenshotTaker {
   /// How a session went: refused before anything showed because Screen Recording is not
   /// granted, or ended with its outcome over what it presented.
   enum SessionRun {
+    case handoffCancelled
     case notPermitted
     case ended(CaptureSession.Outcome, CapturePresentation)
   }
@@ -52,10 +53,27 @@ extension ScreenshotTaker {
   func runSession(
     reopening: ReopenBase?, request: ScreenshotRequest, writeTargets: WriteTargets?
   ) async throws(BridgeError) -> SessionEnd {
+    // The bridge also answers "cancelled" after a copy, save or pin. Count the session's
+    // actual outcome here, before converting it to the attachment-oriented bridge result.
+    let observe = reopening == nil ? telemetry?.advanced() : nil
+    var result = ShellTelemetryEvent.Capture.failed
+    defer { observe?(.capture(result)) }
     switch try await run(reopening: reopening, request: request, writeTargets: writeTargets) {
+    case .handoffCancelled:
+      result = .cancelled
+      throw BridgeError("The screenshot was cancelled.")
     case .notPermitted:
+      result = .denied
       return .notPermitted
     case .ended(let outcome, let presented):
+      result =
+        switch outcome {
+        case .cancelled, .wantsAccessibility: .cancelled
+        case .failed: .failed
+        case .record: .recording
+        case .longScreenshot, .copiedLongScreenshot, .savedLongScreenshot: .longScreenshot
+        case .confirmed, .launched, .copied, .saved, .pinned, .textResult: .screenshot
+        }
       return try end(outcome, presented: presented, editing: reopening != nil)
     }
   }
@@ -68,7 +86,7 @@ extension ScreenshotTaker {
     // wallpaper and the menu bar, so the grant is checked on every capture before anything shows.
     guard CGPreflightScreenCaptureAccess() else {
       guard await ShortcutRelease.waitForHandoff() else {
-        throw BridgeError("The screenshot was cancelled.")
+        return .handoffCancelled
       }
       requestScreenAccess()
       return .notPermitted
@@ -97,6 +115,8 @@ extension ScreenshotTaker {
         regions: reopening == nil ? regions : CaptureRegionMemory(),
         options: options(for: request, reopening: reopening), makeEditor: makeEditor)
       self.session = session
+      session.reader.telemetry = telemetry
+      session.observeFirstFreeze = telemetry?.captureTiming(.freeze)
       session.longScreenshot.snapshot = snapshot
       if reopening == nil { session.begin(windows: snapshot.windows) }
       presented = try await session.present(
@@ -109,7 +129,7 @@ extension ScreenshotTaker {
       restorePanel()
       if DisplayFreezer.isPermissionError(error) {
         guard await ShortcutRelease.waitForHandoff() else {
-          throw BridgeError("The screenshot was cancelled.")
+          return .handoffCancelled
         }
         requestScreenAccess()
         return .notPermitted

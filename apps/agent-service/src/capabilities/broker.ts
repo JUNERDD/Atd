@@ -1,4 +1,5 @@
 import type { CapabilityConsumerKind, CapabilityModuleDescriptor } from '@atd/agent-contracts';
+import { runObservation, type TelemetryService } from '../telemetry/index.js';
 import type { Logger } from '../logging.js';
 import type { CapabilityAudit } from './audit.js';
 import {
@@ -23,6 +24,7 @@ import type { HostRegistration } from './registry.js';
 import { checkInput, checkProduced, checkSize } from './validation.js';
 
 export interface BrokerDeps extends AuthorizeDeps {
+  telemetry?: TelemetryService | undefined;
   audit: CapabilityAudit;
   log: Logger;
 }
@@ -84,7 +86,11 @@ export class CapabilityBroker {
   ): Promise<unknown> {
     const started = Date.now();
     let authorized: Authorized | undefined;
-    let outcome = 'ok';
+    let failureCode: string | undefined;
+    const observation =
+      caller.kind === 'task'
+        ? runObservation(this.deps.telemetry, caller.runId)
+        : this.deps.telemetry?.capture();
     // Hosts the call asked to reach, in order: its first host, then each one `allowsHost` was
     // asked about; when the call was denied, the last one is the host that was refused.
     const hosts: string[] = [];
@@ -157,10 +163,17 @@ export class CapabilityBroker {
       return value;
     } catch (error) {
       const failure = this.failed(opId, error);
-      outcome = failure.code;
+      failureCode = failure.code;
       throw failure;
     } finally {
-      this.audit(caller, opId, authorized, outcome, started, hosts);
+      this.audit(caller, opId, authorized, failureCode ?? 'ok', started, hosts);
+      observation?.observe(
+        'capability_caller',
+        caller.kind === 'task' || caller.kind === 'renderer' ? caller.kind : 'plugin',
+      );
+      observation?.observe('capability_result', capabilityResult(failureCode));
+      if (observation?.active('advanced') && observation.active('performance'))
+        observation.duration('capability_duration', Date.now() - started);
     }
   }
 
@@ -291,5 +304,24 @@ export class CapabilityBroker {
       outcome,
       durationMs: Date.now() - started,
     });
+  }
+}
+
+/** Host-defined failure codes are untrusted strings. Collapse all unrecognized ones. */
+function capabilityResult(code: string | undefined) {
+  switch (code) {
+    case undefined:
+      return 'completed';
+    case 'capability_denied':
+      return 'denied';
+    case 'capability_gone':
+    case 'capability_unavailable':
+      return 'unavailable';
+    case 'cancelled':
+      return 'cancelled';
+    case 'timeout':
+      return 'timeout';
+    default:
+      return 'failed';
   }
 }

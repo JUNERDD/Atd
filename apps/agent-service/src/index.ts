@@ -116,7 +116,7 @@ export async function createService(
     log,
   });
   const events = new EventLog(config.serviceId, config.epoch);
-  const confirms = new ConfirmStore(ledger, events, log);
+  const confirms = new ConfirmStore(ledger, events, log, telemetry);
   const resources = new ResourceStore(ledger, config.paths);
   // The unified capability layer (plan T0). Authorization reads installed plugins from the plugin
   // host (plugins/permissions.ts); consent prompts wait only while a settings window can show them
@@ -125,6 +125,7 @@ export async function createService(
   const pluginNotices = new PluginNotices(pluginPermissions);
   const consentUi = new PluginConsentUi(config.paths.root, log, pluginNotices);
   const capabilityLayer = await createCapabilityLayer({
+    telemetry,
     paths: config.paths,
     log,
     plugins: pluginPermissions,
@@ -212,6 +213,7 @@ export async function createService(
   plugins.attachAgent({ paths: config.paths, ledger, manager, events });
   // After recovery and before any run dispatches: its reconciliation may cancel queued runs.
   const automations = await AutomationService.create({
+    telemetry,
     paths: config.paths,
     ledger,
     events,
@@ -336,6 +338,6 @@ export async function createService(
     stop: () => (stopped ??= stopService()),
   };
   stopping = handle.stop;
-  void telemetry.recordSessionStarted();
+  telemetry.recordSessionStarted();
   return handle;
 }

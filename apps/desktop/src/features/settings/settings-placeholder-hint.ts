@@ -8,6 +8,7 @@ import type { SettingsAppsTarget, SettingsInstallReviewTarget } from './use-sett
  */
 export type SettingsPlaceholderHint =
   | 'aliases'
+  | 'telemetry-preview'
   | 'editor'
   | 'installed-apps'
   | 'app-detail'
@@ -31,6 +32,11 @@ export function resolveSettingsPlaceholderHint(
   targets: SettingsPlaceholderTargets,
 ): SettingsPlaceholderHint | undefined {
   switch (section) {
+    case 'privacy':
+      return targets.pageTarget?.section === 'privacy' &&
+        targets.pageTarget.page === 'telemetryPreview'
+        ? 'telemetry-preview'
+        : undefined;
     case 'providers':
       return targets.pageTarget?.section === 'providers' &&
         targets.pageTarget.page === 'modelAliases'

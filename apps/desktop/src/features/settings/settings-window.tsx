@@ -29,6 +29,7 @@ import {
   MemorySettings,
   PermissionsSettings,
   preloadSettingsSection,
+  PrivacySettings,
   ProviderSettingsForm,
   ServiceSettings,
 } from './settings-section-loaders';
@@ -60,6 +61,7 @@ import { SettingsUnsavedChangesDialog } from './settings-unsaved-changes-dialog'
 import { useSettingsKeys } from './use-settings-keys';
 import { initialSettingsSection, useSettingsSection } from './use-settings-section';
 import './settings.css';
+import './settings-form.css';
 
 preloadSettingsSection(initialSettingsSection());
 
@@ -93,11 +95,12 @@ export function SettingsWindow() {
   useAppLanguage(snapshot?.language);
   useAppTheme(snapshot);
 
-  // The sections share one scroller: each opens at its top, unless a search reveal scrolls later.
+  // Privacy details open at the top even when the selected sample was far down the list.
+  const privacyDepth = section === 'privacy' ? pages?.depth : undefined;
   const viewport = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (viewport.current) viewport.current.scrollTop = 0;
-  }, [section]);
+  }, [section, privacyDepth]);
 
   useSettingsKeys(recording, {
     search: () => {
@@ -133,7 +136,7 @@ export function SettingsWindow() {
       <Activity mode={shown ? 'visible' : 'hidden'}>
         <SettingsSectionActiveContext value={shown}>
           {/* `hidden` lets the layout rules find the shown page (settings.css). */}
-          <div className="settings-page" hidden={!shown}>
+          <div className="settings-page" data-section={id} hidden={!shown}>
             <Suspense
               fallback={
                 <SettingsPagePlaceholder
@@ -246,6 +249,10 @@ export function SettingsWindow() {
                           ) : (
                             <>
                               {page('permissions', <PermissionsSettings snapshot={snapshot} />)}
+                              {page(
+                                'privacy',
+                                <PrivacySettings snapshot={snapshot} activePage={nav.pageTarget} />,
+                              )}
                               {page('computer', <ComputerSettings snapshot={snapshot} />)}
                               {page(
                                 'extensions',

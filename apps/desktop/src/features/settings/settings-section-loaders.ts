@@ -24,6 +24,9 @@ const permissions = lazyWithPreload(() =>
     },
   ),
 );
+const privacy = lazyWithPreload(() =>
+  import('./telemetry-settings').then((module) => module.PrivacySettings),
+);
 const computer = lazyWithPreload(() =>
   import('../computer/computer-settings').then((module) => module.ComputerSettings),
 );
@@ -49,6 +52,7 @@ const about = lazyWithPreload(() =>
 export const AgentSettings = agent.Component;
 export const ProviderSettingsForm = providers.Component;
 export const PermissionsSettings = permissions.Component;
+export const PrivacySettings = privacy.Component;
 export const ComputerSettings = computer.Component;
 export const CommandSettings = commands.Component;
 export const AutomationSettings = automations.Component;
@@ -61,6 +65,7 @@ const sectionPreloaders: Partial<Record<SettingsSectionId, () => Promise<unknown
   agent: agent.preload,
   providers: providers.preload,
   permissions: permissions.preload,
+  privacy: privacy.preload,
   computer: computer.preload,
   commands: commands.preload,
   automations: automations.preload,

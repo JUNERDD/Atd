@@ -8,6 +8,7 @@ import {
   DiagnosticsSectionPlaceholder,
   GeneralSectionPlaceholder,
   PermissionsSectionPlaceholder,
+  PrivacySectionPlaceholder,
   ProvidersSectionPlaceholder,
 } from './settings-section-placeholders';
 import type { SettingsSectionId } from './settings-sections';
@@ -34,6 +35,8 @@ function renderSectionPlaceholder(
       return <ProvidersSectionPlaceholder label={label} hint={hint} />;
     case 'permissions':
       return <PermissionsSectionPlaceholder label={label} />;
+    case 'privacy':
+      return <PrivacySectionPlaceholder label={label} hint={hint} />;
     case 'computer':
       return <ComputerSectionPlaceholder label={label} />;
     case 'commands':

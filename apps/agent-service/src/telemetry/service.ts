@@ -1,49 +1,23 @@
 import {
-  errorMessage,
   parse,
+  TELEMETRY_KINDS,
+  TELEMETRY_METRICS,
   TelemetryStatusResponseSchema,
-  type AppLanguage,
   type RendererTelemetryEventRequest,
   type ShellTelemetryEvent,
-  type TelemetryDurationBucket,
-  type TelemetryErrorCategory,
   type TelemetryKind,
-  type TelemetryNonEmptyErrorCategory,
-  type TelemetryPluginSource,
-  type TelemetryRecord,
+  type TelemetryMetric,
   type TelemetryStatusResponse,
-  type TelemetrySurface,
-  type TelemetryTaskStatus,
-  type TelemetryTriggerKind,
   type UserSettings,
+  needsAdvancedConsent,
 } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
-import { systemLanguage } from '../settings/language.js';
 import type { SettingsStore } from '../settings/store.js';
-import {
-  buildTelemetryRecord,
-  rendererEventToDraft,
-  shellEventToDraft,
-  type TelemetryRecordDraft,
-} from './drafts.js';
-import {
-  raceAbort,
-  TELEMETRY_EXPORT_TIMEOUT_MS,
-  TELEMETRY_SHUTDOWN_TIMEOUT_MS,
-  TelemetryExporter,
-} from './exporter.js';
-import {
-  evaluateTelemetryEnvironment,
-  resolveTelemetryHostMetadata,
-  TELEMETRY_ALLOWED_FIELDS,
-  type TelemetryEnvironment,
-  type TelemetryHostMetadata,
-} from './policy.js';
-import { RecentTelemetryRing } from './recent-ring.js';
+import { TelemetryExporter } from './exporter.js';
+import { captureObservation, ResourceSampler, type TelemetryObservation } from './observation.js';
+import { evaluateTelemetryEnvironment, TELEMETRY_ALLOWED_FIELDS } from './policy.js';
 import { TelemetryStorage } from './storage.js';
-
-const BACKGROUND_FLUSH_INTERVAL_MS = 60_000;
-const FLUSH_BATCH_THRESHOLD = 20;
+import { forgetRunTracking } from './task-hooks.js';
 
 export interface TelemetryServiceDeps {
   dataDir: string;
@@ -54,290 +28,234 @@ export interface TelemetryServiceDeps {
   fetchImpl?: typeof fetch;
 }
 
-/**
- * Single-point local telemetry engine for the agent service. Owns env veto gates, 24h daily token
- * lifecycle, bounded spool, in-memory preview ring, immediate opt-out purging, and bounded export.
- */
+function switches(settings: UserSettings) {
+  return {
+    usage: settings.telemetryUsageEnabled,
+    performance: settings.telemetryPerformanceEnabled,
+    advanced: settings.telemetryAdvancedEnabled,
+    crash: settings.telemetryCrashEnabled,
+  };
+}
+
 export class TelemetryService {
   private readonly storage: TelemetryStorage;
   private readonly exporter: TelemetryExporter;
-  private readonly ring = new RecentTelemetryRing();
-  private readonly pendingRecords = new Set<Promise<boolean>>();
-  private readonly unsubscribeSettings: () => void;
-  private flushTimer: NodeJS.Timeout | null = null;
+  private readonly sampler = new ResourceSampler();
+  private readonly unsubscribe: () => void;
+  private timer: NodeJS.Timeout | undefined;
   private stopping = false;
+  private readonly session: TelemetryObservation | undefined;
+  private readonly lastGrant: Record<TelemetryKind, number> = {
+    usage: 0,
+    advanced: 0,
+    performance: 0,
+    crash: 0,
+  };
 
   private constructor(
     private readonly deps: TelemetryServiceDeps,
-    private readonly host: TelemetryHostMetadata,
-    private readonly defaultLanguage: AppLanguage,
     storage: TelemetryStorage,
-    initialRecords: readonly TelemetryRecord[],
   ) {
     this.storage = storage;
+    for (const kind of TELEMETRY_KINDS) this.lastGrant[kind] = storage.since[kind] ?? 0;
     this.exporter = new TelemetryExporter(deps.fetchImpl);
-    this.ring.seed(initialRecords);
-    this.unsubscribeSettings = deps.settings.onChange((next) => this.handleSettingsChange(next));
-    this.flushTimer = setInterval(() => {
-      if (this.stopping) return;
-      void this.flush().catch((error: unknown) =>
-        this.deps.log.debug('Background telemetry flush skipped.', { error: errorMessage(error) }),
-      );
-    }, BACKGROUND_FLUSH_INTERVAL_MS);
-    this.flushTimer.unref();
+    this.unsubscribe = deps.settings.onChange((next, previous) => this.apply(next, previous));
+    this.session = this.capture();
   }
 
-  static async create(deps: TelemetryServiceDeps): Promise<TelemetryService> {
-    const [host, defaultLanguage] = await Promise.all([
-      resolveTelemetryHostMetadata(deps.buildId),
-      systemLanguage().catch((): AppLanguage => 'en'),
-    ]);
-    const storage = new TelemetryStorage(deps.dataDir);
-    const current = deps.settings.current().settings;
-    const initialRecords = await storage
-      .load(Date.now(), {
-        usage: current.telemetryUsageEnabled,
-        crash: current.telemetryCrashEnabled,
-      })
-      .catch((error: unknown): readonly TelemetryRecord[] => {
-        deps.log.warn('Telemetry spool could not be loaded; starting empty.', {
-          error: errorMessage(error),
-        });
-        return [];
-      });
-    const service = new TelemetryService(deps, host, defaultLanguage, storage, initialRecords);
-    await service.handleSettingsChange(deps.settings.current().settings);
+  static async create(deps: TelemetryServiceDeps) {
+    const env = evaluateTelemetryEnvironment(deps);
+    const { settings, revision } = deps.settings.current();
+    const storage = new TelemetryStorage(deps.dataDir, env.debugLocalOnly, deps.log, revision);
+    const enabled = switches(settings);
+    if (env.effectiveDisabledReason && !env.debugLocalOnly)
+      for (const kind of TELEMETRY_KINDS) enabled[kind] = false;
+    await storage.load(enabled);
+    const service = new TelemetryService(deps, storage);
+    await service.apply(deps.settings.current().settings);
     return service;
   }
 
-  async getStatus(): Promise<TelemetryStatusResponse> {
-    if (this.pendingRecords.size > 0) await Promise.allSettled(this.pendingRecords);
-    await this.storage.settled();
-    const { telemetryUsageEnabled: usageEnabled, telemetryCrashEnabled: crashEnabled } =
-      this.deps.settings.current().settings;
-    const env = this.evaluateEnvironment();
-    const allowRecording = env.effectiveDisabledReason === null || env.debugLocalOnly;
-    const effectiveUsageActive = allowRecording && usageEnabled;
-    const effectiveCrashActive = allowRecording && crashEnabled;
-    return parse(TelemetryStatusResponseSchema, {
-      usageEnabled,
-      crashEnabled,
-      effectiveUsageActive,
-      effectiveCrashActive,
-      debugLocalOnly: env.debugLocalOnly,
-      effectiveDisabledReason: env.effectiveDisabledReason,
-      endpointHost: env.endpointHost,
-      allowedFields: [...TELEMETRY_ALLOWED_FIELDS],
-      recentSamples: this.ring.visibleFor(effectiveUsageActive, effectiveCrashActive),
-    });
+  private permitted() {
+    const env = evaluateTelemetryEnvironment(this.deps);
+    return env.effectiveDisabledReason === null || env.debugLocalOnly;
   }
 
-  recordSessionStarted(): Promise<boolean> {
-    return this.recordSafe({ kind: 'usage', event: 'app.session_started', properties: {} });
+  private async apply(current: UserSettings, previous?: UserSettings) {
+    const next = switches(current);
+    const allowed = this.permitted();
+    const purges: Promise<void>[] = [];
+    let changed = !previous;
+    for (const kind of TELEMETRY_KINDS) {
+      const since = this.storage.since[kind];
+      if (!next[kind] || !allowed) {
+        if (since === null) continue;
+        changed = true;
+        this.exporter.abort(kind);
+        purges.push(this.storage.purge(kind));
+        forgetRunTracking(this, kind);
+        if (kind === 'performance') this.sampler.stop();
+      } else if (since === null) {
+        changed = true;
+        this.lastGrant[kind] = Math.max(Date.now(), this.lastGrant[kind] + 1);
+        this.storage.since[kind] = this.lastGrant[kind];
+        if (kind === 'usage' && previous && !previous.telemetryUsageEnabled)
+          this.storage.milestone('opt_in');
+      }
+    }
+    // A settings write also advances the local revision used to reject stale grants at restart.
+    if (!changed) {
+      if (TELEMETRY_KINDS.some((kind) => this.storage.since[kind]))
+        await this.storage.save(this.deps.settings.current().revision);
+      return;
+    }
+    const observation = this.capture();
+    if (observation?.active('performance')) this.sampler.start(observation);
+    if (!observation) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
+    } else this.schedule();
+    await Promise.all([...purges, this.storage.save(this.deps.settings.current().revision)]);
   }
 
-  recordTaskFinished(properties: {
-    triggerKind: TelemetryTriggerKind;
-    status: TelemetryTaskStatus;
-    errorCategory: TelemetryErrorCategory;
-    durationBucket: TelemetryDurationBucket;
-  }): Promise<boolean> {
-    return this.recordSafe({ kind: 'usage', event: 'task.finished', properties });
+  private schedule() {
+    if (this.stopping || this.timer) return;
+    this.timer = setTimeout(
+      () => {
+        this.timer = undefined;
+        void this.flush().finally(() => {
+          if (TELEMETRY_KINDS.some((k) => this.storage.since[k])) this.schedule();
+        });
+      },
+      15_000 + Math.random() * 30_000,
+    ).unref();
   }
 
-  recordPluginInstalled(source: TelemetryPluginSource): Promise<boolean> {
-    return this.recordSafe({ kind: 'usage', event: 'plugin.installed', properties: { source } });
+  capture(): TelemetryObservation | undefined {
+    if (this.stopping || !TELEMETRY_KINDS.some((k) => this.storage.since[k]) || !this.permitted())
+      return;
+    return captureObservation(
+      this.storage.since,
+      () => !this.stopping && this.permitted(),
+      (m, b) => this.add(m, b),
+    );
   }
 
-  recordErrorCaptured(
-    surface: TelemetrySurface,
-    errorCategory: TelemetryNonEmptyErrorCategory,
-  ): Promise<boolean> {
-    return this.recordSafe({
-      kind: 'crash',
-      event: 'error.captured',
-      properties: { surface, errorCategory },
-    });
+  private add(metric: TelemetryMetric, bucket: string): boolean {
+    if (!this.storage.add(metric, bucket)) return false;
+    if (metric === 'task_accepted' || metric === 'panel_opened') {
+      this.storage.activeDay(this.capture());
+      this.storage.milestone(metric === 'task_accepted' ? 'first_task' : 'first_panel');
+    }
+    if (metric === 'task_result' && bucket === 'completed') this.storage.milestone('first_success');
+    return true;
   }
 
-  recordRendererEvent(request: RendererTelemetryEventRequest): Promise<boolean> {
-    return this.recordSafe(rendererEventToDraft(request));
+  recordSessionStarted() {
+    this.session?.observe('service_started', 'count');
   }
 
-  async recordShellBatch(events: readonly ShellTelemetryEvent[]): Promise<number> {
+  recordRendererEvent(event: RendererTelemetryEventRequest, occurredAtMs: number): boolean {
+    const since = this.storage.since[event.kind];
+    if (
+      this.stopping ||
+      !since ||
+      occurredAtMs < since ||
+      occurredAtMs > Date.now() ||
+      !this.permitted()
+    )
+      return false;
+    switch (event.event) {
+      case 'panel.opened':
+        return this.add('panel_opened', event.entry);
+      case 'onboarding.completed':
+        return this.add('onboarding_completed', 'count');
+      case 'error.captured':
+        return this.add('renderer_error', event.errorCategory);
+      case 'settings_navigation':
+      case 'memory_proposal':
+      case 'answer_action':
+      case 'view_open':
+        return this.add(event.event, event.bucket);
+    }
+  }
+
+  recordShellBatch(events: readonly ShellTelemetryEvent[]): number {
+    if (this.stopping || !this.permitted()) return 0;
     let accepted = 0;
     for (const item of events) {
-      const { draft, host } = shellEventToDraft(item);
-      if (await this.recordSafe(draft, host)) accepted += 1;
+      const { event, bucket, sinceMs } = item;
+      if ('advancedSinceMs' in item && item.advancedSinceMs !== this.storage.since.advanced)
+        continue;
+      const kind = TELEMETRY_METRICS[event].kind;
+      if (sinceMs === this.storage.since[kind] && this.add(event, bucket)) accepted++;
     }
     return accepted;
   }
 
-  async flush(options?: { timeoutMs?: number; signal?: AbortSignal }): Promise<void> {
-    const env = this.evaluateEnvironment();
-    if (env.effectiveDisabledReason !== null || env.debugLocalOnly || !env.endpointUrl) return;
-    const timeoutMs = options?.timeoutMs ?? TELEMETRY_EXPORT_TIMEOUT_MS;
-    await Promise.allSettled([
-      this.flushKind('usage', env.endpointUrl, timeoutMs, options?.signal),
-      this.flushKind('crash', env.endpointUrl, timeoutMs, options?.signal),
-    ]);
+  getStatus(): TelemetryStatusResponse {
+    const enabled = switches(this.deps.settings.current().settings);
+    const env = evaluateTelemetryEnvironment(this.deps);
+    const active = this.permitted() && !this.stopping;
+    const since = (kind: TelemetryKind) =>
+      active && enabled[kind] ? this.storage.since[kind] : null;
+    return parse(TelemetryStatusResponseSchema, {
+      usageEnabled: enabled.usage,
+      performanceEnabled: enabled.performance,
+      advancedEnabled: enabled.advanced,
+      crashEnabled: enabled.crash,
+      effectiveUsageActive: !!since('usage'),
+      effectivePerformanceActive: !!since('performance'),
+      effectiveAdvancedActive: !!since('advanced'),
+      effectiveCrashActive: !!since('crash'),
+      usageSinceMs: since('usage'),
+      performanceSinceMs: since('performance'),
+      advancedSinceMs: since('advanced'),
+      crashSinceMs: since('crash'),
+      debugLocalOnly: env.debugLocalOnly,
+      effectiveDisabledReason: env.effectiveDisabledReason,
+      endpointHost: env.endpointHost,
+      allowedFields: [...TELEMETRY_ALLOWED_FIELDS],
+      recentSamples: this.storage
+        .samples()
+        .filter(
+          (row) => since(row.kind) && (!needsAdvancedConsent(row.metric) || since('advanced')),
+        ),
+    });
   }
 
-  /**
-   * Flushes pending telemetry before `systemProxy.close()` under a hard 1.5 s ceiling. Unsent
-   * records stay in the bounded spool so shutdown never blocks endpoint/lock release.
-   */
-  async shutdown(): Promise<void> {
+  async flush() {
+    if (this.stopping || !evaluateTelemetryEnvironment(this.deps).endpointUrl) {
+      this.storage.prune();
+      return;
+    }
+    const row = await this.storage.prepare();
+    const env = evaluateTelemetryEnvironment(this.deps);
+    if (
+      !row ||
+      this.stopping ||
+      !env.endpointUrl ||
+      env.debugLocalOnly ||
+      env.effectiveDisabledReason ||
+      !this.storage.stillPending(row, this.deps.settings.current().revision) ||
+      (needsAdvancedConsent(row.metric) && !this.storage.since.advanced) ||
+      !this.storage.since[row.kind]
+    )
+      return;
+    if (await this.exporter.send(row, env.endpointUrl)) await this.storage.discard(row);
+  }
+
+  async shutdown() {
+    this.session?.observe('service_stopped', 'count');
     this.stopping = true;
-    this.unsubscribeSettings();
-    if (this.flushTimer) {
-      clearInterval(this.flushTimer);
-      this.flushTimer = null;
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      controller.abort();
-      this.exporter.abortAll();
-    }, TELEMETRY_SHUTDOWN_TIMEOUT_MS);
-    try {
-      if (this.pendingRecords.size > 0) {
-        await raceAbort(Promise.allSettled(this.pendingRecords), controller.signal);
-      }
-      await raceAbort(
-        this.flush({ timeoutMs: TELEMETRY_SHUTDOWN_TIMEOUT_MS, signal: controller.signal }),
-        controller.signal,
-      );
-      await raceAbort(this.storage.settled(), controller.signal);
-    } catch {
-      // Shutdown flush is best-effort; unsent records remain in the bounded spool.
-    } finally {
-      clearTimeout(timer);
-      this.exporter.abortAll();
-    }
-  }
-
-  private evaluateEnvironment(): TelemetryEnvironment {
-    return evaluateTelemetryEnvironment({
-      isDevelopment: this.deps.isDevelopment,
-      buildId: this.deps.buildId,
-    });
-  }
-
-  private isKindEnabled(kind: TelemetryKind): boolean {
-    const current = this.deps.settings.current().settings;
-    return kind === 'usage' ? current.telemetryUsageEnabled : current.telemetryCrashEnabled;
-  }
-
-  private canExportKind(kind: TelemetryKind): boolean {
-    const env = this.evaluateEnvironment();
-    return (
-      env.effectiveDisabledReason === null &&
-      !env.debugLocalOnly &&
-      env.endpointUrl !== null &&
-      this.isKindEnabled(kind)
-    );
-  }
-
-  private async handleSettingsChange(next: UserSettings): Promise<void> {
-    const purges: Promise<void>[] = [];
-    const purgeIfOff = (kind: TelemetryKind, enabled: boolean) => {
-      if (enabled) return;
-      this.exporter.abort(kind);
-      this.ring.purge(kind);
-      purges.push(this.storage.purgeKind(kind, Date.now()));
-    };
-    purgeIfOff('usage', next.telemetryUsageEnabled);
-    purgeIfOff('crash', next.telemetryCrashEnabled);
-    if (purges.length > 0) await Promise.allSettled(purges);
-  }
-
-  private recordSafe(
-    draft: TelemetryRecordDraft,
-    hostOverride?: TelemetryHostMetadata,
-  ): Promise<boolean> {
-    const task = this.record(draft, hostOverride).catch((error: unknown) => {
-      this.deps.log.debug('Telemetry record skipped.', { error: errorMessage(error) });
-      return false;
-    });
-    this.pendingRecords.add(task);
-    void task.finally(() => {
-      this.pendingRecords.delete(task);
-    });
-    return task;
-  }
-
-  private async record(
-    draft: TelemetryRecordDraft,
-    hostOverride?: TelemetryHostMetadata,
-  ): Promise<boolean> {
-    const env = this.evaluateEnvironment();
-    if (env.effectiveDisabledReason !== null && !env.debugLocalOnly) return false;
-    if (!this.isKindEnabled(draft.kind)) return false;
-
-    const reportId = draft.event === 'crash.ips_summary' ? draft.properties.reportId : null;
-    if (reportId !== null && !this.ring.reserveReportId(reportId)) return false;
-
-    const nowMs = Date.now();
-    const expectedGen = this.storage.generation(draft.kind);
-    let stored = false;
-    try {
-      let dailyToken: string | undefined;
-      if (draft.kind === 'usage') {
-        const token = await this.storage.getOrRotateDailyToken(nowMs, expectedGen);
-        if (!token) return false;
-        dailyToken = token;
-      }
-      if (!this.isKindEnabled(draft.kind) || expectedGen !== this.storage.generation(draft.kind)) {
-        return false;
-      }
-
-      const record = buildTelemetryRecord({
-        draft,
-        host: hostOverride ?? this.host,
-        language: this.deps.settings.current().settings.language ?? this.defaultLanguage,
-        dailyToken,
-        nowMs,
-      });
-      stored = await this.storage.appendRecord(record, nowMs, expectedGen);
-      if (!stored) return false;
-      if (!this.isKindEnabled(draft.kind) || expectedGen !== this.storage.generation(draft.kind)) {
-        return false;
-      }
-
-      this.ring.push(record);
-      if (
-        !this.stopping &&
-        this.canExportKind(draft.kind) &&
-        this.storage.pendingCount(draft.kind) >= FLUSH_BATCH_THRESHOLD
-      ) {
-        void this.flush().catch((error: unknown) =>
-          this.deps.log.debug('Threshold telemetry flush skipped.', { error: errorMessage(error) }),
-        );
-      }
-      return true;
-    } finally {
-      if (reportId !== null && !stored) this.ring.releaseReportId(reportId);
-    }
-  }
-
-  private async flushKind(
-    kind: TelemetryKind,
-    endpointUrl: string,
-    timeoutMs: number,
-    signal?: AbortSignal,
-  ): Promise<void> {
-    await this.exporter.waitIdle(kind, signal);
-    if (signal?.aborted || !this.canExportKind(kind)) return;
-    const records = await this.storage.snapshotPending(kind, Date.now());
-    if (records.length === 0 || signal?.aborted || !this.canExportKind(kind)) return;
-    await this.exporter.exportKind({
-      kind,
-      endpointUrl,
-      records,
-      canContinue: () => this.canExportKind(kind),
-      onDropIds: (ids) => this.storage.removeByIds(ids, Date.now()),
-      timeoutMs,
-      signal,
-    });
+    this.unsubscribe();
+    this.sampler.stop();
+    this.exporter.abort();
+    clearTimeout(this.timer);
+    // Never expose the time the user quit by forcing a final network request.
+    await Promise.race([
+      this.storage.save(),
+      new Promise<void>((resolve) => setTimeout(resolve, 1500).unref()),
+    ]);
   }
 }

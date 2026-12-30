@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Atd · 遥测看板</title>
+    <link rel="stylesheet" href="/ui.css" />
+    <script defer src="/ui.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳至内容</a>
+    <div class="frame">
+      <aside>
+        <div class="brand">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" />
+            <path d="M6 18h5l4-10 4 16 3-10 2 4h2" /></svg
+          ><b>Atd</b> 遥测看板
+        </div>
+        <nav id="pages" aria-label="看板"></nav>
+        <div class="privacy">内部访问 · 仅限汇总<br />按 UTC 接收日统计</div>
+      </aside>
+      <main id="main">
+        <header>
+          <div>
+            <h1 id="title">遥测看板</h1>
+            <p id="subtitle"></p>
+          </div>
+          <button type="button" id="export" disabled>导出本页 CSV</button>
+        </header>
+        <form id="dates">
+          <label
+            ><span>时段</span
+            ><select id="preset">
+              <option value="1">今天</option>
+              <option value="7">近 7 天</option>
+              <option value="14">近 14 天</option>
+              <option value="30" selected>近 30 天</option>
+              <option value="90">近 90 天</option>
+              <option value="">自选日期</option>
+            </select></label
+          >
+          <label><span>起始日</span><input type="date" id="from" required /></label>
+          <label><span>截止日</span><input type="date" id="to" required /></label>
+          <button class="primary" id="apply" type="submit">查看</button>
+        </form>
+        <p id="invalid" role="alert"></p>
+        <div class="message" role="status" id="status">正在读取每日汇总…</div>
+        <noscript>请启用 JavaScript 查看汇总。</noscript>
+        <button id="retry" hidden type="button">重试</button>
+        <div id="dashboard"></div>
+      </main>
+    </div>
+  </body>
+</html>

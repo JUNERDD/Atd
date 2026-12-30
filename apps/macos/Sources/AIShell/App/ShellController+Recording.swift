@@ -11,6 +11,7 @@ extension ShellController {
       island: commandProgress.recording, arbiter: deviceArbiter, attachments: attachments,
       panelHost: panelHost, systemPanels: systemPanels, screenAccess: screenRecording,
       showPanel: { [weak self] in self?.showPanel() })
+    recording.telemetry = services.telemetry
     installedScreenRecording = recording
     screenshots.recorder = recording
     screenshots.makeRecordAccessory = { RecordOptionsBar() }

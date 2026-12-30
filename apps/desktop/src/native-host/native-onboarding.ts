@@ -58,6 +58,7 @@ export function nativeOnboarding(
   native: NativeBridge,
   messages: WindowMessages,
   connection: NativeConnection,
+  usageEnabled: () => boolean,
 ): OnboardingBridge {
   // Navigation, goal changes and close must reach disk in that order. A failed write is reported
   // to its caller without preventing a later user action from saving again.
@@ -88,6 +89,7 @@ export function nativeOnboarding(
         : save({ onboardingCompleted: false, onboardingProgress: progress }),
     close: async (summon) => {
       closing = true;
+      const optedInAtClose = usageEnabled() ? Date.now() : null;
       try {
         if (summon && initialCompleted === null) {
           try {
@@ -98,13 +100,23 @@ export function nativeOnboarding(
           }
         }
         await save({ onboardingCompleted: true, onboardingProgress: null });
-        if (summon && initialCompleted === false && !completionReported) {
+        if (
+          summon &&
+          initialCompleted === false &&
+          !completionReported &&
+          optedInAtClose &&
+          usageEnabled()
+        ) {
           completionReported = true;
           await Promise.race([
-            submitTelemetryEvent(connection.options(), {
-              kind: 'usage',
-              event: 'onboarding.completed',
-            }),
+            submitTelemetryEvent(
+              connection.options(),
+              {
+                kind: 'usage',
+                event: 'onboarding.completed',
+              },
+              optedInAtClose,
+            ),
             new Promise<void>((resolve) => setTimeout(resolve, TELEMETRY_FLUSH_TIMEOUT_MS)),
           ]);
         }

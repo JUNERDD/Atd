@@ -113,10 +113,12 @@ export const DEFAULT_GLOW_EFFECTS = true;
 /** Render Markdown in the floating result cards until the user turns it off. */
 export const DEFAULT_RESULT_MARKDOWN = true;
 
-/** Opt-in anonymous usage telemetry stays disabled until the user turns it on. */
+/** Opt-in aggregate usage telemetry stays disabled until the user turns it on. */
 export const DEFAULT_TELEMETRY_USAGE_ENABLED = false;
+export const DEFAULT_TELEMETRY_PERFORMANCE_ENABLED = false;
+export const DEFAULT_TELEMETRY_ADVANCED_ENABLED = false;
 
-/** Opt-in anonymized crash reporting stays disabled until the user turns it on. */
+/** Opt-in aggregate crash reporting stays disabled until the user turns it on. */
 export const DEFAULT_TELEMETRY_CRASH_ENABLED = false;
 
 /**
@@ -188,9 +190,12 @@ export const UserSettingsSchema = Type.Object(
     onboardingCompleted: Type.Boolean(),
     /** An interrupted guide resumes here; null starts with the intro. */
     onboardingProgress: Type.Union([OnboardingProgressSchema, Type.Null()]),
-    /** Opt-in anonymous usage telemetry (`DEFAULT_TELEMETRY_USAGE_ENABLED`). */
+    /** Policy covering the four independent opt-ins and the per-report retry ID. */
+    telemetryConsentVersion: Type.Literal(3),
     telemetryUsageEnabled: Type.Boolean(),
-    /** Opt-in anonymized crash reporting (`DEFAULT_TELEMETRY_CRASH_ENABLED`). */
+    telemetryPerformanceEnabled: Type.Boolean(),
+    telemetryAdvancedEnabled: Type.Boolean(),
+    /** Opt-in aggregate crash reporting (`DEFAULT_TELEMETRY_CRASH_ENABLED`). */
     telemetryCrashEnabled: Type.Boolean(),
   },
   { additionalProperties: false },
@@ -239,7 +244,11 @@ export const PatchSettingsRequestSchema = Type.Object(
     nextStepClick: Type.Optional(NextStepClickSchema),
     onboardingCompleted: Type.Optional(Type.Boolean()),
     onboardingProgress: Type.Optional(Type.Union([OnboardingProgressSchema, Type.Null()])),
+    /** Only clients displaying the current disclosure may enable collection. */
+    telemetryConsentVersion: Type.Optional(Type.Literal(3)),
     telemetryUsageEnabled: Type.Optional(Type.Boolean()),
+    telemetryPerformanceEnabled: Type.Optional(Type.Boolean()),
+    telemetryAdvancedEnabled: Type.Optional(Type.Boolean()),
     telemetryCrashEnabled: Type.Optional(Type.Boolean()),
     /** Seeding: apply only while the settings are uninitialized, else answer the current ones. */
     onlyIfUninitialized: Type.Optional(Type.Boolean()),

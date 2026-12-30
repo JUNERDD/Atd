@@ -159,7 +159,9 @@ public nonisolated enum IpsCrashSummarizer {
   ) -> Outcome {
     guard optedIn else { return .notOptedIn }
     let dir = reportsDirectory ?? defaultReportsDirectory()
-    let collected = collectRecentReports(in: dir, now: now, dataDirectoryURL: dataDirectoryURL)
+    let collected = collectRecentReports(
+      in: dir, cutoff: now.addingTimeInterval(-maxReportAgeSeconds),
+      dataDirectoryURL: dataDirectoryURL, parse: { parseIpsV2($0) })
     if collected.reports.isEmpty && collected.allSkippedBySizeCap {
       return .scrubbed(
         .omitted(status: .omittedSizeCap, errorCode: .stagingCapExceeded, durationMs: 0))
@@ -186,36 +188,14 @@ public nonisolated enum IpsCrashSummarizer {
     return .scrubbed(scrubbed)
   }
 
-  /// Collects recent parsed `.ips` v2 crash summaries ONLY when `optedIn == true`.
-  ///
-  /// When `optedIn == false`, returns `[]` immediately without opening, statting, or enumerating
-  /// `~/Library/Logs/DiagnosticReports`.
-  public static func collectSummaries(
-    optedIn: Bool,
-    reportsDirectory: URL? = nil,
-    now: Date = Date(),
-    dataDirectoryURL: URL? = nil,
-    fallbackAppVersion: String? = nil,
-    fallbackOSVersion: String? = nil
-  ) -> [IpsReportSummary] {
-    guard optedIn else { return [] }
-    let dir = reportsDirectory ?? defaultReportsDirectory()
-    return collectRecentReports(
-      in: dir,
-      now: now,
-      dataDirectoryURL: dataDirectoryURL,
-      fallbackAppVersion: fallbackAppVersion,
-      fallbackOSVersion: fallbackOSVersion
-    ).reports
-  }
-
-  private static func collectRecentReports(
+  /// Manual diagnostics and opt-in crash counts share the same bounded file reader.
+  /// Each caller chooses its own cutoff and the fields to decode.
+  static func collectRecentReports<Report>(
     in directory: URL,
-    now: Date,
+    cutoff: Date,
     dataDirectoryURL: URL?,
-    fallbackAppVersion: String? = nil,
-    fallbackOSVersion: String? = nil
-  ) -> (reports: [IpsReportSummary], allSkippedBySizeCap: Bool) {
+    parse: (Data) -> Report?
+  ) -> (reports: [Report], allSkippedBySizeCap: Bool) {
     guard !DiagnosticsPathPolicy.isHardExcludedSource(directory, dataDirectoryURL: dataDirectoryURL)
     else { return ([], false) }
     let fm = FileManager.default
@@ -226,10 +206,9 @@ public nonisolated enum IpsCrashSummarizer {
         options: [.skipsHiddenFiles])
     else { return ([], false) }
 
-    let cutoff = now.addingTimeInterval(-maxReportAgeSeconds)
     let matching: [(url: URL, modified: Date)] = urls.compactMap { url in
       let name = url.lastPathComponent
-      guard name.hasSuffix(".ips"), Self.matchesTargetFilename(name),
+      guard !Task.isCancelled, name.hasSuffix(".ips"), Self.matchesTargetFilename(name),
         let values = try? url.resourceValues(forKeys: [
           .contentModificationDateKey, .isRegularFileKey,
         ]),
@@ -242,13 +221,13 @@ public nonisolated enum IpsCrashSummarizer {
     guard !matching.isEmpty else { return ([], false) }
 
     let candidates = matching.sorted { $0.modified > $1.modified }.prefix(maxReports * 2)
-    var reports: [IpsReportSummary] = []
+    var reports: [Report] = []
     reports.reserveCapacity(min(maxReports, candidates.count))
     var oversizedCount = 0
     var otherSkipCount = 0
 
     for candidate in candidates {
-      if reports.count >= maxReports { break }
+      if Task.isCancelled || reports.count >= maxReports { break }
       autoreleasepool {
         guard let handle = try? FileHandle(forReadingFrom: candidate.url) else {
           otherSkipCount += 1
@@ -269,11 +248,7 @@ public nonisolated enum IpsCrashSummarizer {
           oversizedCount += 1
           return
         }
-        if let summary = parseIpsV2(
-          raw,
-          fallbackAppVersion: fallbackAppVersion,
-          fallbackOSVersion: fallbackOSVersion)
-        {
+        if !Task.isCancelled, let summary = parse(raw) {
           reports.append(summary)
         } else {
           otherSkipCount += 1

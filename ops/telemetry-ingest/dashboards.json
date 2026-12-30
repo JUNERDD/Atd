@@ -1,0 +1,697 @@
+[
+  {
+    "name": "Atd · 01 产品总览",
+    "sections": [
+      {
+        "title": "产品总览 · 按接收日汇总，活跃日不代表独立用户数",
+        "panels": [
+          {
+            "type": "时间序列",
+            "title": "活跃日与任务量 · 按接收日统计",
+            "sql": "SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS t, CASE blob2 WHEN 'active_day' THEN '活跃日' WHEN 'task_accepted' THEN '受理任务' WHEN 'task_result' THEN '结束任务' ELSE blob2 END AS series, SUM(double2) AS \"次数\"\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('active_day', 'task_accepted', 'task_result')\nGROUP BY t, series ORDER BY t ASC LIMIT 10000"
+          },
+          {
+            "type": "百分比",
+            "title": "任务完成率 · 所选时段",
+            "sql": "SELECT 1.0 * SUMIf(double2, blob3 = 'completed') / SUM(double2) AS ratio\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 = 'task_result'\nHAVING SUM(double2) > 0"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务完成率 · 近 5 个有记录日（%）",
+            "sql": "SELECT formatDateTime(timestamp, '%Y-%m-%d') AS label, round(100.0 * SUMIf(double2, blob3 = 'completed') / SUM(double2), 2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 = 'task_result'\nGROUP BY label ORDER BY label DESC LIMIT 5"
+          },
+          {
+            "type": "时间序列",
+            "title": "任务执行结果 · 完成、失败与取消",
+            "sql": "SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS t, CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'failed' THEN '失败' WHEN 'cancelled' THEN '已取消' ELSE blob3 END AS series, SUM(double2) AS \"次数\"\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('task_result')\nGROUP BY t, series ORDER BY t ASC LIMIT 10000"
+          }
+        ]
+      },
+      {
+        "title": "快捷面板与任务来源",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "快捷面板 · 常用入口",
+            "sql": "SELECT CASE blob3 WHEN 'shortcut' THEN '快捷键' WHEN 'status_item' THEN '菜单栏' WHEN 'mini_panel' THEN '迷你面板' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'panel_opened' AND blob3 IN ('shortcut', 'status_item', 'mini_panel')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "快捷面板 · 引导、命令与其他",
+            "sql": "SELECT CASE blob3 WHEN 'onboarding' THEN '欢迎引导' WHEN 'command' THEN '命令' WHEN 'other' THEN '其他' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'panel_opened' AND blob3 IN ('onboarding', 'command', 'other')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "启动、关闭与任务受理",
+            "sql": "SELECT CASE WHEN blob2='shell_started' AND blob3='count' THEN 'Mac 应用启动' WHEN blob2='service_started' AND blob3='count' THEN '服务启动' WHEN blob2='service_stopped' AND blob3='count' THEN '服务正常关闭' WHEN blob2='task_accepted' AND blob3='new' THEN '受理任务 · 新任务' WHEN blob2='task_accepted' AND blob3='follow_up' THEN '受理任务 · 后续请求' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'shell_started' AND blob3 IN ('count')) OR (blob2 = 'service_started' AND blob3 IN ('count')) OR (blob2 = 'service_stopped' AND blob3 IN ('count')) OR (blob2 = 'task_accepted' AND blob3 IN ('new', 'follow_up')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务来源 · 手动操作",
+            "sql": "SELECT CASE blob3 WHEN 'manual' THEN '手动' WHEN 'command' THEN '命令' WHEN 'shortcut' THEN '快捷键' WHEN 'selection' THEN '划词' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'task_trigger' AND blob3 IN ('manual', 'command', 'shortcut', 'selection')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务来源 · 自动化、截屏与插件",
+            "sql": "SELECT CASE blob3 WHEN 'automation' THEN '自动化' WHEN 'capture' THEN '截屏或录屏' WHEN 'plugin' THEN '插件' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'task_trigger' AND blob3 IN ('automation', 'capture', 'plugin')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "设备与更新",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "处理器与系统版本",
+            "sql": "SELECT CASE WHEN blob2='architecture' AND blob3='arm64' THEN '处理器架构 · Apple 芯片' WHEN blob2='architecture' AND blob3='x64' THEN '处理器架构 · Intel 芯片' WHEN blob2='macos' AND blob3='before_26' THEN 'macOS 版本范围 · macOS 26 以前' WHEN blob2='macos' AND blob3='macos_26' THEN 'macOS 版本范围 · macOS 26' WHEN blob2='macos' AND blob3='later' THEN 'macOS 版本范围 · macOS 26 以后' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'architecture' AND blob3 IN ('arm64', 'x64')) OR (blob2 = 'macos' AND blob3 IN ('before_26', 'macos_26', 'later')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "更新操作与下载结果",
+            "sql": "SELECT CASE WHEN blob2='update_action' AND blob3='check' THEN '更新操作 · 检查更新' WHEN blob2='update_action' AND blob3='install' THEN '更新操作 · 安装更新' WHEN blob2='update_download' AND blob3='completed' THEN '更新下载结果 · 已完成' WHEN blob2='update_download' AND blob3='failed' THEN '更新下载结果 · 失败' WHEN blob2='update_download' AND blob3='interrupted' THEN '更新下载结果 · 已中断' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'update_action' AND blob3 IN ('check', 'install')) OR (blob2 = 'update_download' AND blob3 IN ('completed', 'failed', 'interrupted')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "最近两个完整七日的变化",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "周环比（%）· 产品总览",
+            "sql": "SELECT CASE WHEN blob2 = 'active_day' THEN '活跃日' WHEN blob2 = 'task_accepted' THEN '任务受理' WHEN blob2 = 'task_result' AND blob3 IN ('completed') THEN '任务完成' WHEN blob2 = 'panel_opened' THEN '打开面板' ELSE '' END AS metric, 100.0 * SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) / SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) - 100.0 AS pct\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('active_day','task_accepted','task_result','panel_opened')\nGROUP BY metric HAVING metric != '' AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) > 0 AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) > 0 LIMIT 10"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Atd · 02 激活与留存趋势",
+    "sections": [
+      {
+        "title": "激活与留存趋势 · 距授权日的活跃情况，含后台任务",
+        "panels": [
+          {
+            "type": "时间序列",
+            "title": "开启基础统计后的首次操作",
+            "sql": "SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS t, CASE blob3 WHEN 'opt_in' THEN '开启统计' WHEN 'first_panel' THEN '首次打开面板' WHEN 'first_task' THEN '首次任务' WHEN 'first_success' THEN '首次任务成功' ELSE blob3 END AS series, SUM(double2) AS \"次数\"\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('activation')\nGROUP BY t, series ORDER BY t ASC LIMIT 10000"
+          },
+          {
+            "type": "时间序列",
+            "title": "授权后第 1、7、30 天的活跃日贡献",
+            "sql": "SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS t, CASE blob3 WHEN 'day_0' THEN '开启当天' WHEN 'day_1' THEN '1 天后' WHEN 'days_2_6' THEN '2 至 6 天后' WHEN 'day_7' THEN '7 天后' WHEN 'days_8_29' THEN '8 至 29 天后' WHEN 'day_30' THEN '30 天后' WHEN 'later' THEN '30 天以后' ELSE blob3 END AS series, SUM(double2) AS \"次数\"\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('active_day') AND blob3 IN ('day_1', 'day_7', 'day_30')\nGROUP BY t, series ORDER BY t ASC LIMIT 10000"
+          },
+          {
+            "type": "排行列表",
+            "title": "授权与首次成功 · 各项独立计数",
+            "sql": "SELECT CASE WHEN blob2='activation' AND blob3='opt_in' THEN '开启统计后的首次操作 · 开启统计' WHEN blob2='activation' AND blob3='first_panel' THEN '开启统计后的首次操作 · 首次打开面板' WHEN blob2='activation' AND blob3='first_task' THEN '开启统计后的首次操作 · 首次任务' WHEN blob2='activation' AND blob3='first_success' THEN '开启统计后的首次操作 · 首次任务成功' WHEN blob2='onboarding_completed' AND blob3='count' THEN '完成欢迎引导' ELSE blob2 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('activation', 'onboarding_completed')\nGROUP BY label ORDER BY value DESC LIMIT 80"
+          },
+          {
+            "type": "排行列表",
+            "title": "授权后活跃 · 第 0 至 7 天",
+            "sql": "SELECT CASE blob3 WHEN 'day_0' THEN '开启当天' WHEN 'day_1' THEN '1 天后' WHEN 'days_2_6' THEN '2 至 6 天后' WHEN 'day_7' THEN '7 天后' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'active_day' AND blob3 IN ('day_0', 'day_1', 'days_2_6', 'day_7')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "授权后活跃 · 第 8 天起",
+            "sql": "SELECT CASE blob3 WHEN 'days_8_29' THEN '8 至 29 天后' WHEN 'day_30' THEN '30 天后' WHEN 'later' THEN '30 天以后' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'active_day' AND blob3 IN ('days_8_29', 'day_30', 'later')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "最近两个完整七日的变化",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "周环比（%）· 首次操作",
+            "sql": "SELECT CASE WHEN blob2 = 'activation' AND blob3 IN ('opt_in') THEN '开启统计' WHEN blob2 = 'activation' AND blob3 IN ('first_panel') THEN '首次打开面板' WHEN blob2 = 'activation' AND blob3 IN ('first_task') THEN '首次任务' WHEN blob2 = 'activation' AND blob3 IN ('first_success') THEN '首次成功' ELSE '' END AS metric, 100.0 * SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) / SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) - 100.0 AS pct\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('activation')\nGROUP BY metric HAVING metric != '' AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) > 0 AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) > 0 LIMIT 10"
+          },
+          {
+            "type": "排行列表",
+            "title": "周环比（%）· 授权后活跃",
+            "sql": "SELECT CASE WHEN blob2 = 'active_day' AND blob3 IN ('day_1') THEN '第 1 天活跃' WHEN blob2 = 'active_day' AND blob3 IN ('day_7') THEN '第 7 天活跃' WHEN blob2 = 'active_day' AND blob3 IN ('day_30') THEN '第 30 天活跃' ELSE '' END AS metric, 100.0 * SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) / SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) - 100.0 AS pct\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('active_day')\nGROUP BY metric HAVING metric != '' AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) > 0 AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) > 0 LIMIT 10"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Atd · 03 AI 体验",
+    "sections": [
+      {
+        "title": "AI 体验 · 首次输出含推理和工具，首次正文以服务收到为准",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "首次模型输出 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'first_output' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "首次模型输出 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'first_output' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "首次收到正文 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'first_text' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "首次收到正文 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'first_text' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "单轮推理 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'inference_duration' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "单轮推理 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'inference_duration' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "任务排队、准备与执行",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "任务排队 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'queue_wait' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务排队 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'queue_wait' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务准备 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'run_preparation' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务准备 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'run_preparation' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务执行 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'task_duration' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务执行 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'task_duration' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "推理结果、重试与压缩",
+        "panels": [
+          {
+            "type": "百分比",
+            "title": "自动重试恢复率 · 所选时段",
+            "sql": "SELECT 1.0 * SUMIf(double2, blob3 = 'recovered') / SUM(double2) AS ratio\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 = 'retry_result'\nHAVING SUM(double2) > 0"
+          },
+          {
+            "type": "排行列表",
+            "title": "自动重试恢复率 · 近 5 个有记录日（%）",
+            "sql": "SELECT formatDateTime(timestamp, '%Y-%m-%d') AS label, round(100.0 * SUMIf(double2, blob3 = 'recovered') / SUM(double2), 2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 = 'retry_result'\nGROUP BY label ORDER BY label DESC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务准备结果",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'error' THEN '出错' WHEN 'stopped' THEN '已停止' WHEN 'no_turn' THEN '未进入模型轮次' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'preparation_result' AND blob3 IN ('completed', 'error', 'stopped', 'no_turn')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "模型推理结果",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'error' THEN '出错' WHEN 'aborted' THEN '已中止' WHEN 'interrupted' THEN '已中断' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'inference_result' AND blob3 IN ('completed', 'error', 'aborted', 'interrupted')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "自动重试结果",
+            "sql": "SELECT CASE blob3 WHEN 'recovered' THEN '已恢复' WHEN 'failed' THEN '失败' WHEN 'cancelled' THEN '已取消' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'retry_result' AND blob3 IN ('recovered', 'failed', 'cancelled')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "上下文压缩原因",
+            "sql": "SELECT CASE blob3 WHEN 'manual' THEN '手动' WHEN 'threshold' THEN '达到阈值' WHEN 'overflow' THEN '上下文超限' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'compaction_reason' AND blob3 IN ('manual', 'threshold', 'overflow')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "上下文压缩结果",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'failed' THEN '失败' WHEN 'cancelled' THEN '已取消' WHEN 'skipped' THEN '已跳过' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'compaction_result' AND blob3 IN ('completed', 'failed', 'cancelled', 'skipped')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "模型连接和压缩耗时",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "模型连接检查 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'provider_verify_duration' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "模型连接检查 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'provider_verify_duration' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "模型服务登录 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'provider_login_duration' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "模型服务登录 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'provider_login_duration' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "上下文压缩 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'compaction_duration' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "上下文压缩 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'compaction_duration' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "模型连接检查结果",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'failed' THEN '失败' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'provider_verify' AND blob3 IN ('completed', 'failed')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "模型服务登录结果",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'failed' THEN '失败' WHEN 'cancelled' THEN '已取消' WHEN 'timeout' THEN '超时' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'provider_login' AND blob3 IN ('completed', 'failed', 'cancelled', 'timeout')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "最近两个完整七日的变化",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "周环比（%）· AI 体验",
+            "sql": "SELECT CASE WHEN blob2 = 'first_text' AND blob3 IN ('5s_to_30s','30s_to_2m','over_2m') THEN '正文等待至少 5 秒' WHEN blob2 = 'inference_result' AND blob3 IN ('completed') THEN '推理完成' WHEN blob2 = 'retry_result' AND blob3 IN ('recovered') THEN '重试恢复' WHEN blob2 = 'provider_login' AND blob3 IN ('completed') THEN '登录成功' ELSE '' END AS metric, 100.0 * SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) / SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) - 100.0 AS pct\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('first_text','inference_result','retry_result','provider_login')\nGROUP BY metric HAVING metric != '' AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) > 0 AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) > 0 LIMIT 10"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Atd · 04 功能使用",
+    "sections": [
+      {
+        "title": "功能使用 · 各类操作独立汇总",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "工具调用 · 文件、命令与网页",
+            "sql": "SELECT CASE blob3 WHEN 'files' THEN '文件' WHEN 'shell' THEN 'Shell' WHEN 'command' THEN '命令' WHEN 'automation' THEN '自动化' WHEN 'web' THEN '网页' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'tool_family' AND blob3 IN ('files', 'shell', 'command', 'automation', 'web')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "工具调用 · 记忆、扩展与电脑",
+            "sql": "SELECT CASE blob3 WHEN 'memory' THEN '记忆' WHEN 'mcp' THEN 'MCP' WHEN 'plugin' THEN '插件' WHEN 'computer' THEN '电脑操作' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'tool_family' AND blob3 IN ('memory', 'mcp', 'plugin', 'computer')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "工具调用 · 应用、智能体与其他",
+            "sql": "SELECT CASE blob3 WHEN 'app' THEN '应用' WHEN 'view' THEN '交互视图' WHEN 'subagent' THEN '子智能体' WHEN 'skill' THEN '技能' WHEN 'other' THEN '其他' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'tool_family' AND blob3 IN ('app', 'view', 'subagent', 'skill', 'other')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "时间序列",
+            "title": "命令、自动化与子智能体 · 每日次数",
+            "sql": "SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS t, CASE blob2 WHEN 'command_launch' THEN '命令请求受理结果' WHEN 'automation_result' THEN '自动化运行结果' WHEN 'subagent_launch' THEN '子智能体启动结果' WHEN 'memory_review' THEN '后台记忆复核结果' ELSE blob2 END AS series, SUM(double2) AS \"次数\"\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('command_launch', 'automation_result', 'subagent_launch', 'memory_review')\nGROUP BY t, series ORDER BY t ASC LIMIT 10000"
+          },
+          {
+            "type": "排行列表",
+            "title": "子智能体启动与工具调用",
+            "sql": "SELECT CASE WHEN blob2='subagent_launch' AND blob3='completed' THEN '子智能体 · 已完成' WHEN blob2='subagent_launch' AND blob3='failed' THEN '子智能体 · 失败' WHEN blob2='tool_result' AND blob3='completed' THEN '工具 · 已完成' WHEN blob2='tool_result' AND blob3='failed' THEN '工具 · 失败' WHEN blob2='tool_result' AND blob3='cancelled' THEN '工具 · 已取消' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'subagent_launch' AND blob3 IN ('completed', 'failed')) OR (blob2 = 'tool_result' AND blob3 IN ('completed', 'failed', 'cancelled')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "后台记忆复核结果",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'failed' THEN '失败' WHEN 'cancelled' THEN '已取消' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'memory_review' AND blob3 IN ('completed', 'failed', 'cancelled')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "插件安装与移除",
+            "sql": "SELECT CASE WHEN blob2='plugin_install' AND blob3='catalog' THEN '安装 · 官方目录' WHEN blob2='plugin_install' AND blob3='custom' THEN '安装 · 自定义来源' WHEN blob2='plugin_install' AND blob3='failed' THEN '安装 · 失败' WHEN blob2='plugin_remove' AND blob3='completed' THEN '移除 · 已完成' WHEN blob2='plugin_remove' AND blob3='failed' THEN '移除 · 失败' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'plugin_install' AND blob3 IN ('catalog', 'custom', 'failed')) OR (blob2 = 'plugin_remove' AND blob3 IN ('completed', 'failed')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "命令与自动化",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "命令请求受理结果",
+            "sql": "SELECT CASE blob3 WHEN 'task' THEN '已创建任务' WHEN 'dispatched' THEN '由插件处理' WHEN 'failed' THEN '失败' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'command_launch' AND blob3 IN ('task', 'dispatched', 'failed')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "命令任务执行结果",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'failed' THEN '失败' WHEN 'cancelled' THEN '已取消' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'command_result' AND blob3 IN ('completed', 'failed', 'cancelled')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "自动化 · 完成、失败与取消",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'failed' THEN '失败' WHEN 'cancelled' THEN '已取消' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'automation_result' AND blob3 IN ('completed', 'failed', 'cancelled')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "自动化 · 超时、跳过与待处理",
+            "sql": "SELECT CASE blob3 WHEN 'timeout' THEN '超时' WHEN 'skipped' THEN '已跳过' WHEN 'needs_attention' THEN '需要你处理' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'automation_result' AND blob3 IN ('timeout', 'skipped', 'needs_attention')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "电脑操作与文件",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "电脑操作类型",
+            "sql": "SELECT CASE blob3 WHEN 'access' THEN '请求访问' WHEN 'observe' THEN '观察' WHEN 'act' THEN '执行操作' WHEN 'sharing' THEN '共享' WHEN 'other' THEN '其他' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'computer_operation' AND blob3 IN ('access', 'observe', 'act', 'sharing', 'other')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "电脑操作对象",
+            "sql": "SELECT CASE blob3 WHEN 'browser' THEN '浏览器' WHEN 'native' THEN '原生应用' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'computer_target' AND blob3 IN ('browser', 'native')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "电脑操作结果",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'failed' THEN '失败' WHEN 'cancelled' THEN '已取消' WHEN 'unconfirmed' THEN '未确认' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'computer_result' AND blob3 IN ('completed', 'failed', 'cancelled', 'unconfirmed')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "文件搜索 · 结果与索引",
+            "sql": "SELECT CASE blob3 WHEN 'ok' THEN '结果完整' WHEN 'partial' THEN '部分结果' WHEN 'indexing' THEN '正在建立索引' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'file_search' AND blob3 IN ('ok', 'partial', 'indexing')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "文件搜索 · 中断与异常",
+            "sql": "SELECT CASE blob3 WHEN 'unavailable' THEN '不可用' WHEN 'superseded' THEN '被新请求取代' WHEN 'failed' THEN '失败' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'file_search' AND blob3 IN ('unavailable', 'superseded', 'failed')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "添加文件结果",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'failed' THEN '失败' WHEN 'gone' THEN '已失效' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'file_attach' AND blob3 IN ('completed', 'failed', 'gone')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "截屏、录屏与划词",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "截屏与录屏 · 类型",
+            "sql": "SELECT CASE blob3 WHEN 'screenshot' THEN '截图' WHEN 'long_screenshot' THEN '长截图' WHEN 'recording' THEN '录屏' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capture_session' AND blob3 IN ('screenshot', 'long_screenshot', 'recording')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "截屏与录屏 · 未完成",
+            "sql": "SELECT CASE blob3 WHEN 'cancelled' THEN '已取消' WHEN 'denied' THEN '未获授权' WHEN 'failed' THEN '失败' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capture_session' AND blob3 IN ('cancelled', 'denied', 'failed')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "录屏结果",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'failed' THEN '失败' WHEN 'cancelled' THEN '已取消' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'recording' AND blob3 IN ('completed', 'failed', 'cancelled')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "截图识别与划词操作",
+            "sql": "SELECT CASE WHEN blob2='capture_ocr' AND blob3='completed' THEN '截图 OCR · 已完成' WHEN blob2='capture_ocr' AND blob3='failed' THEN '截图 OCR · 失败' WHEN blob2='selection_action' AND blob3='ask' THEN '划词 · 询问 Atd' WHEN blob2='selection_action' AND blob3='command' THEN '划词 · 命令' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capture_ocr' AND blob3 IN ('completed', 'failed')) OR (blob2 = 'selection_action' AND blob3 IN ('ask', 'command')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "能力请求、权限与确认",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "能力请求来源",
+            "sql": "SELECT CASE blob3 WHEN 'task' THEN '任务' WHEN 'plugin' THEN '插件' WHEN 'renderer' THEN '界面' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capability_caller' AND blob3 IN ('task', 'plugin', 'renderer')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "能力请求 · 完成与访问限制",
+            "sql": "SELECT CASE blob3 WHEN 'completed' THEN '已完成' WHEN 'denied' THEN '未获授权' WHEN 'unavailable' THEN '不可用' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capability_result' AND blob3 IN ('completed', 'denied', 'unavailable')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "能力请求 · 取消与异常",
+            "sql": "SELECT CASE blob3 WHEN 'cancelled' THEN '已取消' WHEN 'timeout' THEN '超时' WHEN 'failed' THEN '失败' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capability_result' AND blob3 IN ('cancelled', 'timeout', 'failed')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "MCP 与插件信任授权",
+            "sql": "SELECT CASE blob3 WHEN 'approved' THEN '已允许' WHEN 'denied' THEN '未获授权' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'native_approval' AND blob3 IN ('approved', 'denied')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "操作确认结果",
+            "sql": "SELECT CASE blob3 WHEN 'once' THEN '允许一次' WHEN 'session' THEN '本次会话允许' WHEN 'declined' THEN '已拒绝' WHEN 'cancelled' THEN '已取消' WHEN 'expired' THEN '已过期' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'confirmation_result' AND blob3 IN ('once', 'session', 'declined', 'cancelled', 'expired')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "输入请求结果",
+            "sql": "SELECT CASE blob3 WHEN 'answered' THEN '已回答' WHEN 'skipped' THEN '已跳过' WHEN 'cancelled' THEN '已取消' WHEN 'expired' THEN '已过期' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'input_result' AND blob3 IN ('answered', 'skipped', 'cancelled', 'expired')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "工具与电脑操作耗时",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "工具调用 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'tool_duration' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "工具调用 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'tool_duration' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "电脑操作 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'computer_duration' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "电脑操作 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'computer_duration' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "能力请求 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capability_duration' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "能力请求 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capability_duration' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "交互等待与文件搜索耗时",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "等待确认 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'confirmation_wait' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "等待确认 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'confirmation_wait' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "等待输入 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'input_wait' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "等待输入 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'input_wait' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "文件搜索 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'file_search_duration' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "文件搜索 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'file_search_duration' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "截图与识别耗时",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "截图冻结 · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capture_freeze' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "截图冻结 · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capture_freeze' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "截图 OCR · 少于 5 秒",
+            "sql": "SELECT CASE blob3 WHEN 'under_250ms' THEN '<250 ms' WHEN '250ms_to_1s' THEN '250 ms–1 s' WHEN '1s_to_5s' THEN '1–5 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capture_ocr_duration' AND blob3 IN ('under_250ms', '250ms_to_1s', '1s_to_5s')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "截图 OCR · 至少 5 秒",
+            "sql": "SELECT CASE blob3 WHEN '5s_to_30s' THEN '5–30 s' WHEN '30s_to_2m' THEN '30–120 s' WHEN 'over_2m' THEN '≥120 s' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'capture_ocr_duration' AND blob3 IN ('5s_to_30s', '30s_to_2m', 'over_2m')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "最近两个完整七日的变化",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "周环比（%）· 命令与工具",
+            "sql": "SELECT CASE WHEN blob2 = 'command_launch' THEN '命令请求' WHEN blob2 = 'automation_result' THEN '自动化' WHEN blob2 = 'tool_family' THEN '工具调用' ELSE '' END AS metric, 100.0 * SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) / SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) - 100.0 AS pct\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('command_launch','automation_result','tool_family')\nGROUP BY metric HAVING metric != '' AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) > 0 AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) > 0 LIMIT 10"
+          },
+          {
+            "type": "排行列表",
+            "title": "周环比（%）· 电脑操作与记忆",
+            "sql": "SELECT CASE WHEN blob2 = 'computer_result' THEN '电脑操作' WHEN blob2 = 'capture_session' THEN '截屏与录屏' WHEN blob2 = 'memory_review' THEN '记忆复核' ELSE '' END AS metric, 100.0 * SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) / SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) - 100.0 AS pct\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('computer_result','capture_session','memory_review')\nGROUP BY metric HAVING metric != '' AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) > 0 AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) > 0 LIMIT 10"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Atd · 05 性能与稳定性",
+    "sections": [
+      {
+        "title": "性能与稳定性 · 重载尝试不代表恢复成功",
+        "panels": [
+          {
+            "type": "时间序列",
+            "title": "崩溃、界面重载与恢复上限",
+            "sql": "SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS t, CASE blob2 WHEN 'native_crash' THEN '本机崩溃' WHEN 'webcontent_recovered' THEN '界面自动重载尝试' WHEN 'webcontent_exhausted' THEN '界面恢复达到上限' ELSE blob2 END AS series, SUM(double2) AS \"次数\"\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('native_crash', 'webcontent_recovered', 'webcontent_exhausted')\nGROUP BY t, series ORDER BY t ASC LIMIT 10000"
+          },
+          {
+            "type": "排行列表",
+            "title": "应用与驱动崩溃、界面与服务错误",
+            "sql": "SELECT CASE WHEN blob2='native_crash' AND blob3='app' THEN '本机崩溃 · Atd 应用' WHEN blob2='native_crash' AND blob3='driver' THEN '本机崩溃 · 电脑操作驱动' WHEN blob2='renderer_error' AND blob3='render' THEN '渲染错误 · 界面渲染' WHEN blob2='service_error' AND blob3='internal' THEN '服务错误 · 内部错误' ELSE blob2 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('native_crash', 'renderer_error', 'service_error')\nGROUP BY label ORDER BY value DESC LIMIT 80"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务失败 · 网络与服务",
+            "sql": "SELECT CASE blob3 WHEN 'network' THEN '网络' WHEN 'auth' THEN '身份验证' WHEN 'rate_limit' THEN '请求限流' WHEN 'provider' THEN '模型服务' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'task_failure' AND blob3 IN ('network', 'auth', 'rate_limit', 'provider')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务失败 · 校验、权限与其他",
+            "sql": "SELECT CASE blob3 WHEN 'validation' THEN '校验' WHEN 'permission' THEN '权限' WHEN 'timeout' THEN '超时' WHEN 'internal' THEN '内部错误' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'task_failure' AND blob3 IN ('validation', 'permission', 'timeout', 'internal')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "服务资源与任务失败率",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "服务 CPU 占用分布 · 每 15 分钟采样",
+            "sql": "SELECT CASE blob3 WHEN 'under_1pct' THEN '低于 1%' WHEN '1_to_10pct' THEN '1% 至不足 10%' WHEN '10_to_50pct' THEN '10% 至不足 50%' WHEN 'over_50pct' THEN '50% 及以上' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('service_cpu')\nGROUP BY label ORDER BY value DESC LIMIT 80"
+          },
+          {
+            "type": "排行列表",
+            "title": "服务常驻内存分布 · 每 15 分钟采样",
+            "sql": "SELECT CASE blob3 WHEN 'under_128mb' THEN '低于 128 MiB' WHEN '128_to_256mb' THEN '128 至不足 256 MiB' WHEN '256_to_512mb' THEN '256 至不足 512 MiB' WHEN '512mb_to_1gb' THEN '512 MiB 至不足 1 GiB' WHEN 'over_1gb' THEN '1 GiB 及以上' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('service_memory')\nGROUP BY label ORDER BY value DESC LIMIT 80"
+          },
+          {
+            "type": "百分比",
+            "title": "任务失败率 · 所选时段",
+            "sql": "SELECT 1.0 * SUMIf(double2, blob3 = 'failed') / SUM(double2) AS ratio\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 = 'task_result'\nHAVING SUM(double2) > 0"
+          },
+          {
+            "type": "排行列表",
+            "title": "任务失败率 · 近 5 个有记录日（%）",
+            "sql": "SELECT formatDateTime(timestamp, '%Y-%m-%d') AS label, round(100.0 * SUMIf(double2, blob3 = 'failed') / SUM(double2), 2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 = 'task_result'\nGROUP BY label ORDER BY label DESC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "最近两个完整七日的变化",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "周环比（%）· 性能与稳定性",
+            "sql": "SELECT CASE WHEN blob2 = 'native_crash' THEN '本机崩溃' WHEN blob2 = 'webcontent_recovered' THEN '界面重载尝试' WHEN blob2 = 'task_failure' THEN '任务失败' WHEN blob2 = 'service_error' THEN '服务错误' WHEN blob2 = 'renderer_error' THEN '界面错误' ELSE '' END AS metric, 100.0 * SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) / SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) - 100.0 AS pct\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('native_crash','webcontent_recovered','task_failure','service_error','renderer_error')\nGROUP BY metric HAVING metric != '' AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) > 0 AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) > 0 LIMIT 10"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Atd · 06 产品反馈",
+    "sections": [
+      {
+        "title": "产品反馈 · 仅统计操作，不收集内容",
+        "panels": [
+          {
+            "type": "时间序列",
+            "title": "回答操作 · 复制、重新生成与分支",
+            "sql": "SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS t, CASE blob3 WHEN 'copy' THEN '复制' WHEN 'regenerate' THEN '重新生成' WHEN 'fork' THEN '创建分支' ELSE blob3 END AS series, SUM(double2) AS \"次数\"\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('answer_action')\nGROUP BY t, series ORDER BY t ASC LIMIT 10000"
+          },
+          {
+            "type": "时间序列",
+            "title": "问题反馈入口点击 · 不代表已提交",
+            "sql": "SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS t, SUM(double2) AS \"次数\"\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('settings_navigation') AND blob3 = 'issues'\nGROUP BY t ORDER BY t ASC LIMIT 10000"
+          },
+          {
+            "type": "排行列表",
+            "title": "设置导航与问题反馈入口",
+            "sql": "SELECT CASE blob3 WHEN 'section' THEN '选择分区' WHEN 'search' THEN '打开搜索结果' WHEN 'issues' THEN '点击问题反馈链接' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('settings_navigation')\nGROUP BY label ORDER BY value DESC LIMIT 80"
+          },
+          {
+            "type": "排行列表",
+            "title": "记忆建议与交互视图",
+            "sql": "SELECT CASE WHEN blob2='memory_proposal' AND blob3='accept' THEN '记忆建议 · 接受' WHEN blob2='memory_proposal' AND blob3='dismiss' THEN '记忆建议 · 忽略' WHEN blob2='view_open' AND blob3='opened' THEN '打开交互视图' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'memory_proposal' AND blob3 IN ('accept', 'dismiss')) OR (blob2 = 'view_open' AND blob3 IN ('opened')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          },
+          {
+            "type": "排行列表",
+            "title": "回答操作次数",
+            "sql": "SELECT CASE blob3 WHEN 'copy' THEN '复制' WHEN 'regenerate' THEN '重新生成' WHEN 'fork' THEN '创建分支' ELSE blob3 END AS label, SUM(double2) AS value\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND ((blob2 = 'answer_action' AND blob3 IN ('copy', 'regenerate', 'fork')))\nGROUP BY label ORDER BY value DESC, label ASC LIMIT 5"
+          }
+        ]
+      },
+      {
+        "title": "最近两个完整七日的变化",
+        "panels": [
+          {
+            "type": "排行列表",
+            "title": "周环比（%）· 回答操作",
+            "sql": "SELECT CASE WHEN blob2 = 'answer_action' AND blob3 IN ('copy') THEN '复制' WHEN blob2 = 'answer_action' AND blob3 IN ('regenerate') THEN '重新生成' WHEN blob2 = 'answer_action' AND blob3 IN ('fork') THEN '创建分支' ELSE '' END AS metric, 100.0 * SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) / SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) - 100.0 AS pct\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('answer_action')\nGROUP BY metric HAVING metric != '' AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) > 0 AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) > 0 LIMIT 10"
+          },
+          {
+            "type": "排行列表",
+            "title": "周环比（%）· 反馈与记忆",
+            "sql": "SELECT CASE WHEN blob2 = 'settings_navigation' AND blob3 IN ('issues') THEN '反馈入口点击' WHEN blob2 = 'memory_proposal' AND blob3 IN ('accept') THEN '接受记忆' WHEN blob2 = 'memory_proposal' AND blob3 IN ('dismiss') THEN '忽略记忆' ELSE '' END AS metric, 100.0 * SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) / SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) - 100.0 AS pct\nFROM events.analyticsEngine.atd_telemetry_v1\nWHERE double1 = 2 AND blob2 IN ('settings_navigation','memory_proposal')\nGROUP BY metric HAVING metric != '' AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '14' DAY AND timestamp < TODAY() - INTERVAL '7' DAY) > 0 AND SUMIf(double2, timestamp >= TODAY() - INTERVAL '7' DAY AND timestamp < TODAY()) > 0 LIMIT 10"
+          }
+        ]
+      }
+    ]
+  }
+]

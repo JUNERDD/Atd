@@ -1,290 +1,328 @@
-import { randomBytes } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {
   parse,
-  TELEMETRY_DAILY_TOKEN_TTL_MS,
+  validTelemetryCounts,
+  TELEMETRY_DAILY_LIMIT,
+  TELEMETRY_METRICS,
+  TELEMETRY_KINDS,
+  TELEMETRY_MAX_SUMMARIES,
+  TELEMETRY_REPORT_ID_PATTERN,
   TELEMETRY_SPOOL_MAX_BYTES,
   TELEMETRY_SPOOL_TTL_MS,
-  TelemetryDailyTokenSchema,
   TelemetryRecordSchema,
-  type TelemetryKind,
   type TelemetryRecord,
+  type TelemetrySubmission,
+  type TelemetryKind,
+  type TelemetryMetric,
+  type TelemetryBucket,
+  needsAdvancedConsent,
 } from '@atd/agent-contracts';
 import { Type, type Static } from 'typebox';
-import { atomicWrite, writeTextAtomic } from '../config.js';
-import { isErrnoCode } from '../config-lock.js';
+import { atomicWrite } from '../config.js';
+import type { TelemetryObservation } from './observation.js';
+import type { Logger } from '../logging.js';
 
-const DailyTokenFileSchema = Type.Object(
+const dayMs = 86_400_000;
+const closed = { additionalProperties: false } as const;
+const start = Type.Union([
+  Type.Null(),
+  Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
+]);
+const queuedSchema = Type.Object(
   {
-    version: Type.Literal(1),
-    dailyToken: TelemetryDailyTokenSchema,
-    rotatedAtMs: Type.Integer({ minimum: 0 }),
+    ...TelemetryRecordSchema.properties,
+    reportId: Type.Union([
+      Type.Null(),
+      Type.String({ pattern: TELEMETRY_REPORT_ID_PATTERN.source }),
+    ]),
   },
-  { additionalProperties: false },
+  closed,
 );
-type DailyTokenFile = Static<typeof DailyTokenFileSchema>;
+const stateSchema = Type.Object(
+  {
+    version: Type.Literal(3),
+    settingsRevision: Type.Integer({ minimum: 0 }),
+    localOnly: Type.Boolean(),
+    since: Type.Object({ usage: start, advanced: start, performance: start, crash: start }, closed),
+    milestones: Type.Array(Type.Enum(TELEMETRY_METRICS.activation.buckets), {
+      maxItems: 4,
+      uniqueItems: true,
+    }),
+    records: Type.Array(queuedSchema, { maxItems: TELEMETRY_MAX_SUMMARIES }),
+  },
+  closed,
+);
 
-function isRecordExpired(record: TelemetryRecord, nowMs: number): boolean {
-  const ts = Date.parse(record.timestamp);
-  return Number.isNaN(ts) || nowMs - ts > TELEMETRY_SPOOL_TTL_MS;
+function dayOf(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
 }
 
-function isTokenFresh(file: DailyTokenFile, nowMs: number): boolean {
-  const age = nowMs - file.rotatedAtMs;
-  return age >= 0 && age < TELEMETRY_DAILY_TOKEN_TTL_MS;
+function validDay(day: string, now: number): boolean {
+  const time = Date.parse(day);
+  return (
+    Number.isFinite(time) &&
+    day === dayOf(time) &&
+    time <= now &&
+    now - time < TELEMETRY_SPOOL_TTL_MS
+  );
 }
 
-function pruneRecords(
-  input: readonly TelemetryRecord[],
-  nowMs: number,
-): { records: TelemetryRecord[]; lines: string[]; changed: boolean } {
-  let changed = false;
-  const kept: Array<{ record: TelemetryRecord; line: string; bytes: number }> = [];
-  let totalBytes = 0;
-
-  for (const record of input) {
-    if (isRecordExpired(record, nowMs)) {
-      changed = true;
-      continue;
-    }
-    const line = JSON.stringify(record);
-    const bytes = Buffer.byteLength(line, 'utf8') + 1;
-    if (bytes > TELEMETRY_SPOOL_MAX_BYTES) {
-      changed = true;
-      continue;
-    }
-    kept.push({ record, line, bytes });
-    totalBytes += bytes;
-  }
-
-  let dropIndex = 0;
-  while (totalBytes > TELEMETRY_SPOOL_MAX_BYTES && dropIndex < kept.length) {
-    totalBytes -= kept[dropIndex]!.bytes;
-    dropIndex += 1;
-    changed = true;
-  }
-
-  const remaining = dropIndex > 0 ? kept.slice(dropIndex) : kept;
-  return {
-    records: remaining.map((entry) => entry.record),
-    lines: remaining.map((entry) => entry.line),
-    changed,
-  };
-}
+export type Grants = Record<TelemetryKind, number | null>;
 
 /**
- * Isolated local storage for `<dataDir>/telemetry.json` (24h ephemeral usage token) and
- * `<dataDir>/telemetry-spool.jsonl` (7-day, 256 KiB bounded JSONL spool). Never reads or derives
- * from `service.json`, `serviceId`, or the OS keyring.
+ * One local row per UTC day and metric. Never retain a sequence of actions or bucket arrivals.
+ * Grants, settings revisions, activation flags and the aggregation day stay local.
  */
 export class TelemetryStorage {
-  readonly tokenFile: string;
-  readonly spoolFile: string;
-  private chain: Promise<void> = Promise.resolve();
-  private records: TelemetryRecord[] = [];
-  private cachedToken: DailyTokenFile | null = null;
-  private usageGen = 0;
-  private crashGen = 0;
+  private readonly file: string;
+  private readonly cursor: string;
+  private readonly milestones = new Set<TelemetryBucket<'activation'>>();
+  private records: Static<typeof queuedSchema>[] = [];
+  private chain = Promise.resolve(true);
+  private pending: NodeJS.Timeout | undefined;
+  readonly since: Grants = { usage: null, performance: null, advanced: null, crash: null };
 
-  constructor(dataDir: string) {
-    this.tokenFile = path.join(dataDir, 'telemetry.json');
-    this.spoolFile = path.join(dataDir, 'telemetry-spool.jsonl');
+  constructor(
+    private readonly root: string,
+    private readonly localOnly: boolean,
+    private readonly log: Logger,
+    private settingsRevision: number,
+  ) {
+    this.file = path.join(root, 'telemetry-aggregates.json');
+    this.cursor = path.join(root, 'telemetry-crash-cursor.json');
   }
 
-  generation(kind: TelemetryKind): number {
-    return kind === 'usage' ? this.usageGen : this.crashGen;
-  }
-
-  /** Synchronously invalidates in-flight recording/token writes for `kind` upon opt-out. */
-  invalidateKind(kind: TelemetryKind): void {
-    if (kind === 'usage') {
-      this.usageGen += 1;
-      this.cachedToken = null;
-    } else {
-      this.crashGen += 1;
+  async load(enabled: Record<TelemetryKind, boolean>): Promise<void> {
+    for (const file of ['telemetry.json', 'telemetry-spool.jsonl']) {
+      await this.remove(path.join(this.root, file));
     }
-  }
-
-  pendingCount(kind: TelemetryKind): number {
-    let count = 0;
-    for (const record of this.records) {
-      if (record.kind === kind) count += 1;
-    }
-    return count;
-  }
-
-  /** Resolves once every queued disk read, append, compaction, or purge has settled. */
-  settled(): Promise<void> {
-    return this.chain;
-  }
-
-  /**
-   * Loads and prunes existing spooled records without touching `telemetry.json`. Disabled kinds
-   * are purged immediately if stale records or a stale daily token file exist on disk.
-   */
-  load(
-    nowMs: number,
-    enabled: { usage: boolean; crash: boolean },
-  ): Promise<readonly TelemetryRecord[]> {
-    return this.enqueue(async () => {
-      if (!enabled.usage) {
-        this.cachedToken = null;
-        await rm(this.tokenFile, { force: true });
-      }
-      if (!enabled.usage && !enabled.crash) {
-        this.records = [];
-        await rm(this.spoolFile, { force: true });
-        return [];
-      }
-
-      let raw: string | null = null;
+    const now = Date.now();
+    if (TELEMETRY_KINDS.some((kind) => enabled[kind])) {
       try {
-        raw = await readFile(this.spoolFile, 'utf8');
-      } catch (error) {
-        if (!isErrnoCode(error, 'ENOENT')) throw error;
-      }
-
-      let hadInvalidLines = false;
-      const loaded: TelemetryRecord[] = [];
-      if (raw !== null) {
-        for (const line of raw.split('\n')) {
-          const trimmed = line.trim();
-          if (!trimmed) continue;
-          try {
-            const parsed = parse(TelemetryRecordSchema, JSON.parse(trimmed));
-            if (
-              (parsed.kind === 'usage' && !enabled.usage) ||
-              (parsed.kind === 'crash' && !enabled.crash)
-            ) {
-              hadInvalidLines = true;
-              continue;
+        const raw = await readFile(this.file);
+        if (raw.length <= TELEMETRY_SPOOL_MAX_BYTES) {
+          const data = parse(stateSchema, JSON.parse(raw.toString('utf8')));
+          // A failed purge must not revive old grants after a later re-consent and restart.
+          if (
+            data.localOnly === this.localOnly &&
+            data.settingsRevision === this.settingsRevision
+          ) {
+            for (const kind of TELEMETRY_KINDS) {
+              const since = data.since[kind];
+              if (enabled[kind] && since && since <= now) this.since[kind] = since;
             }
-            loaded.push(parsed);
-          } catch {
-            hadInvalidLines = true;
+            if (this.since.usage) for (const value of data.milestones) this.milestones.add(value);
+            const seen = new Set<string>();
+            const ids = new Set<string>();
+            for (const row of data.records) {
+              const { day, kind, metric, counts, reportId } = row;
+              const since = this.since[kind];
+              if (
+                (needsAdvancedConsent(metric) &&
+                  (!this.since.advanced || day < dayOf(this.since.advanced))) ||
+                !since ||
+                !validDay(day, now) ||
+                day < dayOf(since) ||
+                TELEMETRY_METRICS[metric].kind !== kind ||
+                !validTelemetryCounts(metric, counts) ||
+                (reportId && ids.has(reportId))
+              )
+                continue;
+              const key = day + metric;
+              if (seen.has(key)) continue;
+              seen.add(key);
+              if (reportId) ids.add(reportId);
+              this.records.push(row);
+            }
           }
         }
+      } catch {
+        // Missing, unreadable, or malformed state cannot establish any prior consent interval.
       }
-
-      const pruned = pruneRecords(loaded, nowMs);
-      this.records = pruned.records;
-      if (raw !== null && (hadInvalidLines || pruned.changed || pruned.lines.length === 0)) {
-        await this.writeSpool(pruned.lines);
-      }
-      return [...this.records];
-    });
+    }
+    if (!this.since.crash) await this.remove(this.cursor);
   }
 
-  /**
-   * Returns the active 24h usage token or rotates a fresh one (`0o600`), only while `expectedGen`
-   * still matches `usageGen`. Returns null if usage telemetry was toggled off concurrently.
-   */
-  getOrRotateDailyToken(nowMs: number, expectedGen: number): Promise<string | null> {
-    return this.enqueue(async () => {
-      if (expectedGen !== this.usageGen) return null;
-      if (this.cachedToken && isTokenFresh(this.cachedToken, nowMs)) {
-        return this.cachedToken.dailyToken;
-      }
-      const existing = await this.readTokenFile();
-      if (expectedGen !== this.usageGen) return null;
-      if (existing && isTokenFresh(existing, nowMs)) {
-        this.cachedToken = existing;
-        return existing.dailyToken;
-      }
-      const fresh: DailyTokenFile = {
-        version: 1,
-        dailyToken: randomBytes(16).toString('hex'),
-        rotatedAtMs: Math.floor(nowMs),
-      };
-      if (expectedGen !== this.usageGen) return null;
-      await atomicWrite(this.tokenFile, fresh, 0o600);
-      if (expectedGen !== this.usageGen) {
-        await rm(this.tokenFile, { force: true });
-        return null;
-      }
-      this.cachedToken = fresh;
-      return fresh.dailyToken;
-    });
+  async purge(kind: TelemetryKind): Promise<void> {
+    this.since[kind] = null;
+    this.records = this.records.filter(
+      (row) => row.kind !== kind && !(kind === 'advanced' && needsAdvancedConsent(row.metric)),
+    );
+    if (kind === 'usage') this.milestones.clear();
+    if (kind === 'crash') await this.remove(this.cursor);
   }
 
-  /** Validates and appends one record to the bounded `0o600` spool if `expectedGen` still matches. */
-  appendRecord(record: TelemetryRecord, nowMs: number, expectedGen: number): Promise<boolean> {
-    return this.enqueue(async () => {
-      if (expectedGen !== this.generation(record.kind)) return false;
-      const validated = parse(TelemetryRecordSchema, record);
-      const pruned = pruneRecords([...this.records, validated], nowMs);
-      this.records = pruned.records;
-      await this.writeSpool(pruned.lines);
-      return true;
-    });
-  }
-
-  /** Prunes stale records and returns a snapshot of pending records for `kind`. */
-  snapshotPending(kind: TelemetryKind, nowMs: number): Promise<TelemetryRecord[]> {
-    return this.enqueue(async () => {
-      const pruned = pruneRecords(this.records, nowMs);
-      if (pruned.changed) {
-        this.records = pruned.records;
-        await this.writeSpool(pruned.lines);
-      }
-      return this.records.filter((record) => record.kind === kind);
-    });
-  }
-
-  /** Removes delivered or permanently rejected record IDs from the spool. */
-  removeByIds(ids: ReadonlySet<string>, nowMs: number): Promise<void> {
-    if (ids.size === 0) return Promise.resolve();
-    return this.enqueue(async () => {
-      const filtered = this.records.filter((record) => !ids.has(record.id));
-      if (filtered.length === this.records.length) return;
-      const pruned = pruneRecords(filtered, nowMs);
-      this.records = pruned.records;
-      await this.writeSpool(pruned.lines);
-    });
-  }
-
-  /**
-   * Immediately invalidates `kind`, removes every spooled record of `kind`, deletes the spool file
-   * when empty, and removes `telemetry.json` when purging `usage`.
-   */
-  purgeKind(kind: TelemetryKind, nowMs: number): Promise<void> {
-    this.invalidateKind(kind);
-    return this.enqueue(async () => {
-      const remaining = this.records.filter((record) => record.kind !== kind);
-      const pruned = pruneRecords(remaining, nowMs);
-      this.records = pruned.records;
-      await this.writeSpool(pruned.lines);
-      if (kind === 'usage') {
-        this.cachedToken = null;
-        await rm(this.tokenFile, { force: true });
-      }
-    });
-  }
-
-  private async readTokenFile(): Promise<DailyTokenFile | null> {
+  private async remove(file: string) {
     try {
-      const raw = await readFile(this.tokenFile, 'utf8');
-      return parse(DailyTokenFileSchema, JSON.parse(raw));
+      await rm(file, { force: true });
     } catch {
-      return null;
+      this.log.warn('Could not remove a local telemetry file.');
     }
   }
 
-  private async writeSpool(lines: readonly string[]): Promise<void> {
-    if (lines.length === 0) {
-      await rm(this.spoolFile, { force: true });
+  private dropExpired(): boolean {
+    const now = Date.now();
+    const next = this.records.filter((row) => validDay(row.day, now));
+    if (next.length === this.records.length) return false;
+    this.records = next;
+    return true;
+  }
+
+  prune(): void {
+    if (this.dropExpired()) this.schedule();
+  }
+
+  samples(): TelemetryRecord[] {
+    this.prune();
+    return this.records
+      .map(({ day, kind, metric, counts }) => ({ day, kind, metric, counts: { ...counts } }))
+      .sort((a, b) => b.day.localeCompare(a.day) || a.metric.localeCompare(b.metric));
+  }
+
+  /** Seal a single randomly chosen closed histogram before it can leave the machine. */
+  async prepare(): Promise<TelemetrySubmission | undefined> {
+    const expired = this.dropExpired();
+    const today = dayOf(Date.now());
+    const ready = this.records.filter((row) => row.day < today);
+    const row = ready[Math.floor(Math.random() * ready.length)];
+    if (!row) {
+      if (expired) await this.save();
       return;
     }
-    await writeTextAtomic(this.spoolFile, `${lines.join('\n')}\n`, 0o600);
+    row.reportId ??= randomUUID();
+    if (!(await this.save())) return;
+    if (!validDay(row.day, Date.now())) {
+      await this.save();
+      return;
+    }
+    const { kind, metric, counts, reportId } = row;
+    return { schemaVersion: 3, kind, metric, counts, reportId };
   }
 
-  private enqueue<T>(action: () => Promise<T>): Promise<T> {
-    const pending = this.chain.then(action);
-    this.chain = pending.then(
-      () => undefined,
-      () => undefined,
+  /** A grant could have been revoked and re-enabled, or the row expired, during disk I/O. */
+  stillPending(report: TelemetrySubmission, settingsRevision: number): boolean {
+    if (this.settingsRevision !== settingsRevision) return false;
+    const now = Date.now();
+    return this.records.some(
+      (row) => row.reportId === report.reportId && row.day < dayOf(now) && validDay(row.day, now),
     );
-    return pending;
+  }
+
+  discard(report: TelemetrySubmission): Promise<boolean> {
+    this.records = this.records.filter((record) => record.reportId !== report.reportId);
+    return this.save();
+  }
+
+  add(metric: TelemetryMetric, bucket: string): boolean {
+    const { kind, buckets } = TELEMETRY_METRICS[metric];
+    const allowed: readonly string[] = buckets;
+    const now = Date.now();
+    const since = this.since[kind];
+    if (needsAdvancedConsent(metric) && (!this.since.advanced || now < this.since.advanced))
+      return false;
+    if (!since || now < since || !allowed.includes(bucket)) return false;
+    const day = dayOf(now);
+    let row = this.records.find((item) => item.day === day && item.metric === metric);
+    if (!row) {
+      this.prune();
+      row = { day, kind, metric, counts: {}, reportId: null };
+      this.records.push(row);
+    }
+    // A clock rollback must never change the contents of a report being retried.
+    if (row.reportId) return false;
+    const counts = row.counts;
+    if (Object.values(counts).reduce((a, b) => a + b, 0) >= TELEMETRY_DAILY_LIMIT) return false;
+    counts[bucket] = (counts[bucket] ?? 0) + 1;
+    // Stable bucket order also avoids leaking which happened first in a day.
+    row.counts = Object.fromEntries(
+      allowed.filter((b) => Object.hasOwn(counts, b)).map((b) => [b, counts[b]!]),
+    );
+    this.schedule();
+    return true;
+  }
+
+  milestone(value: TelemetryBucket<'activation'>): void {
+    if (!this.milestones.has(value) && this.add('activation', value)) this.milestones.add(value);
+  }
+
+  /** Count an active day only on a panel open or accepted run, never on a background heartbeat. */
+  activeDay(observation: TelemetryObservation | undefined) {
+    const since = this.since.usage;
+    const now = Date.now();
+    if (!since || this.records.some((r) => r.metric === 'active_day' && r.day === dayOf(now)))
+      return;
+    const age = Math.floor(now / dayMs) - Math.floor(since / dayMs);
+    this.add(
+      'active_day',
+      age === 0
+        ? 'day_0'
+        : age === 1
+          ? 'day_1'
+          : age < 7
+            ? 'days_2_6'
+            : age === 7
+              ? 'day_7'
+              : age < 30
+                ? 'days_8_29'
+                : age === 30
+                  ? 'day_30'
+                  : 'later',
+    );
+    if (process.arch === 'arm64' || process.arch === 'x64') this.add('architecture', process.arch);
+    if (process.platform === 'darwin') {
+      const day = dayOf(now);
+      execFile('/usr/bin/sw_vers', ['-productVersion'], { timeout: 2000 }, (error, stdout) => {
+        if (error || since !== this.since.usage || day !== dayOf(Date.now())) return;
+        const major = Number(stdout.trim().split('.')[0]);
+        if (Number.isInteger(major))
+          observation?.observe(
+            'macos',
+            major < 26 ? 'before_26' : major === 26 ? 'macos_26' : 'later',
+          );
+      });
+    }
+  }
+
+  private schedule() {
+    this.pending ??= setTimeout(() => void this.save(), 1000).unref();
+  }
+
+  /** Serialize writes and snapshot at execution, so a queued save cannot undo a withdrawal. */
+  save(settingsRevision?: number): Promise<boolean> {
+    const superseded = settingsRevision !== undefined && settingsRevision !== this.settingsRevision;
+    if (settingsRevision !== undefined) this.settingsRevision = settingsRevision;
+    clearTimeout(this.pending);
+    this.pending = undefined;
+    this.chain = this.chain
+      .then(async () => {
+        if (!TELEMETRY_KINDS.some((kind) => this.since[kind])) {
+          await this.remove(this.file);
+          return false;
+        }
+        this.dropExpired();
+        const state = {
+          version: 3,
+          settingsRevision: this.settingsRevision,
+          localOnly: this.localOnly,
+          since: this.since,
+          milestones: [...this.milestones].sort(),
+          records: this.records.toSorted(
+            (a, b) => a.day.localeCompare(b.day) || a.metric.localeCompare(b.metric),
+          ),
+        };
+        if (Buffer.byteLength(JSON.stringify(state)) > TELEMETRY_SPOOL_MAX_BYTES)
+          throw new Error('Telemetry size limit');
+        await atomicWrite(this.file, state, 0o600);
+        return true;
+      })
+      .catch(async () => {
+        this.log.warn('Local telemetry save failed.');
+        if (superseded) await this.remove(this.file);
+        return false;
+      });
+    return this.chain;
   }
 }

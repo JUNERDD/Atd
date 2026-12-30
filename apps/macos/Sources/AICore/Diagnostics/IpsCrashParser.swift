@@ -2,7 +2,7 @@ import CryptoKit
 import Darwin
 import Foundation
 
-/// `.ips` v2 parsing, allowlisted field extraction, and telemetry metadata sanitization.
+/// `.ips` v2 parsing, allowlisted field extraction, and diagnostic metadata sanitization.
 ///
 /// Privacy & OS rules:
 /// - Extracts ONLY allowlisted fields (`procName`, `captureTime`, `cpuType`, `app_version`,
@@ -12,7 +12,7 @@ import Foundation
 /// - Reads `kern.osproductversion` via `sysctlbyname` for passive OS version metadata; never
 ///   reads `ProcessInfo.operatingSystemVersion` or branches behavior on OS version.
 nonisolated extension IpsCrashSummarizer {
-  /// Compile-time host architecture normalized to the closed telemetry enum (`"arm64"` or `"x64"`).
+  /// Compile-time host architecture normalized to the closed architecture enum (`"arm64"` or `"x64"`).
   public static var hostArch: String {
     #if arch(arm64)
       "arm64"
@@ -41,18 +41,7 @@ nonisolated extension IpsCrashSummarizer {
       ?? "0.0.0"
   }
 
-  /// Sanitized build version from `bundle` (`CFBundleVersion`), falling back to `fallbackAppVersion`
-  /// or ``currentAppVersion(bundle:)``.
-  public static func currentBuildVersion(
-    bundle: Bundle = .main,
-    fallbackAppVersion: String? = nil
-  ) -> String {
-    sanitizeVersionString(bundle.infoDictionary?["CFBundleVersion"] as? String)
-      ?? sanitizeVersionString(fallbackAppVersion)
-      ?? currentAppVersion(bundle: bundle)
-  }
-
-  /// Passive macOS version string formatted for telemetry metadata (e.g. `"macOS-15.4.1"`),
+  /// Passive macOS version string formatted for diagnostic metadata (e.g. `"macOS-15.4.1"`),
   /// strictly matching `^[0-9A-Za-z._+-]{1,32}$`.
   public static func currentOSVersion() -> String {
     if let product = sysctlString("kern.osproductversion"),
@@ -92,16 +81,6 @@ nonisolated extension IpsCrashSummarizer {
       out.unicodeScalars.allSatisfy(isVersionChar)
     else { return nil }
     return out
-  }
-
-  /// Validates an exception/signal/termination namespace token against `^[0-9A-Za-z._:-]{1,48}$`.
-  public static func validateCodeToken(_ raw: String?) -> String? {
-    guard let raw else { return nil }
-    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard (1...48).contains(trimmed.count),
-      trimmed.unicodeScalars.allSatisfy(isCodeTokenChar)
-    else { return nil }
-    return trimmed
   }
 
   /// Validates a Mach-O image UUID against `^[0-9A-Fa-f-]{32,36}$`.
@@ -288,10 +267,6 @@ nonisolated extension IpsCrashSummarizer {
 
   private static func isVersionChar(_ s: UnicodeScalar) -> Bool {
     isAsciiAlphaNum(s) || s == "." || s == "_" || s == "+" || s == "-"
-  }
-
-  private static func isCodeTokenChar(_ s: UnicodeScalar) -> Bool {
-    isAsciiAlphaNum(s) || s == "." || s == "_" || s == ":" || s == "-"
   }
 
   private static func isUuidChar(_ s: UnicodeScalar) -> Bool {

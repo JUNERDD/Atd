@@ -3,6 +3,8 @@ import path from 'node:path';
 import {
   DEFAULT_TELEMETRY_CRASH_ENABLED,
   DEFAULT_TELEMETRY_USAGE_ENABLED,
+  DEFAULT_TELEMETRY_PERFORMANCE_ENABLED,
+  DEFAULT_TELEMETRY_ADVANCED_ENABLED,
   type DevelopmentSyncResponse,
   type SettingsResponse,
 } from '@atd/agent-contracts';
@@ -67,13 +69,15 @@ export async function planDevelopmentSync(
     backupDir: null,
   };
   const stored = await readStoredSettings(source.dataDir);
-  // Telemetry switches are always forced off in dev profiles, and `telemetry.json` /
-  // `telemetry-spool.jsonl` are never copied from the installed profile.
+  // Import no telemetry grants, pending summaries or crash cursors from the installed profile.
   const nextSettings = stored
     ? {
         settings: {
           ...stored.settings,
+          telemetryConsentVersion: 3 as const,
           telemetryUsageEnabled: DEFAULT_TELEMETRY_USAGE_ENABLED,
+          telemetryPerformanceEnabled: DEFAULT_TELEMETRY_PERFORMANCE_ENABLED,
+          telemetryAdvancedEnabled: DEFAULT_TELEMETRY_ADVANCED_ENABLED,
           telemetryCrashEnabled: DEFAULT_TELEMETRY_CRASH_ENABLED,
         },
         initialized: stored.initialized,

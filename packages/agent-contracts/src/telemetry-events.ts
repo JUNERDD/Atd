@@ -1,289 +1,147 @@
 import { Type, type Static } from 'typebox';
 import {
-  TELEMETRY_MAX_BATCH_EVENTS,
-  TelemetryArchSchema,
-  TelemetryCodeTokenSchema,
-  TelemetryCrashFrameSchema,
-  TelemetryCrashProcessSchema,
-  TelemetryDailyTokenSchema,
-  TelemetryDisabledReasonSchema,
-  TelemetryDurationBucketSchema,
-  TelemetryErrorCategorySchema,
-  TelemetryEventIdSchema,
-  TelemetryNonEmptyErrorCategorySchema,
+  TELEMETRY_METRICS,
+  TELEMETRY_KINDS,
+  TELEMETRY_DAILY_LIMIT,
+  isTelemetryMetric,
+  type TelemetryMetric,
+  type TelemetryBucket,
   TelemetryPanelEntrySchema,
-  TelemetryPluginSourceSchema,
-  TelemetryReportIdSchema,
-  TelemetrySurfaceSchema,
-  TelemetryTaskStatusSchema,
-  TelemetryTimestampSchema,
-  TelemetryTriggerKindSchema,
-  TelemetryVersionStringSchema,
+  TelemetryDisabledReasonSchema,
 } from './telemetry.js';
-import { AppLanguageSchema } from './workspace.js';
 
-/**
- * Closed telemetry record, batch export, renderer/shell intake, and status inspection contracts.
- * Every object schema disables `additionalProperties` so unapproved fields fail validation.
- */
+const closed = { additionalProperties: false } as const;
+const clock = Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER });
+const since = Type.Union([clock, Type.Null()]);
+function buckets<const M extends TelemetryMetric>(event: M) {
+  const values: readonly TelemetryBucket<M>[] = TELEMETRY_METRICS[event].buckets;
+  return Type.Enum(values);
+}
 
-const EmptyPropertiesSchema = Type.Object({}, { additionalProperties: false });
-
-const recordBaseFields = {
-  schemaVersion: Type.Literal(1),
-  id: TelemetryEventIdSchema,
-  timestamp: TelemetryTimestampSchema,
-  appVersion: TelemetryVersionStringSchema,
-  buildVersion: TelemetryVersionStringSchema,
-  osVersion: TelemetryVersionStringSchema,
-  arch: TelemetryArchSchema,
-  language: AppLanguageSchema,
-};
-
-const usageRecordBaseFields = {
-  ...recordBaseFields,
-  kind: Type.Literal('usage'),
-  dailyToken: Type.Optional(TelemetryDailyTokenSchema),
-};
-
-const crashRecordBaseFields = {
-  ...recordBaseFields,
-  kind: Type.Literal('crash'),
-};
-
-const shellHostFields = {
-  arch: TelemetryArchSchema,
-  appVersion: TelemetryVersionStringSchema,
-  buildVersion: TelemetryVersionStringSchema,
-  osVersion: TelemetryVersionStringSchema,
-};
-
-const ipsSummaryFields = {
-  reportId: TelemetryReportIdSchema,
-  processName: TelemetryCrashProcessSchema,
-  exceptionType: Type.Optional(TelemetryCodeTokenSchema),
-  signal: Type.Optional(TelemetryCodeTokenSchema),
-  terminationNamespace: Type.Optional(TelemetryCodeTokenSchema),
-  terminationCode: Type.Optional(
-    Type.Integer({ minimum: Number.MIN_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER }),
-  ),
-  frames: Type.Array(TelemetryCrashFrameSchema, { maxItems: 32 }),
-};
-
-/** Closed union of all 9 persisted/exported telemetry event records. */
-export const TelemetryRecordSchema = Type.Union([
-  Type.Object(
+function renderer<const M extends TelemetryMetric>(event: M) {
+  return Type.Object(
     {
-      ...usageRecordBaseFields,
-      event: Type.Literal('app.session_started'),
-      properties: EmptyPropertiesSchema,
+      kind: Type.Literal<(typeof TELEMETRY_METRICS)[M]['kind']>(TELEMETRY_METRICS[event].kind),
+      event: Type.Literal(event),
+      bucket: buckets(event),
     },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      ...usageRecordBaseFields,
-      event: Type.Literal('shell.started'),
-      properties: EmptyPropertiesSchema,
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      ...usageRecordBaseFields,
-      event: Type.Literal('onboarding.completed'),
-      properties: EmptyPropertiesSchema,
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      ...usageRecordBaseFields,
-      event: Type.Literal('panel.opened'),
-      properties: Type.Object(
-        { entry: TelemetryPanelEntrySchema },
-        { additionalProperties: false },
-      ),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      ...usageRecordBaseFields,
-      event: Type.Literal('task.finished'),
-      properties: Type.Object(
-        {
-          triggerKind: TelemetryTriggerKindSchema,
-          status: TelemetryTaskStatusSchema,
-          errorCategory: TelemetryErrorCategorySchema,
-          durationBucket: TelemetryDurationBucketSchema,
-        },
-        { additionalProperties: false },
-      ),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      ...usageRecordBaseFields,
-      event: Type.Literal('plugin.installed'),
-      properties: Type.Object(
-        { source: TelemetryPluginSourceSchema },
-        { additionalProperties: false },
-      ),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      ...crashRecordBaseFields,
-      event: Type.Literal('error.captured'),
-      properties: Type.Object(
-        {
-          surface: TelemetrySurfaceSchema,
-          errorCategory: TelemetryNonEmptyErrorCategorySchema,
-        },
-        { additionalProperties: false },
-      ),
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      ...crashRecordBaseFields,
-      event: Type.Literal('shell.webcontent_recovered'),
-      properties: EmptyPropertiesSchema,
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      ...crashRecordBaseFields,
-      event: Type.Literal('crash.ips_summary'),
-      properties: Type.Object(ipsSummaryFields, { additionalProperties: false }),
-    },
-    { additionalProperties: false },
-  ),
-]);
-export type TelemetryRecord = Static<typeof TelemetryRecordSchema>;
-
-/** Outbound batch payload posted by the service to the telemetry ingest endpoint. */
-export const TelemetryExportBatchSchema = Type.Object(
-  {
-    schemaVersion: Type.Literal(1),
-    sentAt: TelemetryTimestampSchema,
-    events: Type.Array(TelemetryRecordSchema, {
-      minItems: 1,
-      maxItems: TELEMETRY_MAX_BATCH_EVENTS,
-    }),
-  },
-  { additionalProperties: false },
-);
-export type TelemetryExportBatch = Static<typeof TelemetryExportBatchSchema>;
-
-/** Request body for `POST /v1/telemetry/events` from the renderer. */
+    closed,
+  );
+}
 export const RendererTelemetryEventRequestSchema = Type.Union([
-  Type.Object(
-    {
-      kind: Type.Literal('usage'),
-      event: Type.Literal('onboarding.completed'),
-    },
-    { additionalProperties: false },
-  ),
+  Type.Object({ kind: Type.Literal('usage'), event: Type.Literal('onboarding.completed') }, closed),
   Type.Object(
     {
       kind: Type.Literal('usage'),
       event: Type.Literal('panel.opened'),
       entry: TelemetryPanelEntrySchema,
     },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('usage'),
-      event: Type.Literal('plugin.installed'),
-      source: TelemetryPluginSourceSchema,
-    },
-    { additionalProperties: false },
+    closed,
   ),
   Type.Object(
     {
       kind: Type.Literal('crash'),
       event: Type.Literal('error.captured'),
       surface: Type.Literal('renderer'),
-      errorCategory: TelemetryNonEmptyErrorCategorySchema,
+      errorCategory: buckets('renderer_error'),
     },
-    { additionalProperties: false },
+    closed,
   ),
+  renderer('settings_navigation'),
+  renderer('memory_proposal'),
+  renderer('answer_action'),
+  renderer('view_open'),
 ]);
 export type RendererTelemetryEventRequest = Static<typeof RendererTelemetryEventRequestSchema>;
-
-/** Response body for `POST /v1/telemetry/events`. */
-export const TelemetryEventAckSchema = Type.Object(
-  { accepted: Type.Boolean() },
-  { additionalProperties: false },
+/** Local event time rejects delayed relay messages crossing the consent boundary. */
+export const RendererTelemetryEnvelopeSchema = Type.Object(
+  {
+    occurredAtMs: clock,
+    event: RendererTelemetryEventRequestSchema,
+  },
+  closed,
 );
+export type RendererTelemetryEnvelope = Static<typeof RendererTelemetryEnvelopeSchema>;
+export const TelemetryEventAckSchema = Type.Object({ accepted: Type.Boolean() }, closed);
 export type TelemetryEventAck = Static<typeof TelemetryEventAckSchema>;
 
-/** Closed union of native macOS shell telemetry events sent to `/v1/admin/telemetry/events`. */
+function shell<const M extends TelemetryMetric>(event: M) {
+  return Type.Object(
+    { event: Type.Literal(event), bucket: buckets(event), sinceMs: clock },
+    closed,
+  );
+}
+function captureTiming<const M extends 'capture_ocr_duration' | 'capture_freeze'>(event: M) {
+  return Type.Object(
+    { event: Type.Literal(event), bucket: buckets(event), sinceMs: clock, advancedSinceMs: clock },
+    closed,
+  );
+}
 export const ShellTelemetryEventSchema = Type.Union([
-  Type.Object(
-    {
-      kind: Type.Literal('usage'),
-      event: Type.Literal('shell.started'),
-      ...shellHostFields,
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('crash'),
-      event: Type.Literal('shell.webcontent_recovered'),
-      ...shellHostFields,
-    },
-    { additionalProperties: false },
-  ),
-  Type.Object(
-    {
-      kind: Type.Literal('crash'),
-      event: Type.Literal('crash.ips_summary'),
-      ...shellHostFields,
-      ...ipsSummaryFields,
-    },
-    { additionalProperties: false },
-  ),
+  shell('shell_started'),
+  shell('update_action'),
+  shell('update_download'),
+  shell('capture_session'),
+  shell('recording'),
+  shell('capture_ocr'),
+  captureTiming('capture_ocr_duration'),
+  captureTiming('capture_freeze'),
+  shell('selection_action'),
+  shell('native_approval'),
+  shell('webcontent_recovered'),
+  shell('webcontent_exhausted'),
+  shell('native_crash'),
 ]);
 export type ShellTelemetryEvent = Static<typeof ShellTelemetryEventSchema>;
-
-/** Request body for `POST /v1/admin/telemetry/events` from the native macOS shell. */
 export const ShellTelemetryBatchRequestSchema = Type.Object(
   {
     events: Type.Array(ShellTelemetryEventSchema, { minItems: 1, maxItems: 20 }),
   },
-  { additionalProperties: false },
+  closed,
 );
 export type ShellTelemetryBatchRequest = Static<typeof ShellTelemetryBatchRequestSchema>;
-
-/** Response body for `POST /v1/admin/telemetry/events`. */
 export const ShellTelemetryBatchResponseSchema = Type.Object(
-  { accepted: Type.Integer({ minimum: 0 }) },
-  { additionalProperties: false },
+  { accepted: Type.Integer({ minimum: 0, maximum: 20 }) },
+  closed,
 );
 export type ShellTelemetryBatchResponse = Static<typeof ShellTelemetryBatchResponseSchema>;
 
-/** Response body for `GET /v1/telemetry/status`, shown in Settings for user inspection. */
+/** Local preview includes the aggregation day but never exposes the queue's retry ID. */
+export const TelemetryRecordSchema = Type.Object(
+  {
+    day: Type.String({ pattern: '^\\d{4}-\\d{2}-\\d{2}$' }),
+    kind: Type.Enum(TELEMETRY_KINDS),
+    metric: Type.Enum(Object.keys(TELEMETRY_METRICS).filter(isTelemetryMetric)),
+    counts: Type.Record(
+      Type.String({ pattern: '^[a-z0-9_]{1,40}$' }),
+      Type.Integer({ minimum: 1, maximum: TELEMETRY_DAILY_LIMIT }),
+      { ...closed, minProperties: 1, maxProperties: 24 },
+    ),
+  },
+  closed,
+);
+export type TelemetryRecord = Static<typeof TelemetryRecordSchema>;
+export const TELEMETRY_MAX_SUMMARIES = Object.keys(TELEMETRY_METRICS).length * 7;
 export const TelemetryStatusResponseSchema = Type.Object(
   {
     usageEnabled: Type.Boolean(),
+    performanceEnabled: Type.Boolean(),
+    advancedEnabled: Type.Boolean(),
     crashEnabled: Type.Boolean(),
     effectiveUsageActive: Type.Boolean(),
+    effectivePerformanceActive: Type.Boolean(),
+    effectiveAdvancedActive: Type.Boolean(),
     effectiveCrashActive: Type.Boolean(),
+    usageSinceMs: since,
+    performanceSinceMs: since,
+    advancedSinceMs: since,
+    crashSinceMs: since,
     debugLocalOnly: Type.Boolean(),
     effectiveDisabledReason: Type.Union([TelemetryDisabledReasonSchema, Type.Null()]),
     endpointHost: Type.Union([Type.String({ minLength: 1, maxLength: 128 }), Type.Null()]),
-    allowedFields: Type.Array(Type.String({ minLength: 1, maxLength: 120 }), { maxItems: 32 }),
-    recentSamples: Type.Array(TelemetryRecordSchema, { maxItems: 20 }),
+    allowedFields: Type.Array(Type.String({ minLength: 1, maxLength: 120 }), { maxItems: 128 }),
+    recentSamples: Type.Array(TelemetryRecordSchema, { maxItems: TELEMETRY_MAX_SUMMARIES }),
   },
-  { additionalProperties: false },
+  closed,
 );
 export type TelemetryStatusResponse = Static<typeof TelemetryStatusResponseSchema>;

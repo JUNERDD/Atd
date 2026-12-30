@@ -1,4 +1,11 @@
 // @ts-check
+import { record, TelemetryCounter } from './counter.mjs';
+import { expire } from './projection.mjs';
+export { TelemetryCounter };
+import {
+  isTelemetryAggregate,
+  isTelemetrySubmission,
+} from '../../packages/agent-contracts/src/telemetry-metrics.ts';
 import {
   checkIpRateLimit,
   checkVersionRateLimit,
@@ -6,20 +13,14 @@ import {
 } from './rate-limit.mjs';
 import { MAX_BATCH_BYTES, validateTelemetryBatch } from './validation.mjs';
 
-const COUNTRY_RE = /^[A-Z]{2}$/;
-const POSTHOG_TIMEOUT_MS = 5_000;
-
 /**
  * @typedef {{
  *   TELEMETRY_DATASET: AnalyticsEngineDataset,
  *   RATE_LIMIT_PER_MINUTE: number,
- *   POSTHOG_EU_HOST: string,
- *   POSTHOG_PROJECT_API_KEY?: string,
+ *   COUNTERS: DurableObjectNamespace,
+ *   DB: D1Database,
  * }} IngestEnv
  */
-/** @typedef {import('./validation.mjs').ValidatedTelemetryBatch} ValidatedTelemetryBatch */
-/** @typedef {import('./validation.mjs').ValidatedTelemetryRecord} ValidatedTelemetryRecord */
-/** @typedef {import('./validation.mjs').TelemetryCrashFrame} TelemetryCrashFrame */
 
 /**
  * @param {number} status
@@ -49,15 +50,6 @@ function isForbiddenBrowserRequest(request) {
   if (origin !== null && origin.trim() !== '') return true;
   const fetchSite = (request.headers.get('sec-fetch-site') ?? '').trim().toLowerCase();
   return fetchSite === 'cross-site';
-}
-
-/**
- * Extracts a strict 2-letter uppercase ISO country code from Cloudflare metadata.
- * @param {Request} request
- */
-function extractCountry(request) {
-  const cf = /** @type {{ country?: unknown } | undefined} */ (request.cf);
-  return typeof cf?.country === 'string' && COUNTRY_RE.test(cf.country) ? cf.country : 'XX';
 }
 
 /**
@@ -97,141 +89,12 @@ async function readBoundedBytes(request, maxBytes) {
   return merged;
 }
 
-/** @param {unknown} value */
-function asString(value) {
-  return typeof value === 'string' ? value : '';
-}
-
-/** @param {ValidatedTelemetryRecord} record */
-function extractCrashFrames(record) {
-  if (record.event !== 'crash.ips_summary' || !Array.isArray(record.properties.frames)) {
-    return /** @type {TelemetryCrashFrame[]} */ ([]);
-  }
-  return /** @type {TelemetryCrashFrame[]} */ (record.properties.frames);
-}
-
-/**
- * Builds the Analytics Engine data point matching the documented SQL column layout.
- * @param {ValidatedTelemetryRecord} record
- * @param {string} sentAt
- * @param {string} country
- * @returns {AnalyticsEngineDataPoint}
- */
-function toAnalyticsDataPoint(record, sentAt, country) {
-  const props = record.properties;
-  const frames = extractCrashFrames(record);
-  const topFrame = frames[0];
-  const packedFrames = frames
-    .map((f) => `${f.frameIndex}:${f.imageName}:${f.imageUuid}:${f.imageOffset}`)
-    .join(';');
-
-  const dim1 =
-    asString(props.triggerKind) ||
-    asString(props.entry) ||
-    asString(props.source) ||
-    asString(props.surface) ||
-    asString(props.processName);
-  const dim2 = asString(props.status) || asString(props.exceptionType);
-  const dim3 = asString(props.errorCategory) || asString(props.signal);
-  const dim4 = asString(props.durationBucket) || asString(props.terminationNamespace);
-  const terminationCode = typeof props.terminationCode === 'number' ? props.terminationCode : -1;
-
-  return {
-    indexes: [record.dailyToken ?? record.kind],
-    blobs: [
-      record.kind, // blob1: kind
-      record.event, // blob2: event
-      record.appVersion, // blob3: appVersion
-      record.buildVersion, // blob4: buildVersion
-      record.osVersion, // blob5: osVersion
-      record.arch, // blob6: arch
-      record.language, // blob7: language
-      country, // blob8: country (ISO-2 or XX)
-      record.dailyToken ?? '', // blob9: dailyToken (usage only)
-      record.timestamp, // blob10: event timestamp
-      record.id, // blob11: event id
-      dim1, // blob12: triggerKind / entry / source / surface / processName
-      dim2, // blob13: status / exceptionType
-      dim3, // blob14: errorCategory / signal
-      dim4, // blob15: durationBucket / terminationNamespace
-      asString(props.reportId), // blob16: crash reportId
-      topFrame?.imageName ?? '', // blob17: top allowlisted imageName
-      topFrame?.imageUuid ?? '', // blob18: top allowlisted imageUuid
-      packedFrames, // blob19: compact frame list
-      sentAt, // blob20: batch sentAt
-    ],
-    doubles: [
-      record.schemaVersion, // double1: schemaVersion
-      1, // double2: event count
-      topFrame?.imageOffset ?? 0, // double3: top allowlisted imageOffset
-      frames.length, // double4: allowlisted frame count
-      record.event === 'crash.ips_summary' ? terminationCode : 0, // double5: terminationCode
-      topFrame?.frameIndex ?? -1, // double6: top frameIndex
-    ],
-  };
-}
-
-/**
- * Optionally mirrors validated events to PostHog EU with IP explicitly stripped.
- * @param {IngestEnv} env
- * @param {ValidatedTelemetryBatch} batch
- * @param {string} country
- */
-async function mirrorToPostHogEu(env, batch, country) {
-  const host = typeof env.POSTHOG_EU_HOST === 'string' ? env.POSTHOG_EU_HOST.trim() : '';
-  const apiKey =
-    typeof env.POSTHOG_PROJECT_API_KEY === 'string' ? env.POSTHOG_PROJECT_API_KEY.trim() : '';
-  if (!host || !apiKey || !host.startsWith('https://')) return;
-
-  const endpoint = `${host.replace(/\/+$/, '')}/batch/`;
-  const payload = {
-    api_key: apiKey,
-    historical_migration: false,
-    batch: batch.events.map((record) => ({
-      event: record.event,
-      distinct_id: record.dailyToken ?? `anon_${record.kind}`,
-      timestamp: record.timestamp,
-      properties: {
-        ...record.properties,
-        $ip: null,
-        $process_person_profile: false,
-        person_profiles: 'never',
-        telemetry_kind: record.kind,
-        schema_version: record.schemaVersion,
-        event_id: record.id,
-        app_version: record.appVersion,
-        build_version: record.buildVersion,
-        os_version: record.osVersion,
-        arch: record.arch,
-        language: record.language,
-        country,
-      },
-    })),
-  };
-
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(POSTHOG_TIMEOUT_MS),
-    });
-    await response.body?.cancel();
-    if (!response.ok) {
-      console.error(JSON.stringify({ event: 'posthog_mirror_failed', status: response.status }));
-    }
-  } catch {
-    console.error(JSON.stringify({ event: 'posthog_mirror_error' }));
-  }
-}
-
 /**
  * Handles POST /v1/events with strict validation, IP-stripping rate limits, and ingestion.
  * @param {Request} request
  * @param {IngestEnv} env
- * @param {ExecutionContext} ctx
  */
-async function handleIngest(request, env, ctx) {
+async function handleIngest(request, env) {
   const mediaType = (request.headers.get('content-type') ?? '')
     .split(';', 1)[0]
     ?.trim()
@@ -272,6 +135,36 @@ async function handleIngest(request, env, ctx) {
     return jsonResponse(400, { error: 'invalid_json' });
   }
 
+  if (isTelemetrySubmission(parsed)) {
+    try {
+      await record(env.COUNTERS, parsed);
+      return jsonResponse(202, { ok: true });
+    } catch {
+      return jsonResponse(503, { error: 'temporarily_unavailable' }, { 'retry-after': '30' });
+    }
+  }
+
+  // v2 has no event timeline, token, country, version dimensions or external mirror.
+  // Split the histogram into independently queryable buckets. Never persist request metadata.
+  if (isTelemetryAggregate(parsed)) {
+    // Legacy clients have no retry key. Count only their volume in the migration health view.
+    try {
+      await record(env.COUNTERS, null);
+    } catch {
+      return jsonResponse(503, { error: 'temporarily_unavailable' }, { 'retry-after': '30' });
+    }
+    const { kind, metric, counts } = parsed;
+    for (const [bucket, count] of Object.entries(counts)) {
+      env.TELEMETRY_DATASET.writeDataPoint({
+        // Separate histogram buckets and keep the contribution identical within each sampling key.
+        indexes: [`${metric}/${bucket}/${count}`],
+        blobs: [kind, metric, bucket],
+        doubles: [2, count],
+      });
+    }
+    return jsonResponse(202, { ok: true });
+  }
+
   const validation = validateTelemetryBatch(parsed);
   if (!validation.ok) return jsonResponse(400, { error: validation.error });
 
@@ -292,25 +185,51 @@ async function handleIngest(request, env, ctx) {
     );
   }
 
-  const country = extractCountry(request);
-  for (const record of batch.events) {
-    env.TELEMETRY_DATASET.writeDataPoint(toAnalyticsDataPoint(record, batch.sentAt, country));
+  // Old clients still require the original acknowledgement. Discard identifiers, free-form
+  // version strings, precise times and crash metadata even on this compatibility path.
+  /** @type {Map<string, {kind:string, event:string, bucket:string, count:number}>} */
+  const totals = new Map();
+  for (const { kind, event, properties } of batch.events) {
+    const processGroup =
+      properties.processName === 'Atd'
+        ? 'app'
+        : properties.processName === 'atd-computer-driver'
+          ? 'driver'
+          : undefined;
+    const dimension =
+      properties.status ??
+      properties.entry ??
+      properties.source ??
+      properties.errorCategory ??
+      processGroup;
+    const bucket = typeof dimension === 'string' ? dimension : 'count';
+    const key = [kind, event, bucket].join('/');
+    const row = totals.get(key) ?? { kind, event, bucket, count: 0 };
+    row.count++;
+    totals.set(key, row);
   }
-
-  if (env.POSTHOG_EU_HOST && env.POSTHOG_PROJECT_API_KEY) {
-    ctx.waitUntil(mirrorToPostHogEu(env, batch, country));
+  for (const { kind, event, bucket, count } of totals.values()) {
+    env.TELEMETRY_DATASET.writeDataPoint({
+      indexes: [event],
+      blobs: [kind, event, bucket],
+      doubles: [1, count],
+    });
   }
 
   return jsonResponse(202, { ok: true, accepted: batch.events.length });
 }
 
 export default {
+  /** @param {ScheduledController} _event @param {IngestEnv} env */
+  async scheduled(_event, env) {
+    await expire(env.DB);
+  },
+
   /**
    * @param {Request} request
    * @param {IngestEnv} env
-   * @param {ExecutionContext} ctx
    */
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     if (isForbiddenBrowserRequest(request)) {
       return jsonResponse(403, { error: 'forbidden' });
     }
@@ -327,7 +246,7 @@ export default {
       if (request.method !== 'POST') {
         return jsonResponse(405, { error: 'method_not_allowed' }, { allow: 'POST' });
       }
-      return handleIngest(request, env, ctx);
+      return handleIngest(request, env);
     }
 
     return jsonResponse(404, { error: 'not_found' });

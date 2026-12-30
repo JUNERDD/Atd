@@ -28,13 +28,16 @@ extension CaptureSession {
       guard !isFinished else { break }
       let freezeStartNs = MonotonicTimestampAnchor.nowUptimeNs()
       let rawFrozen = try await freezer.freeze(target)
-      let freezeMs = UInt16(
-        clamping: (MonotonicTimestampAnchor.nowUptimeNs() &- freezeStartNs) / 1_000_000)
+      let freezeMs = (MonotonicTimestampAnchor.nowUptimeNs() &- freezeStartNs) / 1_000_000
       recordDisplayFreeze(
-        elapsedMs: freezeMs, sdrValid: rawFrozen != nil, targetCount: freezer.targets.count,
+        elapsedMs: UInt16(clamping: freezeMs), sdrValid: rawFrozen != nil,
+        targetCount: freezer.targets.count,
         screenCount: screenCount,
         imageSize: rawFrozen.map { ($0.image.width, $0.image.height) })
       guard var frozen = rawFrozen else { continue }
+      // Only the first successful freeze contributes, regardless of display count.
+      observeFirstFreeze?(freezeMs)
+      observeFirstFreeze = nil
       if let reopening, preselection == nil {
         guard let composed = await reopening.compose(over: frozen) else {
           throw BridgeError("The screenshot could not be opened for editing.")

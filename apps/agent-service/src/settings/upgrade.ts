@@ -15,6 +15,8 @@ import {
   DEFAULT_SUMMARY_TITLES,
   DEFAULT_TELEMETRY_CRASH_ENABLED,
   DEFAULT_TELEMETRY_USAGE_ENABLED,
+  DEFAULT_TELEMETRY_PERFORMANCE_ENABLED,
+  DEFAULT_TELEMETRY_ADVANCED_ENABLED,
   DEFAULT_THEME_SETTING,
   DEFAULT_VIEW_INITIATIVE,
   LONG_SCREENSHOT_CONFIRM_ACTIONS,
@@ -55,27 +57,34 @@ export function upgradeSettingsFile(raw: unknown): unknown {
   );
 }
 
-/**
- * A file written before opt-in telemetry existed, or storing a non-boolean value for either switch,
- * keeps both usage telemetry and crash reporting off so upgrades never opt users in silently.
- */
+/** Earlier policies did not disclose per-report retry IDs. Require a fresh opt-in for v3. */
 function withAddedTelemetry(file: unknown): unknown {
   if (typeof file !== 'object' || file === null || !('settings' in file)) return file;
   const { settings } = file;
   if (typeof settings !== 'object' || settings === null) return file;
-  const record = settings as Record<string, unknown>;
+  const consent = (key: string, fallback: boolean) => {
+    const value: unknown = Reflect.get(settings, key);
+    return 'telemetryConsentVersion' in settings &&
+      settings.telemetryConsentVersion === 3 &&
+      typeof value === 'boolean'
+      ? value
+      : fallback;
+  };
   return {
     ...file,
     settings: {
       ...settings,
-      telemetryUsageEnabled:
-        typeof record.telemetryUsageEnabled === 'boolean'
-          ? record.telemetryUsageEnabled
-          : DEFAULT_TELEMETRY_USAGE_ENABLED,
-      telemetryCrashEnabled:
-        typeof record.telemetryCrashEnabled === 'boolean'
-          ? record.telemetryCrashEnabled
-          : DEFAULT_TELEMETRY_CRASH_ENABLED,
+      telemetryConsentVersion: 3,
+      telemetryUsageEnabled: consent('telemetryUsageEnabled', DEFAULT_TELEMETRY_USAGE_ENABLED),
+      telemetryPerformanceEnabled: consent(
+        'telemetryPerformanceEnabled',
+        DEFAULT_TELEMETRY_PERFORMANCE_ENABLED,
+      ),
+      telemetryAdvancedEnabled: consent(
+        'telemetryAdvancedEnabled',
+        DEFAULT_TELEMETRY_ADVANCED_ENABLED,
+      ),
+      telemetryCrashEnabled: consent('telemetryCrashEnabled', DEFAULT_TELEMETRY_CRASH_ENABLED),
     },
   };
 }

@@ -5,6 +5,7 @@ import type { CompactionObserver } from './compaction/observer.js';
 import { LiveTranscript } from './live-transcript.js';
 import type { RunModel } from './run-model.js';
 import type { RunnerContext } from './task-runner.js';
+import { runObservation } from './telemetry/index.js';
 import { timePreparation } from './run-preparation-timing.js';
 
 /** A task's live Pi session and what follows it. */
@@ -49,7 +50,10 @@ export async function bindLiveState(input: BindLiveInput): Promise<LiveState> {
       const item = data.tasks.find((entry) => entry.id === taskId);
       if (item) item.sessionFile = file;
     });
-  compaction.attach(session);
+  const observation = () => runObservation(ctx.telemetry, currentRunId());
+  compaction.attach(session, (reason) =>
+    reason === 'manual' ? ctx.telemetry?.capture() : observation(),
+  );
   const state: LiveState = {
     session,
     runModel: input.runModel,
@@ -59,6 +63,7 @@ export async function bindLiveState(input: BindLiveInput): Promise<LiveState> {
       session,
       manager,
       {
+        observation,
         publish: (runId, patch) => {
           ctx.events.publish({
             taskId,

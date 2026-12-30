@@ -10,10 +10,11 @@ import type { EventLog } from './event-log.js';
 import { ConflictError, STOPPED_CONFIRM_MESSAGE } from './errors.js';
 import { Ledger } from './ledger.js';
 import type { Logger } from './logging.js';
+import { runObservation, type TelemetryService } from './telemetry/index.js';
 
 export interface ConfirmWaiter {
   /** Whose request it waits on, which `runStatus` reads. */
-  request: Pick<PermissionRequest, 'taskId' | 'runId' | 'kind'>;
+  request: Pick<PermissionRequest, 'taskId' | 'runId' | 'kind' | 'createdAt'>;
   resolve: (answer: PermissionAnswer) => void;
   reject: (error: Error) => void;
   timer: ReturnType<typeof setTimeout> | null;
@@ -41,6 +42,7 @@ export class ConfirmStore {
     private readonly ledger: Ledger,
     private readonly events: EventLog,
     private readonly log: Logger,
+    private readonly telemetry?: TelemetryService,
   ) {}
 
   pending(): PermissionRequest[] {
@@ -105,7 +107,7 @@ export class ConfirmStore {
     });
     const answer = new Promise<PermissionAnswer>((resolve, reject) => {
       const abort = () => {
-        this.takeWaiter(created.id)?.reject(new Error(STOPPED_CONFIRM_MESSAGE));
+        this.takeWaiter(created.id, 'cancelled')?.reject(new Error(STOPPED_CONFIRM_MESSAGE));
         // A subagent can abort while its parent run keeps going, so no cancelRun follows.
         void this.withdraw(created);
       };
@@ -153,7 +155,7 @@ export class ConfirmStore {
   async interject(taskId: string, undelivered: () => boolean): Promise<void> {
     this.interjections.set(taskId, undelivered);
     for (const request of this.forTask(taskId))
-      await this.settle(request, supersededAnswer(request));
+      await this.settle(request, supersededAnswer(request), 'cancelled');
   }
 
   /**
@@ -177,11 +179,15 @@ export class ConfirmStore {
     return false;
   }
 
-  private async settle(live: PermissionRequest, answer: PermissionAnswer): Promise<boolean> {
+  private async settle(
+    live: PermissionRequest,
+    answer: PermissionAnswer,
+    interruption?: 'cancelled',
+  ): Promise<boolean> {
     await this.ledger.change((data) => {
       data.pendingConfirms = data.pendingConfirms.filter((item) => item.id !== live.id);
     });
-    const waiter = this.takeWaiter(live.id);
+    const waiter = this.takeWaiter(live.id, interruption ?? outcomeOf(answer));
     this.events.publish({
       taskId: live.taskId,
       runId: live.runId,
@@ -228,7 +234,7 @@ export class ConfirmStore {
       data.pendingConfirms = data.pendingConfirms.filter((item) => !ids.has(item.id));
     });
     for (const request of doomed) {
-      const waiter = this.takeWaiter(request.id);
+      const waiter = this.takeWaiter(request.id, 'cancelled');
       this.events.publish({
         taskId: request.taskId,
         runId: request.runId,
@@ -262,16 +268,34 @@ export class ConfirmStore {
     return dropped.length;
   }
 
-  private takeWaiter(requestId: string): ConfirmWaiter | undefined {
+  private takeWaiter(
+    requestId: string,
+    outcome: ReturnType<typeof outcomeOf> | 'cancelled' | 'expired',
+  ): ConfirmWaiter | undefined {
     const waiter = this.waiters.get(requestId);
     this.waiters.delete(requestId);
     this.ownAnswerOnly.delete(requestId);
-    waiter?.cleanup();
+    if (!waiter) return;
+    waiter.cleanup();
+    const { kind, runId } = waiter.request;
+    const observation = runObservation(this.telemetry, runId);
+    if (!observation?.active('advanced')) return waiter;
+    if (kind === 'confirmation') {
+      if (outcome !== 'answered' && outcome !== 'skipped')
+        observation.observe('confirmation_result', outcome);
+    } else if (outcome !== 'once' && outcome !== 'session' && outcome !== 'declined') {
+      observation.observe('input_result', outcome);
+    }
+    if (observation.active('performance'))
+      observation.duration(
+        kind === 'confirmation' ? 'confirmation_wait' : 'input_wait',
+        Date.now() - Date.parse(waiter.request.createdAt),
+      );
     return waiter;
   }
 
   private async expire(requestId: string): Promise<void> {
-    const waiter = this.takeWaiter(requestId);
+    const waiter = this.takeWaiter(requestId, 'expired');
     const live = this.ledger.data.pendingConfirms.find((item) => item.id === requestId);
     if (!live) return;
     try {
@@ -309,7 +333,7 @@ function supersededAnswer(request: { kind: PermissionRequest['kind'] }): Permiss
   return { skipped: true };
 }
 
-function outcomeOf(answer: PermissionAnswer): string {
+function outcomeOf(answer: PermissionAnswer) {
   if ('decision' in answer) return answer.decision;
   if ('skipped' in answer) return 'skipped';
   return 'answered';

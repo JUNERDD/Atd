@@ -20,6 +20,8 @@ import { normalizeExtension } from './providers/tool-schema.js';
 import { rewindManager } from './session-rewind.js';
 import { buildSkillLoaderOptions } from './skills/loader.js';
 import { skillProfilePaths } from './skills/profile.js';
+import { runObservation } from './telemetry/index.js';
+import { toolFamily } from './tool-usage.js';
 import { timePreparation } from './run-preparation-timing.js';
 
 /**
@@ -145,6 +147,26 @@ export async function buildRunSession(
   // only that compaction; the prompt would still be sent. Stop it as soon as its run starts.
   created.session.subscribe((event) => {
     if (event.type === 'agent_start' && deps.stopRequested()) void created.session.abort();
+    if (event.type !== 'tool_execution_end' && event.type !== 'auto_retry_end') return;
+    const observation = runObservation(ctx.telemetry, deps.currentRunId());
+    if (!observation) return;
+    if (event.type === 'auto_retry_end') {
+      observation.observe(
+        'retry_result',
+        deps.stopRequested() ? 'cancelled' : event.success ? 'recovered' : 'failed',
+      );
+      return;
+    }
+    if (observation.active('advanced')) {
+      observation.observe('tool_family', toolFamily(event.toolName));
+      observation.observe(
+        'tool_result',
+        event.isError ? (deps.stopRequested() ? 'cancelled' : 'failed') : 'completed',
+      );
+      // Pi omits execution duration for calls blocked before execute(), e.g. malformed arguments.
+      if (observation.active('performance') && event.durationMs !== undefined)
+        observation.duration('tool_duration', event.durationMs);
+    }
   });
   const state = await timePreparation('attach_live_state', () =>
     bindLiveState({

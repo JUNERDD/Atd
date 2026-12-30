@@ -6,7 +6,10 @@ extension ShellController {
     control.onConnectionState = { [weak self] state in
       self?.refreshStatus()
       self?.computerConnectionChanged(state)
-      if state == .disconnected { _ = try? self?.presentLaunch(.unavailable) }
+      if state == .disconnected {
+        self?.services.telemetry.serviceDidDisconnect()
+        _ = try? self?.presentLaunch(.unavailable)
+      }
       if state == .connected {
         self?.attachments.serviceDidConnect()
         self?.widgets.serviceDidConnect()

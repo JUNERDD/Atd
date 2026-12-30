@@ -53,6 +53,8 @@ final class ScreenRecordingController: CaptureRecording {
   let showPanel: () -> Void
   let defaults: UserDefaults
   private let screenAccess: ScreenRecordingTrust
+  weak var telemetry: ShellTelemetryReporter?
+  private var observe: ShellTelemetryReporter.AdvancedObservation?
 
   /// The settings the recording began with; the record bar saves every change at once.
   var settings = RecordingSettings.defaults
@@ -109,9 +111,11 @@ final class ScreenRecordingController: CaptureRecording {
 
   func begin(_ request: CaptureRecordRequest) {
     guard stage == .idle else { return }
+    observe = telemetry?.advanced()
     do {
       claim = try arbiter.tryClaim([.interactiveScreen], owner: .user(.screenRecording))
     } catch {
+      endObservation(.failed)
       island.showStatus(Self.text(.screenBusy), kind: .failed)
       return
     }
@@ -233,6 +237,7 @@ final class ScreenRecordingController: CaptureRecording {
     }
     claim?.release()
     guard generation == self.generation else { return RecordingKept.delete(take.folder) }
+    endObservation(.completed)
     await process(take, generation: generation)
   }
 
@@ -240,6 +245,7 @@ final class ScreenRecordingController: CaptureRecording {
   /// stop before the recorder ran, or a quit. The recorder deletes its take.
   func cancel() {
     guard [.countingDown, .starting, .recording].contains(stage) else { return }
+    endObservation(.cancelled)
     generation += 1
     let recorder = recorder
     let claim = claim
@@ -280,8 +286,15 @@ final class ScreenRecordingController: CaptureRecording {
   /// A recording that could not start or finish: the engine's words on the island, and the
   /// system's Screen Recording prompt when that grant is missing.
   func fail(_ error: RecordingError) {
+    endObservation(.failed)
     island.showStatus(RecordingEngineText.message(error), kind: .failed)
     if case .screenRecordingDenied = error { screenAccess.prompt() }
+  }
+
+  /// One terminal result per recording attempt. Saving and attaching happen separately.
+  private func endObservation(_ result: ShellTelemetryEvent.Recording) {
+    observe?(.recording(result))
+    observe = nil
   }
 
   // MARK: Events

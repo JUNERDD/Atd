@@ -8,6 +8,7 @@ import type { ResourceStore } from '../resources.js';
 import type { RunnerManager } from '../runner-manager.js';
 import type { ServicePaths } from '../storage.js';
 import type { SystemActivity } from '../system-activity.js';
+import type { TelemetryService } from '../telemetry/index.js';
 import type { AutomationComputer } from './computer-deps.js';
 import type { FolderSnapshots } from './folder-snapshots.js';
 import type { FolderScanner } from './folder-watch.js';
@@ -24,6 +25,7 @@ export interface AutomationRuns {
 
 /** What the automation engine works with; tests pass fakes for the runs and the clock. */
 export interface EngineDeps {
+  telemetry?: TelemetryService | undefined;
   paths: ServicePaths;
   store: AutomationStore;
   snapshots: FolderSnapshots;

@@ -87,6 +87,7 @@ final class ScreenshotTaker {
   /// Takes a record-mode selection once its session is gone. Nil: no session offers recording.
   /// Its `isBusy` refuses every capture while a recording counts down, runs or is processed.
   var recorder: (any CaptureRecording)?
+  weak var telemetry: ShellTelemetryReporter?
   /// Builds the record bar for a record-mode selection; nil shows none, and Return starts.
   var makeRecordAccessory: (@MainActor () -> any CaptureRecordAccessory)?
   /// Shows a finished long screenshot once its session is gone: the island's result card.

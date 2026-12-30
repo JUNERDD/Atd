@@ -57,6 +57,74 @@ export function GeneralSectionPlaceholder({ label }: { label: string }) {
   );
 }
 
+export function PrivacySectionPlaceholder({
+  label,
+  hint,
+}: {
+  label: string;
+  hint?: SettingsPlaceholderHint | undefined;
+}) {
+  if (hint === 'telemetry-preview') {
+    return (
+      <LoadingPlaceholder label={label}>
+        <SettingsHeadingPlaceholder
+          subpage
+          toolbarSlot={
+            <>
+              <Skeleton className="settings-search-field h-8 rounded-2xl" />
+              <Skeleton className="size-8 shrink-0 rounded-2xl" />
+            </>
+          }
+        />
+        <div className="settings-shortcut-groups">
+          <TelemetryPreviewShapes />
+        </div>
+      </LoadingPlaceholder>
+    );
+  }
+  return (
+    <LoadingPlaceholder label={label}>
+      <div className="settings-privacy-summary">
+        <Skeleton className="size-9 rounded-xl" />
+        <TextPlaceholder width="quarter" />
+        <TextPlaceholder width="half" />
+      </div>
+      <div className="settings-shortcut-groups">
+        {(['none', 'icon'] as const).map((media) => (
+          <div key={media} className="settings-shortcut-group">
+            <TextPlaceholder width="quarter" />
+            <Card size="sm" className="settings-card">
+              <ItemsPlaceholder count={media === 'none' ? 4 : 2} size="sm" media={media} inCard />
+            </Card>
+          </div>
+        ))}
+      </div>
+    </LoadingPlaceholder>
+  );
+}
+
+export function TelemetryPreviewShapes() {
+  return (
+    <>
+      {[3, 2, 4].map((count) => (
+        <div key={count} className="settings-shortcut-group">
+          <TextPlaceholder width="quarter" />
+          <Card size="sm" className="settings-card">
+            <ItemsPlaceholder
+              count={count}
+              size="sm"
+              media="icon"
+              trailing="none"
+              descriptionSize="xs"
+              inCard
+            />
+          </Card>
+        </div>
+      ))}
+    </>
+  );
+}
+
 /** Matches `AgentSettings` (`ConversationSettings`): heading over one 4-row card (2 switches, 2 selects). */
 export function AgentSectionPlaceholder({ label }: { label: string }) {
   return (

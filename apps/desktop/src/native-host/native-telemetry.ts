@@ -1,5 +1,5 @@
 import { getTelemetryStatus, postTelemetryEvent, type AgentClientOptions } from '@atd/agent-client';
-import type { RendererTelemetryEventRequest } from '@atd/agent-contracts';
+import type { RendererTelemetryEventRequest, TelemetryKind } from '@atd/agent-contracts';
 import type { TelemetryBridge } from '../client/telemetry';
 import type { NativeBridge } from '../native-bridge/client';
 import type { NativeConnection } from './native-connection';
@@ -11,21 +11,25 @@ import type { NativeConnection } from './native-connection';
 export async function submitTelemetryEvent(
   options: AgentClientOptions,
   event: RendererTelemetryEventRequest,
+  occurredAtMs = Date.now(),
 ): Promise<void> {
   try {
-    await postTelemetryEvent(options, event);
+    await postTelemetryEvent(options, { event, occurredAtMs });
   } catch {
     // Telemetry is strictly best-effort and must never surface errors.
   }
 }
 
 /** Opt-in telemetry bridge over the shell relay (`/v1/telemetry/status` and `/v1/telemetry/events`). */
-export function nativeTelemetry(connection: NativeConnection): TelemetryBridge {
+export function nativeTelemetry(
+  connection: NativeConnection,
+  enabled: (kind: TelemetryKind) => boolean,
+): TelemetryBridge {
   const options = () => connection.options();
   return {
     getStatus: (signal) => getTelemetryStatus(options(), undefined, signal),
     reportEvent: (event) => {
-      void submitTelemetryEvent(options(), event);
+      if (enabled(event.kind)) void submitTelemetryEvent(options(), event);
     },
   };
 }

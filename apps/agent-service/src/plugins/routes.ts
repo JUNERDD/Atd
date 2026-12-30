@@ -240,6 +240,7 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
     return shown(checkedPreview(plugins.installer.previewUpdate(id)));
   });
   app.post('/v1/plugins/install', RENDERER_ROUTE, async (request) => {
+    const observation = ctx.telemetry?.capture();
     const { previewId, enable } = parse(PluginInstallRequestSchema, request.body);
     const plugins = await host();
     if (enable === true) {
@@ -248,9 +249,14 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
         throw new TypeError('Invalid request: this plugin cannot be auto-enabled during install.');
       }
     }
-    const installed = await plugins
-      .install(previewId)
-      .catch((error: unknown) => translate(error, 'The plugin could not be installed'));
+    const installed = await plugins.install(previewId).catch((error: unknown) => {
+      observation?.observe('plugin_install', 'failed');
+      return translate(error, 'The plugin could not be installed');
+    });
+    observation?.observe(
+      'plugin_install',
+      installed.source.kind === 'catalog' ? 'catalog' : 'custom',
+    );
     if (enable === true) {
       await plugins
         .setPluginEnabled(installed.id, true)
@@ -258,13 +264,10 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
     }
     await changed();
     await collectRenderedSkills(plugins);
-    // Only record coarse source category (`catalog` | `custom`), never plugin ID, name, or URL.
-    void ctx.telemetry?.recordPluginInstalled(
-      installed.source.kind === 'catalog' ? 'catalog' : 'custom',
-    );
     return detail(installed.id);
   });
   app.delete('/v1/plugins/:id', RENDERER_ROUTE, async (request) => {
+    const observation = ctx.telemetry?.capture();
     const { id } = parse(Params.id, request.params);
     const plugins = await host();
     const view = await plugins.view();
@@ -276,7 +279,13 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
       throw new ConflictError(
         `${id} is an app. Delete the app instead, which also removes its versions and data.`,
       );
-    await plugins.uninstall(id);
+    try {
+      await plugins.uninstall(id);
+      observation?.observe('plugin_remove', 'completed');
+    } catch (error) {
+      observation?.observe('plugin_remove', 'failed');
+      throw error;
+    }
     await changed();
     await collectRenderedSkills(plugins);
     return { removed: true as const };

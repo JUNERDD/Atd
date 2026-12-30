@@ -5,6 +5,7 @@ extension ShellController {
   /// Update progress and installed-release notes are independent replayable states. Progress
   /// goes first so a reloaded page applies its higher priority before showing any notes.
   func wireUpdates() {
+    updater.telemetry = services.telemetry
     updater.onChange = { [weak self] in
       guard let self else { return }
       panelHost.setState(.updateState(updater.state))

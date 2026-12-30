@@ -6,9 +6,14 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": {
-    "enabled": true,
-    "head_sampling_rate": 1,
+    "enabled": false,
   },
+  "d1_databases": [{ "binding": "DB", "database_name": "atd-telemetry-daily" }],
+  "durable_objects": {
+    "bindings": [{ "name": "COUNTERS", "class_name": "TelemetryCounter" }],
+  },
+  "migrations": [{ "tag": "exact-v1", "new_sqlite_classes": ["TelemetryCounter"] }],
+  "triggers": { "crons": ["2 0 * * *"] },
   "analytics_engine_datasets": [
     {
       "binding": "TELEMETRY_DATASET",
@@ -17,6 +22,5 @@
   ],
   "vars": {
     "RATE_LIMIT_PER_MINUTE": 60,
-    "POSTHOG_EU_HOST": "",
   },
 }

@@ -52,6 +52,9 @@ function settingsResponse(language: 'en' | 'zh-CN' = 'en', revision = 1): Settin
       onboardingCompleted: true,
       onboardingProgress: null,
       telemetryUsageEnabled: false,
+      telemetryConsentVersion: 3,
+      telemetryPerformanceEnabled: false,
+      telemetryAdvancedEnabled: false,
       telemetryCrashEnabled: false,
     },
   };

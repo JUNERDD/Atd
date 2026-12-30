@@ -100,6 +100,7 @@ final class CaptureSession {
   var shotDocument: AnnotationDocument?
   /// Reads the selection's text while it is edited (S5).
   let reader = CaptureTextReader()
+  var observeFirstFreeze: ((UInt64) -> Void)?
   /// What the long screenshot keeps: its probes and its live phase (``CaptureLongScreenshot``).
   let longScreenshot = CaptureLongScreenshot()
   /// The element the current selection was committed from, if it was.

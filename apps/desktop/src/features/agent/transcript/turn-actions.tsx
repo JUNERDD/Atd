@@ -20,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@atd/ui/components/dropdown-menu';
+import { reportTelemetryEvent } from '../../../client/telemetry';
 import type { TaskRun } from '../../../client/agent/task-schema';
 import { IconButton } from '../../../components/icon-button';
 import { NextStepsToggle } from '../next-steps/next-steps-card';
@@ -144,7 +145,10 @@ export function TurnActions({
           aria-label={t('conversation.copyResponseLabel')}
           tooltipPinned={copy.pinned}
           onPointerLeave={copy.unpin}
-          onClick={() => void copy.copy(answer)}
+          onClick={() => {
+            reportTelemetryEvent({ kind: 'advanced', event: 'answer_action', bucket: 'copy' });
+            void copy.copy(answer);
+          }}
         >
           {copy.copied ? <Check /> : <Copy />}
         </IconButton>
@@ -154,7 +158,14 @@ export function TurnActions({
         <IconButton
           label={t('turnActions.regenerate')}
           disabled={actions.pending}
-          onClick={() => void regenerate()}
+          onClick={() => {
+            reportTelemetryEvent({
+              kind: 'advanced',
+              event: 'answer_action',
+              bucket: 'regenerate',
+            });
+            void regenerate();
+          }}
         >
           <RefreshCw />
         </IconButton>
@@ -171,7 +182,10 @@ export function TurnActions({
         <IconButton
           label={t('turnActions.fork')}
           disabled={actions.pending}
-          onClick={() => void fork()}
+          onClick={() => {
+            reportTelemetryEvent({ kind: 'advanced', event: 'answer_action', bucket: 'fork' });
+            void fork();
+          }}
         >
           <GitFork />
         </IconButton>

@@ -29,9 +29,11 @@ import { answerDispatchCommand } from './plugin-dispatch.js';
 import { CommandStore } from './store.js';
 import type { Logger } from '../logging.js';
 import { RENDERER_ROUTE } from '../relay-routes.js';
+import type { TelemetryService } from '../telemetry/index.js';
 
 export interface CommandRouteContext {
   dataDir: string;
+  telemetry?: TelemetryService | undefined;
   /** What `POST /v1/commands/:id/run` launches a command with (launch.ts). */
   launch: LaunchCommandDeps;
   /** Reports remembered-argument writes that fail after the response was sent. */
@@ -116,21 +118,28 @@ export function registerCommandRoutes(app: FastifyInstance, ctx: CommandRouteCon
     async (request, reply) => {
       const commandId = parse(Identifier, request.params.id);
       const body = parse(CommandRunRequestSchema, request.body);
-      // A plugin command that does not prompt runs no task (C28, C32); it remembers no arguments.
-      const plugin = await pluginCommand(ctx.dataDir, commandId);
-      if (plugin?.value.dispatch !== undefined)
-        return answerDispatchCommand(reply, ctx.dataDir, plugin, body);
+      const observation = ctx.telemetry?.capture();
       let response: SubmitTaskResponse;
       try {
+        // A plugin command that does not prompt runs no task (C28, C32); it remembers no arguments.
+        const plugin = await pluginCommand(ctx.dataDir, commandId);
+        if (plugin?.value.dispatch !== undefined) {
+          const result = await answerDispatchCommand(reply, ctx.dataDir, plugin, body);
+          // Runtime failures have already been translated into an HTTP error reply.
+          observation?.observe('command_launch', result?.dispatched ? 'dispatched' : 'failed');
+          return result;
+        }
         response = await launchCommand(ctx.launch, { ...body, commandId });
       } catch (error) {
+        observation?.observe('command_launch', 'failed');
         throw error instanceof CommandLaunchError ? launchFailure(error, commandId) : error;
       }
       // Recorded here rather than in launchCommand, which automations share: only a run from the
       // app sets what the next one starts from. It runs after the answer is on its way, so it never
       // delays a run; it is a convenience, so a failed write keeps the earlier values and never
       // turns an accepted run into an error.
-      if (!response.duplicate)
+      if (!response.duplicate) {
+        observation?.observe('command_launch', 'task');
         void rememberArguments(ctx.dataDir, commandId, body.input.arguments, body.shortcutId).catch(
           (error: unknown) => {
             ctx.log.warn('Remembering command arguments failed.', {
@@ -139,6 +148,7 @@ export function registerCommandRoutes(app: FastifyInstance, ctx: CommandRouteCon
             });
           },
         );
+      }
       return response;
     },
   );

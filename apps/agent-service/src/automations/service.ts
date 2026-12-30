@@ -30,7 +30,7 @@ import { definitionHash, recipeHash } from './computer-grant.js';
 import { ComputerTrials } from './computer-trials.js';
 import { seedDefaultAutomations } from './defaults.js';
 import type { EditContext } from './edits.js';
-import type { AutomationRuns } from './engine-deps.js';
+import type { EngineDeps } from './engine-deps.js';
 import { AutomationEngine } from './engine.js';
 import { FolderSnapshots } from './folder-snapshots.js';
 import type { FolderScanner } from './folder-watch.js';
@@ -43,11 +43,10 @@ import { AutomationStore } from './store.js';
 /** Coalescing window of the `automations` invalidation: an engine burst sends one frame. */
 const ANNOUNCE_MS = 100;
 
-export interface AutomationServiceDeps {
+export interface AutomationServiceDeps extends Pick<EngineDeps, 'manager' | 'telemetry'> {
   paths: ServicePaths;
   ledger: Ledger;
   events: EventLog;
-  manager: AutomationRuns;
   launchCommand: CommandLauncher;
   folders: Pick<FolderStore, 'resolve'>;
   resources: Pick<ResourceStore, 'save'>;
@@ -141,6 +140,7 @@ export class AutomationService {
     this.announcer = new TrailingFlush(() => this.announce(), ANNOUNCE_MS);
     store.onChanged(() => this.announcer.schedule());
     this.engine = new AutomationEngine({
+      telemetry: deps.telemetry,
       paths: deps.paths,
       store,
       snapshots: new FolderSnapshots(deps.paths.root),

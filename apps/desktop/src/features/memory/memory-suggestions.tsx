@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { SettingsDisclosure } from '../settings/settings-disclosure';
 import { useTranslation } from 'react-i18next';
 import type { MemoryProposal, MemoryProposalKind, MemoryUnit } from '@atd/agent-contracts';
+import { reportTelemetryEvent } from '../../client/telemetry';
 import { Button } from '@atd/ui/components/button';
 import {
   Item,
@@ -138,7 +139,13 @@ export function MemorySuggestions({
                     aria-label={t('memory.suggestions.dismissFor', { name: proposal.name })}
                     {...busyProps}
                     onClick={() => {
-                      if (!busy) onDismiss(proposal);
+                      if (busy) return;
+                      reportTelemetryEvent({
+                        kind: 'advanced',
+                        event: 'memory_proposal',
+                        bucket: 'dismiss',
+                      });
+                      onDismiss(proposal);
                     }}
                   >
                     {t('memory.suggestions.dismiss')}
@@ -151,7 +158,13 @@ export function MemorySuggestions({
                       aria-label={t('memory.suggestions.acceptFor', { name: proposal.name })}
                       {...busyProps}
                       onClick={() => {
-                        if (!busy) onAccept(proposal);
+                        if (busy) return;
+                        reportTelemetryEvent({
+                          kind: 'advanced',
+                          event: 'memory_proposal',
+                          bucket: 'accept',
+                        });
+                        onAccept(proposal);
                       }}
                     >
                       {t('memory.suggestions.accept')}

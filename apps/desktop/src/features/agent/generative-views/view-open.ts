@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { InputRequest } from '../../../client/agent/permission-schema';
+import { reportTelemetryEvent } from '../../../client/telemetry';
 import type { ViewWindowRequest } from '../../../client/contract';
 import { showErrorToast } from '../../../components/toast-store';
 import i18n from '../../../i18n';
@@ -19,6 +20,7 @@ export async function openViewWindow(request: ViewWindowRequest): Promise<void> 
   try {
     const views = window.desktop?.views;
     if (!views) throw new Error(i18n.t('panel:errors.openDesktopApp'));
+    reportTelemetryEvent({ kind: 'advanced', event: 'view_open', bucket: 'opened' });
     await views.open(request);
   } catch (error) {
     showErrorToast(error);

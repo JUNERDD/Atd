@@ -1,0 +1,55 @@
+.telemetry-heading .settings-page-heading {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.telemetry-heading .settings-section-heading h2 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.settings-window .settings-card .telemetry-field {
+  gap: 4px 16px;
+}
+.telemetry-field code {
+  max-width: 46%;
+  color: var(--ata-text-secondary);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.telemetry-field [data-slot='item-content'] {
+  overflow-wrap: anywhere;
+}
+@container settings (width < 540px) {
+  .settings-card .telemetry-field {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .telemetry-field code {
+    max-width: 100%;
+  }
+}
+.telemetry-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 4px 16px;
+  align-items: baseline;
+  padding: 10px 0;
+}
+.telemetry-facts > div + div {
+  border-block-start: 1px solid var(--border);
+}
+.telemetry-facts dd {
+  color: var(--ata-text-secondary);
+  text-align: end;
+}
+@container settings (width < 400px) {
+  .telemetry-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .telemetry-facts dd {
+    text-align: start;
+  }
+}
+.telemetry-code {
+  max-height: max(160px, 60vh);
+  min-width: 0;
+}

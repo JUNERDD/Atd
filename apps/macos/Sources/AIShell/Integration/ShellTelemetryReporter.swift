@@ -2,25 +2,23 @@ import AICore
 import AIRelay
 import Foundation
 
-/// Low-priority, strictly opt-in native telemetry reporter for the macOS shell.
-///
-/// Privacy invariants:
-/// - Never opens, stats, or enumerates `~/Library/Logs/DiagnosticReports` unless `agent-service`
-///   explicitly answers `crashEnabled == true && effectiveCrashActive == true` on
-///   `GET /v1/telemetry/status`.
-/// - Whenever `effectiveCrashActive` is observed `false` (including when `crashEnabled` is false),
-///   clears the local crash deduplication cursor without touching `DiagnosticReports`.
-/// - Runs HTTP requests and `.ips` scanning off `@MainActor` via `@concurrent` helpers and fails
-///   silently so startup, UI responsiveness, and quit are never blocked.
+/// Local requests only, armed by the service on connect and disarmed on settings changes or
+/// disconnect. Asynchronous operations capture the consent in effect at their start, then the
+/// service checks that same consent again when accepting a result.
 final class ShellTelemetryReporter {
+  typealias AdvancedObservation = (ShellTelemetryEvent.Advanced) -> Void
+  typealias DownloadObservation = (ShellTelemetryEvent.Download) -> Void
+
   private let link: ServiceLink
   private let dataDirectory: URL
   private let reportsDirectory: URL?
-  private var shellStartedSent = false
+  private let startedMs = Int64(Date.now.timeIntervalSince1970 * 1_000)
+  private var status: TelemetryStatus?
+  private var shellStartChecked = false
   private var syncTask: Task<Void, Never>?
-  private var syncAgain = false
-  private var recoveryTasks: [UUID: Task<Void, Never>] = [:]
+  private var submissions: [UUID: Task<Void, Never>] = [:]
   private var isStopped = false
+  private var scanOnConnect = false
 
   init(link: ServiceLink, dataDirectory: URL, reportsDirectory: URL? = nil) {
     self.link = link
@@ -28,172 +26,127 @@ final class ShellTelemetryReporter {
     self.reportsDirectory = reportsDirectory
   }
 
-  /// Called when the control stream connects to `agent-service`.
   func serviceDidConnect() {
-    scheduleSync()
+    scanOnConnect = true
+    settingsInvalidated()
   }
 
-  /// Called when `agent-service` announces a `settings` invalidation (e.g. toggling telemetry).
-  func settingsInvalidated() {
-    scheduleSync()
+  func serviceDidDisconnect() {
+    scanOnConnect = false
+    disarm()
   }
 
-  /// Reports one automatic WKWebView recovery after `webViewWebContentProcessDidTerminate`.
-  /// Fire-and-forget; skips silently when disconnected or when crash telemetry is inactive.
-  func reportWebContentRecovered() {
-    guard !isStopped else { return }
-    let link = self.link
-    let arch = IpsCrashSummarizer.hostArch
-    let appVersion = IpsCrashSummarizer.currentAppVersion()
-    let buildVersion = IpsCrashSummarizer.currentBuildVersion(fallbackAppVersion: appVersion)
-    let osVersion = IpsCrashSummarizer.currentOSVersion()
-    let taskId = UUID()
-    let task = Task(priority: .utility) { [weak self] in
-      defer { self?.recoveryTasks[taskId] = nil }
-      guard !Task.isCancelled, case .success(let endpoint) = await link.endpoint() else { return }
-      guard !Task.isCancelled else { return }
-      await Self.sendWebContentRecovered(
-        endpoint: endpoint,
-        arch: arch,
-        appVersion: appVersion,
-        buildVersion: buildVersion,
-        osVersion: osVersion)
-    }
-    recoveryTasks[taskId] = task
+  private func disarm() {
+    status = nil
+    syncTask?.cancel()
+    for task in submissions.values { task.cancel() }
+    submissions.removeAll()
   }
 
-  /// Cancels any in-flight background telemetry tasks during app quit.
   func stop() {
     isStopped = true
-    syncAgain = false
-    syncTask?.cancel()
-    syncTask = nil
-    for task in recoveryTasks.values { task.cancel() }
-    recoveryTasks.removeAll()
+    disarm()
   }
 
-  private func scheduleSync() {
+  /// Serialize cursor reads and writes, even if a settings invalidation interrupts a scan.
+  func settingsInvalidated() {
     guard !isStopped else { return }
-    guard syncTask == nil else {
-      syncAgain = true
-      return
-    }
+    disarm()
+    let previous = syncTask
     syncTask = Task(priority: .utility) { [weak self] in
-      guard let self else { return }
-      repeat {
-        self.syncAgain = false
-        await self.syncOnce()
-      } while self.syncAgain && !self.isStopped && !Task.isCancelled
-      self.syncTask = nil
+      await previous?.value
+      guard let self, !Task.isCancelled, case .success(let endpoint) = await link.endpoint(),
+        !Task.isCancelled
+      else { return }
+      let client = ShellClient(endpoint: endpoint)
+      guard let fresh = try? await client.telemetryStatus(), !Task.isCancelled else { return }
+      status = fresh
+      if !shellStartChecked {
+        shellStartChecked = true
+        if let since = fresh.usage, since < startedMs {
+          submit(.shellStarted, sinceMs: since)
+        }
+      }
+      if scanOnConnect || fresh.crash == nil {
+        await Self.syncCrashes(
+          client: client, sinceMs: fresh.crash, dataDirectory: dataDirectory,
+          reportsDirectory: reportsDirectory)
+        if !Task.isCancelled { scanOnConnect = false }
+      }
     }
   }
 
-  private func syncOnce() async {
-    guard !isStopped, !Task.isCancelled else { return }
-    guard case .success(let endpoint) = await link.endpoint() else { return }
-    guard !isStopped, !Task.isCancelled else { return }
-    let alreadySentStart = shellStartedSent
-    let dataDirectory = self.dataDirectory
-    let reportsDirectory = self.reportsDirectory
-    let arch = IpsCrashSummarizer.hostArch
-    let appVersion = IpsCrashSummarizer.currentAppVersion()
-    let buildVersion = IpsCrashSummarizer.currentBuildVersion(fallbackAppVersion: appVersion)
-    let osVersion = IpsCrashSummarizer.currentOSVersion()
-
-    let didSendStart = await Self.performSync(
-      endpoint: endpoint,
-      dataDirectory: dataDirectory,
-      reportsDirectory: reportsDirectory,
-      alreadySentStart: alreadySentStart,
-      arch: arch,
-      appVersion: appVersion,
-      buildVersion: buildVersion,
-      osVersion: osVersion)
-    if didSendStart {
-      shellStartedSent = true
+  func advanced() -> AdvancedObservation? {
+    guard let since = status?.advanced else { return nil }
+    return { [weak self] value in
+      guard self?.status?.advanced == since else { return }
+      self?.submit(.advanced(value), sinceMs: since)
     }
   }
 
-  @concurrent
-  private static func performSync(
-    endpoint: ServiceEndpoint,
-    dataDirectory: URL,
-    reportsDirectory: URL?,
-    alreadySentStart: Bool,
-    arch: String,
-    appVersion: String,
-    buildVersion: String,
-    osVersion: String
-  ) async -> Bool {
-    guard !Task.isCancelled else { return alreadySentStart }
-    let client = ShellClient(endpoint: endpoint)
-    guard let status = try? await client.telemetryStatus() else {
-      return alreadySentStart
+  /// Even a duration bucket reveals use of capture or OCR, so both grants must span the work.
+  func captureTiming(_ timing: ShellTelemetryEvent.Timing) -> ((UInt64) -> Void)? {
+    guard let since = status?.performance, let advanced = status?.advanced else { return nil }
+    return { [weak self] elapsedMs in
+      guard self?.status?.performance == since, self?.status?.advanced == advanced else { return }
+      self?.submit(
+        .elapsed(timing, milliseconds: elapsedMs, advancedSinceMs: advanced), sinceMs: since)
     }
-    guard !Task.isCancelled else { return alreadySentStart }
+  }
 
-    var sentStart = alreadySentStart
-    if !sentStart && status.effectiveUsageActive {
-      let event = ShellTelemetryEvent.shellStarted(
-        arch: arch, appVersion: appVersion, buildVersion: buildVersion, osVersion: osVersion)
-      if let accepted = try? await client.postTelemetryEvents([event]), accepted > 0 {
-        sentStart = true
-      }
+  func updateDownload() -> DownloadObservation? {
+    guard let since = status?.usage else { return nil }
+    return { [weak self] value in
+      guard self?.status?.usage == since else { return }
+      self?.submit(.updateDownload(value), sinceMs: since)
     }
+  }
 
-    guard !Task.isCancelled else { return sentStart }
-    let cursorURL = IpsCrashCursorStore.defaultURL(in: dataDirectory)
-    if status.crashEnabled && status.effectiveCrashActive {
-      let cursor = IpsCrashCursorStore.load(from: cursorURL)
-      let seenIds = Set(cursor.reportedIds)
-      let now = Date()
-      let summaries = IpsCrashSummarizer.collectSummaries(
-        optedIn: true,
-        reportsDirectory: reportsDirectory,
-        now: now,
-        dataDirectoryURL: dataDirectory,
-        fallbackAppVersion: appVersion,
-        fallbackOSVersion: osVersion)
-      var pending: [(reportId: String, event: ShellTelemetryEvent)] = []
-      pending.reserveCapacity(min(ShellClient.maxTelemetryBatchEvents, summaries.count))
-      for summary in summaries {
-        guard pending.count < ShellClient.maxTelemetryBatchEvents else { break }
-        guard !seenIds.contains(summary.reportId),
-          let event = ShellTelemetryEvent.fromIpsReport(summary, fallbackOSVersion: osVersion)
-        else { continue }
-        pending.append((summary.reportId, event))
-      }
-      if !pending.isEmpty, !Task.isCancelled,
-        (try? await client.postTelemetryEvents(pending.map(\.event))) != nil
-      {
-        let updated = cursor.recording(
-          pending.map(\.reportId), scannedAt: DiagnosticsTimestamp.iso8601UTC(now))
-        try? IpsCrashCursorStore.save(updated, to: cursorURL)
-      }
-    } else {
-      IpsCrashCursorStore.clear(at: cursorURL)
+  func reportUpdateAction(_ action: ShellTelemetryEvent.UpdateAction) {
+    guard let since = status?.usage else { return }
+    submit(.updateAction(action), sinceMs: since)
+  }
+
+  func reportWebContentRecovery(exhausted: Bool) {
+    guard let since = status?.crash else { return }
+    submit(exhausted ? .webContentExhausted : .webContentRecovered, sinceMs: since)
+  }
+
+  private func submit(_ measurement: ShellTelemetryEvent.Measurement, sinceMs: Int64) {
+    guard !isStopped, submissions.count < ShellClient.maxTelemetryBatchEvents else { return }
+    let event = ShellTelemetryEvent(measurement, sinceMs: sinceMs)
+    let id = UUID()
+    submissions[id] = Task(priority: .utility) { [weak self, link] in
+      defer { self?.submissions[id] = nil }
+      guard !Task.isCancelled, case .success(let endpoint) = await link.endpoint(),
+        !Task.isCancelled
+      else { return }
+      _ = try? await ShellClient(endpoint: endpoint).postTelemetryEvents([event])
     }
-
-    return sentStart
   }
 
   @concurrent
-  private static func sendWebContentRecovered(
-    endpoint: ServiceEndpoint,
-    arch: String,
-    appVersion: String,
-    buildVersion: String,
-    osVersion: String
+  private static func syncCrashes(
+    client: ShellClient, sinceMs: Int64?, dataDirectory: URL, reportsDirectory: URL?
   ) async {
-    guard !Task.isCancelled else { return }
-    let client = ShellClient(endpoint: endpoint)
-    guard let status = try? await client.telemetryStatus(),
-      status.crashEnabled,
-      status.effectiveCrashActive,
+    guard !Task.isCancelled,
+      let pending = IpsCrashCounts.pending(
+        sinceMs: sinceMs, dataDirectory: dataDirectory, reportsDirectory: reportsDirectory),
       !Task.isCancelled
     else { return }
-    let event = ShellTelemetryEvent.webContentRecovered(
-      arch: arch, appVersion: appVersion, buildVersion: buildVersion, osVersion: osVersion)
-    _ = try? await client.postTelemetryEvents([event])
+    // Advance the local cursor before posting. A lost acknowledgement or a partial rejection
+    // at the daily limit must never replay the same incident on the next connection.
+    do {
+      try pending.save()
+    } catch {
+      return
+    }
+    // Revocation also unlinks the cursor in the service. Cover a save racing that unlink.
+    guard let current = try? await client.telemetryStatus(), current.crash == sinceMs else {
+      IpsCrashCounts.clear(in: dataDirectory)
+      return
+    }
+    guard !Task.isCancelled, !pending.events.isEmpty else { return }
+    _ = try? await client.postTelemetryEvents(pending.events)
   }
 }

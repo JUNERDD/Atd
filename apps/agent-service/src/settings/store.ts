@@ -17,6 +17,8 @@ import {
   DEFAULT_SUMMARY_TITLES,
   DEFAULT_TELEMETRY_CRASH_ENABLED,
   DEFAULT_TELEMETRY_USAGE_ENABLED,
+  DEFAULT_TELEMETRY_PERFORMANCE_ENABLED,
+  DEFAULT_TELEMETRY_ADVANCED_ENABLED,
   DEFAULT_THEME_SETTING,
   DEFAULT_VIEW_INITIATIVE,
   parse,
@@ -151,7 +153,10 @@ export class SettingsStore {
         nextStepClick: DEFAULT_NEXT_STEP_CLICK,
         onboardingCompleted: false,
         onboardingProgress: null,
+        telemetryConsentVersion: 3 as const,
         telemetryUsageEnabled: DEFAULT_TELEMETRY_USAGE_ENABLED,
+        telemetryPerformanceEnabled: DEFAULT_TELEMETRY_PERFORMANCE_ENABLED,
+        telemetryAdvancedEnabled: DEFAULT_TELEMETRY_ADVANCED_ENABLED,
         telemetryCrashEnabled: DEFAULT_TELEMETRY_CRASH_ENABLED,
       };
       return new SettingsStore(file, { settings, revision: 0, initialized: false });
@@ -222,6 +227,17 @@ export class SettingsStore {
   ): Promise<SettingsResponse> {
     return this.serialize(async () => {
       if (request.onlyIfUninitialized && this.state.initialized) return this.current();
+      if (
+        (request.telemetryUsageEnabled ||
+          request.telemetryCrashEnabled ||
+          request.telemetryAdvancedEnabled ||
+          request.telemetryPerformanceEnabled) &&
+        (request.telemetryConsentVersion !== 3 || request.onlyIfUninitialized)
+      ) {
+        throw new TypeError(
+          'Invalid request: telemetry needs explicit consent to the current policy.',
+        );
+      }
       const { onlyIfUninitialized: _seed, ...fields } = request;
       void _seed;
       if (fields.shortcuts)

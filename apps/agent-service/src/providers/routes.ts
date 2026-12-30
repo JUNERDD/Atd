@@ -12,6 +12,7 @@ import {
   ProviderRemoveQuerySchema,
   type ServiceConnection,
 } from '@atd/agent-contracts';
+import type { TelemetryService } from '../telemetry/index.js';
 import { ConnectionStore, serviceConfigurationId } from '../credentials/connections.js';
 import { KeyringBackend, type KeyringStatus } from '../credentials/keyring.js';
 import { ServiceCredentialStore } from '../credentials/service-store.js';
@@ -44,6 +45,7 @@ import { isSecureUsageUrl } from './usage-adapters.js';
 import { providerUsageReports } from './usage-reports.js';
 
 export interface ProviderRouteContext {
+  telemetry?: TelemetryService | undefined;
   serviceId: string;
   dataDir: string;
 }
@@ -331,7 +333,7 @@ export function registerProviderRoutes(app: FastifyInstance, ctx: ProviderRouteC
     },
   );
 
-  registerConnectionRoutes(app, stores, logins);
+  registerConnectionRoutes(app, stores, logins, ctx.telemetry);
 }
 
 /** Stale-credential bindings are client state drift (409), not server faults. */

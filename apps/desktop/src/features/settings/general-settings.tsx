@@ -27,7 +27,6 @@ import type { SettingsPageTarget, SettingsSearchPage } from './settings-navigati
 import { SettingsSwitchRow } from './settings-switch-row';
 import { ShortcutConflictHint } from './shortcut-conflict-hint';
 import { ShortcutRow } from './shortcut-row';
-import { TelemetrySettings } from './telemetry-settings';
 import { usePanelBackground } from './use-panel-background';
 import { useSettingsPageHistory } from './use-settings-page-history';
 import { useShortcutSettings } from './use-shortcut-settings';
@@ -313,7 +312,6 @@ export function GeneralSettings({
             </Button>
           </div>
         </section>
-        <TelemetrySettings snapshot={snapshot} />
       </div>
     </>
   );

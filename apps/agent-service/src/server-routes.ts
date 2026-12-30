@@ -46,6 +46,7 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
 
   // T6b additive: live management APIs (providers/commands/memory/tasks/resources).
   registerManageRoutes(app, {
+    telemetry: deps.telemetry,
     config: deps.config,
     ledger: deps.ledger,
     manager: deps.manager,
@@ -60,6 +61,7 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
   registerBuiltinRoutes(app, deps.config);
   registerAtdAgentRoutes(app, deps.config);
   registerFileRoutes(app, {
+    telemetry: deps.telemetry,
     resources: deps.resources,
     dataDir: deps.config.paths.root,
     log: deps.log,

@@ -6,6 +6,7 @@ import Foundation
 extension ShellController {
   /// Screenshot commands and their options stay available independently of recording setup.
   func wireScreenshots() {
+    screenshots.telemetry = services.telemetry
     screenshots.commandOptions = { [weak self] in self?.commandOptions ?? CommandOptionsCatalog() }
     screenshots.copyShortcut = { [weak self] in
       self?.registrar?.displayLabel(for: SummonTrigger.screenshotID)

@@ -12,7 +12,7 @@ import { ResourceStore } from '../resources.js';
 import { ResourceBatch } from '../resources/batch.js';
 import { assertAttached, currentInput } from '../resources/refresh.js';
 import type { RunnerContext, TaskRunner } from '../task-runner.js';
-import { noteShortcutRun } from '../telemetry/index.js';
+import { noteRunAccepted } from '../telemetry/index.js';
 import { checkChipRanges } from './input-chips.js';
 import {
   branchUserEntries,
@@ -68,6 +68,7 @@ export class RunAcceptance {
     const { ctx } = this.deps;
     checkChipRanges(request.input);
     // Read before the checks below so acceptance stays free of awaits until the ledger write.
+    const observation = ctx.telemetry?.capture();
     const connections = await ConnectionStore.load(ctx.paths.root);
     const ledger = ctx.ledger;
     const last = ledger.data.tasks.find((item) => item.id === request.taskId)?.runs.at(-1);
@@ -155,7 +156,7 @@ export class RunAcceptance {
       data: { status: 'queued', error: '' },
     });
     ctx.nextSteps.cancel(taskId);
-    if (internal.fromShortcut) noteShortcutRun(ctx.telemetry, runId);
+    noteRunAccepted(ctx.telemetry, observation, runId, !!internal.fromShortcut, previous !== null);
     if (!previous) this.deps.titles.start(taskId, ledger.run(taskId, runId));
     return { taskId, runId, duplicate: false };
   }
