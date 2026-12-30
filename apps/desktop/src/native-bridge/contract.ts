@@ -36,15 +36,8 @@ import { NativeTaskEvents } from './task-events.ts';
 import { NativeTextEvents, NativeTextPosts, NativeWriteTargetSchema } from './text-calls.ts';
 import { NativeUpdateEvents, NativeUpdatePosts } from './update-calls.ts';
 import { UserAppIdSchema } from './user-app-contract.ts';
-import {
-  DesktopPinSchema,
-  DragRectSchema,
-  GuideRectSchema,
-  MAX_DESKTOP_PINS,
-  MiniPanelOpenOnSchema,
-  PanelOpenEntrySchema,
-  PinWidgetSchema,
-} from './window-calls.ts';
+import { DragRectSchema, GuideRectSchema, MiniPanelOpenOnSchema } from './window-calls.ts';
+import { NativeUserAppEvents, NativeWindowEvents, PinWidgetSchema } from './window-events.ts';
 
 /** `WKScriptMessageHandler` name the page posts to. */
 export const MESSAGE_HANDLER = 'aiNative';
@@ -166,13 +159,7 @@ export const SocketFrameSchema = Type.Union([
 
 /** Events: Swift → JS pushes. */
 export const NativeEvents = {
-  /** The window became or stopped being key; drives the inactive glass dimming. */
-  'window.active': Type.Object({ active: Type.Boolean() }, { additionalProperties: false }),
-  /** The panel hides at alpha 0 and keeps running, so the page pauses optional work meanwhile. */
-  'window.visibility': Type.Object(
-    { visible: Type.Boolean(), entry: Type.Optional(PanelOpenEntrySchema) },
-    { additionalProperties: false },
-  ),
+  ...NativeWindowEvents,
   ...NativeAppearanceEvents,
   /**
    * A command shortcut or selection toolbar command fired; Swift already captured the selection.
@@ -275,28 +262,7 @@ export const NativeEvents = {
     { frames: Type.Array(SocketFrameSchema, { minItems: 1 }) },
     { additionalProperties: false },
   ),
-  /**
-   * A user app window opened, reloaded or closed: `version` is the version it loaded, null once
-   * closed. Sent to every page on each change and replayed for each open window when a page
-   * becomes ready, so the renderer knows which open apps to reload after an `apps` invalidate.
-   */
-  'userApp.state': Type.Object(
-    {
-      appId: UserAppIdSchema,
-      open: Type.Boolean(),
-      version: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),
-    },
-    { additionalProperties: false },
-  ),
-  /**
-   * The apps pinned to the desktop and what each pin shows, oldest pin first: the whole list, sent
-   * to every page on each change and replayed when a page becomes ready, including a settings
-   * window opened later.
-   */
-  'userApp.pins': Type.Object(
-    { pins: Type.Array(DesktopPinSchema, { maxItems: MAX_DESKTOP_PINS }) },
-    { additionalProperties: false },
-  ),
+  ...NativeUserAppEvents,
   ...NativeTaskEvents,
   ...NativeSettingsEvents,
   ...NativePluginSurfaceEvents,

@@ -9,13 +9,7 @@
 import { Type, type TSchema } from 'typebox';
 import { Empty } from './primitives.ts';
 import { UserAppIdSchema } from './user-app-contract.ts';
-
-/** The widget families a desktop pin draws (agent-contracts `WidgetFamilySchema`). */
-const PinFamily = Type.Union([
-  Type.Literal('systemSmall'),
-  Type.Literal('systemMedium'),
-  Type.Literal('systemLarge'),
-]);
+import { PanelOpenEntrySchema, PinWidgetSchema } from './window-events.ts';
 
 /** A window drag region rectangle in CSS pixels from the web view's top-left. */
 export const DragRectSchema = Type.Object(
@@ -31,13 +25,6 @@ export const GuideRectSchema = Type.Object(
     width: Type.Number({ minimum: 0 }),
     height: Type.Number({ minimum: 0 }),
   },
-  { additionalProperties: false },
-);
-/** Mirrors agent-contracts `WidgetIdSchema` (this file cannot import the contracts package). */
-const PinWidgetId = Type.String({ pattern: '^[a-z][a-z0-9-]{0,31}$' });
-/** What a desktop pin shows: one of the app's declared widgets in one of its declared families. */
-export const PinWidgetSchema = Type.Object(
-  { widgetId: PinWidgetId, family: PinFamily },
   { additionalProperties: false },
 );
 /** The service's task identifier, as the view origin accepts it (`ViewOrigin` in the shell). */
@@ -59,34 +46,6 @@ export const PanelPlacementSchema = Type.Union([
   Type.Literal('center'),
   Type.Literal('lastPosition'),
 ]);
-
-/** Where a panel reveal came from, for opt-in usage telemetry (`panel.opened`). */
-export const PanelOpenEntrySchema = Type.Union([
-  Type.Literal('shortcut'),
-  Type.Literal('status_item'),
-  Type.Literal('mini_panel'),
-  Type.Literal('onboarding'),
-  Type.Literal('command'),
-  Type.Literal('other'),
-]);
-
-/** The most apps the desktop holds pins of; the shell refuses a pin beyond it. */
-export const MAX_DESKTOP_PINS = 24;
-
-/**
- * One app's desktop pin as the shell shows it: the declared widget and the family it draws. A
- * null `widgetId` is the app's icon tile, small (icon and name) when `family` is null or
- * `systemSmall`, medium (icon, name and description) when it is `systemMedium`. An app has at
- * most one pin.
- */
-export const DesktopPinSchema = Type.Object(
-  {
-    appId: UserAppIdSchema,
-    widgetId: Type.Union([PinWidgetId, Type.Null()]),
-    family: Type.Union([PinFamily, Type.Null()]),
-  },
-  { additionalProperties: false },
-);
 
 export const NativeWindowCalls = {
   /**
