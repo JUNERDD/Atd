@@ -11,9 +11,20 @@ final class ShellPanel: NSPanel {
     nativeClickActivation = PanelClickActivation.configure(self)
   }
 
+  var isPresented: Bool { alphaValue > 0 && !ignoresMouseEvents && !isMiniaturized }
+
+  func setPresented(_ presented: Bool) {
+    // A transparent resident panel at normal level still gets a slot in Mission Control.
+    // Restore the level's default behavior when shown, including after a capture.
+    var behavior: NSWindow.CollectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
+    if !presented { behavior.insert(.transient) }
+    if collectionBehavior != behavior { collectionBehavior = behavior }
+    alphaValue = presented ? 1 : 0
+    ignoresMouseEvents = !presented
+  }
+
   override var canBecomeKey: Bool {
-    !PanelKeyboard.isReturningToFrontmostApp
-      && (retainsKeyForHandoff || (alphaValue > 0 && !ignoresMouseEvents && !isMiniaturized))
+    !PanelKeyboard.isReturningToFrontmostApp && (retainsKeyForHandoff || isPresented)
   }
   override var canBecomeMain: Bool { false }
 

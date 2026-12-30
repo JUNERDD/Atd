@@ -52,16 +52,13 @@ final class PanelWindowController: NSObject, NSWindowDelegate {
     panel.becomesKeyOnlyIfNeeded = false
     panel.isReleasedWhenClosed = false
     panel.isExcludedFromWindowsMenu = true
-    // Auxiliary lets a summon enter another app's full-screen Space without full-screening itself.
-    panel.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
     panel.contentView = GlassBackground.make(content: loadingStage.view)
     panel.delegate = self
     applyMinimumSize(display.workArea)
     setPinned(pinned)
     panel.configureClickActivation()
     // Resident from launch: ordered in, invisible, not clickable.
-    panel.alphaValue = 0
-    panel.ignoresMouseEvents = true
+    panel.setPresented(false)
     panel.orderFrontRegardless()
     NotificationCenter.default.addObserver(
       self, selector: #selector(screensChanged),
@@ -73,7 +70,7 @@ final class PanelWindowController: NSObject, NSWindowDelegate {
     loadingStage.stop()
   }
 
-  var isVisible: Bool { panel.alphaValue > 0 && !panel.ignoresMouseEvents && !panel.isMiniaturized }
+  var isVisible: Bool { panel.isPresented }
   var isKey: Bool {
     let activeKey =
       panel.isKeyWindow && (holdsFront || isPinned || !PanelKeyboard.anotherAppOwnsMenuBar)
@@ -123,8 +120,7 @@ final class PanelWindowController: NSObject, NSWindowDelegate {
   func show() {
     resetHandoff()
     if panel.isMiniaturized { panel.deminiaturize(nil) }
-    panel.alphaValue = 1
-    panel.ignoresMouseEvents = false
+    panel.setPresented(true)
     panel.orderFrontRegardless()
     loadingStage.setWindowVisible(true)
     requestKeyboard()
@@ -197,8 +193,7 @@ final class PanelWindowController: NSObject, NSWindowDelegate {
     resetHandoff()
     holdsFront = false
     userMoving = false
-    panel.alphaValue = 0
-    panel.ignoresMouseEvents = true
+    panel.setPresented(false)
     loadingStage.setWindowVisible(false)
     updateLevel()
   }
@@ -253,8 +248,7 @@ final class PanelWindowController: NSObject, NSWindowDelegate {
 
   /// Shows the panel under `windows` (``WindowStack/orderIn(_:below:)``) without taking focus.
   private func reveal(below windows: [CGWindowID]) {
-    panel.alphaValue = 1
-    panel.ignoresMouseEvents = false
+    panel.setPresented(true)
     WindowStack.orderIn(panel, below: windows)
     loadingStage.setWindowVisible(true)
     updateLevel()
