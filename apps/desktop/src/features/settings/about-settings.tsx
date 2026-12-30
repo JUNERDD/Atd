@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
+import { privacyPolicyUrl } from '../../client/telemetry';
 import { showErrorToast } from '../../components/toast-store';
 import { openReleaseNotes, releaseNotesUrl } from '../updates/release-notes';
 import { aboutLinks } from './about-links';
@@ -68,21 +69,24 @@ export function AboutSettings() {
       </div>
 
       <nav className="about-links" aria-label={t('about.links.title')}>
-        {aboutLinks.map(({ id, url }) => (
-          <Button key={id} asChild variant="link" size="sm">
-            <a
-              href={url}
-              title={url}
-              onClick={(event) => {
-                event.preventDefault();
-                open(url);
-              }}
-            >
-              {t(`about.links.${id}`)}
-              <ArrowUpRight data-icon="inline-end" aria-hidden />
-            </a>
-          </Button>
-        ))}
+        {aboutLinks.map(({ id, url }) => {
+          const href = id === 'privacy' ? privacyPolicyUrl(i18n.language) : url;
+          return (
+            <Button key={id} asChild variant="link" size="sm">
+              <a
+                href={href}
+                title={href}
+                onClick={(event) => {
+                  event.preventDefault();
+                  open(href);
+                }}
+              >
+                {t(`about.links.${id}`)}
+                <ArrowUpRight data-icon="inline-end" aria-hidden />
+              </a>
+            </Button>
+          );
+        })}
         {about && notesUrl && (
           <Button asChild variant="link" size="sm">
             <a

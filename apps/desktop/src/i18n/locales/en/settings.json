@@ -129,7 +129,10 @@
       "liquidGlass": "liquid glass variant regular clear material vibrancy",
       "panelBlur": "blur blurry frosted frost sharp liquid glass desktop behind",
       "panelRefraction": "refraction refract lens distortion bend edge liquid glass",
-      "interfaceLayout": "interface layout hide show order reorder arrange plugin entries quick commands slash menu turn actions panel header session menu"
+      "interfaceLayout": "interface layout hide show order reorder arrange plugin entries quick commands slash menu turn actions panel header session menu",
+      "telemetryUsage": "privacy telemetry analytics usage metrics anonymous opt-in statistics dnt do not track",
+      "telemetryCrash": "privacy telemetry crash report reports error summary summaries diagnostics anonymous dnt do not track",
+      "telemetryPreview": "privacy policy telemetry preview sample samples collected data json inspect audit dnt do not track"
     }
   },
   "providers": {
@@ -1484,8 +1487,76 @@
     "links": {
       "title": "Links",
       "website": "Website",
+      "privacy": "Privacy Policy",
       "repository": "Source code",
       "issues": "Report an issue"
+    }
+  },
+  "telemetry": {
+    "title": "Privacy & telemetry",
+    "usage": {
+      "title": "Anonymous usage metrics",
+      "description": "Share coarse, anonymous feature usage counts to help improve Atd. Never collects prompts, file paths, URLs, or API keys.",
+      "saveFailed": "The usage metrics setting could not be saved."
+    },
+    "crash": {
+      "title": "Anonymous crash & error summaries",
+      "description": "Share symbol-free crash offsets and coarse error categories to help diagnose stability issues. Off by default.",
+      "saveFailed": "The crash summary setting could not be saved."
+    },
+    "privacyPolicy": "Privacy Policy",
+    "status": {
+      "debugLocalOnly": {
+        "title": "Local debug mode active (ATD_TELEMETRY_DEBUG)",
+        "description": "Recording local payload samples only. No network requests are sent while ATD_TELEMETRY_DEBUG is enabled."
+      },
+      "disabled": {
+        "env_do_not_track": {
+          "title": "Disabled by DO_NOT_TRACK",
+          "description": "Telemetry is turned off because the DO_NOT_TRACK environment variable is set."
+        },
+        "env_telemetry_disabled": {
+          "title": "Disabled by ATD_TELEMETRY_DISABLED",
+          "description": "Telemetry is turned off because the ATD_TELEMETRY_DISABLED environment variable is set."
+        },
+        "env_offline": {
+          "title": "Disabled in offline mode (PI_OFFLINE)",
+          "description": "Telemetry is turned off because PI_OFFLINE is enabled."
+        },
+        "development_mode": {
+          "title": "Silenced in development builds",
+          "description": "Your switches are saved locally, but network export is silenced in development builds."
+        },
+        "unconfigured_endpoint": {
+          "title": "No telemetry endpoint configured",
+          "description": "This build has no configured telemetry endpoint, so no events will be sent over the network."
+        }
+      }
+    },
+    "preview": {
+      "rowTitle": "Collected data & privacy",
+      "rowDescription": "Inspect the allowlisted fields and recent local telemetry JSON payloads before anything is sent.",
+      "action": "Preview collected data",
+      "title": "Collected telemetry data",
+      "description": "Only closed-schema operational metadata is ever recorded. Never collects prompts, conversation text, file paths, URLs, credentials, or API keys.",
+      "refresh": "Refresh",
+      "loading": "Loading telemetry status…",
+      "loadFailed": "Could not load telemetry status from the local service.",
+      "badges": {
+        "usageActive": "Usage: Active",
+        "usageLocalDebug": "Usage: Local debug",
+        "usageSilenced": "Usage: Silenced",
+        "usageOff": "Usage: Off",
+        "crashActive": "Crash: Active",
+        "crashLocalDebug": "Crash: Local debug",
+        "crashSilenced": "Crash: Silenced",
+        "crashOff": "Crash: Off",
+        "endpoint": "Endpoint: {{host}}"
+      },
+      "allowedFieldsTitle": "Allowlisted fields",
+      "allowedFieldsFallback": "Event name, schema version, app/build/OS version, CPU architecture, UI language, coarse duration bucket, error category, and symbol-free Atd binary frame offsets.",
+      "samplesTitle": "Recent local samples ({{count}})",
+      "samplesEmpty": "No local samples recorded yet. While both switches are off—or before any tracked event occurs—nothing is collected or stored."
     }
   },
   "developmentSync": {

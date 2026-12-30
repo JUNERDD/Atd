@@ -287,6 +287,12 @@ export function installBridge(extras?: {
       setSummaryTitles: vi.fn(async (summaryTitles) => writeSettings({ summaryTitles })),
       setNextSteps: vi.fn(async (nextSteps) => writeSettings({ nextSteps })),
       setNextStepClick: vi.fn(async (nextStepClick) => writeSettings({ nextStepClick })),
+      setTelemetryUsageEnabled: vi.fn(async (telemetryUsageEnabled) =>
+        writeSettings({ telemetryUsageEnabled }),
+      ),
+      setTelemetryCrashEnabled: vi.fn(async (telemetryCrashEnabled) =>
+        writeSettings({ telemetryCrashEnabled }),
+      ),
       requestAccessibility: vi.fn(async () => {}),
       requestScreenRecording: vi.fn(async () => {}),
       openFilesPrivacySettings: vi.fn(async () => {}),

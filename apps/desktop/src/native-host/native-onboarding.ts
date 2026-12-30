@@ -4,7 +4,11 @@ import type { OnboardingBridge } from '../client/contract';
 import type { SettingsSnapshot } from '../client/settings-contract';
 import type { NativeBridge } from '../native-bridge/client';
 import type { NativeConnection } from './native-connection';
+import { submitTelemetryEvent } from './native-telemetry';
 import type { WindowMessages } from './window-messages';
+
+/** Cap best-effort completion telemetry before tearing down the onboarding WebView. */
+const TELEMETRY_FLUSH_TIMEOUT_MS = 250;
 
 /**
  * The panel's half of the welcome guide. The panel page is the one window every launch loads, so
@@ -81,6 +85,14 @@ export function nativeOnboarding(
       closing = true;
       try {
         await save({ onboardingCompleted: true, onboardingProgress: null });
+        if (summon) messages.post({ type: 'telemetryPanelEntry', entry: 'onboarding' });
+        await Promise.race([
+          submitTelemetryEvent(connection.options(), {
+            kind: 'usage',
+            event: 'onboarding.completed',
+          }),
+          new Promise<void>((resolve) => setTimeout(resolve, TELEMETRY_FLUSH_TIMEOUT_MS)),
+        ]);
         await native.call('onboarding.close', { summon });
       } catch (error) {
         closing = false;

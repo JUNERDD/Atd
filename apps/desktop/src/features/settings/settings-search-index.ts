@@ -9,6 +9,7 @@ import { providerSearchEntries } from './provider-search-entries';
 import { recordingSearchEntries } from './recording-search-entries';
 import { screenshotSearchEntries } from './screenshot-search-entries';
 import { selectionToolbarSearchEntries } from './selection-toolbar-search-entries';
+import { telemetrySearchEntries } from './telemetry-search-entries';
 import type { SettingsSearchPage } from './settings-navigation';
 import type { SettingsSectionId } from './settings-sections';
 
@@ -168,6 +169,7 @@ export const settingsSearchEntries: readonly SettingsSearchEntry[] = [
     label: 'shortcuts.restoreDefaults',
     keywords: 'search.keywords.restoreDefaults',
   },
+  ...telemetrySearchEntries,
   ...conversationSearchEntries,
   ...providerSearchEntries,
   {

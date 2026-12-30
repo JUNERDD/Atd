@@ -17,6 +17,7 @@ import { showErrorToast } from '../../components/toast-store';
 import { shortcutKeys } from '../../lib/shortcuts';
 import { SettingsSwitchRow } from '../settings/settings-switch-row';
 import { OnboardingStep } from './onboarding-step';
+import { OnboardingTelemetryCard } from './onboarding-telemetry-card';
 import {
   GOAL_STEPS,
   type GoalStepId,
@@ -173,6 +174,7 @@ export function FinishStep({ snapshot, goals, focusHeading, goTo }: StepRenderPr
           </ItemGroup>
         </Card>
       )}
+      <OnboardingTelemetryCard snapshot={snapshot} />
     </OnboardingStep>
   );
 }

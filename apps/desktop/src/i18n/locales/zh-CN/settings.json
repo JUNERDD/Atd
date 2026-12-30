@@ -129,7 +129,10 @@
       "liquidGlass": "液态玻璃 玻璃 变体 常规 透明 材质",
       "panelBlur": "模糊 毛玻璃 磨砂 清晰 背后",
       "panelRefraction": "折射 透镜 扭曲 弯折 边缘",
-      "interfaceLayout": "界面布局 隐藏 显示 顺序 排序 调整顺序 插件条目 快捷指令 斜杠 菜单 轮次操作 面板标题栏 会话菜单"
+      "interfaceLayout": "界面布局 隐藏 显示 顺序 排序 调整顺序 插件条目 快捷指令 斜杠 菜单 轮次操作 面板标题栏 会话菜单",
+      "telemetryUsage": "隐私 遥测 统计 分析 使用指标 使用情况 匿名 数据 采集 追踪 dnt do not track privacy telemetry analytics",
+      "telemetryCrash": "隐私 遥测 崩溃 报告 错误 摘要 故障 诊断 匿名 追踪 dnt do not track crash error",
+      "telemetryPreview": "隐私 政策 遥测 预览 样本 数据 采集 查看 检查 json privacy policy sample"
     }
   },
   "providers": {
@@ -1482,8 +1485,76 @@
     "links": {
       "title": "链接",
       "website": "官网",
+      "privacy": "隐私政策",
       "repository": "源代码",
       "issues": "报告问题"
+    }
+  },
+  "telemetry": {
+    "title": "隐私与遥测",
+    "usage": {
+      "title": "匿名使用指标",
+      "description": "共享粗粒度的匿名功能使用计数以帮助改进 Atd。绝不收集 Prompt、文件路径、网址或 API 密钥。",
+      "saveFailed": "无法保存使用指标设置。"
+    },
+    "crash": {
+      "title": "匿名崩溃与错误摘要",
+      "description": "共享不含符号的崩溃偏移与粗粒度错误分类以帮助排查稳定性问题，默认关闭。",
+      "saveFailed": "无法保存崩溃摘要设置。"
+    },
+    "privacyPolicy": "隐私政策",
+    "status": {
+      "debugLocalOnly": {
+        "title": "本地调试模式已开启（ATD_TELEMETRY_DEBUG）",
+        "description": "当前仅在本地记录数据样本，开启 ATD_TELEMETRY_DEBUG 期间不会发起任何网络请求。"
+      },
+      "disabled": {
+        "env_do_not_track": {
+          "title": "已被 DO_NOT_TRACK 禁用",
+          "description": "检测到环境变量 DO_NOT_TRACK，已禁用所有遥测与崩溃报告。"
+        },
+        "env_telemetry_disabled": {
+          "title": "已被 ATD_TELEMETRY_DISABLED 禁用",
+          "description": "检测到环境变量 ATD_TELEMETRY_DISABLED，已禁用所有遥测与崩溃报告。"
+        },
+        "env_offline": {
+          "title": "离线模式已禁用（PI_OFFLINE）",
+          "description": "检测到环境变量 PI_OFFLINE，当前离线模式下已禁用遥测。"
+        },
+        "development_mode": {
+          "title": "开发版构建已静默网络上报",
+          "description": "开关状态会保存在本地，但开发版构建不会向网络发送任何遥测数据。"
+        },
+        "unconfigured_endpoint": {
+          "title": "未配置遥测接收端点",
+          "description": "当前构建未配置遥测端点，不会通过网络发送任何事件。"
+        }
+      }
+    },
+    "preview": {
+      "rowTitle": "采集数据与隐私说明",
+      "rowDescription": "随时查看允许采集的字段清单及近期本地遥测 JSON 样本。",
+      "action": "查看采集数据样本",
+      "title": "采集数据样本",
+      "description": "仅记录严格限定字段的运行元数据，绝不收集 Prompt、对话内容、文件路径、网址、凭据或 API 密钥。",
+      "refresh": "刷新",
+      "loading": "正在读取遥测状态…",
+      "loadFailed": "无法从本地服务读取遥测状态。",
+      "badges": {
+        "usageActive": "使用指标：已启用",
+        "usageLocalDebug": "使用指标：仅本地调试",
+        "usageSilenced": "使用指标：已静默",
+        "usageOff": "使用指标：已关闭",
+        "crashActive": "崩溃摘要：已启用",
+        "crashLocalDebug": "崩溃摘要：仅本地调试",
+        "crashSilenced": "崩溃摘要：已静默",
+        "crashOff": "崩溃摘要：已关闭",
+        "endpoint": "端点：{{host}}"
+      },
+      "allowedFieldsTitle": "允许采集的字段",
+      "allowedFieldsFallback": "事件名、协议版本、应用/构建/系统版本、CPU 架构、界面语言、粗粒度耗时分桶、错误分类，以及不含符号的 Atd 二进制栈帧偏移。",
+      "samplesTitle": "近期本地样本（{{count}}）",
+      "samplesEmpty": "暂无本地采集样本。在两项开关保持关闭或尚未触发可记录事件时，不会采集或存储任何数据。"
     }
   },
   "developmentSync": {

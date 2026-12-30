@@ -148,6 +148,16 @@
     "login": {
       "title": "Open Atd at login",
       "approval": "Approve Atd in System Settings › Login Items to finish."
+    },
+    "telemetry": {
+      "label": "Privacy & telemetry",
+      "usageTitle": "Share anonymous usage metrics",
+      "usageDescription": "Help improve Atd with coarse, anonymous feature counts. Off by default.",
+      "crashTitle": "Share anonymous crash & error summaries",
+      "crashDescription": "Send symbol-free crash and error categories to help fix stability issues. Off by default.",
+      "privacyPromise": "Never collects prompts, file paths, URLs, or API keys.",
+      "privacyPolicy": "Privacy Policy",
+      "saveFailed": "Couldn’t save your telemetry preference."
     }
   },
   "intro": {
