@@ -15,6 +15,7 @@
 import { lstat, open, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+import { nodeArchOf } from '../arch.mjs';
 
 const MAGICS = new Set(['feedface', 'feedfacf', 'cefaedfe', 'cffaedfe', 'cafebabe', 'cafebabf']);
 
@@ -56,6 +57,17 @@ export async function findMachO(roots) {
 export function sliceArchs(file) {
   const run = spawnSync('lipo', ['-archs', file], { encoding: 'utf8' });
   return run.status === 0 ? run.stdout.trim().split(/\s+/) : null;
+}
+
+/** The Node name of the single architecture an executable is built for. */
+export function targetArch(executable) {
+  const archs = sliceArchs(executable);
+  const arch = archs?.length === 1 ? nodeArchOf(archs[0]) : undefined;
+  if (arch === undefined)
+    throw new Error(
+      `${executable} must hold exactly one of arm64 or x86_64, not ${archs?.join(', ') ?? 'unreadable'}.`,
+    );
+  return arch;
 }
 
 /** A class file's major version (bytes 6–7) is 45 or more; a fat header's slice count is tiny. */

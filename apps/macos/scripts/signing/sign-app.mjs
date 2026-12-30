@@ -4,11 +4,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { copyFile, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { findMachO, sliceArchs } from '../verify-app/macho.mjs';
+import { findMachO, sliceArchs, targetArch } from '../verify-app/macho.mjs';
 import { run, validateIdentity, signingConfig } from './config.mjs';
 
 const bundlePattern = /\.(app|appex|framework|xpc|bundle)$/;
 const depth = (file) => file.split(path.sep).length;
+const bundledNode = (app) => path.join(app, 'Contents/Resources/node/bin/node');
 
 async function signingTargets(app) {
   const targets = (await findMachO([app]))
@@ -32,16 +33,23 @@ function readEntitlements(file) {
   return JSON.parse(run('plutil', ['-convert', 'json', '-o', '-', '-'], { input: xml }));
 }
 
+function nodeEntitlements(file) {
+  const values = {
+    'com.apple.security.cs.allow-jit': true,
+    // User-installed extensions/apps may load native addons signed by other developers.
+    'com.apple.security.cs.disable-library-validation': true,
+  };
+  // Intel V8 reserves its code range without MAP_JIT, then makes it executable with mprotect.
+  if (targetArch(file) === 'x64')
+    values['com.apple.security.cs.allow-unsigned-executable-memory'] = true;
+  return values;
+}
+
 function entitlements(file, app) {
+  if (file === bundledNode(app)) return nodeEntitlements(file);
   // Existing sandbox/IPC entitlements on Sparkle and the app extensions must survive re-signing.
   const values = readEntitlements(file);
   delete values['com.apple.security.get-task-allow'];
-  if (file === path.join(app, 'Contents/Resources/node/bin/node')) {
-    for (const key of Object.keys(values)) delete values[key];
-    values['com.apple.security.cs.allow-jit'] = true;
-    // User-installed extensions/apps may load native addons signed by other developers.
-    values['com.apple.security.cs.disable-library-validation'] = true;
-  }
   if (file === app || file === path.join(app, 'Contents/MacOS/Atd'))
     values['com.apple.security.device.audio-input'] = true;
   return values;
@@ -62,8 +70,11 @@ export function verifyDeveloperId(file, config = signingConfig(), { runtime = tr
   return metadata;
 }
 
-/** Extension sandbox contracts must survive packaging; a valid code signature alone is insufficient. */
+/** Check the Node runtime exceptions and extension sandboxes in the signed product. */
 export function verifyReleaseEntitlements(app) {
+  const node = bundledNode(app);
+  if (!isDeepStrictEqual(readEntitlements(node), nodeEntitlements(node)))
+    throw new Error(`Unexpected release entitlements for the bundled Node executable: ${node}`);
   for (const extension of ['AtdFinderSync.appex', 'AtdWidgets.appex']) {
     const values = readEntitlements(path.join(app, 'Contents/PlugIns', extension));
     if (

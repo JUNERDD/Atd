@@ -16,12 +16,11 @@
 import { access, lstat } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { nodeArchOf } from '../arch.mjs';
 import { CHROME_EXTENSION, verifyChromeExtension } from './chrome-extension-check.mjs';
 import { CHROME_HOST, verifyChromeHost } from './chrome-host-check.mjs';
 import { DRIVER_HELPER, verifyDriverHelper } from './helper-check.mjs';
 import { verifyLauncher } from './launcher-check.mjs';
-import { sliceArchs } from './macho.mjs';
+import { targetArch } from './macho.mjs';
 import { PACK_ADDONS_LOCK } from './pack-layout.mjs';
 import { verifyPack } from './pack-checks.mjs';
 
@@ -40,17 +39,6 @@ function checkInfo(file, info, expected) {
   if (typeof info.LSMinimumSystemVersion !== 'string')
     wrong.push('LSMinimumSystemVersion is missing');
   if (wrong.length > 0) throw new Error(`${file}:\n${wrong.join('\n')}`);
-}
-
-/** The Node name of the single architecture the main executable is built for. */
-function targetArch(executable) {
-  const archs = sliceArchs(executable);
-  const arch = archs?.length === 1 ? nodeArchOf(archs[0]) : undefined;
-  if (arch === undefined)
-    throw new Error(
-      `${executable} must hold exactly one of arm64 or x86_64, not ${archs?.join(', ') ?? 'unreadable'}.`,
-    );
-  return arch;
 }
 
 /** Verifies the app at `app` against the Info.plist values its architecture's build must carry. */

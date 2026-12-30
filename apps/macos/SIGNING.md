@@ -62,10 +62,16 @@ configured identity fails instead of silently selecting a different certificate.
   Install the existing hash-pinned `dmg/requirements.txt` into a Python virtual environment
   and set `DMG_PYTHON` to that environment's Python before packaging, as CI does.
 
-The Node process needs JIT and loads native plugins, so only it receives `allow-jit` and
-`disable-library-validation`. The shell receives audio-input permission for screen-recording
-audio. Existing extension/Sparkle sandbox entitlements are retained; `get-task-allow` is
-removed from Release code. Signing never weakens the app's designated requirement.
+The bundled Node process needs JIT and loads native plugins, so it receives `allow-jit` and
+`disable-library-validation`. Only its x86_64 build also receives
+[`allow-unsigned-executable-memory`](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.cs.allow-unsigned-executable-memory).
+[Intel V8 reserves its code range without `MAP_JIT`](https://github.com/nodejs/node/blob/v24.22.3/deps/v8/src/base/page-allocator.cc#L45-L56)
+and needs this exception to make that memory executable at startup. Release checks compare
+Node's signed entitlements with the exact set for its Mach-O architecture.
+
+The shell receives audio-input permission for screen-recording audio. Existing extension
+and Sparkle sandbox entitlements are retained. Release signing removes `get-task-allow`
+and preserves the app's designated requirement.
 
 Unsigned CI packaging rehearsals must explicitly use `AI_CODE_SIGN_IDENTITY=-`; they cannot
 run the distribution command. `--dry-run` on `build.mjs` prints Xcode arguments only, without
