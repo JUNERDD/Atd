@@ -46,7 +46,7 @@ export function matchFields<K extends string>(
 export function rankByQuery<T, K extends string>(
   items: readonly T[],
   query: string,
-  fields: (item: T) => Readonly<Record<K, string | undefined>>,
+  fields: (item: T) => Readonly<Record<K, string | Field | undefined>>,
 ): { item: T; match: FieldsMatch<K> | null }[] {
   const words = queryWords(query);
   if (!words.length) return items.map((item) => ({ item, match: null }));
@@ -80,14 +80,13 @@ interface Word {
   verbatim: boolean;
 }
 
-/** One defined field, prepared per call; fuzzysort's own string cache would grow for good. */
+/** A reusable target. Highlight positions belong to the query, never to this cache. */
 interface Field {
   nfc: string;
   /** `nfc` without folded marks; fuzzysort's indexes point into it. */
   text: string;
   prepared: ReturnType<typeof fuzzysort.prepare>;
-  /** Units of `text` highlighted for any word. */
-  units: Set<number>;
+  folded?: string;
 }
 
 /** The query's distinct words; none for a blank query. */
@@ -121,22 +120,24 @@ function fold(text: string): string {
 
 function matchWords<K extends string>(
   words: readonly Word[],
-  fields: Readonly<Record<K, string | undefined>>,
+  fields: Readonly<Record<K, string | Field | undefined>>,
 ): FieldsMatch<K> | null {
   if (!words.length) return null;
-  const defined: { key: K; field: Field }[] = [];
+  const defined: { key: K; field: Field; units?: Set<number> }[] = [];
   for (const key in fields) {
     const value = fields[key];
-    if (value) defined.push({ key, field: prepareField(value) });
+    if (value)
+      defined.push({ key, field: typeof value === 'string' ? prepareSearchField(value) : value });
   }
   let total = 0;
   for (const word of words) {
     let best = 0;
-    for (const { field } of defined) {
-      const hit = matchWord(word, field);
+    for (const target of defined) {
+      const hit = matchWord(word, target.field);
       if (!hit) continue;
       best = Math.max(best, hit.score);
-      for (const unit of hit.units) field.units.add(unit);
+      target.units ??= new Set();
+      for (const unit of hit.units) target.units.add(unit);
     }
     if (!best) return null;
     total += best;
@@ -144,14 +145,15 @@ function matchWords<K extends string>(
   // `for...in` visits every key of `fields`, so each key of K receives an array.
   const ranges = {} as Record<K, readonly MatchRange[]>;
   for (const key in fields) ranges[key] = [];
-  for (const { key, field } of defined) ranges[key] = toRanges(field);
+  for (const { key, field, units } of defined) if (units) ranges[key] = toRanges(field, units);
   return { score: total / words.length, ranges };
 }
 
-function prepareField(value: string): Field {
+/** Prepare a target once for repeated rankByQuery calls. Its owner controls its lifetime. */
+export function prepareSearchField(value: string): Field {
   const nfc = value.normalize('NFC');
   const text = nfc.replace(FOLDED_MARKS, '');
-  return { nfc, text, prepared: fuzzysort.prepare(text), units: new Set() };
+  return { nfc, text, prepared: fuzzysort.prepare(text) };
 }
 
 /** The units of `field.text` that `word` matches and their score, when the field counts. */
@@ -169,7 +171,8 @@ function matchWord(word: Word, field: Field): { score: number; units: readonly n
   if (units.every((unit, index) => unit - index === units[0])) {
     return { score: MIN_MATCH_SCORE, units };
   }
-  const at = fold(field.text).indexOf(word.folded);
+  field.folded ??= fold(field.text);
+  const at = field.folded.indexOf(word.folded);
   if (at < 0) return null;
   return {
     score: MIN_MATCH_SCORE,
@@ -191,9 +194,9 @@ function splitsPair(text: string, units: readonly number[]): boolean {
 }
 
 /** The field's highlighted units merged into contiguous runs, as NFC ranges. */
-function toRanges(field: Field): MatchRange[] {
+function toRanges(field: Field, units: Set<number>): MatchRange[] {
   const runs: [number, number][] = [];
-  for (const unit of [...field.units].sort((a, b) => a - b)) {
+  for (const unit of [...units].sort((a, b) => a - b)) {
     const last = runs.at(-1);
     if (last && last[1] === unit) last[1] = unit + 1;
     else runs.push([unit, unit + 1]);
