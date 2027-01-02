@@ -162,3 +162,26 @@ public enum DiagnosticsRestartServiceResult: Codable, Equatable, Sendable {
     }
   }
 }
+
+/// Params of the `clips.state` call.
+public struct ClipsStateParams: Codable, Equatable, Sendable {
+  public let since: Int?
+
+  public init(since: Int?) {
+    self.since = since
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    since = try container.optional(.since) { try container.integer($0, minimum: 0) }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encodeIfPresent(since, forKey: .since)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case since
+  }
+}

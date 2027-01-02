@@ -4,6 +4,7 @@ import { LANGUAGE_CODES, type AppLanguage } from '../client/settings-contract';
 import enAddons from './locales/en/addons.json';
 import enApps from './locales/en/apps.json';
 import enAutomations from './locales/en/automations.json';
+import enClipboard from './locales/en/clipboard.json';
 import enCommands from './locales/en/commands.json';
 import enCommon from './locales/en/common.json';
 import enDiagnostics from './locales/en/diagnostics.json';
@@ -24,6 +25,7 @@ export const resources = {
     settings: enSettings,
     providers: enProviders,
     commands: enCommands,
+    clipboard: enClipboard,
     memory: enMemory,
     panel: enPanel,
     tasks: enTasks,

@@ -79,7 +79,7 @@ extension LongScreenshotController {
         let clipboard = await CaptureExport.longScreenshotClipboard(image, scale: source.shot.scale)
       else { return .failed(Self.text(.exportFailed)) }
       guard generation == self.generation else { return nil }
-      let copied = arbiter.writeClipboard(as: .screenshot) { CaptureExport.copy(clipboard, to: $0) }
+      let copied = arbiter.writeCapture(as: .screenshot) { CaptureExport.copy(clipboard, to: $0) }
       return copied ? .done(Self.text(.copied)) : .failed(Self.text(.clipboardBusy))
     }
   }

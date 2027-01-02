@@ -47,6 +47,7 @@ export function initialTestSettings(): SettingsSnapshot {
     openAtLogin: null,
     panelPlacement: 'bottomRight',
     shortcutAvailable: true,
+    clipboardShortcutAvailable: null,
     screenshotShortcutAvailable: true,
     recordShortcutAvailable: true,
     permissionTier: 'manual',

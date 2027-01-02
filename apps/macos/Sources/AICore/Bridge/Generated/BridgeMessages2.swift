@@ -243,6 +243,21 @@ public enum JsMessage: Decodable, Equatable, Sendable {
       case "diagnostics.restartService":
         call = try .diagnosticsRestartService(
           container.value(.params, DiagnosticsRestartServiceParams.self))
+      case "clips.state": call = try .clipsState(container.value(.params, ClipsStateParams.self))
+      case "clips.image": call = try .clipsImage(container.value(.params, ClipsImageParams.self))
+      case "clips.filePreview":
+        call = try .clipsFilePreview(container.value(.params, ClipsFilePreviewParams.self))
+      case "clips.configure":
+        call = try .clipsConfigure(container.value(.params, ClipsConfigureParams.self))
+      case "clips.action": call = try .clipsAction(container.value(.params, ClipsActionParams.self))
+      case "clips.output": call = try .clipsOutput(container.value(.params, ClipsOutputParams.self))
+      case "clips.retry": call = try .clipsRetry(container.value(.params, ClipsRetryParams.self))
+      case "clips.clear": call = try .clipsClear(container.value(.params, ClipsClearParams.self))
+      case "clips.close": call = try .clipsClose(container.value(.params, ClipsCloseParams.self))
+      case "clips.preferences":
+        call = try .clipsPreferences(container.value(.params, ClipsPreferencesParams.self))
+      case "clips.open": call = try .clipsOpen(container.value(.params, ClipsOpenParams.self))
+      case "clips.icon": call = try .clipsIcon(container.value(.params, ClipsIconParams.self))
       default:
         throw DecodingError.dataCorruptedError(
           forKey: .method, in: container, debugDescription: "Unknown method \(method).")

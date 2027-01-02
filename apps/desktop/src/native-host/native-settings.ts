@@ -1,3 +1,4 @@
+import type { HostSurface } from './native-service';
 import { getSettings, patchSettings } from '@atd/agent-client';
 import {
   DEFAULT_SHORTCUTS,
@@ -51,7 +52,7 @@ export function nativeSettings(
   connection: NativeConnection,
   messages: WindowMessages,
   native: NativeBridge,
-  surface: 'panel' | 'settings' | 'onboarding' | 'view' = 'panel',
+  surface: HostSurface = 'panel',
 ): {
   bridge: SettingsBridge;
   providers: ProviderService;
@@ -202,7 +203,8 @@ export function nativeSettings(
     setTheme: (theme) => write({ theme }),
     setLayout: (layout) => write({ layout }),
     setHomeEmpty: (homeEmpty) => write({ homeEmpty }),
-    saveShortcuts: (shortcuts) => write({ shortcuts: parseShortcutBindings(shortcuts, 'darwin') }),
+    saveShortcuts: async (shortcuts) =>
+      write({ shortcuts: parseShortcutBindings(shortcuts, 'darwin') }),
     setComputerVisionModel: (computerVisionModel) => write({ computerVisionModel }),
     restoreShortcuts: () => write({ shortcuts: { ...DEFAULT_SHORTCUTS } }),
     setPermissionTier: (tier) => write({ permissionTier: tier }),

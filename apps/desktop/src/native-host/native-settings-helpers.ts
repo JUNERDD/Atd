@@ -36,7 +36,7 @@ import type { CallResult } from '../native-bridge/client';
 
 /**
  * The preferences the shell owns (the panel's placement null until `app.state` answers), whether
- * it holds the panel, screenshot and record-screen shortcuts (null until the panel's first registration answer
+ * it holds the app's global shortcuts (null until the panel's first registration answer
  * reaches this window), whether macOS trusts the app for Accessibility and lets it capture the
  * screen (each null until the shell's `accessibility.trust` or `screenRecording.trust` arrives),
  * and whether the mini panel shows and how it opens (null until the shell's first
@@ -45,6 +45,7 @@ import type { CallResult } from '../native-bridge/client';
 export type ShellState = Omit<CallResult<'app.state'>, 'panelPlacement'> & {
   panelPlacement: CallResult<'app.state'>['panelPlacement'] | null;
   shortcutAvailable: boolean | null;
+  clipboardShortcutAvailable: boolean | null;
   screenshotShortcutAvailable: boolean | null;
   recordShortcutAvailable: boolean | null;
   accessibilityTrusted: boolean | null;
@@ -62,6 +63,7 @@ export function initialShellState(): ShellState {
     widgetsAvailable: true,
     panelPlacement: null,
     shortcutAvailable: null,
+    clipboardShortcutAvailable: null,
     screenshotShortcutAvailable: null,
     recordShortcutAvailable: null,
     accessibilityTrusted: null,

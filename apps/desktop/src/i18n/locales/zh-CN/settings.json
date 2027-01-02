@@ -91,6 +91,12 @@
       "skills": "技能 创建 指令 AI",
       "subagents": "子代理 智能体 角色 委派 专家",
       "mcp": "MCP 服务器 工具 协议 连接 认证",
+      "clipboardShortcut": "剪贴板历史快捷键 剪切板快捷键 快速粘贴快捷键 热键 组合键",
+      "clipboardRecord": "剪切板历史 剪贴板记录 开启记录 暂停记录 恢复记录 关闭记录 拷贝 复制 隐私",
+      "clipboardRetention": "剪切板 剪贴板历史 保留天数 保留时间 过期 置顶 两周 三个月 半年 一年 永久 不限时间",
+      "clipboardLimit": "剪贴板 剪切板 历史 条数 数量 数目 保存上限 容量 存储 无限 不设上限",
+      "clipboardExcluded": "剪贴板 排除应用 忽略应用 App 敏感 隐私",
+      "clipboardClear": "清空剪贴板历史 清空剪切板历史 清除历史 删除记录 置顶",
       "selectionToolbar": "选择 选中 文字 划词 工具栏 弹出 提问 设备控制 数据访问 辅助功能 selection toolbar",
       "selectionToolbarActivation": "按住 按键 连按 两次 开关 切换 修饰键 呼出 触发 方式 工具栏 选择 hold option command shift 选择文字工具栏快捷键 划词快捷键",
       "selectionToolbarHud": "hud 状态 浮窗 指示 提示 开关 开启 关闭 监听 屏幕 底部 拖拽 隐藏",
@@ -594,6 +600,11 @@
         "label": "显示或隐藏面板",
         "description": "在任意应用中显示或隐藏 Atd 面板。",
         "shortcut": "面板快捷键"
+      },
+      "openClipboard": {
+        "label": "打开剪贴板历史",
+        "shortcut": "剪贴板快捷键",
+        "description": "在任意应用中打开剪贴板历史，不会自动开启记录。"
       },
       "captureScreenshot": {
         "label": "截图",

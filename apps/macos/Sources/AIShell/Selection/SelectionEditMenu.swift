@@ -45,11 +45,12 @@ nonisolated struct SelectionEditMenu {
   }
 
   var hasSelection: Bool { enabled("c") == true }
+  var canPaste: Bool { enabled("v") == true }
 
   /// A disabled Paste can mean an incompatible clipboard, rather than a read-only field.
   /// Only a positively enabled Cut or Paste supplies writability evidence.
   var writable: Bool {
-    enabled("x") == true || enabled("v") == true
+    enabled("x") == true || canPaste
   }
 
   private func item(_ key: String) -> AXUIElement? {

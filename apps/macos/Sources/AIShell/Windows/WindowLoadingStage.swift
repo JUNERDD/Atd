@@ -55,7 +55,7 @@ final class WindowLoadingStage {
     unregisterDevAvailabilityObserver()
   }
 
-  func setWindowVisible(_ visible: Bool) {
+  func setWindowVisible(_ visible: Bool, revealWarmPage: Bool = false) {
     guard windowVisible != visible else { return }
     windowVisible = visible
     if !visible {
@@ -72,6 +72,10 @@ final class WindowLoadingStage {
     }
     if let pendingReason = pendingRecoveryReason, !dragRegionsReady {
       presentRecovery(reason: pendingReason)
+      return
+    }
+    if revealWarmPage, dragRegionsReady, recoveryView == nil {
+      revealPage()
       return
     }
     if recoveryView != nil {

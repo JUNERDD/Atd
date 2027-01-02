@@ -11,6 +11,7 @@ import { useAppTheme } from './theme/plugin-theme/apply';
 import { useNewTaskRequest } from './features/agent/use-new-task-request';
 import { focusPanelInput, showPanel } from './features/agent/use-panel-window';
 import { useScreenshotShortcut } from './features/agent/use-screenshot-shortcut';
+import { useClipboardAttach } from './features/agent/use-clipboard-attach';
 import { useSelectionAsk } from './features/agent/use-selection-ask';
 import { useTaskPanel } from './features/agent/use-task-panel';
 import { PanelSectionSuspense } from './features/agent/panel-section-suspense';
@@ -151,6 +152,7 @@ export function App() {
     latest.changeDraft(appendChip(latest.draft, quoteChip(markdown, source)));
     requestAnimationFrame(focusPanelInput);
   }, []);
+  useClipboardAttach(latestDraft, showComposer);
   useSelectionAsk({ quote: (markdown) => quoteToDraft(markdown, undefined), showComposer });
   useNewTaskRequest(newTask);
   // Declared outside the JSX, where the compiler memoizes each on its own inputs: the header and

@@ -56,6 +56,13 @@ final class GlassRimClipView: NSView {
 }
 
 extension NSWindow {
+  /// Match the task panel and Settings to the sidebar's 18pt radius plus its 8pt inset.
+  /// Apply after the toolbar and before the glass reads the outline for its rim.
+  func applyPanelCornerRadius() {
+    guard responds(to: NSSelectorFromString("_setCornerRadius:")) else { return }
+    setValue(26.0, forKey: "cornerRadius")
+  }
+
   /// The radius the system rounds this titled window's corners to, on a continuous curve: 26pt
   /// for a toolbar window on macOS 26. AppKit keeps it private (`_cornerRadius`), so this is nil
   /// once AppKit stops answering it, and the page windows' edges (``GlassRimClipView``,

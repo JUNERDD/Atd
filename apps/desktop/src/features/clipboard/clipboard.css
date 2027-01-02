@@ -1,0 +1,717 @@
+:root[data-window='clipboard'] {
+  /* AppKit keeps the pointer fill through mouse-down. Expansion, selection
+     and keyboard focus still belong to WebKit. */
+  --clip-hover-fill: var(--ata-surface-ghost-hover);
+  .glass-state {
+    --clip-hover-fill: var(--ata-glass-control-wash);
+  }
+  :is([role^='menuitem'], [role='option']) {
+    --clip-hover-fill: var(--accent);
+  }
+  .menu-hit-area {
+    --clip-hover-fill: var(--muted);
+  }
+  [role^='menuitem'][data-variant='destructive'] {
+    --clip-hover-fill: color-mix(in oklab, var(--destructive) 10%, transparent);
+  }
+  &.dark [role^='menuitem'][data-variant='destructive'] {
+    --clip-hover-fill: color-mix(in oklab, var(--destructive) 20%, transparent);
+  }
+  /* The same variants apply everywhere in this window, including portals.
+     A raised surface keeps its base while AppKit adds the remaining wash. */
+  [data-variant='secondary'] {
+    --clip-hover-rest: var(--ata-surface-raised-wash);
+    --clip-hover-fill: var(--ata-material-selected);
+  }
+  :is([data-variant='picker'], [data-slot='select-trigger']) {
+    --clip-hover-rest: color-mix(in oklab, var(--input) 50%, transparent);
+    --clip-hover-fill: color-mix(in oklab, var(--input) 75%, transparent);
+  }
+  [class~='group/button'][data-variant='destructive'] {
+    --clip-hover-rest: color-mix(in oklab, var(--destructive) 10%, transparent);
+    --clip-hover-fill: color-mix(in oklab, var(--destructive) 20%, transparent);
+  }
+  &.dark [class~='group/button'][data-variant='destructive'] {
+    --clip-hover-rest: color-mix(in oklab, var(--destructive) 20%, transparent);
+    --clip-hover-fill: color-mix(in oklab, var(--destructive) 30%, transparent);
+  }
+  [class~='group/button']:is([data-variant='default'], :not([data-variant])) {
+    --clip-solid-rest: var(--primary);
+    --clip-hover-fill: color-mix(in srgb, var(--primary-foreground) 20%, transparent);
+  }
+  button[aria-disabled='true'] {
+    cursor: default;
+  }
+  [data-native-clip-hover]:is([role^='menuitem'], [role='option'], .menu-hit-area):focus,
+  :is([data-native-clip-hover], button[aria-disabled='true']):not(
+      .glass-state,
+      [aria-expanded='true'],
+      [aria-pressed='true']
+    ):hover,
+  [data-native-clip-hover][data-variant='secondary']:not([aria-expanded='true']):focus {
+    background-color: var(--clip-solid-rest, var(--clip-hover-rest, transparent));
+  }
+  [data-native-clip-hover].glass-state:is(:hover, :active):not(
+      [aria-expanded='true'],
+      [aria-pressed='true']
+    )::before {
+    background-color: transparent;
+  }
+  .clipboard-window {
+    display: flex;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    position: relative;
+    background: var(--ata-surface-panel);
+    color: var(--foreground);
+    font-size: 14px;
+  }
+  .clip-privacy {
+    max-height: calc(100dvh - 36px);
+  }
+  .clip-privacy .prefs {
+    font-size: 14px;
+  }
+  .clipboard-window .history-row {
+    color: var(--foreground);
+  }
+  .topline,
+  .searchbox,
+  .history-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .topline {
+    border-bottom: 1px solid var(--border);
+    min-height: 58px;
+    padding: 10px 16px 10px 20px;
+    flex-shrink: 0;
+  }
+  .searchbox {
+    flex: 1;
+    gap: 10px;
+  }
+  .searchbox input[data-slot] {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    font-size: 16px;
+    box-shadow: none;
+    padding-inline: 0;
+    border-radius: 0;
+  }
+  .searchbox .search-icon {
+    color: var(--ata-text-secondary);
+  }
+  .searchbox .search-icon svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 1.85;
+  }
+  .searchbox input::placeholder {
+    color: var(--muted-foreground);
+  }
+  .thumb {
+    border-radius: 6px;
+    width: 22px;
+    height: 22px;
+    object-fit: cover;
+  }
+  .swatch {
+    background-color: var(--clip-color);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .empty {
+    display: flex;
+    flex: 1;
+    min-height: 124px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 14px;
+  }
+  .empty svg {
+    color: var(--muted-foreground);
+  }
+  .empty b {
+    font-weight: 500;
+  }
+  .history .topline {
+    min-height: 60px;
+    padding: 12px 16px;
+    border: 0;
+    gap: 10px;
+  }
+  .history .searchbox {
+    gap: 7px;
+  }
+  .history .searchbox input[data-slot] {
+    font-size: 18px;
+    font-weight: 430;
+    letter-spacing: 0.01em;
+  }
+  .history .searchbox input[data-slot]::placeholder {
+    opacity: 0.78;
+  }
+  .history .topline .type-filter-trigger {
+    background-clip: border-box;
+    color: var(--ata-text-secondary);
+    gap: 6px;
+    border-radius: 16px;
+  }
+  /* A nonactivating WebView can retain :hover after the pointer leaves.
+     When AppKit draws the wash, don't let the label light up independently. */
+  .history
+    .topline
+    button:is(:hover:not([data-native-clip-hover]), [aria-expanded='true'], :focus-visible) {
+    color: var(--foreground);
+  }
+  /* Keep one column for the current choice and another for the key equivalents. */
+  .clip-type-menu {
+    min-width: min(
+      var(--radix-dropdown-menu-content-available-width),
+      max(184px, var(--radix-dropdown-menu-trigger-width))
+    );
+  }
+  .clip-type-menu [data-slot='dropdown-menu-radio-item-indicator'] {
+    inset-inline: 8px auto;
+  }
+  .clip-type-menu [data-slot='dropdown-menu-shortcut'] {
+    color: color-mix(in srgb, var(--ata-text-secondary), var(--foreground) 30%);
+  }
+  @media (prefers-contrast: more) {
+    .clip-type-menu [data-slot='dropdown-menu-shortcut'] {
+      color: var(--foreground);
+    }
+  }
+  .history-body {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+  }
+  .clip-history {
+    --scroll-bar-gap: calc(var(--spacing) * 0.5);
+    width: 38%;
+    border-right: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+  }
+  /* Mirror the stable, flush ScrollArea lane on the opposite side of the list. */
+  .clip-history > [data-slot='scroll-area-viewport'] {
+    padding-inline-start: calc(var(--scroll-bar-size) + var(--scroll-bar-gap));
+    scroll-padding-top: var(--scroll-shadow-size);
+  }
+  .history h3 {
+    color: var(--ata-text-secondary);
+    font-weight: 530;
+    font-size: 12px;
+  }
+  .clip-history h3 {
+    height: 26px;
+    padding: 7px 8px 1px;
+  }
+  .history-row {
+    width: 100%;
+    height: 34px;
+    font-size: 14px;
+    font-weight: 490;
+    text-align: left;
+    padding-inline: 8px 12px;
+    gap: 12px;
+    border-radius: var(--radius-lg);
+  }
+  .history-row:where(:hover:not([data-state='open'], [data-native-clip-hover])) {
+    background: var(--ata-surface-ghost-hover);
+  }
+  .history-row[aria-pressed='true'] {
+    background: var(--ata-material-selected);
+  }
+  .history-row:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+  .record-symbol {
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 6px;
+    background: var(--ata-surface-raised-wash);
+  }
+  .record-symbol:has(> img) {
+    background: transparent;
+  }
+  .record-symbol > img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+  }
+  .record-symbol svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 2.15;
+  }
+  .details {
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: var(--overlay-footer-height, 0px);
+  }
+  .record-view {
+    container-type: size;
+  }
+  .record {
+    display: flex;
+    flex-direction: column;
+    min-height: 100cqh;
+    padding: 17px 16px 9px;
+    color: var(--foreground);
+    gap: 16px;
+  }
+  .record-content {
+    padding-inline: 8px;
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .record-plain {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .record-picture {
+    margin-inline: auto;
+    width: min(100%, var(--picture-width));
+    aspect-ratio: var(--picture-ratio);
+  }
+  .record-picture img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-lg);
+    object-fit: contain;
+  }
+  .record-swatch {
+    width: 100%;
+    height: clamp(120px, 42cqh, 240px);
+    border-radius: var(--radius-xl);
+  }
+  /* All file states share the same artwork, filename and feedback baselines. */
+  .record-file {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 140px 24px minmax(46px, auto);
+    row-gap: 6px;
+    place-items: center;
+    font-size: 13px;
+  }
+  .clip-file-media {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+  }
+  .clip-file-pending {
+    color: var(--muted-foreground);
+    animation: clip-file-wait 0s 180ms backwards;
+  }
+  figure.clip-file-media > img,
+  .clip-file-thumbnail {
+    max-width: 100%;
+    max-height: 140px;
+    object-fit: contain;
+    border-radius: var(--radius-lg);
+  }
+  .record-link h2 {
+    font-size: 15px;
+    font-weight: 550;
+  }
+  .record-link p {
+    font-size: 13px;
+    color: var(--ata-text-secondary);
+  }
+  .record-info {
+    margin-top: auto;
+  }
+  .record-field,
+  .record-field dd {
+    display: flex;
+    align-items: center;
+  }
+  .record-field {
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 8px;
+    min-height: 28px;
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    font-weight: 480;
+  }
+  .record-field:nth-child(odd) {
+    background: color-mix(in srgb, var(--foreground) 3.4%, transparent);
+  }
+  .record-field dt {
+    color: var(--ata-text-secondary);
+    white-space: nowrap;
+  }
+  .record-field dd {
+    min-width: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+    gap: 7px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .clip-dock,
+  .dock-actions {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+    flex: none;
+  }
+  .clip-dock {
+    justify-content: space-between;
+    padding: 0 9px 9px;
+    gap: 6px;
+  }
+  .dock-clip {
+    display: flex;
+    border-radius: 999px;
+  }
+  .clip-dock .glass-control {
+    position: relative;
+    isolation: isolate;
+    height: 37px;
+    border-radius: inherit;
+    color: var(--foreground);
+    --ata-glass-blur: 11px;
+    --ata-glass-control-fill: color-mix(in srgb, var(--ata-glass-fill-opaque) 56%, transparent);
+    --ata-glass-control-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 7%), inset 0 1px 2px rgb(255 255 255 / 60%),
+      inset 0 -2px 5px rgb(255 255 255 / 36%);
+    --edge-lit: 60%;
+    --edge-shade: 30%;
+    --sheen: 34%;
+  }
+  &.dark .clip-dock .glass-control {
+    --ata-glass-control-fill: color-mix(
+      in srgb,
+      var(--ata-glass-fill-opaque) 46%,
+      rgb(255 255 255 / 22%)
+    );
+    --ata-glass-control-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 7%), inset 0 1px 2px rgb(255 255 255 / 8%),
+      inset 0 0 10px rgb(255 255 255 / 5%);
+    --edge-lit: 34%;
+    --edge-shade: 20%;
+    --sheen: 11%;
+  }
+  /* Only imitate reflections when the host does not supply the optical material. */
+  @supports not (-apple-visual-effect: -apple-system-glass-material) {
+    @media not (prefers-reduced-transparency: reduce) {
+      .clip-dock .glass-interactive::before,
+      .clip-dock .glass-interactive::after {
+        content: '';
+        position: absolute;
+        pointer-events: none;
+        inset: 0;
+        border-radius: inherit;
+      }
+      .clip-dock .glass-interactive::before {
+        z-index: -1;
+        background-image:
+          radial-gradient(100% 125% at 45% -52%, rgb(255 255 255 / var(--sheen)), transparent 89%),
+          linear-gradient(
+            180deg,
+            rgb(255 255 255 / var(--sheen)),
+            transparent 42%,
+            transparent 76%,
+            rgb(255 255 255 / 4%)
+          );
+      }
+      .clip-dock .glass-interactive::after {
+        z-index: 2;
+        padding: 1px;
+        background:
+          radial-gradient(
+            72px 38px at var(--px, 0%) var(--py, 0%),
+            rgb(255 255 255 / var(--glint, 0%)),
+            transparent
+          ),
+          linear-gradient(
+            145deg,
+            rgb(255 255 255 / var(--edge-lit)),
+            transparent 31% 69%,
+            rgb(255 255 255 / var(--edge-shade))
+          );
+        mask:
+          linear-gradient(black 0 0) content-box,
+          linear-gradient(black 0 0);
+        mask-composite: exclude;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .clip-dock .glass-interactive:hover {
+          --glint: 48%;
+        }
+      }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .clip-dock button {
+      /* Background WebKit can pause transitions. Keep the ink in sync with the glass. */
+      transition: scale 310ms cubic-bezier(0.2, 1.4, 0.32, 1);
+    }
+    .clip-dock button:enabled:active {
+      scale: 0.97;
+      transition: scale 85ms ease-out;
+    }
+  }
+  .clip-dock .add-task {
+    padding-inline: 12px 9px;
+    gap: 7px;
+  }
+  .clip-dock .panel-brand {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  .clip-dock button {
+    font-size: 13px;
+    font-weight: 530;
+    white-space: nowrap;
+  }
+  /* Extend the web state layer over the transparent border to match AppKit. */
+  .clip-dock button[data-variant='glass-ghost']::before {
+    inset: -1px;
+  }
+  .dock-actions {
+    padding: 3px 4px;
+  }
+  .dock-actions button {
+    height: 31px;
+    border-radius: 999px;
+    color: color-mix(in srgb, var(--ata-text-secondary) 70%, var(--foreground));
+    gap: 7px;
+  }
+  .dock-actions button:hover:not([data-native-clip-hover]),
+  .dock-actions .paste-action,
+  .dock-actions button[aria-expanded='true'] {
+    color: var(--foreground);
+  }
+  .dock-actions .command-button {
+    min-width: 98px;
+    padding-inline: 10px;
+  }
+  .dock-actions .paste-action {
+    min-width: 0;
+    max-width: 235px;
+    padding-inline: 10px;
+  }
+  .dock-divider {
+    height: 14px;
+    width: 1px;
+    background: color-mix(in srgb, var(--foreground) 15%, transparent);
+  }
+  :is(.clip-dock, .type-filter-trigger) [data-slot='kbd-group'] {
+    gap: 2px;
+  }
+  :is(.clip-dock, .type-filter-trigger) [data-slot='kbd'] {
+    min-width: 18px;
+    height: 19px;
+    font-size: 11.5px;
+    color: var(--ata-text-secondary);
+    padding: 0 3px;
+    border-radius: 6px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 36%, transparent);
+  }
+  &:not(.dark) :is(.clip-dock, .type-filter-trigger) [data-slot='kbd'] {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
+  }
+  /* The light glass already picks up the panel's gray. Keep the pressed segment
+     distinct without stacking the full shared wash over it. */
+  &:not(.dark) .clip-dock {
+    --ata-glass-control-wash: color-mix(in srgb, var(--foreground) 4%, transparent);
+    --ata-glass-control-wash-strong: color-mix(in srgb, var(--foreground) 6%, transparent);
+
+    .add-task,
+    .paste-action,
+    .dock-actions button:is(:hover:not([data-native-clip-hover]), [aria-expanded='true']) {
+      color: color-mix(in srgb, var(--foreground) 78%, var(--ata-text-secondary));
+    }
+    .dock-divider {
+      background: color-mix(in srgb, var(--foreground) 9%, transparent);
+    }
+  }
+  .meta,
+  .command-label,
+  .ready {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .meta {
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+  .answer-card {
+    max-width: 550px;
+    padding: 16px 22px 20px;
+    margin-inline: auto;
+  }
+  .original {
+    line-height: 1.55;
+    font-size: 16px;
+    padding-block: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    user-select: text;
+  }
+  .command-label {
+    font-size: 13px;
+    min-height: 48px;
+  }
+  .command-label strong {
+    font-weight: 550;
+  }
+  .command-label .panel-brand {
+    width: 17px;
+    height: 17px;
+    background: var(--foreground);
+  }
+  .answer[data-slot],
+  .ready {
+    font-size: 15px;
+    line-height: 1.65;
+    padding: 12px 14px;
+    min-height: 124px;
+    max-height: 184px;
+    background: var(--ata-surface-raised-wash);
+  }
+  .ready {
+    justify-content: center;
+    text-align: center;
+    color: var(--muted-foreground);
+    border-radius: var(--radius-2xl);
+    font-size: 14px;
+  }
+  /* ContextMenuContent already owns the picker’s 4px outer inset. */
+  .command-context {
+    min-width: 248px;
+    outline: none;
+    will-change: transform;
+  }
+  .command-context .model-config-root,
+  .command-context .model-config-back-header {
+    padding-inline: 0;
+  }
+  .command-context .model-config-root {
+    padding-block: 0;
+  }
+  .command-context .model-config-back-header {
+    padding-top: 0;
+    margin-bottom: 4px;
+  }
+  .command-context .model-config-subview > [data-slot='scroll-area'] {
+    margin: 0;
+  }
+  .prefs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 5px 3px;
+  }
+  .prefs label,
+  .prefs > div:not([data-slot='alert']) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 29px;
+    flex-wrap: wrap;
+  }
+  .prefs label {
+    cursor: pointer;
+  }
+  .prefs p {
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    line-height: 1.55;
+  }
+  body [data-slot='dropdown-menu-content'],
+  body [data-slot='context-menu-content'],
+  body [data-slot='dialog-content'] {
+    --ata-glass-fill: color-mix(in srgb, var(--ata-glass-fill-opaque) 91%, transparent);
+  }
+  & {
+    --clip-menu-shadow: 0 4px 14px -3px rgb(0 0 0 / 12%);
+  }
+  /* Keep the menu aligned with Command on the compact quick-paste dock. */
+  .model-picker-scoped {
+    min-width: min(232px, var(--radix-popover-content-available-width));
+  }
+  .surface-glass:is(.model-picker-scoped, [role='menu']) {
+    --ata-glass-shadow: inset 0 0 0 1px var(--ata-glass-edge), var(--clip-menu-shadow);
+  }
+  /* WebKit paints a hard rim outside the glass. The non-glass parent clips
+   just that rim and carries the soft shadow without enlarging the material. */
+  @supports (-apple-visual-effect: -apple-system-glass-material) {
+    &:not([data-window-active='false'], [data-reduced-transparency='true']) {
+      & :is(.dock-clip > .glass-control, .model-picker-scoped, [role='menu']) {
+        --ata-glass-edge: color-mix(in srgb, var(--foreground) 5%, transparent);
+      }
+      & .dock-clip {
+        overflow: hidden;
+        box-shadow: 0 2px 8px -2px rgb(0 0 0 / 9%);
+      }
+      & [data-radix-popper-content-wrapper]:has(> :is(.model-picker-scoped, [role='menu'])) {
+        overflow: hidden;
+        border-radius: var(--radius-2xl);
+        box-shadow: var(--clip-menu-shadow);
+      }
+    }
+  }
+  .clipboard-window textarea.answer,
+  .clipboard-window input[data-search],
+  .clipboard-window .command-label button,
+  .clipboard-window [data-variant='ghost'] {
+    color: var(--foreground);
+  }
+  .clipboard-window textarea.answer,
+  .clipboard-window input[data-search] {
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--foreground);
+  }
+  .clipboard-window input[data-search]::placeholder {
+    -webkit-text-fill-color: var(--muted-foreground);
+  }
+  /* Text must switch with the surface even when WebKit suspends transitions behind another app. */
+  .clipboard-window input[data-search],
+  .clipboard-window textarea.answer {
+    transition-property: box-shadow;
+  }
+}
+
+@keyframes clip-file-wait {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}

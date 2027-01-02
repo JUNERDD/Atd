@@ -56,6 +56,7 @@ const AddedAcceleratorSchema = Type.Union([AcceleratorSchema, Type.Literal('')])
 export const ShortcutBindingsSchema = Type.Object(
   {
     togglePanel: AcceleratorSchema,
+    openClipboard: AddedAcceleratorSchema,
     captureScreenshot: AcceleratorSchema,
     recordScreen: AddedAcceleratorSchema,
     cycleModelAlias: AddedAcceleratorSchema,

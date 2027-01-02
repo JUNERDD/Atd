@@ -1,5 +1,97 @@
 import AppKit
 
+/// The same app row appears in every permission guide. Only its trailing action changes.
+@MainActor
+private enum GuideCardLayout {
+  static let radius: CGFloat = 12
+  /// The 28pt icon with 8pt above and below.
+  static let height: CGFloat = 44
+
+  static func install(in card: NSView, appURL: URL, name: String, symbol: String, hintText: String)
+  {
+    let icon = NSImageView(image: NSWorkspace.shared.icon(forFile: appURL.path))
+    icon.imageScaling = .scaleProportionallyUpOrDown
+    let title = NSTextField(labelWithString: name)
+    title.font = .systemFont(ofSize: 13, weight: .medium)
+    title.lineBreakMode = .byTruncatingTail
+    title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    let symbolView = NSImageView(
+      image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil) ?? NSImage())
+    symbolView.symbolConfiguration = .init(pointSize: 13, weight: .regular)
+    let actionColor = NSColor.labelColor.withAlphaComponent(0.75)
+    symbolView.contentTintColor = actionColor
+    let hint = NSTextField(labelWithString: hintText)
+    hint.font = .systemFont(ofSize: 11)
+    hint.textColor = actionColor
+
+    for view in [icon, symbolView, hint] as [NSView] {
+      view.setContentHuggingPriority(.required, for: .horizontal)
+    }
+    let row = NSStackView(views: [icon, title, NSView(), symbolView, hint])
+    row.orientation = .horizontal
+    row.distribution = .fill
+    row.alignment = .centerY
+    row.spacing = 8
+    row.setCustomSpacing(4, after: symbolView)
+    row.edgeInsets = NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 12)
+    row.translatesAutoresizingMaskIntoConstraints = false
+    card.addSubview(row)
+    NSLayoutConstraint.activate([
+      icon.widthAnchor.constraint(equalToConstant: 28),
+      icon.heightAnchor.constraint(equalToConstant: 28),
+      card.heightAnchor.constraint(equalToConstant: Self.height),
+      row.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+      row.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+      row.topAnchor.constraint(equalTo: card.topAnchor),
+      row.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+    ])
+  }
+
+  // Drawn rather than set on the layer, so the drag image's snapshot includes the bar's fill.
+  static func draw(in bounds: NSRect, wash: CGFloat = 0) {
+    let shape = NSBezierPath(
+      roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: Self.radius, yRadius: Self.radius)
+    NSColor.windowBackgroundColor.withAlphaComponent(0.85).setFill()
+    shape.fill()
+    if wash > 0 {
+      NSColor.labelColor.withAlphaComponent(wash).setFill()
+      shape.fill()
+    }
+    NSColor.labelColor.withAlphaComponent(0.12).setStroke()
+    shape.stroke()
+  }
+}
+
+/// Files & Folders uses a system switch. The whole row returns to the selected file.
+final class PermissionGuideReturnButton: NSButton, ToolbarHoverable {
+  var isHovered = false { didSet { needsDisplay = true } }
+  override var isHighlighted: Bool { didSet { needsDisplay = true } }
+
+  init(appURL: URL, name: String, hint: String) {
+    super.init(frame: .zero)
+    isBordered = false
+    refusesFirstResponder = true
+    title = ""
+    setAccessibilityLabel(hint)
+    GuideCardLayout.install(
+      in: self, appURL: appURL, name: name, symbol: "arrow.uturn.backward", hintText: hint)
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+  override var alignmentRectInsets: NSEdgeInsets { NSEdgeInsets() }
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    super.hitTest(point) == nil ? nil : self
+  }
+
+  override func draw(_ dirtyRect: NSRect) {
+    GuideCardLayout.draw(in: bounds, wash: isHighlighted ? 0.16 : isHovered ? 0.09 : 0)
+  }
+}
+
 /// The app's card in the permission guide: its icon and name in a rounded bar, which the user
 /// drags into System Settings' permission list. The drag carries the app bundle as a file, and
 /// its image is the bar itself, held where it was picked up, so what moves under the pointer is
@@ -10,10 +102,6 @@ final class PermissionGuideCard: NSView, NSDraggingSource {
   private var pressedAt: NSPoint?
   private var dragging = false
 
-  static let radius: CGFloat = 12
-  /// The 28pt icon with 8pt above and below.
-  static let height: CGFloat = 44
-
   init(appURL: URL, name: String, dragHint: String) {
     self.appURL = appURL
     super.init(frame: .zero)
@@ -21,55 +109,15 @@ final class PermissionGuideCard: NSView, NSDraggingSource {
     setAccessibilityRole(.button)
     setAccessibilityLabel(name)
     setAccessibilityHelp(dragHint)
-
-    let icon = NSImageView(image: NSWorkspace.shared.icon(forFile: appURL.path))
-    icon.imageScaling = .scaleProportionallyUpOrDown
-    let title = NSTextField(labelWithString: name)
-    title.font = .systemFont(ofSize: 13, weight: .medium)
-    title.lineBreakMode = .byTruncatingTail
-    title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    let hand = NSImageView(
-      image: NSImage(systemSymbolName: "hand.draw", accessibilityDescription: nil) ?? NSImage())
-    hand.symbolConfiguration = .init(pointSize: 13, weight: .regular)
-    hand.contentTintColor = .secondaryLabelColor
-    let hint = NSTextField(labelWithString: dragHint)
-    hint.font = .systemFont(ofSize: 11)
-    hint.textColor = .secondaryLabelColor
-
-    for view in [icon, hand, hint] as [NSView] {
-      view.setContentHuggingPriority(.required, for: .horizontal)
-    }
-    let row = NSStackView(views: [icon, title, NSView(), hand, hint])
-    row.orientation = .horizontal
-    row.distribution = .fill
-    row.alignment = .centerY
-    row.spacing = 8
-    row.setCustomSpacing(4, after: hand)
-    row.edgeInsets = NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 12)
-    row.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(row)
-    NSLayoutConstraint.activate([
-      icon.widthAnchor.constraint(equalToConstant: 28),
-      icon.heightAnchor.constraint(equalToConstant: 28),
-      heightAnchor.constraint(equalToConstant: Self.height),
-      row.leadingAnchor.constraint(equalTo: leadingAnchor),
-      row.trailingAnchor.constraint(equalTo: trailingAnchor),
-      row.topAnchor.constraint(equalTo: topAnchor),
-      row.bottomAnchor.constraint(equalTo: bottomAnchor),
-    ])
+    GuideCardLayout.install(
+      in: self, appURL: appURL, name: name, symbol: "hand.draw", hintText: dragHint)
   }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-  // Drawn rather than set on the layer, so the drag image's snapshot includes the bar's fill.
   override func draw(_ dirtyRect: NSRect) {
-    let shape = NSBezierPath(
-      roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: Self.radius, yRadius: Self.radius)
-    NSColor.windowBackgroundColor.withAlphaComponent(0.85).setFill()
-    shape.fill()
-    NSColor.labelColor.withAlphaComponent(0.12).setStroke()
-    shape.stroke()
+    GuideCardLayout.draw(in: bounds)
   }
 
   override func resetCursorRects() { addCursorRect(bounds, cursor: PointerRole.grab.cursor) }

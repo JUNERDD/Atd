@@ -1,3 +1,4 @@
+import type { HostSurface } from './native-service';
 import type { PluginSurfacesBridge } from '../client/plugin-surfaces-contract';
 import type { SettingsBridge } from '../client/settings-contract';
 import type { NativeBridge } from '../native-bridge/client';
@@ -15,7 +16,7 @@ export function nativePluginSurfaces(
   native: NativeBridge,
   connection: NativeConnection,
   settings: { bridge: SettingsBridge; loaded: () => boolean },
-  surface: 'panel' | 'settings' | 'onboarding' | 'view',
+  surface: HostSurface,
 ): { pluginSurfaces: PluginSurfacesBridge } {
   if (surface === 'panel') {
     pushPluginTheme(native, settings);

@@ -49,6 +49,7 @@ struct ShellLocalizationTests {
     #expect(catalog.sourceLanguage == "en")
     let keys =
       ShellStringKey.allCases.map(\.rawValue)
+      + ClipboardStringKey.allCases.map(\.rawValue)
       + ComputerMonitorStringKey.allCases.map(\.rawValue)
       + CaptureHintStringKey.allCases.map(\.rawValue)
       + CaptureBarStringKey.allCases.map(\.rawValue)

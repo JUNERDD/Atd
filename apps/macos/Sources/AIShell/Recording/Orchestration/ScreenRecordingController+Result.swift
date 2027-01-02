@@ -143,9 +143,12 @@ extension ScreenRecordingController {
     do throws(RecordingError) {
       let file = try await RecordingExporter.clipboardFile(for: kept.result, range: range)
       guard generation == self.generation else { return }
-      let copied = arbiter.writeClipboard(as: .clipboardWrite) { pasteboard in
+      let copied = arbiter.writeCapture(as: .clipboardWrite) { pasteboard in
         pasteboard.clearContents()
-        _ = pasteboard.writeObjects(RecordingExporter.pasteboardWriters(for: file))
+        guard pasteboard.writeObjects(RecordingExporter.pasteboardWriters(for: file)) else {
+          return nil
+        }
+        return .recording(file)
       }
       guard generation == self.generation else { return }
       report(Self.text(copied ? .copied : .clipboardBusy), action: feedback, failed: !copied)

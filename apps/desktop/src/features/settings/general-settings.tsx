@@ -7,6 +7,8 @@ import {
   InterfaceLayoutPage,
   InterfaceLayoutRow,
 } from '../plugins/layout-settings/interface-layout-page';
+import { useClipboardState } from '../clipboard/use-clipboard-state';
+import { ClipboardSettings } from './clipboard-settings';
 import { AppearanceRow } from './appearance-row';
 import { ColorThemePage } from './color-theme-page';
 import { ColorThemeRow } from './color-theme-row';
@@ -61,7 +63,24 @@ export function GeneralSettings({
   activePage?: SettingsPageTarget | null;
   onRecordingChange: (recording: boolean) => void;
 }) {
-  const { t } = useTranslation('settings');
+  const { t } = useTranslation(['settings', 'clipboard']);
+  const clipboardBridge = window.desktop?.clipboardSettings;
+  const clipboard = useClipboardState(clipboardBridge);
+  const prefs = clipboard.state;
+  const clipboardStatus =
+    clipboard.failed || prefs?.storageError
+      ? t('clipboard:statusUnavailable')
+      : !prefs
+        ? undefined
+        : prefs.denied
+          ? t('clipboard:needsPermission')
+          : prefs.enabled
+            ? prefs.days === 0
+              ? t('clipboard:recordingNoExpiry')
+              : t('clipboard:recording', { count: prefs.days })
+            : prefs.itemCount > 0
+              ? t('clipboard:paused')
+              : t('clipboard:disabled');
   const settings = useShortcutSettings(snapshot);
   const notifications = useNotificationSettings();
   const history = useSettingsPageHistory<GeneralRoute>(OVERVIEW);
@@ -99,6 +118,14 @@ export function GeneralSettings({
         />
         <div className="settings-shortcut-groups">
           {route.page === 'selectionToolbar' && <SelectionToolbarSettings snapshot={snapshot} />}
+          {route.page === 'clipboard' && clipboardBridge && (
+            <ClipboardSettings
+              shortcuts={settings}
+              bridge={clipboardBridge}
+              {...clipboard}
+              accessibility={snapshot?.accessibilityTrusted}
+            />
+          )}
           {route.page === 'notifications' && <NotificationSettings settings={notifications} />}
           {route.page === 'capture' && (
             <>
@@ -119,6 +146,7 @@ export function GeneralSettings({
         <GeneralFeatures
           snapshot={snapshot}
           notifications={notifications}
+          clipboardStatus={clipboardStatus}
           settings={settings}
           onOpen={(page) => history.open(GENERAL_FEATURES[page])}
         />

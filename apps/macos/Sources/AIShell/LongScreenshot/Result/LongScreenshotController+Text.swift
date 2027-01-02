@@ -52,7 +52,7 @@ extension LongScreenshotController {
       let image = await CaptureExport.longScreenshotKept(source.shot, kept: kept),
       let clipboard = await CaptureExport.longScreenshotClipboard(image, scale: source.shot.scale),
       generation == self.generation,
-      arbiter.writeClipboard(as: .screenshot, { CaptureExport.copy(clipboard, to: $0) })
+      arbiter.writeCapture(as: .screenshot, { CaptureExport.copy(clipboard, to: $0) })
     else { return nil }
     let scale = max(source.shot.scale, 0.01)
     return CGSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)

@@ -1,6 +1,14 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bell, ChevronRight, Keyboard, Scan, TextCursorInput, type LucideIcon } from 'lucide-react';
+import {
+  Bell,
+  ChevronRight,
+  ClipboardList,
+  Keyboard,
+  Scan,
+  TextCursorInput,
+  type LucideIcon,
+} from 'lucide-react';
 import { Card } from '@atd/ui/components/card';
 import { Item, ItemGroup, ItemTitle } from '@atd/ui/components/item';
 import type { SettingsSnapshot } from '../../client/settings-contract';
@@ -47,19 +55,21 @@ function FeatureRow({
   );
 }
 
-/** The four large preference groups share the same live values with their detail pages. */
+/** The preference groups share the same live values with their detail pages. */
 export function GeneralFeatures({
   snapshot,
   settings,
   notifications,
+  clipboardStatus,
   onOpen,
 }: {
   snapshot: SettingsSnapshot | null;
   settings: ReturnType<typeof useShortcutSettings>;
   notifications: ReturnType<typeof useNotificationSettings>;
+  clipboardStatus: string | undefined;
   onOpen: (page: GeneralFeature) => void;
 }) {
-  const { t } = useTranslation('settings');
+  const { t } = useTranslation(['settings', 'clipboard']);
   const toolbar = snapshot?.selectionToolbar;
   const binding = settings.bindings.togglePanel;
   const denied = notifications.permission === 'denied';
@@ -81,6 +91,14 @@ export function GeneralFeatures({
                   : t('general.toolbarOff'))
               }
               onOpen={() => onOpen('selectionToolbar')}
+            />
+          )}
+          {window.desktop?.clipboardSettings && (
+            <FeatureRow
+              icon={ClipboardList}
+              title={t(GENERAL_FEATURES.clipboard.label)}
+              summary={clipboardStatus}
+              onOpen={() => onOpen('clipboard')}
             />
           )}
           {window.desktop?.notifications && (

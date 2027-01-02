@@ -22,7 +22,7 @@ nonisolated enum RecordingKeyframes {
     -> [(time: Double, file: URL)]
   {
     guard !Task.isCancelled else { return [] }
-    let source = RecordingFrameSource(movie: movie)
+    let source = RecordingFrameSource(asset: AVURLAsset(url: movie), maxLongEdge: maxLongEdge)
     var written: [(time: Double, file: URL)] = []
     var names: Set<String> = []
     for time in times.sorted() {
@@ -55,15 +55,14 @@ nonisolated enum RecordingKeyframes {
 
 /// Serializes cancellation with request registration. Calling the async image API after a
 /// separate cancellation check would leave a gap in which cancelAll has no request to cancel.
-private actor RecordingFrameSource {
+actor RecordingFrameSource {
   private let generator: AVAssetImageGenerator
   private var cancelled = false
 
-  init(movie: URL) {
-    generator = AVAssetImageGenerator(asset: AVURLAsset(url: movie))
+  init(asset: sending AVURLAsset, maxLongEdge: CGFloat) {
+    generator = AVAssetImageGenerator(asset: asset)
     generator.appliesPreferredTrackTransform = true
-    generator.maximumSize = CGSize(
-      width: RecordingKeyframes.maxLongEdge, height: RecordingKeyframes.maxLongEdge)
+    generator.maximumSize = CGSize(width: maxLongEdge, height: maxLongEdge)
     generator.requestedTimeToleranceBefore = RecordingKeyframes.tolerance
     generator.requestedTimeToleranceAfter = RecordingKeyframes.tolerance
   }

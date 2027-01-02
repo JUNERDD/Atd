@@ -2,6 +2,7 @@ import { RESERVED_SHORTCUT_IDS } from '@atd/agent-contracts';
 import type { ParseKeys } from 'i18next';
 import { Languages, type LucideIcon } from 'lucide-react';
 import { appearanceSearchEntries } from './appearance-search-entries';
+import { clipboardSearchEntries } from './clipboard-search-entries';
 import { computerSearchEntries } from './computer-search-entries';
 import { diagnosticsSearchEntries } from '../diagnostics/diagnostics-search-entries';
 import { conversationSearchEntries } from './conversation-search-entries';
@@ -17,6 +18,7 @@ import type { SettingsSectionId } from './settings-sections';
 /** The namespaces whose existing copy the index reuses; `settings` is the default one. */
 export const SEARCH_NAMESPACES = [
   'settings',
+  'clipboard',
   'addons',
   'commands',
   'memory',
@@ -90,17 +92,23 @@ export const settingsSearchEntries: readonly SettingsSearchEntry[] = [
     keywords: 'general.features',
   })),
   ...selectionToolbarSearchEntries,
+  ...clipboardSearchEntries,
   ...notificationSearchEntries,
   ...screenshotSearchEntries,
   ...recordingSearchEntries,
   ...RESERVED_SHORTCUT_IDS.map((action): SettingsSearchEntry => ({
     id: `shortcut-${action}`,
     section: 'general',
-    ...(action === 'togglePanel' ? {} : { page: 'capture' }),
+    ...(action === 'togglePanel'
+      ? {}
+      : { page: action === 'openClipboard' ? 'clipboard' : 'capture' }),
     anchor: `shortcut-${action}`,
     label: `shortcuts.actions.${action}.shortcut`,
     description: `shortcuts.actions.${action}.description`,
-    keywords: 'search.keywords.shortcutAction',
+    keywords:
+      action === 'openClipboard'
+        ? 'search.keywords.clipboardShortcut'
+        : 'search.keywords.shortcutAction',
   })),
   ...(
     ['cycleModelAlias', 'newConversation', 'openSettings', 'sendMessage', 'newLine'] as const

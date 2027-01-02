@@ -62,6 +62,11 @@ extension NSPanel {
   func returnKeyboard() {
     guard isKeyWindow, isVisible else { return }
     let returning = PanelKeyboard.anotherAppOwnsMenuBar
+    // This is a focus transfer. A titled panel's default order-out animation can
+    // otherwise continue after orderFrontRegardless and look like a dismissal.
+    let previous = animationBehavior
+    animationBehavior = .none
+    defer { animationBehavior = previous }
     PanelKeyboard.performOrderOut(suppressingResidentKey: returning, deactivating: returning) {
       orderOut(nil)
       orderFrontRegardless()

@@ -224,7 +224,7 @@ final class WebViewHost: NSObject {
     configuration.userContentController.add(
       handler, contentWorld: .page, name: NativeBridgeContract.messageHandler)
     configuration.preferences.isElementFullscreenEnabled = false
-    if role == .panel || role == .settings {
+    if role == .panel || role == .settings || role == .clipboard {
       WebKitPrivate.preferDisplayRefreshRate(configuration.preferences)
     }
     if role == .onboarding {

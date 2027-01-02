@@ -26,6 +26,8 @@ public struct CommandLaunch: Equatable, Sendable {
 public enum SummonTrigger: Equatable, Sendable {
   /// The panel shortcut or a click on the menu bar status item.
   case toggle
+  /// The independent clipboard window owns its own paste target.
+  case clipboard
   /// The screenshot shortcut.
   case screenshot
   /// The record-screen shortcut: the same capture, opened in record mode.
@@ -37,9 +39,10 @@ public enum SummonTrigger: Equatable, Sendable {
   /// A command button (or More menu item) of the selection toolbar.
   case toolbarCommand(CommandLaunch)
 
-  /// The ids the page gives the panel toggle, the screenshot and the screen recording in its
+  /// The ids the page gives the application's global actions in its
   /// registration set (`shortcuts.set`); the page reserves them, so no command uses them.
   public static let panelToggleID = NativeBridgeContract.panelShortcutId
+  public static let clipboardID = NativeBridgeContract.clipboardShortcutId
   public static let screenshotID = NativeBridgeContract.screenshotShortcutId
   public static let recordScreenID = NativeBridgeContract.recordShortcutId
 
@@ -47,6 +50,7 @@ public enum SummonTrigger: Equatable, Sendable {
   public init(hotKeyID id: String) {
     switch id {
     case Self.panelToggleID: self = .toggle
+    case Self.clipboardID: self = .clipboard
     case Self.screenshotID: self = .screenshot
     case Self.recordScreenID: self = .recordScreen
     default: self = .command(CommandLaunch(id: id))
@@ -73,6 +77,7 @@ public struct SummonContext: Equatable, Sendable {
 /// One step of a summon, run in order.
 public enum SummonStep: Equatable, Sendable {
   case hidePanel
+  case showClipboard
   /// Read the frontmost app's selection (bounded) and stash it, replacing the previous stash.
   case captureSelection
   /// Drop the stash, so a later `capture('selection')` never returns stale text.
@@ -114,6 +119,8 @@ public enum SummonPolicy {
     switch trigger {
     case .toggle:
       return context.panelIsKey ? [.hidePanel] : [selection, .showPanel]
+    case .clipboard:
+      return [.showClipboard]
     case .screenshot:
       return [selection, .deliverScreenshot(.screenshot)]
     case .recordScreen:

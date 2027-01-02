@@ -15,6 +15,7 @@ final class Summoner {
   let trust: AccessibilityTrust
   /// A summon during a capture session would show the panel against the overlays.
   private let isCapturing: () -> Bool
+  private let showClipboard: () -> Void
   /// Admits the simulated ⌘C of ``CopySelection``.
   let arbiter: DeviceArbiter
 
@@ -30,13 +31,15 @@ final class Summoner {
 
   init(
     panel: PanelWindowController, panelHost: WebViewHost, systemPanels: SystemPanels,
-    trust: AccessibilityTrust, isCapturing: @escaping () -> Bool, arbiter: DeviceArbiter
+    trust: AccessibilityTrust, isCapturing: @escaping () -> Bool, arbiter: DeviceArbiter,
+    showClipboard: @escaping () -> Void
   ) {
     self.panel = panel
     self.panelHost = panelHost
     self.systemPanels = systemPanels
     self.trust = trust
     self.isCapturing = isCapturing
+    self.showClipboard = showClipboard
     self.arbiter = arbiter
   }
 
@@ -98,6 +101,8 @@ final class Summoner {
         switch step {
         case .hidePanel:
           panel.hideFromShortcut()
+        case .showClipboard:
+          showClipboard()
         case .captureSelection:
           var read = SummonSelection.field(selectedText)
           if selectedText == nil { read = await readSelection() }

@@ -124,10 +124,9 @@ extension CaptureExport {
   }
 
   /// Puts an encoded kept image on `pasteboard`; called inside the arbiter's clipboard write.
-  static func copy(_ clipboard: LongScreenshotClipboard, to pasteboard: NSPasteboard) {
-    pasteboard.clearContents()
-    pasteboard.declareTypes(clipboard.tiff == nil ? [.png] : [.png, .tiff], owner: nil)
-    pasteboard.setData(clipboard.png, forType: .png)
-    if let tiff = clipboard.tiff { pasteboard.setData(tiff, forType: .tiff) }
+  static func copy(_ clipboard: LongScreenshotClipboard, to pasteboard: NSPasteboard)
+    -> CaptureCopy?
+  {
+    copy(png: clipboard.png, tiff: clipboard.tiff, to: pasteboard)
   }
 }

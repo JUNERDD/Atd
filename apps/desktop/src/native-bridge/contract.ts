@@ -11,6 +11,7 @@
  * answers and pushes one `SwiftMessage` per `callAsyncJavaScript(DELIVER_SCRIPT)` call, with the
  * message bound to `DELIVER_ARGUMENT`. The delivery function is synchronous.
  */
+import { NativeClipboardEvents } from './clipboard-calls.ts';
 import { Type, type TSchema } from 'typebox';
 import { NativeAppearanceEvents } from './appearance-events.ts';
 import { NativeCalls } from './calls.ts';
@@ -278,6 +279,7 @@ export const NativeEvents = {
   ...NativeCaptureTextEvents,
   ...NativePanelModalEvents,
   ...NativeDiagnosticsEvents,
+  ...NativeClipboardEvents,
 } satisfies Record<string, TSchema>;
 
 const CallId = Type.Integer({ minimum: 1 });

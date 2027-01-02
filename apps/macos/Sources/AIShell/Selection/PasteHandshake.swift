@@ -13,15 +13,26 @@ final class PasteHandshake {
   private var lastRead = -1
   /// The pasteboard item's provider for the chunk on the pasteboard, kept alive until the next
   /// one replaces it.
-  private var current: PromisedChunk?
+  private var current: [PromisedChunk] = []
 
   /// A provider that supplies `chunk` when it is read and then reports chunk `index` read.
   func promise(_ chunk: String, index: Int) -> NSPasteboardItemDataProvider {
-    let provider = PromisedChunk(text: chunk, index: index) { [weak self] index in
+    let provider = PromisedChunk(payload: .text(chunk), index: index) { [weak self] index in
       Task { @MainActor in self?.chunkRead(index) }
     }
-    current = provider
+    current = [provider]
     return provider
+  }
+
+  /// A single paste may carry several files. Keep every provider alive until
+  /// the target has had a chance to request the entire batch.
+  func promise(_ payloads: [Data]) -> [NSPasteboardItemDataProvider] {
+    current = payloads.map { data in
+      PromisedChunk(payload: .data(data), index: 0) { [weak self] index in
+        Task { @MainActor in self?.chunkRead(index) }
+      }
+    }
+    return current
   }
 
   /// Waits until chunk `index` is read: true when it was, false when `limit` passed first.
@@ -53,15 +64,20 @@ final class PasteHandshake {
   }
 }
 
-/// One chunk's string, promised for `.string`. AppKit may ask for it on any thread; the reader
+/// One promised payload. AppKit may ask for it on any thread; the reader
 /// gets the data synchronously, and the report hops to the main actor.
 private nonisolated final class PromisedChunk: NSObject, NSPasteboardItemDataProvider, Sendable {
-  let text: String
+  enum Payload: Sendable {
+    case text(String)
+    case data(Data)
+  }
+
+  let payload: Payload
   let index: Int
   let onRead: @Sendable (Int) -> Void
 
-  init(text: String, index: Int, onRead: @escaping @Sendable (Int) -> Void) {
-    self.text = text
+  init(payload: Payload, index: Int, onRead: @escaping @Sendable (Int) -> Void) {
+    self.payload = payload
     self.index = index
     self.onRead = onRead
   }
@@ -70,7 +86,10 @@ private nonisolated final class PromisedChunk: NSObject, NSPasteboardItemDataPro
     _ pasteboard: NSPasteboard?, item: NSPasteboardItem,
     provideDataForType type: NSPasteboard.PasteboardType
   ) {
-    item.setString(text, forType: type)
+    switch payload {
+    case .text(let text): item.setString(text, forType: type)
+    case .data(let data): item.setData(data, forType: type)
+    }
     onRead(index)
   }
 }

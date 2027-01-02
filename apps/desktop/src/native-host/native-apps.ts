@@ -1,3 +1,4 @@
+import type { HostSurface } from './native-service';
 import {
   appIconUrl,
   clearAppData,
@@ -112,7 +113,7 @@ export function nativeApps(
   connection: NativeConnection,
   native: NativeBridge,
   messages: WindowMessages,
-  surface: 'panel' | 'settings' | 'onboarding' | 'view',
+  surface: HostSurface,
 ): AppsBridge {
   if (surface === 'panel') followOpenApps(connection, native);
   const pins = followPins(native);

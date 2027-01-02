@@ -11,10 +11,10 @@ struct SummonTests {
     SummonContext(panelIsKey: key, filePanelOpen: filePanel, selectionWanted: wanted)
   }
 
-  @Test(
-    "The contract's reserved ids toggle the panel, screenshot and record; any other is a command")
+  @Test("The contract's reserved ids invoke app actions and other ids invoke commands")
   func triggerFromID() {
     #expect(SummonTrigger(hotKeyID: "togglePanel") == .toggle)
+    #expect(SummonTrigger(hotKeyID: "openClipboard") == .clipboard)
     #expect(SummonTrigger(hotKeyID: "captureScreenshot") == .screenshot)
     #expect(SummonTrigger(hotKeyID: "recordScreen") == .recordScreen)
     #expect(SummonTrigger(hotKeyID: "panel") == .command(CommandLaunch(id: "panel")))

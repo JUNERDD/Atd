@@ -16,6 +16,7 @@ public enum NativeBridgeContract {
   /// The id of the screenshot registration in `shortcuts.set`.
   public static let screenshotShortcutId = "captureScreenshot"
   /// The id of the screen recording registration in `shortcuts.set`.
+  public static let clipboardShortcutId = "openClipboard"
   public static let recordShortcutId = "recordScreen"
   /// The longest text a capture returns.
   public static let maxCaptureLength = 100_000
@@ -120,6 +121,18 @@ public enum NativeCall: Equatable, Sendable {
   case diagnosticsPreviewBundle(DiagnosticsPreviewBundleParams)
   case diagnosticsExportBundle(DiagnosticsExportBundleParams)
   case diagnosticsRestartService(DiagnosticsRestartServiceParams)
+  case clipsState(ClipsStateParams)
+  case clipsImage(ClipsImageParams)
+  case clipsFilePreview(ClipsFilePreviewParams)
+  case clipsConfigure(ClipsConfigureParams)
+  case clipsAction(ClipsActionParams)
+  case clipsOutput(ClipsOutputParams)
+  case clipsRetry(ClipsRetryParams)
+  case clipsClear(ClipsClearParams)
+  case clipsClose(ClipsCloseParams)
+  case clipsPreferences(ClipsPreferencesParams)
+  case clipsOpen(ClipsOpenParams)
+  case clipsIcon(ClipsIconParams)
 
   /// The contract name.
   public var name: String {
@@ -208,6 +221,18 @@ public enum NativeCall: Equatable, Sendable {
     case .diagnosticsPreviewBundle: "diagnostics.previewBundle"
     case .diagnosticsExportBundle: "diagnostics.exportBundle"
     case .diagnosticsRestartService: "diagnostics.restartService"
+    case .clipsState: "clips.state"
+    case .clipsImage: "clips.image"
+    case .clipsFilePreview: "clips.filePreview"
+    case .clipsConfigure: "clips.configure"
+    case .clipsAction: "clips.action"
+    case .clipsOutput: "clips.output"
+    case .clipsRetry: "clips.retry"
+    case .clipsClear: "clips.clear"
+    case .clipsClose: "clips.close"
+    case .clipsPreferences: "clips.preferences"
+    case .clipsOpen: "clips.open"
+    case .clipsIcon: "clips.icon"
     }
   }
 }

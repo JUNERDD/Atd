@@ -157,6 +157,8 @@ export interface SettingsSnapshot {
   panelPlacement?: PanelPlacement | null;
   /** Whether the shell registered the panel shortcut; null until the panel reports it. */
   shortcutAvailable: boolean | null;
+  /** The clipboard hot key registration, null until reported or while unassigned. */
+  clipboardShortcutAvailable: boolean | null;
   /** Whether the shell registered the screenshot shortcut; null until the panel reports it. */
   screenshotShortcutAvailable: boolean | null;
   /** Whether the shell registered the record-screen shortcut; null until the panel reports it. */

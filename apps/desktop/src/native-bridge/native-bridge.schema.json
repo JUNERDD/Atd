@@ -10,6 +10,7 @@
     "panelShortcutId": "togglePanel",
     "screenshotShortcutId": "captureScreenshot",
     "recordShortcutId": "recordScreen",
+    "clipboardShortcutId": "openClipboard",
     "maxCaptureLength": 100000,
     "calls": [
       "app.startup",
@@ -95,7 +96,19 @@
       "diagnostics.liveProbe.stop",
       "diagnostics.previewBundle",
       "diagnostics.exportBundle",
-      "diagnostics.restartService"
+      "diagnostics.restartService",
+      "clips.state",
+      "clips.image",
+      "clips.filePreview",
+      "clips.configure",
+      "clips.action",
+      "clips.output",
+      "clips.retry",
+      "clips.clear",
+      "clips.close",
+      "clips.preferences",
+      "clips.open",
+      "clips.icon"
     ],
     "posts": [
       "bridge.ready",
@@ -160,7 +173,10 @@
       "captureText.run",
       "captureText.action",
       "panelModal.open",
-      "diagnostics.liveProbe.event"
+      "diagnostics.liveProbe.event",
+      "clips.changed",
+      "clips.target",
+      "clips.attach"
     ]
   },
   "anyOf": [
@@ -1052,7 +1068,7 @@
                     },
                     "additionalProperties": false
                   },
-                  "maxItems": 256
+                  "maxItems": 257
                 },
                 "selectionWanted": {
                   "type": "boolean"
@@ -4728,6 +4744,440 @@
         },
         {
           "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.state"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "since": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.image"
+            },
+            "params": {
+              "type": "object",
+              "required": ["id"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 36,
+                  "maxLength": 36
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.filePreview"
+            },
+            "params": {
+              "type": "object",
+              "required": ["id", "copiedAt", "index", "access"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 36,
+                  "maxLength": 36
+                },
+                "copiedAt": {
+                  "type": "number"
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9
+                },
+                "access": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "automatic"
+                    },
+                    {
+                      "type": "string",
+                      "const": "file"
+                    },
+                    {
+                      "type": "string",
+                      "const": "application"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.configure"
+            },
+            "params": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "siteIcons": {
+                  "type": "boolean"
+                },
+                "prefetchIcons": {
+                  "type": "boolean"
+                },
+                "fileSnapshots": {
+                  "type": "boolean"
+                },
+                "recordingCovers": {
+                  "type": "boolean"
+                },
+                "days": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 365
+                },
+                "maxItems": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "confirmReduction": {
+                  "type": "boolean"
+                },
+                "addExcluded": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["bundleId", "name"],
+                    "properties": {
+                      "bundleId": {
+                        "type": "string",
+                        "maxLength": 255
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 255
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "maxItems": 100
+                },
+                "removeExcluded": {
+                  "type": "string",
+                  "maxLength": 255
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.action"
+            },
+            "params": {
+              "type": "object",
+              "required": ["id", "action"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 36,
+                  "maxLength": 36
+                },
+                "action": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "attach"
+                    },
+                    {
+                      "type": "string",
+                      "const": "pin"
+                    },
+                    {
+                      "type": "string",
+                      "const": "delete"
+                    },
+                    {
+                      "type": "string",
+                      "const": "copy"
+                    },
+                    {
+                      "type": "string",
+                      "const": "paste"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.output"
+            },
+            "params": {
+              "type": "object",
+              "required": ["text", "paste"],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000000
+                },
+                "paste": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.retry"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.clear"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.close"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.preferences"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.open"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.icon"
+            },
+            "params": {
+              "type": "object",
+              "required": ["id", "localOnly"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 36,
+                  "maxLength": 36
+                },
+                "localOnly": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "required": ["type", "method", "params"],
           "properties": {
             "type": {
@@ -5643,6 +6093,36 @@
                               "below": {
                                 "type": "number",
                                 "minimum": 0
+                              },
+                              "tint": {
+                                "type": "object",
+                                "required": ["red", "green", "blue", "alpha"],
+                                "properties": {
+                                  "red": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 255
+                                  },
+                                  "green": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 255
+                                  },
+                                  "blue": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 255
+                                  },
+                                  "alpha": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "selected": {
+                                "type": "boolean"
                               }
                             },
                             "additionalProperties": false
@@ -8617,6 +9097,76 @@
             }
           },
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "clips.changed"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "clips.target"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "string",
+                  "maxLength": 255
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "clips.attach"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "maxLength": 100000
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
         }
       ]
     },
@@ -10352,7 +10902,7 @@
             },
             "additionalProperties": false
           },
-          "maxItems": 256
+          "maxItems": 257
         },
         "selectionWanted": {
           "type": "boolean"
@@ -10410,7 +10960,7 @@
               }
             ]
           },
-          "maxItems": 256
+          "maxItems": 257
         }
       },
       "additionalProperties": false
@@ -15087,6 +15637,662 @@
         }
       ]
     },
+    "ClipsStateParams": {
+      "type": "object",
+      "properties": {
+        "since": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsStateResult": {
+      "type": "object",
+      "required": [
+        "revision",
+        "records",
+        "enabled",
+        "siteIcons",
+        "prefetchIcons",
+        "fileSnapshots",
+        "recordingCovers",
+        "days",
+        "maxItems",
+        "excluded",
+        "denied",
+        "storageError"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36
+          }
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "source", "copiedAt", "pinned", "text"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 36,
+                "maxLength": 36
+              },
+              "kind": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "const": "text"
+                  },
+                  {
+                    "type": "string",
+                    "const": "link"
+                  },
+                  {
+                    "type": "string",
+                    "const": "code"
+                  },
+                  {
+                    "type": "string",
+                    "const": "color"
+                  },
+                  {
+                    "type": "string",
+                    "const": "image"
+                  },
+                  {
+                    "type": "string",
+                    "const": "file"
+                  }
+                ]
+              },
+              "source": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "sourceBundleId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "copiedAt": {
+                "type": "number"
+              },
+              "pinned": {
+                "type": "boolean"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 100000
+              },
+              "thumbnail": {
+                "type": "string",
+                "maxLength": 32768
+              },
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "hasSnapshot": {
+                "type": "boolean"
+              },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "characters": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "words": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "lines": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "host": {
+                    "type": "string",
+                    "maxLength": 1024
+                  },
+                  "domain": {
+                    "type": "string",
+                    "maxLength": 1024
+                  },
+                  "rgb": {
+                    "type": "string",
+                    "maxLength": 16
+                  }
+                },
+                "additionalProperties": false
+              },
+              "filePaths": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                "minItems": 1,
+                "maxItems": 10
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "siteIcons": {
+          "type": "boolean"
+        },
+        "prefetchIcons": {
+          "type": "boolean"
+        },
+        "fileSnapshots": {
+          "type": "boolean"
+        },
+        "recordingCovers": {
+          "type": "boolean"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+        },
+        "maxItems": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["bundleId", "name"],
+            "properties": {
+              "bundleId": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 255
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 100
+        },
+        "denied": {
+          "type": "boolean"
+        },
+        "storageError": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsImageParams": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsImageResult": {
+      "type": "object",
+      "required": ["image"],
+      "properties": {
+        "image": {
+          "type": "string",
+          "maxLength": 12000000
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsFilePreviewParams": {
+      "type": "object",
+      "required": ["id", "copiedAt", "index", "access"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "copiedAt": {
+          "type": "number"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "access": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "automatic"
+            },
+            {
+              "type": "string",
+              "const": "file"
+            },
+            {
+              "type": "string",
+              "const": "application"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsFilePreviewResult": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "snapshot"
+            },
+            {
+              "type": "string",
+              "const": "ready"
+            },
+            {
+              "type": "string",
+              "const": "unread"
+            },
+            {
+              "type": "string",
+              "const": "needsSettings"
+            },
+            {
+              "type": "string",
+              "const": "settingsOpened"
+            },
+            {
+              "type": "string",
+              "const": "settingsFailed"
+            },
+            {
+              "type": "string",
+              "const": "folder"
+            },
+            {
+              "type": "string",
+              "const": "denied"
+            },
+            {
+              "type": "string",
+              "const": "missing"
+            },
+            {
+              "type": "string",
+              "const": "unsupported"
+            },
+            {
+              "type": "string",
+              "const": "unavailable"
+            },
+            {
+              "type": "string",
+              "const": "mismatch"
+            },
+            {
+              "type": "string",
+              "const": "cancelled"
+            }
+          ]
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 1398104
+        },
+        "icon": {
+          "type": "string",
+          "maxLength": 131072
+        },
+        "sourceApp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsConfigureParams": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "siteIcons": {
+          "type": "boolean"
+        },
+        "prefetchIcons": {
+          "type": "boolean"
+        },
+        "fileSnapshots": {
+          "type": "boolean"
+        },
+        "recordingCovers": {
+          "type": "boolean"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+        },
+        "maxItems": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "confirmReduction": {
+          "type": "boolean"
+        },
+        "addExcluded": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["bundleId", "name"],
+            "properties": {
+              "bundleId": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 255
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 100
+        },
+        "removeExcluded": {
+          "type": "string",
+          "maxLength": 255
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsConfigureResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ClipsActionParams": {
+      "type": "object",
+      "required": ["id", "action"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "attach"
+            },
+            {
+              "type": "string",
+              "const": "pin"
+            },
+            {
+              "type": "string",
+              "const": "delete"
+            },
+            {
+              "type": "string",
+              "const": "copy"
+            },
+            {
+              "type": "string",
+              "const": "paste"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsActionResult": {
+      "type": "object",
+      "required": ["outcome"],
+      "properties": {
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "copied"
+            },
+            {
+              "type": "string",
+              "const": "pasted"
+            },
+            {
+              "type": "string",
+              "const": "fallback"
+            },
+            {
+              "type": "string",
+              "const": "done"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsOutputParams": {
+      "type": "object",
+      "required": ["text", "paste"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000000
+        },
+        "paste": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsOutputResult": {
+      "type": "object",
+      "required": ["outcome"],
+      "properties": {
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "copied"
+            },
+            {
+              "type": "string",
+              "const": "pasted"
+            },
+            {
+              "type": "string",
+              "const": "fallback"
+            },
+            {
+              "type": "string",
+              "const": "done"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsRetryParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ClipsRetryResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ClipsClearParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ClipsClearResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ClipsCloseParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ClipsCloseResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ClipsPreferencesParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ClipsPreferencesResult": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "siteIcons",
+        "prefetchIcons",
+        "fileSnapshots",
+        "recordingCovers",
+        "days",
+        "maxItems",
+        "excluded",
+        "denied",
+        "storageError",
+        "itemCount",
+        "pinnedCount"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "siteIcons": {
+          "type": "boolean"
+        },
+        "prefetchIcons": {
+          "type": "boolean"
+        },
+        "fileSnapshots": {
+          "type": "boolean"
+        },
+        "recordingCovers": {
+          "type": "boolean"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+        },
+        "maxItems": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["bundleId", "name"],
+            "properties": {
+              "bundleId": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 255
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 100
+        },
+        "denied": {
+          "type": "boolean"
+        },
+        "storageError": {
+          "type": "boolean"
+        },
+        "itemCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pinnedCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsOpenParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ClipsOpenResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ClipsIconParams": {
+      "type": "object",
+      "required": ["id", "localOnly"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "localOnly": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsIconResult": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "maxLength": 32768
+        }
+      },
+      "additionalProperties": false
+    },
     "BridgeReadyPost": {
       "type": "object",
       "properties": {},
@@ -15665,6 +16871,36 @@
                       "below": {
                         "type": "number",
                         "minimum": 0
+                      },
+                      "tint": {
+                        "type": "object",
+                        "required": ["red", "green", "blue", "alpha"],
+                        "properties": {
+                          "red": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 255
+                          },
+                          "green": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 255
+                          },
+                          "blue": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 255
+                          },
+                          "alpha": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "selected": {
+                        "type": "boolean"
                       }
                     },
                     "additionalProperties": false
@@ -18012,6 +19248,31 @@
           "additionalProperties": false
         }
       ]
+    },
+    "ClipsChangedEvent": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ClipsTargetEvent": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "maxLength": 255
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsAttachEvent": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 100000
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

@@ -29,14 +29,26 @@ export const GuideRectSchema = Type.Object(
 );
 
 // CSS pixels from the top left. The invisible strips above and below a rounded row belong
-// to its pointer target only. The fill is the focused row's resolved sRGB glass wash.
+// to its pointer target only. The default sRGB wash can be overridden per control.
 const colorChannel = Type.Integer({ minimum: 0, maximum: 255 });
+const hoverTint = Type.Object(
+  {
+    red: colorChannel,
+    green: colorChannel,
+    blue: colorChannel,
+    alpha: Type.Number({ minimum: 0, maximum: 1 }),
+  },
+  { additionalProperties: false },
+);
 const menuRow = Type.Object(
   {
     ...GuideRectSchema.properties,
     radius: Type.Number({ minimum: 0 }),
     above: Type.Number({ minimum: 0 }),
     below: Type.Number({ minimum: 0 }),
+    tint: Type.Optional(hoverTint),
+    // Selected rows and expanded controls keep their own fill and the action cursor.
+    selected: Type.Optional(Type.Boolean()),
   },
   { additionalProperties: false },
 );
@@ -44,10 +56,7 @@ export const MAX_MENU_HOVER_ROWS = 64;
 const menuHover = Type.Object(
   {
     rows: Type.Array(menuRow, { minItems: 1, maxItems: MAX_MENU_HOVER_ROWS }),
-    red: colorChannel,
-    green: colorChannel,
-    blue: colorChannel,
-    alpha: Type.Number({ minimum: 0, maximum: 1 }),
+    ...hoverTint.properties,
   },
   { additionalProperties: false },
 );

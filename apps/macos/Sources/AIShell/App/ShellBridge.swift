@@ -47,8 +47,10 @@ final class ShellBridge {
       shell?.summoner.writeTargets.typesAnswers = post.typing
     case .windowDragRegions(let post): host.setDragRegions(post)
     case .windowMenuHover(let post):
-      guard host.role == .panel || host.role == .settings else { return }
-      host.menuHover.show(post.menu, over: host.webView)
+      let clipboard = host.role == .clipboard && host === shell?.clipboard.host
+      guard host.role == .panel || host.role == .settings || clipboard else { return }
+      if clipboard && shell?.clipboard.isPresented != true { return }
+      host.menuHover.show(post.menu, over: host.webView, clipboard: clipboard)
     case .onboardingSurface(let post): shell?.onboarding.setSurface(post, from: host)
     case .onboardingSelection(let post): shell?.setPracticeSelection(post, from: host)
     case .socketOpen(let post): host.pipe?.open(post)
@@ -152,6 +154,9 @@ final class ShellBridge {
       return try Self.encode(NativeEmpty())
     case .capture:
       return try Self.encode(await shell.captureSelection())
+    case .clipsState, .clipsConfigure, .clipsAction, .clipsImage, .clipsOutput, .clipsClear,
+      .clipsClose, .clipsPreferences, .clipsOpen, .clipsIcon, .clipsRetry, .clipsFilePreview:
+      return try await Self.handleClipboard(call, from: host, document: document, shell: shell)
     case .clipboardRead:
       return try await Self.handleModule(.clipboardRead, shell: shell)
     case .screenshotCapture(let params):

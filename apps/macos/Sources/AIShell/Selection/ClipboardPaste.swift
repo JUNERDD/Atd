@@ -1,5 +1,6 @@
 import AICore
 import AppKit
+import Carbon.HIToolbox
 
 /// Types text into the frontmost app through the general pasteboard and synthesized ⌘V, the
 /// technique text expanders use, since no API inserts text into another app's field; pasting
@@ -70,7 +71,7 @@ enum ClipboardPaste {
     var index = 0
     while let chunk = pace.next(at: .now - start) {
       if start + chunk.due > .now { try? await Task.sleep(until: start + chunk.due) }
-      guard !Task.isCancelled, !input.acted, !ShortcutRelease.isHeld,
+      guard !Task.isCancelled, !input.acted, !ShortcutRelease.isHeld, !IsSecureEventInputEnabled(),
         NSWorkspace.shared.frontmostApplication?.processIdentifier == target.pid
       else {
         outcome = .interrupted
@@ -98,6 +99,40 @@ enum ClipboardPaste {
     return outcome
   }
 
+  /// One PNG or one file URL per item. A non-text target has no caret to
+  /// monitor. Use the same read handshake as an opaque editor, never retry ⌘V.
+  static func paste(
+    _ payloads: [Data], as type: NSPasteboard.PasteboardType, into target: WriteTarget
+  ) async -> TextWriteResult.NotOk.Reason? {
+    guard !payloads.isEmpty else { return .failed }
+    let board = NSPasteboard.general
+    let saved = PasteboardSnapshot(of: board)
+    let handshake = PasteHandshake()
+    let items = handshake.promise(payloads).map { provider in
+      markedItem(provider, type: type)
+    }
+    guard !Task.isCancelled, !ShortcutRelease.isHeld, !IsSecureEventInputEnabled(),
+      SelectionReader.isTrusted,
+      NSWorkspace.shared.frontmostApplication?.processIdentifier == target.pid
+    else { return .interrupted }
+    board.prepareForNewContents(with: .currentHostOnly)
+    guard board.writeObjects(items) else {
+      saved.restore(to: board)
+      return .failed
+    }
+    let written = board.changeCount
+    KeyPress.post(KeyPress.pasteKeyCode(), flags: .maskCommand)
+    let read = await handshake.read(0, within: TypingPace.deadline)
+    if read { try? await Task.sleep(for: readGrace) }
+    if board.changeCount == written {
+      saved.restore(to: board)
+    } else if !read {
+      // A newer user copy must survive a failed paste's fallback.
+      return .interrupted
+    }
+    return read ? nil : .failed
+  }
+
   /// The progress after `chunk`, once the caret shows it in within `limit`; nil when it does not.
   private static func confirm(
     _ chunk: String, from progress: PasteProgress, by caret: FieldCaret, within limit: Duration
@@ -114,12 +149,19 @@ enum ClipboardPaste {
   private static func write(
     _ provider: NSPasteboardItemDataProvider, to pasteboard: NSPasteboard
   ) -> Int {
-    let item = NSPasteboardItem()
-    item.setDataProvider(provider, forTypes: [.string])
-    for marker in markers { item.setData(Data(), forType: marker) }
+    let item = markedItem(provider, type: .string)
     pasteboard.prepareForNewContents(with: .currentHostOnly)
     pasteboard.writeObjects([item])
     return pasteboard.changeCount
+  }
+
+  private static func markedItem(
+    _ provider: NSPasteboardItemDataProvider, type: NSPasteboard.PasteboardType
+  ) -> NSPasteboardItem {
+    let item = NSPasteboardItem()
+    item.setDataProvider(provider, forTypes: [type])
+    for marker in markers { item.setData(Data(), forType: marker) }
+    return item
   }
 }
 

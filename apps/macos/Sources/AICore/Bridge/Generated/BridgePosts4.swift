@@ -66,10 +66,12 @@ public struct WindowMenuHoverPost: Codable, Equatable, Sendable {
       public let radius: Double
       public let above: Double
       public let below: Double
+      public let tint: Tint?
+      public let selected: Bool?
 
       public init(
         x: Double, y: Double, width: Double, height: Double, radius: Double, above: Double,
-        below: Double
+        below: Double, tint: Tint?, selected: Bool?
       ) {
         self.x = x
         self.y = y
@@ -78,6 +80,8 @@ public struct WindowMenuHoverPost: Codable, Equatable, Sendable {
         self.radius = radius
         self.above = above
         self.below = below
+        self.tint = tint
+        self.selected = selected
       }
 
       public init(from decoder: any Decoder) throws {
@@ -89,6 +93,21 @@ public struct WindowMenuHoverPost: Codable, Equatable, Sendable {
         radius = try container.number(.radius, minimum: 0)
         above = try container.number(.above, minimum: 0)
         below = try container.number(.below, minimum: 0)
+        tint = try container.optional(.tint) { try container.value($0, Tint.self) }
+        selected = try container.optional(.selected) { try container.boolean($0) }
+      }
+
+      public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(x, forKey: .x)
+        try container.encode(y, forKey: .y)
+        try container.encode(width, forKey: .width)
+        try container.encode(height, forKey: .height)
+        try container.encode(radius, forKey: .radius)
+        try container.encode(above, forKey: .above)
+        try container.encode(below, forKey: .below)
+        try container.encodeIfPresent(tint, forKey: .tint)
+        try container.encodeIfPresent(selected, forKey: .selected)
       }
 
       private enum CodingKeys: String, CodingKey, CaseIterable {
@@ -99,6 +118,37 @@ public struct WindowMenuHoverPost: Codable, Equatable, Sendable {
         case radius
         case above
         case below
+        case tint
+        case selected
+      }
+
+      public struct Tint: Codable, Equatable, Sendable {
+        public let red: Int
+        public let green: Int
+        public let blue: Int
+        public let alpha: Double
+
+        public init(red: Int, green: Int, blue: Int, alpha: Double) {
+          self.red = red
+          self.green = green
+          self.blue = blue
+          self.alpha = alpha
+        }
+
+        public init(from decoder: any Decoder) throws {
+          let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+          red = try container.integer(.red, minimum: 0, maximum: 255)
+          green = try container.integer(.green, minimum: 0, maximum: 255)
+          blue = try container.integer(.blue, minimum: 0, maximum: 255)
+          alpha = try container.number(.alpha, minimum: 0, maximum: 1)
+        }
+
+        private enum CodingKeys: String, CodingKey, CaseIterable {
+          case red
+          case green
+          case blue
+          case alpha
+        }
       }
     }
   }

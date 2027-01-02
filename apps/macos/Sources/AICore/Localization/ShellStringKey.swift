@@ -8,6 +8,7 @@ public enum ShellStringKey: String, CaseIterable, Sendable {
   case windowSettingsLoading = "window.settings.loading"
   case windowOnboardingTitle = "window.onboarding.title"
 
+  case menuClipboard = "menu.clipboard"
   case menuShowPanel = "menu.showPanel"
   case menuHidePanel = "menu.hidePanel"
   case menuShowMiniPanel = "menu.showMiniPanel"

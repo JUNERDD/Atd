@@ -3,6 +3,7 @@ import type { SettingsSectionId } from './settings-sections';
 
 export const GENERAL_FEATURES = {
   selectionToolbar: { page: 'selectionToolbar', label: 'selectionToolbar.title' },
+  clipboard: { page: 'clipboard', label: 'clipboard:title' },
   notifications: { page: 'notifications', label: 'notifications.title' },
   capture: { page: 'capture', label: 'general.capture' },
   keyboard: { page: 'keyboard', label: 'general.keyboard' },

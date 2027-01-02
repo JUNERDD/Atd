@@ -10,6 +10,7 @@
  * it imports nothing but TypeBox and its sibling contract files (by their `.ts` names) and uses only
  * erasable TypeScript syntax.
  */
+import { NativeClipboardCalls } from './clipboard-calls.ts';
 import { Type, type TSchema } from 'typebox';
 import { NativeCaptureCalls } from './capture-calls.ts';
 import { CaptureResultSchema, NativeCaptureTextCalls } from './capture-text-calls.ts';
@@ -53,18 +54,19 @@ export {
 export type { SaveContent } from './file-calls.ts';
 
 /**
- * Reserved registration ids: the panel toggle, the screenshot and the screen recording. Every
+ * Reserved registration ids: the panel, clipboard history, screenshot and screen recording. Every
  * other registration is a command shortcut registered under its own id (agent-contracts
  * `CommandShortcut.id`, never one of these or a command id); the page maps it back to its command
  * when `shortcut.command` fires. The shell's hot-key mapping (`SummonTrigger`) reads these ids
  * from the generated contract.
  */
 export const PANEL_SHORTCUT_ID = 'togglePanel';
+export const CLIPBOARD_SHORTCUT_ID = 'openClipboard';
 export const SCREENSHOT_SHORTCUT_ID = 'captureScreenshot';
 export const RECORD_SHORTCUT_ID = 'recordScreen';
 
-/** The most registrations `shortcuts.set` takes: the three above plus the command shortcuts. */
-export const MAX_SHORTCUT_REGISTRATIONS = 256;
+/** Reserve a slot for each app action without reducing the 253 command shortcut slots. */
+export const MAX_SHORTCUT_REGISTRATIONS = 257;
 
 export const ShortcutRegistrationSchema = Type.Object(
   {
@@ -316,4 +318,5 @@ export const NativeCalls = {
   ...NativeCaptureTextCalls,
   ...NativePanelModalCalls,
   ...NativeDiagnosticsCalls,
+  ...NativeClipboardCalls,
 } satisfies Record<string, { params: TSchema; result: TSchema }>;

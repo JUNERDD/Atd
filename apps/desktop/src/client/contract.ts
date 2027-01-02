@@ -5,6 +5,7 @@ import type {
   QueueState,
   TelemetryPanelEntry,
 } from '@atd/agent-contracts';
+import type { CallParams, CallResult } from '../native-bridge/client';
 import type { AgentBridge } from './agent/bridge';
 import type { AddonsBridge } from './addons-contract';
 import type { AppsBridge } from './apps-contract';
@@ -25,6 +26,31 @@ import type {
 } from './save-location-contract';
 import type { MiniPanelOpenOn, PanelPlacement, SettingsBridge } from './settings-contract';
 import type { TelemetryBridge } from './telemetry';
+
+export interface ClipboardControls<T> {
+  read(): Promise<T>;
+  configure(params: CallParams<'clips.configure'>): Promise<CallResult<'clips.configure'>>;
+  retry(): Promise<CallResult<'clips.retry'>>;
+  clear(): Promise<CallResult<'clips.clear'>>;
+  /** Notify immediately on subscription and when history or preferences change. */
+  subscribe(listener: () => void): () => void;
+}
+
+export interface ClipboardSettingsBridge extends ClipboardControls<
+  CallResult<'clips.preferences'>
+> {
+  open(): Promise<CallResult<'clips.open'>>;
+}
+
+export interface ClipboardBridge extends ClipboardControls<CallResult<'clips.state'>> {
+  onTarget(listener: (target: string | undefined) => void): () => void;
+  image(id: string): Promise<string>;
+  filePreview(params: CallParams<'clips.filePreview'>): Promise<CallResult<'clips.filePreview'>>;
+  icon(params: CallParams<'clips.icon'>): Promise<string | undefined>;
+  action(params: CallParams<'clips.action'>): Promise<CallResult<'clips.action'>>;
+  output(text: string, paste: boolean): Promise<CallResult<'clips.output'>>;
+  close(): Promise<CallResult<'clips.close'>>;
+}
 
 export type {
   OnboardingBridge,
@@ -196,6 +222,9 @@ export interface ViewsBridge {
  * installs it as `window.desktop` (`src/native-host`); tests install their own.
  */
 export interface DesktopBridge {
+  clipboard?: ClipboardBridge;
+  clipboardSettings?: ClipboardSettingsBridge;
+  onClipboardAttach?: (listener: (text?: string) => void) => () => void;
   /** The OS as a Node platform name. */
   readonly platform: string;
   /** Pauses native shortcuts until the returned release runs. Absent in renderer-only tests. */

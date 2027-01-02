@@ -42,7 +42,7 @@ extension ScreenshotTaker {
     options.commands?.textCommands = textCommands
     options.commands?.textRuns = textRuns
     options.commands?.copyImage = { image, scale in
-      arbiter.writeClipboard(as: .screenshot) {
+      arbiter.writeCapture(as: .screenshot) {
         CaptureExport.copy(image, pixelScale: scale, to: $0)
       }
     }
@@ -184,7 +184,7 @@ extension ScreenshotTaker {
         regions.remember(
           capture.selection, displayID: capture.displayID, displayFrame: capture.displayFrame)
       }
-      if arbiter.writeClipboard(as: .screenshot, { CaptureExport.copy(capture, to: $0) }) {
+      if arbiter.writeCapture(as: .screenshot, { CaptureExport.copy(capture, to: $0) }) {
         showCopied?()
       }
       return .cancelled
@@ -268,7 +268,7 @@ extension ScreenshotTaker {
     Task { [weak self, arbiter] in
       guard
         let clipboard = await CaptureExport.longScreenshotClipboard(shot.image, scale: shot.scale),
-        arbiter.writeClipboard(as: .screenshot, { CaptureExport.copy(clipboard, to: $0) })
+        arbiter.writeCapture(as: .screenshot, { CaptureExport.copy(clipboard, to: $0) })
       else { return NSSound.beep() }
       self?.showCopied?()
     }
@@ -307,7 +307,7 @@ extension ScreenshotTaker {
       image: NSImage(cgImage: cgImage, size: logicalSize), logicalSize: logicalSize, origin: origin,
       onCopy: { [weak self] in
         guard let self else { return false }
-        return arbiter.writeClipboard(as: .screenshot) {
+        return arbiter.writeCapture(as: .screenshot) {
           CaptureExport.copy(cgImage, pixelScale: pixelScale, to: $0)
         }
       },

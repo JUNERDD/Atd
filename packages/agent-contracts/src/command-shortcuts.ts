@@ -28,6 +28,7 @@ export const MAX_COMMAND_SHORTCUTS = 8;
  */
 export const RESERVED_SHORTCUT_IDS = [
   'togglePanel',
+  'openClipboard',
   'captureScreenshot',
   'recordScreen',
 ] as const satisfies readonly (keyof ShortcutBindingsWire)[];

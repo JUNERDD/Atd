@@ -6,32 +6,32 @@ type Menu = NonNullable<PostParams<'window.menuHover'>['menu']>;
 // Only flat lists with a common neutral focus background. Submenu grace areas and commands
 // with a separate text input keep their component's own highlighting.
 const SURFACE = '.model-picker, [role="menu"], [role="listbox"]';
-const ROW =
+export const MENU_ROWS =
   '.menu-hit-area:enabled, [role^="menuitem"]:not([data-disabled]), [data-slot="select-item"]:not([data-disabled])';
 
-function rowBounds(item: HTMLElement) {
+export function hoverBounds(item: HTMLElement) {
   const { x, y, width, height } = item.getBoundingClientRect();
   const radius = parseFloat(getComputedStyle(item).borderTopLeftRadius);
+  return { x, y, width, height, radius, above: 0, below: 0 };
+}
+
+export function menuRowBounds(item: HTMLElement) {
   const hit = getComputedStyle(item, '::before');
   return {
-    x,
-    y,
-    width,
-    height,
-    radius,
-    above: Math.max(0, -parseFloat(hit.top)),
-    below: Math.max(0, -parseFloat(hit.bottom)),
+    ...hoverBounds(item),
+    above: Math.max(0, -parseFloat(hit.top) || 0),
+    below: Math.max(0, -parseFloat(hit.bottom) || 0),
   };
 }
 
 // WebKit can serialize a resolved color-mix in several color spaces. Ask the browser for its
 // sRGB bytes once per menu, keeping the shell independent of the theme and its token syntax.
-function menuFill(item: HTMLElement) {
+export function hoverFill(background: string) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1;
   const context = canvas.getContext('2d');
   if (!context) return null;
-  context.fillStyle = getComputedStyle(item).backgroundColor;
+  context.fillStyle = background;
   context.fillRect(0, 0, 1, 1);
   const [red, green, blue, opacity] = context.getImageData(0, 0, 1, 1).data;
   if (!opacity || opacity === 255 || red === undefined || green === undefined || blue === undefined)
@@ -39,7 +39,7 @@ function menuFill(item: HTMLElement) {
   return { red, green, blue, alpha: opacity / 255 };
 }
 
-function visibleRow(row: Menu['rows'][number], bounds: DOMRect) {
+export function visibleRow(row: ReturnType<typeof hoverBounds>, bounds: DOMRect) {
   return (
     Object.values(row).every(Number.isFinite) &&
     row.width > 0 &&
@@ -97,20 +97,20 @@ export function installMenuHover(bridge: NativeBridge) {
       !(focused instanceof HTMLElement) ||
       focused === document.body ||
       !focused.contains(event.target) ||
-      !focused.matches(ROW)
+      !focused.matches(MENU_ROWS)
     )
       return;
     const surface = focused.closest<HTMLElement>(SURFACE);
     if (!surface?.classList.contains('surface-glass') || surface.dataset.state !== 'open') return;
     if (surface.getAnimations().some((animation) => animation.playState === 'running')) return;
     if (surface.querySelector('[aria-haspopup="menu"], [data-variant="destructive"]')) return;
-    const items = [...surface.querySelectorAll<HTMLElement>(ROW)];
+    const items = [...surface.querySelectorAll<HTMLElement>(MENU_ROWS)];
     if (items.length < 2 || items.length > MAX_MENU_HOVER_ROWS) return;
     // A clipped or scrolling menu keeps the page's own hit testing and clipping.
     const bounds = surface.getBoundingClientRect();
-    const rows = items.map(rowBounds);
+    const rows = items.map(menuRowBounds);
     if (!rows.every((row) => visibleRow(row, bounds))) return;
-    const fill = menuFill(focused);
+    const fill = hoverFill(getComputedStyle(focused).backgroundColor);
     if (!fill) return;
     active = { surface, items, rows };
     for (const item of items) {

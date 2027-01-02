@@ -2,55 +2,55 @@
   "sourceLanguage" : "en",
   "strings" : {
     "NSDesktopFolderUsageDescription" : {
-      "comment" : "Privacy prompt the first time an attached file is in the Desktop folder or a screen recording is saved there",
+      "comment" : "Purpose of Desktop access for task attachments, clipboard previews and saving screen recordings",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atd reads a file in your Desktop folder only when you attach it, and saves a screen recording there only when you choose it."
+            "value" : "Atd reads files on your Desktop when you add them to a task or preview them in Clipboard History. It saves screen recordings there only if you choose that location."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅在你附加“桌面”中的文件时，Atd 才会读取它；仅在你选择保存到“桌面”时，Atd 才会把录屏存到那里。"
+            "value" : "你将“桌面”中的文件加入任务或在剪贴板历史中预览时，Atd 会读取该文件。仅当你指定此位置时，Atd 才会在这里保存录屏。"
           }
         }
       }
     },
     "NSDocumentsFolderUsageDescription" : {
-      "comment" : "Privacy prompt the first time an attached file is in the Documents folder or a screen recording is saved there",
+      "comment" : "Purpose of Documents access for task attachments, clipboard previews and saving screen recordings",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atd reads a file in your Documents folder only when you attach it, and saves a screen recording there only when you choose it."
+            "value" : "Atd reads files in Documents when you add them to a task or preview them in Clipboard History. It saves screen recordings there only if you choose that location."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅在你附加“文稿”中的文件时，Atd 才会读取它；仅在你选择保存到“文稿”时，Atd 才会把录屏存到那里。"
+            "value" : "你将“文稿”中的文件加入任务或在剪贴板历史中预览时，Atd 会读取该文件。仅当你指定此位置时，Atd 才会在这里保存录屏。"
           }
         }
       }
     },
     "NSDownloadsFolderUsageDescription" : {
-      "comment" : "Privacy prompt the first time an attached file is in the Downloads folder or a screen recording is saved there",
+      "comment" : "Purpose of Downloads access for task attachments, clipboard previews and saving screen recordings",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atd reads a file in your Downloads folder only when you attach it, and saves a screen recording there only when you choose it."
+            "value" : "Atd reads files in Downloads when you add them to a task or preview them in Clipboard History. It saves screen recordings there only if you choose that location."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅在你附加“下载”中的文件时，Atd 才会读取它；仅在你选择保存到“下载”时，Atd 才会把录屏存到那里。"
+            "value" : "你将“下载”中的文件加入任务或在剪贴板历史中预览时，Atd 会读取该文件。仅当你指定此位置时，Atd 才会在这里保存录屏。"
           }
         }
       }

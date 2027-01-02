@@ -91,6 +91,12 @@
       "skills": "skill skills create with ai instructions",
       "subagents": "subagent subagents agent roles delegate specialist",
       "mcp": "mcp server servers tools model context protocol stdio http oauth",
+      "clipboardShortcut": "open clipboard history quick paste hotkey keybinding",
+      "clipboardRecord": "clipboard history recording pause resume enable disable copy privacy",
+      "clipboardRetention": "clipboard history retention expiry days pinned weeks months year no time limit never expire",
+      "clipboardLimit": "clipboard history item count limit maximum capacity unlimited storage",
+      "clipboardExcluded": "clipboard exclude apps ignore sensitive privacy",
+      "clipboardClear": "clear delete remove clipboard history pinned",
       "selectionToolbar": "selection select text highlight toolbar popup popclip ask accessibility device control data access",
       "selectionToolbarActivation": "hold key option command shift press twice toggle switch modifier activation trigger toolbar selection shortcut hotkey",
       "selectionToolbarHud": "hud status overlay indicator toggle on off listening bottom screen drag hide",
@@ -594,6 +600,11 @@
         "label": "Show or hide panel",
         "description": "Show or hide the Atd panel from any app.",
         "shortcut": "Panel shortcut"
+      },
+      "openClipboard": {
+        "label": "Open Clipboard History",
+        "shortcut": "Clipboard shortcut",
+        "description": "Open Clipboard History from any app without turning on recording."
       },
       "captureScreenshot": {
         "label": "Take screenshot",

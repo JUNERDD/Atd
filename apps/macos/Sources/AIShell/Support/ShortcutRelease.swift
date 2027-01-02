@@ -14,8 +14,13 @@ enum ShortcutRelease {
   /// transfers even when their shortcut has been released.
   private static var mainKeys: Set<CGKeyCode> = []
   private static var observingModifiers = false
-  private static var knownModifiers: NSEvent.ModifierFlags = []
-  private static var heldModifiers: NSEvent.ModifierFlags = []
+  private static var releasedModifiers: NSEvent.ModifierFlags = []
+  private static let modifiers: [(flag: NSEvent.ModifierFlags, left: Int, right: Int)] = [
+    (.command, kVK_Command, kVK_RightCommand),
+    (.shift, kVK_Shift, kVK_RightShift),
+    (.option, kVK_Option, kVK_RightOption),
+    (.control, kVK_Control, kVK_RightControl),
+  ]
 
   static func pressed(_ key: CGKeyCode) { mainKeys.insert(key) }
 
@@ -26,31 +31,23 @@ enum ShortcutRelease {
   /// Losing that coverage discards releases that could otherwise hide a later unseen press.
   static func setModifierObservation(active: Bool) {
     observingModifiers = active
-    if !active {
-      knownModifiers = []
-      heldModifiers = []
-    }
+    if !active { releasedModifiers = [] }
   }
 
   static func modifiersChanged(_ event: NSEvent) {
     guard observingModifiers, event.type == .flagsChanged, !KeyPress.isSynthesized(event) else {
       return
     }
-    let modifier: NSEvent.ModifierFlags
-    switch Int(event.keyCode) {
-    case kVK_Command, kVK_RightCommand: modifier = .command
-    case kVK_Shift, kVK_RightShift: modifier = .shift
-    case kVK_Option, kVK_RightOption: modifier = .option
-    case kVK_Control, kVK_RightControl: modifier = .control
-    default: return
+    let key = Int(event.keyCode)
+    guard let modifier = modifiers.first(where: { $0.left == key || $0.right == key }) else {
+      return
     }
     // Other families in this event can be stale. The changed family's aggregate bit remains
     // set when one side is released while the other is still held.
-    knownModifiers.insert(modifier)
-    if event.modifierFlags.contains(modifier) {
-      heldModifiers.insert(modifier)
+    if event.modifierFlags.contains(modifier.flag) {
+      releasedModifiers.remove(modifier.flag)
     } else {
-      heldModifiers.remove(modifier)
+      releasedModifiers.insert(modifier.flag)
     }
   }
 
@@ -60,9 +57,13 @@ enum ShortcutRelease {
   }
 
   private static var isHeldForHandoff: Bool {
-    let flags =
-      (rawModifierFlags & ~UInt64(knownModifiers.rawValue)) | UInt64(heldModifiers.rawValue)
-    return mainKeyHeld || CopyFallback.shortcutModifiersHeld(flags)
+    // A missed flagsChanged must not latch a press after both event sources report it up.
+    // A release discounts only stale aggregate flags. Either side still down blocks transfer.
+    let flags = rawModifierFlags & ~UInt64(releasedModifiers.rawValue)
+    if mainKeyHeld || CopyFallback.shortcutModifiersHeld(flags) { return true }
+    return modifiers.contains { modifier in
+      keyIsDown(CGKeyCode(modifier.left)) || keyIsDown(CGKeyCode(modifier.right))
+    }
   }
 
   private static var rawModifierFlags: UInt64 {
@@ -72,10 +73,12 @@ enum ShortcutRelease {
   private static var mainKeyHeld: Bool {
     // A release may go to another app, or the shortcut may be unregistered while held. Poll
     // only the keys already observed, without needing a global ordinary-key press monitor.
-    mainKeys = mainKeys.filter { key in
-      sources.contains { CGEventSource.keyState($0, key: key) }
-    }
+    mainKeys = mainKeys.filter { keyIsDown($0) }
     return !mainKeys.isEmpty
+  }
+
+  private static func keyIsDown(_ key: CGKeyCode) -> Bool {
+    sources.contains { CGEventSource.keyState($0, key: key) }
   }
 
   /// Focus transfers and shortcut re-registration may trust an observed modifier release even

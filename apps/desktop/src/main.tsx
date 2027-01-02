@@ -25,6 +25,7 @@ import.meta.hot?.dispose(disposeColorScheme);
 const windowKind = (() => {
   const { hash } = window.location;
   if (hash === '#settings' || hash.startsWith('#settings?')) return 'settings';
+  if (hash === '#clipboard') return 'clipboard';
   if (hash === '#onboarding') return 'onboarding';
   if (hash.startsWith('#view?')) return 'view';
   return 'panel';
@@ -42,7 +43,7 @@ async function renderWindow(native: NativeBridge) {
   // Start importing snapshot modules in parallel with native host hydration so dev module fetches
   // never wait behind the host's startup race before kicking off.
   const settingsModule =
-    windowKind === 'panel' || windowKind === 'settings'
+    windowKind === 'panel' || windowKind === 'settings' || windowKind === 'clipboard'
       ? import('./features/settings/use-settings')
       : null;
   const serviceModule = windowKind === 'panel' ? import('./features/service/use-service') : null;
@@ -103,9 +104,11 @@ async function renderWindow(native: NativeBridge) {
           title={
             windowKind === 'settings'
               ? i18n.t('window.loading')
-              : windowKind === 'view'
-                ? i18n.t('view.loading', { ns: 'tasks' })
-                : i18n.t('panelLoading', { ns: 'common' })
+              : windowKind === 'clipboard'
+                ? i18n.t('title', { ns: 'clipboard' })
+                : windowKind === 'view'
+                  ? i18n.t('view.loading', { ns: 'tasks' })
+                  : i18n.t('panelLoading', { ns: 'common' })
           }
         />
       </output>
@@ -150,6 +153,10 @@ async function loadWindowRoot() {
   if (windowKind === 'settings') {
     const module = await import('./features/settings/settings-window');
     return module.SettingsWindow;
+  }
+  if (windowKind === 'clipboard') {
+    const module = await import('./features/clipboard/clipboard-window');
+    return module.ClipboardWindow;
   }
   if (windowKind === 'onboarding') {
     const module = await import('./features/onboarding/onboarding-window');

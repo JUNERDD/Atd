@@ -12,6 +12,13 @@ import CoreGraphics
 final class SettingsWindowTracker {
   nonisolated static let bundleIdentifier = "com.apple.systempreferences"
 
+  static var isFrontmost: Bool {
+    NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundleIdentifier
+  }
+
+  var isShowingSettings: Bool { frame != nil && Self.activeWindowFrame() != nil }
+  private(set) var hasShownWindow = false
+
   var onChange: ((CGRect?) -> Void)?
   var onQuit: (() -> Void)?
 
@@ -45,6 +52,7 @@ final class SettingsWindowTracker {
     termination = nil
     frame = nil
     reported = false
+    hasShownWindow = false
   }
 
   private func tick() {
@@ -52,6 +60,7 @@ final class SettingsWindowTracker {
     guard !reported || next != frame else { return }
     reported = true
     frame = next
+    if next != nil { hasShownWindow = true }
     onChange?(next)
   }
 

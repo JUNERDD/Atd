@@ -12,6 +12,7 @@ extension ShellController {
     return AppMenuActions(
       showPanel: { [weak self] in self?.showPanel(entry: .statusItem) },
       hidePanel: { [weak self] in self?.hidePanel() },
+      openClipboard: { [weak self] in self?.clipboard.open() },
       openSettings: { [weak self] in self?.openSettings(commandId: nil, section: nil) },
       openOnboarding: { [weak self] in self?.openOnboarding() },
       openPanelModals: hasPanelModals ? { [weak self] in self?.openPanelModals() } : nil,
@@ -61,6 +62,7 @@ extension ShellController {
     taskActivity.refresh()
     NSApp.mainMenu = AppMenus.mainMenu(menuActions)
     panel.setTitle(ShellStrings.shared.text(.windowPanelTitle))
+    clipboard.updateTitle()
     settings.setTitle(ShellStrings.shared.text(.windowSettingsTitle))
     onboarding.setTitle(ShellStrings.shared.text(.windowOnboardingTitle))
     // Notification actions are worded when registered: at launch and on every change.
@@ -85,6 +87,8 @@ extension ShellController {
     let host: WebViewHost? =
       if panel.isKey {
         panelHost
+      } else if clipboard.isKey {
+        clipboard.host
       } else if settings.isKey {
         settings.host
       } else if onboarding.isKey {

@@ -5,7 +5,7 @@ import type { ServiceBridge, ServiceEvent } from '../client/service/ipc';
 import type { NativeBridge } from '../native-bridge/client';
 import type { NativeConnection } from './native-connection';
 
-type HostSurface = 'panel' | 'settings' | 'onboarding' | 'view';
+export type HostSurface = 'panel' | 'settings' | 'onboarding' | 'view' | 'clipboard';
 
 /**
  * The service event an invalidation frame raises in a window, or null when it raises none. A

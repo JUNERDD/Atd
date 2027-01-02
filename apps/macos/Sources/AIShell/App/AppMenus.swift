@@ -5,6 +5,7 @@ import AppKit
 struct AppMenuActions {
   var showPanel: () -> Void
   var hidePanel: () -> Void
+  var openClipboard: () -> Void = {}
   var openSettings: () -> Void
   var openOnboarding: () -> Void
   /// Reopens the main-panel feature modals deck; nil while no reopenable modals exist.
@@ -45,6 +46,7 @@ enum AppMenus {
     var items: [NSMenuItem] = [
       ActionMenuItem(strings.text(.menuShowPanel), actions.showPanel),
       ActionMenuItem(strings.text(.menuHidePanel), actions.hidePanel),
+      ActionMenuItem(strings.text(.menuClipboard), actions.openClipboard),
       ActionMenuItem(strings.text(.menuShowMiniPanel), isOn: actions.miniPanelShown) {
         actions.setMiniPanelShown(!actions.miniPanelShown())
       },

@@ -14,6 +14,7 @@ public final class ShellController {
   let panelHost: WebViewHost
   var shownComputerTaskId: String?
   let panel: PanelWindowController
+  lazy var clipboard = ClipboardWindow(shell: self)
   let settings: SettingsWindowController
   let onboarding: OnboardingWindowController
   var launchPresentation = LaunchPresentation(revealPanel: false)
@@ -129,14 +130,14 @@ public final class ShellController {
     self.computerHost = computerHost
     let computer = Self.makeComputer(host: computerHost, arbiter: arbiter, defaults: defaults)
     self.computer = computer
-    let systemPanels = SystemPanels(
-      lowerPanel: { panel.lowerForSystemPanel() },
-      restorePanel: { panel.restoreAfterSystemPanel() },
-      arbiter: arbiter)
-    self.systemPanels = systemPanels
-    PermissionGuide.shared.onActiveChange = { open in
+    let coverPanels: (Bool) -> Void = { [weak bridge] open in
       open ? panel.lowerForSystemPanel() : panel.restoreAfterSystemPanel()
+      bridge?.shell?.clipboard.setCovered(open)
     }
+    let systemPanels = SystemPanels(
+      lowerPanel: { coverPanels(true) }, restorePanel: { coverPanels(false) }, arbiter: arbiter)
+    self.systemPanels = systemPanels
+    PermissionGuide.shared.onActiveChange = coverPanels
     artifacts = ArtifactActions(
       services: services, downloads: ArtifactActions.downloadsFolder(),
       confirmations: confirmations, arbiter: arbiter)
@@ -162,7 +163,8 @@ public final class ShellController {
       services: services, confirmations: confirmations, systemPanels: systemPanels)
     summoner = Summoner(
       panel: panel, panelHost: panelHost, systemPanels: systemPanels, trust: trust,
-      isCapturing: { screenshots.isCapturing }, arbiter: arbiter)
+      isCapturing: { screenshots.isCapturing }, arbiter: arbiter,
+      showClipboard: { [weak bridge] in bridge?.shell?.clipboard.open() })
     toolbar = SelectionToolbarController(trust: trust, services: services)
     miniPanel = MiniPanelController(defaults: defaults)
     // After the panel's web view: WebKit's static data store API needs one to exist.
@@ -234,6 +236,7 @@ public final class ShellController {
     startComputer()
     updater.start()
     miniPanel.start()
+    clipboard.history.start()
     trust.start()
     screenRecording.start()
     StaleGrantRecovery.start(
@@ -245,6 +248,7 @@ public final class ShellController {
     ) { [weak self] _ in MainActor.assumeIsolated { self?.applyLanguage() } }
     panelHost.setState(.windowVisibility(.init(visible: false)))
     panelHost.load()
+    Task(priority: .utility) { [weak self] in self?.clipboard.prewarm() }
   }
 
   // MARK: Summons
@@ -335,6 +339,7 @@ public final class ShellController {
   /// A state event for every page, so a window opened later still learns the latest value.
   func broadcast(_ event: NativeEvent) {
     panelHost.setState(event)
+    clipboard.host?.setState(event)
     settings.host?.setState(event)
     onboarding.host?.setState(event)
   }

@@ -78,22 +78,35 @@ enum CaptureExport {
 
   /// Puts the annotated screenshot on `pasteboard` at the display's full pixel size, as PNG and
   /// TIFF (what most apps read), sized in points so it pastes at screen size.
-  static func copy(_ capture: CaptureConfirmation, to pasteboard: NSPasteboard) {
+  static func copy(_ capture: CaptureConfirmation, to pasteboard: NSPasteboard) -> CaptureCopy? {
     copy(capture.image, pixelScale: capture.pixelScale, to: pasteboard)
   }
 
   /// Puts `image` on `pasteboard` at its full pixel size, as PNG and TIFF, sized in points at
   /// `pixelScale` pixels per point.
-  static func copy(_ cgImage: CGImage, pixelScale: CGFloat, to pasteboard: NSPasteboard) {
+  static func copy(_ cgImage: CGImage, pixelScale: CGFloat, to pasteboard: NSPasteboard)
+    -> CaptureCopy?
+  {
     let image = NSBitmapImageRep(cgImage: cgImage)
     image.size = NSSize(
       width: CGFloat(cgImage.width) / pixelScale, height: CGFloat(cgImage.height) / pixelScale)
+    return copy(
+      png: image.representation(using: .png, properties: [:]), tiff: image.tiffRepresentation,
+      to: pasteboard)
+  }
+
+  /// Reuse the representation the pasteboard accepted. Never read the general
+  /// pasteboard back after releasing the claim, when another app may own it.
+  static func copy(png: Data?, tiff: Data?, to pasteboard: NSPasteboard) -> CaptureCopy? {
+    guard png != nil || tiff != nil else { return nil }
     pasteboard.clearContents()
-    pasteboard.declareTypes([.png, .tiff], owner: nil)
-    if let png = image.representation(using: .png, properties: [:]) {
-      pasteboard.setData(png, forType: .png)
-    }
-    if let tiff = image.tiffRepresentation { pasteboard.setData(tiff, forType: .tiff) }
+    var types: [NSPasteboard.PasteboardType] = []
+    if png != nil { types.append(.png) }
+    if tiff != nil { types.append(.tiff) }
+    pasteboard.declareTypes(types, owner: nil)
+    let writtenPNG = png.flatMap { pasteboard.setData($0, forType: .png) ? $0 : nil }
+    let writtenTIFF = tiff.flatMap { pasteboard.setData($0, forType: .tiff) ? $0 : nil }
+    return (writtenPNG ?? writtenTIFF).map(CaptureCopy.screenshot)
   }
 
   /// Writes `image` into `folder` under the screenshot's name and returns the file.

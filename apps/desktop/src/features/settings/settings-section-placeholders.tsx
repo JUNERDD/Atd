@@ -42,7 +42,7 @@ export function GeneralSectionPlaceholder({ label }: { label: string }) {
         <div className="settings-shortcut-group">
           <TextPlaceholder width="quarter" />
           <Card size="sm" className="settings-card">
-            <ItemsPlaceholder count={4} size="sm" media="icon" description={false} inCard />
+            <ItemsPlaceholder count={5} size="sm" media="icon" description={false} inCard />
           </Card>
         </div>
         <div className="settings-shortcut-group">

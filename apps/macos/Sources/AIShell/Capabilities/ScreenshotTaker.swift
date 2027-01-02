@@ -261,7 +261,7 @@ final class ScreenshotTaker {
         request.toolbar && confirmed.launch == nil
         ? confirmAction(request.fromComposer) : .attach
       if action == .copy {
-        if arbiter.writeClipboard(as: .screenshot, { CaptureExport.copy(capture, to: $0) }) {
+        if arbiter.writeCapture(as: .screenshot, { CaptureExport.copy(capture, to: $0) }) {
           showCopied?()
         }
         return (.cancelled, nil)
@@ -269,7 +269,7 @@ final class ScreenshotTaker {
       let imported = try await library.importCapture(
         capture, capturedAt: confirmed.capturedAt, snapshot: confirmed.snapshot)
       if action == .attachAndCopy {
-        _ = arbiter.writeClipboard(as: .screenshot) { CaptureExport.copy(capture, to: $0) }
+        _ = arbiter.writeCapture(as: .screenshot) { CaptureExport.copy(capture, to: $0) }
       }
       return (
         .attached(

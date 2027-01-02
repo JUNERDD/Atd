@@ -1,4 +1,10 @@
-import { doubleTapModifier, keyedShortcuts, type CommandShortcut } from '@atd/agent-contracts';
+import {
+  doubleTapModifier,
+  keyedShortcuts,
+  RESERVED_SHORTCUT_IDS,
+  type CommandShortcut,
+  type GlobalShortcutAction,
+} from '@atd/agent-contracts';
 import i18n from '../i18n';
 import type { CommandLaunch } from '../client/agent/bridge';
 import { argumentOverrides } from '../client/agent/command-arguments';
@@ -8,6 +14,7 @@ import { withOutputAction } from '../client/agent/run-output';
 import { errorMessage } from '../client/agent/validation';
 import type { NativeBridge, ShortcutResult } from '../native-bridge/client';
 import {
+  CLIPBOARD_SHORTCUT_ID,
   MAX_SHORTCUT_REGISTRATIONS,
   PANEL_SHORTCUT_ID,
   RECORD_SHORTCUT_ID,
@@ -21,12 +28,13 @@ type RegistrationFailure = Extract<ShortcutResult, { registered: false }>['reaso
 /** Whether the shell holds each of the app's own global shortcuts. */
 export interface GlobalShortcutState {
   panelAvailable: boolean;
+  clipboardAvailable: boolean | null;
   screenshotAvailable: boolean;
   recordAvailable: boolean;
 }
 
-/** Command shortcuts the shell can take beside the app's own three (`MAX_SHORTCUT_REGISTRATIONS`). */
-const MAX_COMMAND_REGISTRATIONS = MAX_SHORTCUT_REGISTRATIONS - 3;
+/** Command shortcuts the shell can take beside the app's own shortcuts (`MAX_SHORTCUT_REGISTRATIONS`). */
+const MAX_COMMAND_REGISTRATIONS = MAX_SHORTCUT_REGISTRATIONS - RESERVED_SHORTCUT_IDS.length;
 
 /** A command shortcut the shell registers, under the shortcut's id, with the command it runs. */
 export interface ShortcutRegistration {
@@ -77,7 +85,7 @@ export interface ShortcutSync {
 
 /**
  * The panel's side of the global shortcuts. The shell registers whatever set the panel pushes (the
- * panel, screenshot and record-screen shortcuts plus each keyed shortcut of each enabled command, registered
+ * global app shortcuts plus each keyed shortcut of each enabled command, registered
  * under the shortcut's own id) and reports every item; conflicts between the app's own shortcuts
  * stay with the service and the settings checks. `commands.errors` takes each registration
  * failure under the shortcut's id and each launch failure under the command's id. A command
@@ -100,11 +108,7 @@ export function nativeShortcuts(
   messages: WindowMessages,
   host: {
     /** The app's global accelerators, or null while the service's settings have not loaded. */
-    appShortcuts: () => {
-      togglePanel: string;
-      captureScreenshot: string;
-      recordScreen: string;
-    } | null;
+    appShortcuts: () => Record<GlobalShortcutAction, string> | null;
     /** Every push result: which app shortcuts hold, after `commands.errors` changed. */
     applied: (state: GlobalShortcutState) => void;
     launch: (launch: CommandLaunch) => void;
@@ -130,11 +134,7 @@ export function nativeShortcuts(
     if (app === null) return;
     const list = commands.list();
     const { registered, excess } = shortcutRegistrations(list);
-    const own = [
-      { id: PANEL_SHORTCUT_ID, accelerator: app.togglePanel },
-      { id: SCREENSHOT_SHORTCUT_ID, accelerator: app.captureScreenshot },
-      { id: RECORD_SHORTCUT_ID, accelerator: app.recordScreen },
-    ];
+    const own = RESERVED_SHORTCUT_IDS.map((id) => ({ id, accelerator: app[id] }));
     const params = {
       registrations: [
         // An action left without keys (`ADDED_SHORTCUT_ACTIONS`) registers nothing.
@@ -164,12 +164,15 @@ export function nativeShortcuts(
     );
     const available: GlobalShortcutState = {
       panelAvailable: false,
+      clipboardAvailable: app.openClipboard ? false : null,
       screenshotAvailable: false,
       recordAvailable: false,
     };
     for (const id of Object.keys(commands.errors)) delete commands.errors[id];
     for (const result of results) {
       if (result.id === PANEL_SHORTCUT_ID) available.panelAvailable = result.registered;
+      else if (result.id === CLIPBOARD_SHORTCUT_ID)
+        available.clipboardAvailable = result.registered;
       else if (result.id === SCREENSHOT_SHORTCUT_ID)
         available.screenshotAvailable = result.registered;
       else if (result.id === RECORD_SHORTCUT_ID) available.recordAvailable = result.registered;
@@ -272,6 +275,7 @@ export function followShortcutState(
     Object.assign(commands.errors, message.errors);
     applied({
       panelAvailable: message.panelAvailable,
+      clipboardAvailable: message.clipboardAvailable,
       screenshotAvailable: message.screenshotAvailable,
       recordAvailable: message.recordAvailable,
     });

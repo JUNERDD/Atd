@@ -24,11 +24,8 @@ enum PermissionPane: String, CaseIterable {
   }
 }
 
-/// The drag-to-allow guide for a privacy permission: it opens the permission's Privacy & Security
-/// page and docks ``PermissionGuidePanel`` under System Settings' window, following it as it
-/// moves. The panel shows this app's card, which the user drags into the page's list. macOS
-/// grants these permissions only there, so the guide shows the way and never answers for the
-/// system.
+/// One guide follows System Settings. Accessibility and screen recording offer a drag card.
+/// Files & Folders explains the individual choice and returns to the requesting clipboard.
 ///
 /// The panel appears only once System Settings is in front with its window on screen, and steps
 /// away whenever another app comes forward (``SettingsWindowTracker``). One guide runs at a time:
@@ -42,21 +39,22 @@ final class PermissionGuide {
   private let tracker = SettingsWindowTracker()
   private var panel: PermissionGuidePanel?
   private var pane: PermissionPane?
+  private var fileRequest: ClipboardFilePreviews.SettingsRequest?
+  private var fileCheck: Task<Void, Never>?
+  var awaitingClipboardWindow: Bool { fileRequest != nil && !tracker.hasShownWindow }
+
   /// The Atd window whose row opened the guide: the welcome guide or the settings window.
   private weak var asker: NSWindow?
 
   private init() {
-    tracker.onChange = { [weak self] frame in self?.panel?.place(under: frame) }
+    tracker.onChange = { [weak self] frame in self?.place(under: frame) }
     tracker.onQuit = { [weak self] in self?.end(returning: false) }
   }
 
   func open(_ pane: PermissionPane) {
     end(returning: false)
     guard let url = pane.settingsURL else { return }
-    let appURL = Bundle.main.bundleURL
-    // The bundle's file name, as Finder and System Settings' list name it.
-    let panel = PermissionGuidePanel(
-      pane: pane, appURL: appURL, appName: appURL.deletingPathExtension().lastPathComponent)
+    let panel = PermissionGuidePanel(.drag(pane))
     panel.onClose = { [weak self] in self?.end(returning: true) }
     self.panel = panel
     self.pane = pane
@@ -64,6 +62,76 @@ final class PermissionGuide {
     NSWorkspace.shared.open(url)
     tracker.start()
     onActiveChange?(true)
+  }
+
+  /// Start following before opening the URL so even a synchronous activation
+  /// belongs to this visit. Files & Folders has no app-wide grant to recover.
+  func showClipboard(
+    _ request: ClipboardFilePreviews.SettingsRequest, arbiter: DeviceArbiter,
+    onReturn: @escaping () -> Void
+  ) {
+    end(returning: false)
+    let panel = PermissionGuidePanel(.files(sourceApp: request.sourceApp?.name))
+    if let source = request.sourceApp {
+      panel.onCopyFolder = { arbiter.writeClipboard(source.relativeFolder) }
+    }
+    panel.onClose = { [weak self] in self?.finishClipboard() }
+    panel.onReturn = { [weak self] in
+      self?.finishClipboard()
+      onReturn()
+    }
+    self.panel = panel
+    fileRequest = request
+    onActiveChange?(true)
+    tracker.start()
+  }
+
+  private func place(under frame: CGRect?) {
+    panel?.place(under: frame)
+    guard let frame, !frame.isEmpty else {
+      fileCheck?.cancel()
+      fileCheck = nil
+      return
+    }
+    guard let fileRequest, let panel, fileCheck == nil else { return }
+    // Keep the permission check independent of the window's frame rate. A switch
+    // away from Settings cancels the check, including a result still in flight.
+    fileCheck = Task { [weak self, weak panel] in
+      var nextInspection = ContinuousClock.now
+      while !Task.isCancelled {
+        do { try await Task.sleep(for: .milliseconds(750)) } catch { return }
+        guard SettingsWindowTracker.isFrontmost else { continue }
+        let status = await fileRequest.status()
+        guard !Task.isCancelled, let self, let panel, self.panel === panel else { return }
+        switch status {
+        case .waiting:
+          guard !panel.showingFolderStep, ContinuousClock.now >= nextInspection,
+            let id = Bundle.main.bundleIdentifier,
+            let app = NSWorkspace.shared.frontmostApplication,
+            app.bundleIdentifier == SettingsWindowTracker.bundleIdentifier
+          else { continue }
+          nextInspection = .now + .seconds(2)
+          let row = await SettingsAppRow.inspect(
+            pid: app.processIdentifier, appName: panel.appName, bundleID: id)
+          guard !Task.isCancelled, self.panel === panel else { return }
+          if app.isActive, tracker.isShowingSettings {
+            panel.updateFileGuide(row)
+          }
+          continue
+        case .expired:
+          finishClipboard()
+        case .readable:
+          guard tracker.isShowingSettings else { continue }
+          panel.onReturn?()
+        }
+        return
+      }
+    }
+  }
+
+  func finishClipboard() {
+    guard pane == nil else { return }
+    end(returning: false)
   }
 
   /// The permission is held: ends its guide, and returns to Atd when the user is still in System
@@ -77,10 +145,15 @@ final class PermissionGuide {
 
   private func end(returning: Bool) {
     guard let panel else { return }
+    fileCheck?.cancel()
+    fileCheck = nil
+    fileRequest = nil
     tracker.stop()
     panel.close()
     self.panel = nil
     pane = nil
+    let asker = self.asker
+    self.asker = nil
     onActiveChange?(false)
     guard returning else { return }
     NSApp.activate()

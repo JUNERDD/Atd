@@ -3567,6 +3567,276 @@
         }
       }
     },
+    "clipboard.preview.appFolder.allow" : {
+      "comment" : "Confirm access to the source app’s Data folder in the system picker",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Access"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许访问"
+          }
+        }
+      }
+    },
+    "clipboard.preview.appFolder.choose" : {
+      "comment" : "Folder picker for clipboard previews. %@ is the source app’s name. Data is the literal folder name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow access to the Data folder for “%@” until you quit Atd? Atd only previews files you select in Clipboard History and won’t scan the folder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许访问“%@”的 Data 文件夹吗？退出 Atd 前无需逐个授权。Atd 只预览你在剪贴板历史中选中的文件，不会扫描文件夹。"
+          }
+        }
+      }
+    },
+    "clipboard.preview.appFolder.wrong" : {
+      "comment" : "Shown when the selected directory is not the source app’s Data folder. %@ is the app’s name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the Data folder for “%@”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择“%@”的 Data 文件夹。"
+          }
+        }
+      }
+    },
+    "clipboard.preview.choose" : {
+      "comment" : "File picker for one clipboard preview. %@ is the filename.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose “%@” to preview it. Atd will only read the matching file."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择“%@”以预览。Atd 仅读取与记录匹配的文件。"
+          }
+        }
+      }
+    },
+    "clipboard.preview.guide.appHint" : {
+      "comment" : "Files and Folders. %@ is the running app in the list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click ⓘ next to %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按 %@ 旁的 ⓘ。"
+          }
+        }
+      }
+    },
+    "clipboard.preview.guide.conditional" : {
+      "comment" : "When the list cannot be verified. %@ is the localized instruction for the current app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ If the app isn’t listed, click ＋ to add it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@若未列出，先点按 ＋ 添加。"
+          }
+        }
+      }
+    },
+    "clipboard.preview.guide.copyFailed" : {
+      "comment" : "The folder path was not copied. The action can be retried.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t copy the folder path. Try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未能拷贝文件夹路径，请重试。"
+          }
+        }
+      }
+    },
+    "clipboard.preview.guide.copyFolder" : {
+      "comment" : "Button that copies the verified source app’s Data folder path.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Folder Path"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝文件夹路径"
+          }
+        }
+      }
+    },
+    "clipboard.preview.guide.folderCopied" : {
+      "comment" : "After copying the folder path. %@ is the source app. Data is the literal folder name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Path copied. In the folder picker, press ⇧⌘G, then ⌘V and Return. Confirm that you’ve selected the Data folder for %@, then click Continue."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路径已拷贝。在「选取文件夹」窗口按 ⇧⌘G，再按 ⌘V 粘贴并回车。确认选中「%@」的 Data 文件夹后，点「继续」。"
+          }
+        }
+      }
+    },
+    "clipboard.preview.guide.folderStep" : {
+      "comment" : "%@ is the verified source app. Data is the literal folder name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When asked for a folder, choose only the Data folder for %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选取文件夹时，只选「%@」的 Data 文件夹。"
+          }
+        }
+      }
+    },
+    "clipboard.preview.guide.hint" : {
+      "comment" : "Guide for a file without a verified source app. %@ is this app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click ⓘ next to %@ and allow access to the file’s location."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按 %@ 右侧的 ⓘ，允许访问文件所在位置。"
+          }
+        }
+      }
+    },
+    "clipboard.preview.guide.notSeen" : {
+      "comment" : "The current app (%1$@) was not seen in the list. It may be off screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t find %1$@? Click ＋ below the list and choose %1$@.app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到 %1$@？点按列表左下角的 ＋，选择 %1$@.app。"
+          }
+        }
+      }
+    },
+    "clipboard.preview.guide.personalApp" : {
+      "comment" : "Files and Folders picker. %1$@ is the home-relative Applications folder and %2$@ is the running app’s filename.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not listed? Click ＋. Use ⇧⌘G to open %1$@ and select %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未列出？点 ＋，按 ⇧⌘G 前往 %1$@，选 %2$@。"
+          }
+        }
+      }
+    },
+    "clipboard.preview.guide.return" : {
+      "comment" : "Returns to the existing clipboard window and rechecks access.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to Clipboard"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回剪贴板"
+          }
+        }
+      }
+    },
+    "clipboard.preview.prompt" : {
+      "comment" : "Preview the selected file, without opening it in another app",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览"
+          }
+        }
+      }
+    },
     "commandCompose.attach" : {
       "comment" : "Command island compose card: accessibility label and tooltip of the button that opens the menu to attach a screenshot or files (the panel composer's wording)",
       "extractionState" : "manual",
@@ -10259,6 +10529,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示迷你面板"
+          }
+        }
+      }
+    },
+    "menu.clipboard" : {
+      "comment" : "Menu item and window title for local clipboard history",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard History"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪贴板历史"
           }
         }
       }

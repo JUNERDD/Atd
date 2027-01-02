@@ -30,6 +30,10 @@ final class DeviceArbiter {
   private var lastID: UInt64 = 0
   private(set) var backgroundAdmission: BackgroundAdmission = .closed(.hostNotHeld)
   var onChange: (() -> Void)?
+  /// Skip the final generation of a shell pasteboard transaction, including a restore.
+  var onClipboardRelease: (() -> Void)?
+  /// Only the final media that a capture action successfully copied, never a paste or restore.
+  var onCaptureCopy: ((CaptureCopy) -> Void)?
 
   init(decisionRing: CaptureAndArbiterRing? = nil) {
     self.decisionRing = decisionRing
@@ -149,6 +153,7 @@ final class DeviceArbiter {
   fileprivate func release(_ id: UInt64) {
     guard let index = held.firstIndex(where: { $0.id == id }) else { return }
     let removed = held.remove(at: index)
+    if removed.entry.resources.contains(.clipboard) { onClipboardRelease?() }
     let durationMs = Self.elapsedMs(from: removed.grantedAt, to: .now)
     recordRing(
       entry: removed.entry, eventKind: 2,

@@ -132,6 +132,7 @@ export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
 
   const registration = {
     togglePanel: snapshot?.shortcutAvailable,
+    openClipboard: snapshot?.clipboardShortcutAvailable,
     captureScreenshot: snapshot?.screenshotShortcutAvailable,
     recordScreen: snapshot?.recordShortcutAvailable,
   };

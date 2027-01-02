@@ -23,9 +23,31 @@ enum TextWriter {
     _ params: TextWriteParams, to target: WriteTarget?, arbiter: DeviceArbiter,
     hidePanel: () -> Void
   ) async -> TextWriteResult {
+    await perform(
+      mode: params.mode, to: target, arbiter: arbiter,
+      hidePanel: {
+        hidePanel()
+        return true
+      },
+      paste: { field in
+        let insertion = TextWritePlan.insertion(
+          of: params.text, mode: params.mode, selectedText: field.selectedText)
+        return await ClipboardPaste.type(
+          insertion, into: field, mode: params.mode, typing: params.typing,
+          animation: params.animation)
+      })
+  }
+
+  /// Commands restore a recorded field. Quick paste must still be in the same
+  /// field after the temporary panel returns the keyboard to the original app.
+  static func perform(
+    mode: TextWriteParams.Mode, to target: WriteTarget?, arbiter: DeviceArbiter,
+    requireSameFocus: Bool = false, hidePanel: () -> Bool,
+    paste: (WriteTarget) async -> TextWriteResult.NotOk.Reason?
+  ) async -> TextWriteResult {
     // Do this before activation or clipboard ownership. The renderer offers the result card;
     // a direct bridge caller must not accidentally move into the next cell with Right Arrow.
-    if params.mode == .afterSelection {
+    if mode == .afterSelection {
       switch target?.selection {
       case .cells, .untyped: return refuse(.unsupportedSelection)
       default: break
@@ -41,15 +63,16 @@ enum TextWriter {
     let facts = TextWriteFacts(
       trusted: AXIsProcessTrusted(), targetAvailable: app.map { !$0.isTerminated } ?? false,
       secureInput: IsSecureEventInputEnabled(), hasSelection: hasSelection(target))
-    if let reason = TextWritePlan.refusal(params.mode, facts) { return refuse(reason) }
+    if let reason = TextWritePlan.refusal(mode, facts) { return refuse(reason) }
     guard let target, let app else { return refuse(.targetGone) }
 
     guard await ShortcutRelease.wait(until: .now + activationLimit) else {
       return refuse(.interrupted)
     }
-    hidePanel()
-    guard await bringForward(app) else { return refuse(.targetChanged) }
-    let restore = FieldRestore(target: target, mode: params.mode)
+    guard hidePanel(), await bringForward(app, reassert: requireSameFocus) else {
+      return refuse(.targetChanged)
+    }
+    let restore = FieldRestore(target: target, mode: mode, requireSameFocus: requireSameFocus)
     let outcome = await Deadline.value(
       within: restoreLimit, fallback: .refused(.failed), { restore.run() })
     switch outcome {
@@ -59,14 +82,7 @@ enum TextWriter {
       guard !Task.isCancelled, !ShortcutRelease.isHeld else { return refuse(.interrupted) }
       if collapseWithArrow { KeyPress.post(CGKeyCode(kVK_RightArrow), flags: []) }
     }
-    let insertion = TextWritePlan.insertion(
-      of: params.text, mode: params.mode, selectedText: target.selectedText)
-    if let reason = await ClipboardPaste.type(
-      insertion, into: target, mode: params.mode, typing: params.typing,
-      animation: params.animation)
-    {
-      return .notOk(.init(reason: reason))
-    }
+    if let reason = await paste(target) { return refuse(reason) }
     return .ok(.init())
   }
 
@@ -123,6 +139,7 @@ nonisolated struct FieldRestore: Sendable {
 
   let target: WriteTarget
   let mode: TextWriteParams.Mode
+  var requireSameFocus = false
 
   func run() -> Outcome {
     do throws(AXFieldError) {
@@ -141,13 +158,27 @@ nonisolated struct FieldRestore: Sendable {
     AXUIElementSetMessagingTimeout(app, SelectionReader.messagingTimeout)
     // Also the liveness check: a vanished field throws `invalidElement`.
     if try AXField.isSecure(element) { return .refused(.secureInput) }
-    try AXField.focus(element, in: app)
+    if requireSameFocus {
+      guard let current: AXUIElement = try AXField.copy(app, kAXFocusedUIElementAttribute),
+        CFEqual(current, element)
+      else { return .refused(.targetChanged) }
+    } else {
+      try AXField.focus(element, in: app)
+    }
     if case .cells(let cells) = target.selection {
       if let cells, !cells.isCurrent() { return .refused(.targetChanged) }
       return .ready(collapseWithArrow: false)
     }
     guard case .field(let recorded) = target.selection else {
       return .ready(collapseWithArrow: mode == .afterSelection)
+    }
+    if requireSameFocus {
+      if let recorded, let current = try AXField.selectedRange(of: element),
+        !current.matches(recorded)
+      {
+        return .refused(.targetChanged)
+      }
+      return .ready(collapseWithArrow: false)
     }
     if let recorded {
       let restored = try AXField.setSelectedRange(recorded, of: element)

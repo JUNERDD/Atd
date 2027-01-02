@@ -30,6 +30,7 @@ import { parameterError } from './templates.js';
 /** Application shortcut actions as the settings name them, for conflict messages. */
 const APP_SHORTCUT_NAMES: Record<keyof ShortcutBindingsWire, string> = {
   togglePanel: 'Toggle panel',
+  openClipboard: 'Open Clipboard History',
   captureScreenshot: 'Capture screenshot',
   recordScreen: 'Record screen',
   cycleModelAlias: 'Switch model alias',

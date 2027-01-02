@@ -1,3 +1,4 @@
+import type { HostSurface } from './native-service';
 import type { NotificationsBridge } from '../client/notifications-contract';
 import type { NativeBridge } from '../native-bridge/client';
 
@@ -8,7 +9,7 @@ import type { NativeBridge } from '../native-bridge/client';
  */
 export function nativeNotifications(
   native: NativeBridge,
-  surface: 'panel' | 'settings' | 'onboarding' | 'view',
+  surface: HostSurface,
 ): NotificationsBridge {
   return {
     state: () => native.call('notifications.state', {}),

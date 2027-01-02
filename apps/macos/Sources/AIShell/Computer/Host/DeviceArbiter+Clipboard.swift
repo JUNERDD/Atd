@@ -1,6 +1,11 @@
 import AICore
 import AppKit
 
+enum CaptureCopy {
+  case screenshot(Data)
+  case recording(URL)
+}
+
 extension DeviceArbiter {
   /// A copy requested through an asynchronous bridge waits for pasteboard restoration before
   /// replacing it. The bound covers selection capture's late restore and an ordinary animated
@@ -30,12 +35,26 @@ extension DeviceArbiter {
     return true
   }
 
+  /// A screenshot session also writes text and a recording shares its claim with
+  /// other copies. Only explicit media writes can supply history with a result.
+  func writeCapture(as feature: UserFeature, _ write: (NSPasteboard) -> CaptureCopy?) -> Bool {
+    var copied = false
+    writeClipboard(as: feature) { board in
+      guard let media = write(board) else { return }
+      copied = true
+      onCaptureCopy?(media)
+    }
+    return copied
+  }
+
   /// Replaces the general pasteboard with `text`, as ``writeClipboard(as:_:)`` does.
   @discardableResult
   func writeClipboard(_ text: String, as feature: UserFeature = .clipboardWrite) -> Bool {
+    var copied = false
     writeClipboard(as: feature) { pasteboard in
       pasteboard.clearContents()
-      pasteboard.setString(text, forType: .string)
+      copied = pasteboard.setString(text, forType: .string)
     }
+    return copied
   }
 }

@@ -242,7 +242,7 @@ public struct ShortcutsSetParams: Codable, Equatable, Sendable {
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
     registrations = try container.array(
-      .registrations, of: ShortcutRegistration.self, maxItems: 256)
+      .registrations, of: ShortcutRegistration.self, maxItems: 257)
     selectionWanted = try container.boolean(.selectionWanted)
   }
 

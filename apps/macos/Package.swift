@@ -60,6 +60,9 @@ let package = Package(
     .package(url: "https://github.com/swiftlang/swift-markdown", exact: "0.9.0"),
   ],
   targets: [
+    // Swift cannot call curl_easy_setopt's variadic interface. Keep the system transport
+    // and its pre-connect address check private to the shell's clipboard icon loader.
+    .target(name: "CClipboardIcon", linkerSettings: [.linkedLibrary("curl")]),
     // The frozen computer-use driver protocol: request/response/event Codable unions, the
     // element, receipt and failure payloads. Foundation-only and dependency-free so both the
     // driver executable and AICore (host side) can share the wire types without AICore ever
@@ -92,6 +95,7 @@ let package = Package(
       name: "AIShell",
       dependencies: [
         "AICore", "AIRelay", "AIWidgetModel", "AIWidgetRender", "AIChromeChannelKit",
+        "CClipboardIcon",
         .product(name: "Sparkle", package: "Sparkle"),
         .product(name: "MCP", package: "swift-sdk"),
         .product(name: "Markdown", package: "swift-markdown"),

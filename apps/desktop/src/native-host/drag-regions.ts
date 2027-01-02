@@ -9,6 +9,7 @@ type Rect = PostParams<'window.dragRegions'>['rects'][number];
  */
 const DRAG_AREAS = [
   '.panel-header',
+  '.clipboard-header',
   '.service-starting',
   '.settings-titlebar',
   '.view-window-header',
@@ -209,8 +210,8 @@ export function publishDragRegions(bridge: NativeBridge, root: HTMLElement): () 
     if (!visible) {
       cancelAnimationFrame(frame);
       frame = 0;
-      return;
     }
+    // A hide can cancel the very first frame. Let the hidden chrome probe take its place.
     schedule();
   });
   const onDocumentVisibility = () => {

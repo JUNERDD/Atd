@@ -10,6 +10,7 @@ import type { ShortcutBindingsWire } from './workspace.js';
 /** The application shortcuts in effect while the shared settings hold none (`shortcuts: null`). */
 export const DEFAULT_SHORTCUTS = {
   togglePanel: 'CommandOrControl+Shift+Space',
+  openClipboard: '',
   captureScreenshot: 'CommandOrControl+Shift+2',
   recordScreen: 'CommandOrControl+Shift+3',
   cycleModelAlias: 'CommandOrControl+Shift+M',
@@ -23,9 +24,10 @@ export const DEFAULT_SHORTCUTS = {
  * Application actions added after people could already give their keys to something else. An
  * upgrade never takes keys that are in use, so such an action may have no keys (''): it starts
  * without them where its default is taken (`withTakenAddedShortcutsReleased`) and registers
- * nothing until the person records keys for it. The other actions always have keys.
+ * nothing until the person records keys for it. Clipboard history starts unassigned by design.
  */
 export const ADDED_SHORTCUT_ACTIONS = [
+  'openClipboard',
   'recordScreen',
   'cycleModelAlias',
 ] as const satisfies ReadonlyArray<keyof ShortcutBindingsWire>;
@@ -161,6 +163,7 @@ export function parseShortcutBindings(value: unknown, platform: string): Shortcu
     Array.isArray(value) ||
     Object.keys(value).length !== Object.keys(DEFAULT_SHORTCUTS).length ||
     !('togglePanel' in value) ||
+    !('openClipboard' in value) ||
     !('captureScreenshot' in value) ||
     !('recordScreen' in value) ||
     !('cycleModelAlias' in value) ||
@@ -175,6 +178,10 @@ export function parseShortcutBindings(value: unknown, platform: string): Shortcu
   const global = { allowDoubleTap: true };
   const shortcuts = {
     togglePanel: parseAccelerator(value.togglePanel, true, platform, global),
+    openClipboard:
+      value.openClipboard === ''
+        ? ''
+        : parseAccelerator(value.openClipboard, true, platform, global),
     captureScreenshot: parseAccelerator(value.captureScreenshot, true, platform, global),
     recordScreen:
       value.recordScreen === '' ? '' : parseAccelerator(value.recordScreen, true, platform, global),

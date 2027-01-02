@@ -45,6 +45,7 @@ final class PanelWindowController: NSObject, NSWindowDelegate {
     anchor = placed.anchor
     // The page's 52px header sits on this bar, so the traffic lights center on its controls.
     UnifiedTitleBar.apply(to: panel, identifier: "panel.titleBar")
+    panel.applyPanelCornerRadius()
     panel.isOpaque = false
     panel.backgroundColor = .clear
     panel.hasShadow = true

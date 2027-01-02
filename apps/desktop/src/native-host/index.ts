@@ -17,6 +17,7 @@ import { nativeCaptureEvents } from './native-capture-events';
 import { nativeCommandOptions } from './native-command-options';
 import { nativeComputer } from './native-computer';
 import { installHostDiagnostics } from './diagnostics';
+import { nativeClipboard, nativeClipboardSettings, clipboardAttachments } from './native-clipboard';
 import { NativeCommands } from './native-commands';
 import { NativeConnection } from './native-connection';
 import { nativeFiles } from './native-files';
@@ -25,7 +26,7 @@ import { nativeFolders } from './native-folders';
 import { nativeMiniPanel } from './native-mini-panel';
 import { nativeNotifications } from './native-notifications';
 import { nativeSaveLocation } from './native-save-location';
-import { nativeService } from './native-service';
+import { nativeService, type HostSurface } from './native-service';
 import { nativeOnboarding, nativeOnboardingTrigger } from './native-onboarding';
 import { nativePanelModals } from './native-panel-modals';
 import { nativePlatform } from './native-platform';
@@ -66,15 +67,14 @@ function pageOrigin(): string {
  * settings, welcome guide and view windows hand launches to it. Each window publishes its own drag
  * regions and runs the menu's Undo/Redo.
  */
-export async function installNativeHost(
-  native: NativeBridge,
-  surface: 'panel' | 'settings' | 'onboarding' | 'view',
-): Promise<void> {
+export async function installNativeHost(native: NativeBridge, surface: HostSurface): Promise<void> {
   // Before the first await: the shell replays `update.state` as soon as the page is ready, and
   // can send an Ask or the mini panel's New task before this host is installed.
   const update = surface === 'panel' ? nativeUpdate(native) : undefined;
   const onSelectionAsk =
     surface === 'panel' ? nativeHeldRequest(native, 'selection.ask') : undefined;
+  const onClipboardAttach = surface === 'panel' ? clipboardAttachments(native) : undefined;
+  const clipboard = surface === 'clipboard' ? nativeClipboard(native) : undefined;
   const onNewTask = surface === 'panel' ? nativeHeldRequest(native, 'task.new') : undefined;
   const focusWrite = surface === 'panel' ? nativeFocusWrite(native) : undefined;
   // Native task navigation, withdrawn queues, window visibility and modal triggers must subscribe
@@ -149,6 +149,7 @@ export async function installNativeHost(
   const shortcutsApplied = (state: GlobalShortcutState) => {
     settings.setShell({
       shortcutAvailable: state.panelAvailable,
+      clipboardShortcutAvailable: state.clipboardAvailable,
       screenshotShortcutAvailable: state.screenshotAvailable,
       recordShortcutAvailable: state.recordAvailable,
     });
@@ -280,6 +281,9 @@ export async function installNativeHost(
     ...(captureEvents
       ? { capture: nativeCapture(native, commands, (l) => emit('launch', l), captureEvents) }
       : {}),
+    ...(surface === 'settings' ? { clipboardSettings: nativeClipboardSettings(native) } : {}),
+    ...(clipboard ? { clipboard } : {}),
+    ...(onClipboardAttach ? { onClipboardAttach } : {}),
     ...(onSelectionAsk ? { onSelectionAsk } : {}),
     ...(onNewTask ? { onNewTask } : {}),
     ...taskEvents,
@@ -293,7 +297,7 @@ export async function installNativeHost(
       : {}),
   };
   window.desktop = bridge;
-  if (surface === 'panel' || surface === 'settings') {
+  if (surface === 'panel' || surface === 'settings' || surface === 'clipboard') {
     const streamSettled =
       surface === 'panel' && connection.status().state === 'connecting'
         ? new Promise<void>((resolve) => {

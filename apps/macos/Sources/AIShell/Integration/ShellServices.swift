@@ -5,6 +5,7 @@ import OSLog
 
 /// The windows that host the renderer.
 public enum WebViewRole: String, Sendable {
+  case clipboard
   case panel
   case settings
   case onboarding

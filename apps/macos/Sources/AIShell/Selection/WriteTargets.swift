@@ -89,15 +89,20 @@ final class WriteTargets {
 
   /// Starts reading the frontmost external app's focused field off the main thread so a command
   /// summon can run it concurrently with ``SelectionReader``.
-  func beginRead(readsText: Bool) -> Task<WriteTargetReader.Read?, Never>? {
+  func beginRead(readsText: Bool, pasteDestination: NSRunningApplication? = nil)
+    -> Task<WriteTargetReader.Read?, Never>?
+  {
     let ownPID = ProcessInfo.processInfo.processIdentifier
     guard SelectionReader.isTrusted,
-      let frontmost = NSWorkspace.shared.frontmostApplication,
+      let frontmost = pasteDestination ?? NSWorkspace.shared.frontmostApplication,
       frontmost.processIdentifier != ownPID
     else { return nil }
+    let web = Self.awaitsWebFocus(frontmost)
+    let quickPaste = pasteDestination != nil
+    if quickPaste && web { SelectionPresence.wake(pid: frontmost.processIdentifier) }
     let reader = WriteTargetReader(
       frontmostPID: frontmost.processIdentifier, readsText: readsText,
-      awaitsWebFocus: Self.awaitsWebFocus(frontmost))
+      awaitsWebFocus: web, quickPaste: quickPaste)
     return Task {
       await Deadline.value(within: .milliseconds(750), fallback: nil) { reader.read() }
     }
@@ -202,6 +207,7 @@ nonisolated struct WriteTargetReader: Sendable {
   let readsText: Bool
   /// Only Chromium, Electron and CEF hosts build their tree asynchronously on wake.
   let awaitsWebFocus: Bool
+  let quickPaste: Bool
 
   /// How long the capture waits for a browser woken now to build the tree its focus is in.
   static let webContentWait: Duration = .milliseconds(450)
@@ -210,19 +216,28 @@ nonisolated struct WriteTargetReader: Sendable {
   /// them something, then build their tree asynchronously: only such hosts are woken
   /// (``SelectionPresence/wakeWebContent(_:)``) and polled up to ``webContentWait``.
   private func focusedElement(of app: AXUIElement) throws(AXFieldError) -> AXUIElement? {
-    if let focused: AXUIElement = try AXField.copy(app, kAXFocusedUIElementAttribute) {
-      return focused
-    }
-    guard awaitsWebFocus else { return nil }
-    SelectionPresence.wakeWebContent(app)
     let deadline = ContinuousClock.now + Self.webContentWait
+    var focused: AXUIElement? = try AXField.copy(app, kAXFocusedUIElementAttribute)
+    guard awaitsWebFocus else { return focused }
+    if focused == nil { SelectionPresence.wakeWebContent(app) }
+    // The browser may initially expose the containing web area, even with the
+    // caret in an editor. Do not mistake this intermediate focus for read-only.
+    var container: AXUIElement?
     while ContinuousClock.now < deadline {
-      Thread.sleep(forTimeInterval: 0.03)
-      if let focused: AXUIElement = try AXField.copy(app, kAXFocusedUIElementAttribute) {
-        return focused
+      if let focused {
+        guard quickPaste else { return focused }
+        if container.map({ CFEqual($0, focused) }) != true {
+          AXUIElementSetMessagingTimeout(focused, SelectionPresence.messagingTimeout)
+          let role: String? = try AXField.copy(focused, kAXRoleAttribute)
+          guard role == "AXWebArea" || role == kAXGroupRole else { return focused }
+          if AXWritability.writable(focused) { return focused }
+          container = focused
+        }
       }
+      Thread.sleep(forTimeInterval: 0.03)
+      focused = try AXField.copy(app, kAXFocusedUIElementAttribute)
     }
-    return nil
+    return focused
   }
 
   func read() -> Read? {
@@ -250,10 +265,15 @@ nonisolated struct WriteTargetReader: Sendable {
       let target = WriteTarget(
         pid: pid, element: focused,
         selection: table == nil ? .field(range: range) : .cells(cells), selectedText: text)
-      return Read(
-        target: target,
-        writable: (table == nil || cells != nil) && AXWritability.writable(focused),
-        nativeText: surface.nativeText)
+      var writable = (table == nil || cells != nil) && AXWritability.writable(focused)
+      // Some web editors expose only their container and the app's Edit menu.
+      // Cut alone is not evidence that quick paste is available.
+      if quickPaste, !writable, table == nil, awaitsWebFocus,
+        surface.role == "AXWebArea" || surface.role == kAXGroupRole
+      {
+        writable = SelectionEditMenu(focused)?.canPaste == true
+      }
+      return Read(target: target, writable: writable, nativeText: surface.nativeText)
     } catch {
       return nil
     }

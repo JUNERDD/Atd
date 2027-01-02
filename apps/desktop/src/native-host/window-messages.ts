@@ -44,6 +44,7 @@ export type WindowMessage =
   | {
       type: 'shortcutState';
       panelAvailable: boolean;
+      clipboardAvailable: boolean | null;
       screenshotAvailable: boolean;
       recordAvailable: boolean;
       /** As `AgentSnapshot.shortcutErrors` keys them. */

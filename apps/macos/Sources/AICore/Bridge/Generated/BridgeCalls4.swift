@@ -14,7 +14,7 @@ public struct ShortcutsSetResult: Codable, Equatable, Sendable {
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    results = try container.array(.results, of: ShortcutResult.self, maxItems: 256)
+    results = try container.array(.results, of: ShortcutResult.self, maxItems: 257)
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
