@@ -1,10 +1,11 @@
+import { RESERVED_SHORTCUT_IDS } from '@atd/agent-contracts';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert } from 'lucide-react';
 import { Button } from '@atd/ui/components/button';
 import { Card } from '@atd/ui/components/card';
 import { ItemGroup } from '@atd/ui/components/item';
-import type { SettingsSnapshot } from '../../client/settings-contract';
 import { ShortcutConflictHint } from './shortcut-conflict-hint';
+import { GlobalShortcutRow } from './global-shortcut-row';
 import { ShortcutRow } from './shortcut-row';
 import type { useShortcutSettings } from './use-shortcut-settings';
 
@@ -38,18 +39,10 @@ const IN_APP_SHORTCUTS = [
 
 export function KeyboardSettings({
   settings,
-  snapshot,
 }: {
   settings: ReturnType<typeof useShortcutSettings>;
-  snapshot: SettingsSnapshot | null;
 }) {
   const { t } = useTranslation('settings');
-  const desktopApp = window.desktop !== undefined;
-  const panelFailed = desktopApp && snapshot?.shortcutAvailable === false;
-  const screenshotFailed = desktopApp && snapshot?.screenshotShortcutAvailable === false;
-  // Without keys the shortcut registers nothing, so its row says why it has none instead.
-  const recordUnbound = settings.unboundText('recordScreen');
-  const recordFailed = desktopApp && !recordUnbound && snapshot?.recordShortcutAvailable === false;
   const restoring = settings.shortcutBusy === 'all';
   const restoreUnavailable = settings.shortcutBusy !== null || settings.allDefault;
 
@@ -61,31 +54,13 @@ export function KeyboardSettings({
         </h3>
         <Card size="sm" className="settings-card">
           <ItemGroup>
-            <ShortcutRow
-              action="togglePanel"
-              label={t('shortcuts.actions.togglePanel.label')}
-              description={t('shortcuts.actions.togglePanel.description')}
-              settings={settings}
-              error={panelFailed ? t('shortcuts.errors.register') : undefined}
-            />
-            <ShortcutRow
-              action="captureScreenshot"
-              label={t('shortcuts.actions.captureScreenshot.label')}
-              description={t('shortcuts.actions.captureScreenshot.description')}
-              settings={settings}
-              error={screenshotFailed ? t('shortcuts.errors.register') : undefined}
-            />
-            <ShortcutRow
-              action="recordScreen"
-              label={t('shortcuts.actions.recordScreen.label')}
-              description={t('shortcuts.actions.recordScreen.description')}
-              settings={settings}
-              error={recordUnbound || (recordFailed ? t('shortcuts.errors.register') : undefined)}
-            />
+            {RESERVED_SHORTCUT_IDS.map((action) => (
+              <GlobalShortcutRow key={action} action={action} settings={settings} overview />
+            ))}
           </ItemGroup>
         </Card>
         {/* Only global shortcuts can collide with another app's; an error says it itself. */}
-        {!panelFailed && !screenshotFailed && !recordFailed && <ShortcutConflictHint />}
+        {!RESERVED_SHORTCUT_IDS.some(settings.registrationFailed) && <ShortcutConflictHint />}
       </section>
       <section className="settings-shortcut-group" aria-labelledby="settings-in-app-shortcuts">
         <h3 id="settings-in-app-shortcuts" className="settings-section-title">

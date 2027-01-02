@@ -8,6 +8,8 @@ import {
   DEFAULT_SHORTCUTS,
   doubleTapModifier,
   effectiveAccelerator,
+  isGlobalShortcutAction,
+  type GlobalShortcutAction,
   selectionToolbarDoubleTap,
   shortcutHolder,
 } from '@atd/agent-contracts';
@@ -21,18 +23,6 @@ import {
   type ShortcutAction,
   type ShortcutBindings,
 } from '../../client/settings-contract';
-
-/** The actions the shell registers globally, which alone may be a modifier's double-tap. */
-const GLOBAL_ACTIONS: readonly ShortcutAction[] = [
-  'togglePanel',
-  'captureScreenshot',
-  'recordScreen',
-];
-
-/** Whether the shell registers `action` globally (`GLOBAL_ACTIONS`). */
-export function isGlobalAction(action: ShortcutAction): boolean {
-  return GLOBAL_ACTIONS.includes(action);
-}
 
 /** A desktop window preference the Shortcuts page switches. */
 type WindowPreference = 'pin' | 'dock' | 'login' | 'miniPanel' | 'miniPanelOpenOn';
@@ -51,7 +41,7 @@ function shortcutError(
   if (shortcut === toolbarTap) return t('shortcuts.errors.selectionToolbarDoubleTap');
   if (doubleTapModifier(shortcut)) return '';
   if (
-    (isGlobalAction(action) ||
+    (isGlobalShortcutAction(action) ||
       action === 'cycleModelAlias' ||
       action === 'newConversation' ||
       action === 'openSettings') &&
@@ -76,6 +66,7 @@ function failureText(reason: unknown, fallback: string) {
  */
 export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
   const { t } = useTranslation('settings');
+  const { t: tCommands } = useTranslation('commands');
   const desktop = window.desktop;
   const bridge = desktop?.settings;
   const platform = desktop?.platform ?? 'web';
@@ -119,14 +110,11 @@ export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
   const commands = useAgentCommands();
   const names = useShortcutNames();
 
-  /**
-   * Why `action` has no keys, for its row: only an action an upgrade added can be without them
-   * (`ADDED_SHORTCUT_ACTIONS`), because its default was already in use. Names what holds the
-   * default now, another action or an enabled command's shortcut; '' while the action has keys.
-   */
+  /** Explain a default taken during upgrade. Intentionally unassigned keys are not an error. */
   function unboundText(action: ShortcutAction): string {
     if (bindings[action] !== '') return '';
     const accelerator = DEFAULT_SHORTCUTS[action];
+    if (!accelerator) return '';
     const keys = shortcutKeys(accelerator, platform).join('');
     const holder = shortcutHolder(accelerator, bindings, commands, platform);
     if (!holder) return t('shortcuts.errors.unbound');
@@ -142,8 +130,44 @@ export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
     setErrors((current) => ({ ...current, [owner]: text }));
   }, []);
 
+  const registration = {
+    togglePanel: snapshot?.shortcutAvailable,
+    captureScreenshot: snapshot?.screenshotShortcutAvailable,
+    recordScreen: snapshot?.recordShortcutAvailable,
+  };
+  function registrationFailed(action: GlobalShortcutAction) {
+    return !!desktop && !!bindings[action] && registration[action] === false;
+  }
+
+  async function saveShortcut(action: ShortcutAction, shortcut: string) {
+    const holder = shortcut && shortcutHolder(shortcut, bindings, commands, platform);
+    if (holder && (holder.kind !== 'app' || holder.action !== action)) {
+      const text =
+        holder.kind === 'app'
+          ? tCommands('shortcut.problem.heldByAction', {
+              action: t(`shortcuts.actions.${holder.action}.label`),
+            })
+          : tCommands('shortcut.problem.heldByCommand', { name: names.holder(holder, commands) });
+      setError(action, text);
+      return false;
+    }
+    if (!bridge) return false;
+    setMutation(action);
+    try {
+      const next = await bridge.saveShortcuts({ ...bindings, [action]: shortcut });
+      showSettingsSnapshot(next);
+      return true;
+    } catch (reason) {
+      setError(action, failureText(reason, t('shortcuts.errors.shortcutSave')));
+      return false;
+    } finally {
+      setMutation(null);
+    }
+  }
+
   const { start, cancel, isRecording } = useShortcutCapture({
-    doubleTap: platform === 'darwin' && recordingAction !== null && isGlobalAction(recordingAction),
+    doubleTap:
+      platform === 'darwin' && recordingAction !== null && isGlobalShortcutAction(recordingAction),
     onCancel: () => setRecordingAction(null),
     onRecorded: (shortcut) => {
       if (!recordingAction) return;
@@ -154,15 +178,7 @@ export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
         setError(action, error);
         return;
       }
-      if (!bridge || !shortcut) return;
-      setMutation(action);
-      void bridge.saveShortcuts({ ...bindings, [action]: shortcut }).then(
-        () => setMutation(null),
-        (reason: unknown) => {
-          setMutation(null);
-          setError(action, failureText(reason, t('shortcuts.errors.shortcutSave')));
-        },
-      );
+      if (shortcut) void saveShortcut(action, shortcut);
     },
   });
   const recording = isRecording ? recordingAction : null;
@@ -203,20 +219,7 @@ export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
     if (!bridge || unavailable || shortcutBusy || recording) return Promise.resolve(false);
     cancel();
     setError(action, undefined);
-    setMutation(action);
-    return bridge.saveShortcuts({ ...bindings, [action]: DEFAULT_SHORTCUTS[action] }).then(
-      (snapshot) => {
-        showSettingsSnapshot(snapshot);
-        setMutation(null);
-        return true;
-      },
-      (reason: unknown) => {
-        // A default another action now uses is rejected with the service's own message.
-        setError(action, failureText(reason, t('shortcuts.errors.shortcutSave')));
-        setMutation(null);
-        return false;
-      },
-    );
+    return saveShortcut(action, DEFAULT_SHORTCUTS[action]);
   }
 
   /** Saves one desktop window preference; each has its own pending state and error. */
@@ -260,6 +263,7 @@ export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
     isDefault,
     allDefault,
     unboundText,
+    registrationFailed,
     startRecording,
     cancelRecording: cancel,
     restoreDefaults,

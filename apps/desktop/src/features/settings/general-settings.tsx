@@ -13,6 +13,7 @@ import { ColorThemeRow } from './color-theme-row';
 import { GlowEffectsRow } from './glow-effects-row';
 import { MiniPanelOpenRow } from './mini-panel-open-row';
 import { GeneralFeatures } from './general-features';
+import { GlobalShortcutRow } from './global-shortcut-row';
 import { KeyboardSettings } from './keyboard-settings';
 import { useNotificationSettings } from './use-notification-settings';
 import { NotificationSettings } from './notification-settings';
@@ -101,13 +102,11 @@ export function GeneralSettings({
           {route.page === 'notifications' && <NotificationSettings settings={notifications} />}
           {route.page === 'capture' && (
             <>
-              <ScreenshotSettings snapshot={snapshot} />
-              <RecordingSettings />
+              <ScreenshotSettings snapshot={snapshot} shortcuts={settings} />
+              <RecordingSettings shortcuts={settings} />
             </>
           )}
-          {route.page === 'keyboard' && (
-            <KeyboardSettings settings={settings} snapshot={snapshot} />
-          )}
+          {route.page === 'keyboard' && <KeyboardSettings settings={settings} />}
         </div>
       </>
     );
@@ -156,6 +155,7 @@ export function GeneralSettings({
             </h3>
             <Card size="sm" className="settings-card">
               <ItemGroup>
+                <GlobalShortcutRow action="togglePanel" settings={settings} />
                 {/* Null where the OS login item is unavailable: development builds and Linux. */}
                 {settings.openAtLogin !== null && (
                   <SettingsSwitchRow

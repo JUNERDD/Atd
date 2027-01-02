@@ -1,7 +1,7 @@
 import { useRef, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleAlert, RotateCcw } from 'lucide-react';
-import { doubleTapModifier } from '@atd/agent-contracts';
+import { CircleAlert, RotateCcw, X } from 'lucide-react';
+import { DEFAULT_SHORTCUTS, doubleTapModifier, isGlobalShortcutAction } from '@atd/agent-contracts';
 import {
   Item,
   ItemActions,
@@ -14,7 +14,7 @@ import type { ShortcutAction } from '../../client/settings-contract';
 import { IconButton } from '../../components/icon-button';
 import { ShortcutRecorder } from '../../components/shortcut-recorder';
 import { shortcutKeys } from '../../lib/shortcuts';
-import { isGlobalAction, type useShortcutSettings } from './use-shortcut-settings';
+import type { useShortcutSettings } from './use-shortcut-settings';
 
 /**
  * One shortcut: its name and purpose, then the shared recorder, which records a new combination
@@ -44,7 +44,7 @@ export function ShortcutRow({
   const keysButton = useRef<HTMLButtonElement>(null);
   const recording = settings.recording === action;
   const binding = settings.bindings[action];
-  // Only an action an upgrade added can be without keys; its pill then offers to record some.
+  const clears = DEFAULT_SHORTCUTS[action] === '';
   const keys = binding ? shortcutKeys(binding, settings.platform) : [];
   const locked = settings.shortcutBusy !== null;
   const busy = settings.shortcutBusy === action || settings.shortcutBusy === 'all';
@@ -59,7 +59,7 @@ export function ShortcutRow({
     },
   };
   // Only the shell's global shortcuts take a double-tap, which needs Accessibility to be detected.
-  const globalAction = isGlobalAction(action);
+  const globalAction = isGlobalShortcutAction(action);
   const tapNeedsAccess =
     doubleTapModifier(binding) !== null && settings.accessibilityTrusted === false;
   // The latest attempt's error in this row outranks the standing registration error, which a
@@ -110,8 +110,12 @@ export function ShortcutRow({
             action={
               !settings.isDefault(action) && (
                 <IconButton
-                  label={t('shortcuts.capture.reset')}
-                  aria-label={t('shortcuts.capture.resetLabel', { label })}
+                  label={clears ? t('shortcuts.capture.clear') : t('shortcuts.capture.reset')}
+                  aria-label={
+                    clears
+                      ? t('shortcuts.capture.clearLabel', { label })
+                      : t('shortcuts.capture.resetLabel', { label })
+                  }
                   className="data-recording-elsewhere:opacity-50"
                   disabled={settings.unavailable}
                   {...inert}
@@ -123,7 +127,7 @@ export function ShortcutRow({
                     });
                   }}
                 >
-                  <RotateCcw />
+                  {clears ? <X /> : <RotateCcw />}
                 </IconButton>
               )
             }

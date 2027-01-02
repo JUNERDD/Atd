@@ -7,6 +7,7 @@ import {
   type CommandThinkingLevel,
 } from './command-run.js';
 import { Identifier } from './identifiers.js';
+import type { ShortcutBindingsWire } from './workspace.js';
 
 /**
  * Argument values of one command run keyed by parameter key, the value type of a run input's
@@ -25,11 +26,16 @@ export const MAX_COMMAND_SHORTCUTS = 8;
  * Shell registration ids the application's own global shortcuts use. A command shortcut's id is
  * its registration id, so it can never take one of these.
  */
-export const RESERVED_SHORTCUT_IDS: readonly string[] = [
+export const RESERVED_SHORTCUT_IDS = [
   'togglePanel',
   'captureScreenshot',
   'recordScreen',
-];
+] as const satisfies readonly (keyof ShortcutBindingsWire)[];
+export type GlobalShortcutAction = (typeof RESERVED_SHORTCUT_IDS)[number];
+
+export function isGlobalShortcutAction(id: string): id is GlobalShortcutAction {
+  return RESERVED_SHORTCUT_IDS.some((action) => action === id);
+}
 
 /**
  * One global shortcut of a command: an entry point that runs the command with a few of its

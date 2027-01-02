@@ -92,7 +92,7 @@
       "subagents": "subagent subagents agent roles delegate specialist",
       "mcp": "mcp server servers tools model context protocol stdio http oauth",
       "selectionToolbar": "selection select text highlight toolbar popup popclip ask accessibility device control data access",
-      "selectionToolbarActivation": "hold key option command shift press twice toggle switch modifier activation trigger toolbar selection",
+      "selectionToolbarActivation": "hold key option command shift press twice toggle switch modifier activation trigger toolbar selection shortcut hotkey",
       "selectionToolbarHud": "hud status overlay indicator toggle on off listening bottom screen drag hide",
       "selectionToolbarSmallIcon": "small icon compact minimal bubble dot button first click hover rest expand open full toolbar selection",
       "selectionToolbarPosition": "position place placement location where appear show above below top bottom over under pointer cursor mouse near toolbar selection",
@@ -592,15 +592,18 @@
     "actions": {
       "togglePanel": {
         "label": "Show or hide panel",
-        "description": "Available anywhere on your Mac."
+        "description": "Show or hide the Atd panel from any app.",
+        "shortcut": "Panel shortcut"
       },
       "captureScreenshot": {
         "label": "Take screenshot",
-        "description": "Capture the screen and attach it to the composer."
+        "description": "Start a screenshot from any app.",
+        "shortcut": "Screenshot shortcut"
       },
       "recordScreen": {
         "label": "Record screen",
-        "description": "Record an area, a window or the whole screen."
+        "description": "Record an area, a window or the whole screen.",
+        "shortcut": "Screen recording shortcut"
       },
       "cycleModelAlias": {
         "label": "Switch model alias",
@@ -629,7 +632,9 @@
       "setLabel": "Record a shortcut for {{label}}",
       "unset": "Record shortcut",
       "reset": "Reset to default",
-      "resetLabel": "Reset {{label}} to default"
+      "resetLabel": "Reset {{label}} to default",
+      "clear": "Clear shortcut",
+      "clearLabel": "Clear keys for {{label}}"
     },
     "openAtLogin": "Open at login",
     "showInDock": "Show in Dock",

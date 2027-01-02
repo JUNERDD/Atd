@@ -92,7 +92,7 @@
       "subagents": "子代理 智能体 角色 委派 专家",
       "mcp": "MCP 服务器 工具 协议 连接 认证",
       "selectionToolbar": "选择 选中 文字 划词 工具栏 弹出 提问 设备控制 数据访问 辅助功能 selection toolbar",
-      "selectionToolbarActivation": "按住 按键 连按 两次 开关 切换 修饰键 呼出 触发 方式 工具栏 选择 hold option command shift",
+      "selectionToolbarActivation": "按住 按键 连按 两次 开关 切换 修饰键 呼出 触发 方式 工具栏 选择 hold option command shift 选择文字工具栏快捷键 划词快捷键",
       "selectionToolbarHud": "hud 状态 浮窗 指示 提示 开关 开启 关闭 监听 屏幕 底部 拖拽 隐藏",
       "selectionToolbarSmallIcon": "小图标 图标 先显示 选中后 点击 悬停 停留 展开 完整 工具栏 选择 small icon",
       "selectionToolbarPosition": "出现位置 位置 显示 上方 下方 鼠标旁 鼠标 光标 选区 工具栏 选择 position",
@@ -592,15 +592,18 @@
     "actions": {
       "togglePanel": {
         "label": "显示或隐藏面板",
-        "description": "在 Mac 上随时可用。"
+        "description": "在任意应用中显示或隐藏 Atd 面板。",
+        "shortcut": "面板快捷键"
       },
       "captureScreenshot": {
         "label": "截图",
-        "description": "截取屏幕并添加到输入框。"
+        "description": "从任意应用开始截图。",
+        "shortcut": "截图快捷键"
       },
       "recordScreen": {
         "label": "录屏",
-        "description": "录制屏幕上的区域、窗口或整个屏幕。"
+        "description": "录制屏幕上的区域、窗口或整个屏幕。",
+        "shortcut": "录屏快捷键"
       },
       "cycleModelAlias": {
         "label": "切换模型别名",
@@ -629,7 +632,9 @@
       "setLabel": "为“{{label}}”录制快捷键",
       "unset": "录制快捷键",
       "reset": "恢复默认",
-      "resetLabel": "将“{{label}}”恢复为默认"
+      "resetLabel": "将“{{label}}”恢复为默认",
+      "clear": "清除快捷键",
+      "clearLabel": "清除“{{label}}”的按键"
     },
     "openAtLogin": "登录时打开",
     "showInDock": "在程序坞中显示",

@@ -1,3 +1,4 @@
+import { RESERVED_SHORTCUT_IDS } from '@atd/agent-contracts';
 import type { ParseKeys } from 'i18next';
 import { Languages, type LucideIcon } from 'lucide-react';
 import { appearanceSearchEntries } from './appearance-search-entries';
@@ -92,17 +93,17 @@ export const settingsSearchEntries: readonly SettingsSearchEntry[] = [
   ...notificationSearchEntries,
   ...screenshotSearchEntries,
   ...recordingSearchEntries,
+  ...RESERVED_SHORTCUT_IDS.map((action): SettingsSearchEntry => ({
+    id: `shortcut-${action}`,
+    section: 'general',
+    ...(action === 'togglePanel' ? {} : { page: 'capture' }),
+    anchor: `shortcut-${action}`,
+    label: `shortcuts.actions.${action}.shortcut`,
+    description: `shortcuts.actions.${action}.description`,
+    keywords: 'search.keywords.shortcutAction',
+  })),
   ...(
-    [
-      'togglePanel',
-      'captureScreenshot',
-      'recordScreen',
-      'cycleModelAlias',
-      'newConversation',
-      'openSettings',
-      'sendMessage',
-      'newLine',
-    ] as const
+    ['cycleModelAlias', 'newConversation', 'openSettings', 'sendMessage', 'newLine'] as const
   ).map((action): SettingsSearchEntry => ({
     id: `shortcut-${action}`,
     section: 'general',

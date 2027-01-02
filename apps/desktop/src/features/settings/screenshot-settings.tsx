@@ -29,6 +29,8 @@ import {
   isScreenshotConfirmAction,
   type SettingsSnapshot,
 } from '../../client/settings-contract';
+import { GlobalShortcutRow } from './global-shortcut-row';
+import type { useShortcutSettings } from './use-shortcut-settings';
 import { SaveLocationRow } from './save-location-row';
 import { useSettingsSectionExit } from './settings-navigation';
 import { SettingsSwitchRow } from './settings-switch-row';
@@ -122,8 +124,14 @@ function ScreenshotSelectRow<Mode extends string>({
   );
 }
 
-/** General › Screenshot: save location, window visibility and confirmation actions. */
-export function ScreenshotSettings({ snapshot }: { snapshot: SettingsSnapshot | null }) {
+/** General › Screenshot: shortcut, save location, window visibility and confirmation actions. */
+export function ScreenshotSettings({
+  snapshot,
+  shortcuts,
+}: {
+  snapshot: SettingsSnapshot | null;
+  shortcuts: ReturnType<typeof useShortcutSettings>;
+}) {
   const { t } = useTranslation('settings');
   const saveHideAtd = window.desktop?.settings.setScreenshotHideAtd;
   const saveConfirmAction = window.desktop?.settings.setScreenshotConfirmAction;
@@ -144,6 +152,7 @@ export function ScreenshotSettings({ snapshot }: { snapshot: SettingsSnapshot | 
       </h3>
       <Card size="sm" className="settings-card">
         <ItemGroup>
+          <GlobalShortcutRow action="captureScreenshot" settings={shortcuts} />
           <SaveLocationRow
             kind="screenshot"
             anchor="settings-screenshot-save-location"

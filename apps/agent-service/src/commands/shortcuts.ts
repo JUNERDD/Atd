@@ -4,10 +4,10 @@ import {
   commandShortcutHolder,
   effectiveAccelerator,
   isBlankShortcut,
+  isGlobalShortcutAction,
   MAX_COMMAND_SHORTCUTS,
   parseAccelerator,
   readsSelection,
-  RESERVED_SHORTCUT_IDS,
   selectionToolbarDoubleTap,
   type CommandShortcut,
   type SelectionToolbarGesture,
@@ -111,7 +111,7 @@ export function validateShortcuts(command: ServiceCommandFull): void {
         `${named} has the id ${shortcut.id}, which another shortcut of this command already has. Give each shortcut its own id.`,
       );
     ids.add(shortcut.id);
-    if (RESERVED_SHORTCUT_IDS.includes(shortcut.id) || shortcut.id === command.id)
+    if (isGlobalShortcutAction(shortcut.id) || shortcut.id === command.id)
       throw new TypeError(
         `${named} cannot have the id ${shortcut.id}, which belongs to ${shortcut.id === command.id ? 'the command itself' : "one of the app's own shortcuts"}. Give it another id.`,
       );
