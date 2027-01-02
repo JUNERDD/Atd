@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { popperMotion } from '@atd/ui/lib/popper-motion';
 import { cn } from '@atd/ui/lib/utils';
 import { ignoreComposingEscape } from '@atd/ui/lib/ime';
 import {
@@ -11,7 +12,7 @@ import {
 } from '@atd/ui/lib/pointer-gate';
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui';
 import { ChevronRightIcon, CheckIcon } from 'lucide-react';
-import { ScrollArea } from '@atd/ui/components/scroll-area';
+import { MenuScrollArea } from '@atd/ui/components/menu-scroll-area';
 
 const ContextPointerGateContext = React.createContext<PointerGate | null>(null);
 
@@ -66,7 +67,8 @@ function ContextMenuContent({
         collisionPadding={collisionPadding}
         loop={loop}
         className={cn(
-          'z-50 max-h-(--radix-context-menu-content-available-height) w-max min-w-[min(8rem,var(--radix-context-menu-content-available-width))] max-w-(--radix-context-menu-content-available-width) origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-2xl surface-glass p-1 wrap-anywhere text-popover-foreground duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+          'z-50 max-h-(--radix-context-menu-content-available-height) w-max min-w-[min(8rem,var(--radix-context-menu-content-available-width))] max-w-(--radix-context-menu-content-available-width) origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-2xl surface-glass p-1 wrap-anywhere text-popover-foreground',
+          popperMotion,
           className,
         )}
         {...props}
@@ -74,13 +76,7 @@ function ContextMenuContent({
         onEscapeKeyDown={ignoreComposingEscape(onEscapeKeyDown)}
       >
         <ContextPointerGateContext.Provider value={gate}>
-          <ScrollArea
-            className="max-h-[calc(var(--radix-context-menu-content-available-height)-8px)]"
-            viewportClassName="max-h-[inherit]"
-            barInset="flush"
-          >
-            {children}
-          </ScrollArea>
+          <MenuScrollArea kind="context">{children}</MenuScrollArea>
         </ContextPointerGateContext.Provider>
       </ContextMenuPrimitive.Content>
     </ContextMenuPrimitive.Portal>
@@ -153,7 +149,8 @@ function ContextMenuSubContent({
       collisionPadding={collisionPadding}
       loop={loop}
       className={cn(
-        'z-50 w-max min-w-[min(8rem,var(--radix-context-menu-content-available-width))] max-w-(--radix-context-menu-content-available-width) origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-2xl surface-glass p-1 wrap-anywhere text-popover-foreground duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+        'z-50 w-max min-w-[min(8rem,var(--radix-context-menu-content-available-width))] max-w-(--radix-context-menu-content-available-width) origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-2xl surface-glass p-1 wrap-anywhere text-popover-foreground',
+        popperMotion,
         className,
       )}
       {...props}
@@ -161,13 +158,7 @@ function ContextMenuSubContent({
       onEscapeKeyDown={ignoreComposingEscape(onEscapeKeyDown)}
     >
       <ContextPointerGateContext.Provider value={gate}>
-        <ScrollArea
-          className="max-h-[calc(var(--radix-context-menu-content-available-height)-8px)]"
-          viewportClassName="max-h-[inherit]"
-          barInset="flush"
-        >
-          {children}
-        </ScrollArea>
+        <MenuScrollArea kind="context">{children}</MenuScrollArea>
       </ContextPointerGateContext.Provider>
     </ContextMenuPrimitive.SubContent>
   );

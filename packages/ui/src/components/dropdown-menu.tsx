@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { popperMotion } from '@atd/ui/lib/popper-motion';
 import { cn } from '@atd/ui/lib/utils';
 import { ignoreComposingEscape } from '@atd/ui/lib/ime';
 import {
@@ -10,8 +11,9 @@ import {
   type PointerGate,
 } from '@atd/ui/lib/pointer-gate';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
+import { useComposedRefs } from 'motion/react';
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
-import { ScrollArea } from '@atd/ui/components/scroll-area';
+import { MenuScrollArea } from '@atd/ui/components/menu-scroll-area';
 
 const DropdownPointerGateContext = React.createContext<PointerGate | null>(null);
 
@@ -53,9 +55,12 @@ function DropdownMenuContent({
   loop = true,
   children,
   onEscapeKeyDown,
+  onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   const [gate] = React.useState(() => createPointerGate(true));
+  const content = React.useRef<HTMLDivElement>(null);
+  const ref = useComposedRefs(content, props.ref);
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -65,21 +70,37 @@ function DropdownMenuContent({
         collisionPadding={collisionPadding}
         loop={loop}
         className={cn(
-          'z-50 max-h-(--radix-dropdown-menu-content-available-height) w-max min-w-[min(8rem,var(--radix-dropdown-menu-content-available-width))] max-w-(--radix-dropdown-menu-content-available-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-2xl surface-glass p-1 wrap-anywhere text-popover-foreground duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+          'z-50 max-h-(--radix-dropdown-menu-content-available-height) w-max min-w-[min(8rem,var(--radix-dropdown-menu-content-available-width))] max-w-(--radix-dropdown-menu-content-available-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-2xl surface-glass p-1 wrap-anywhere text-popover-foreground data-[state=closed]:overflow-hidden',
+          popperMotion,
           className,
         )}
         {...props}
+        ref={ref}
+        onPointerDownOutside={(event) => {
+          onPointerDownOutside?.(event);
+          // During exit the previous dismiss layer is still listening. Don't let
+          // it undo the same press Radix just consumed to reopen this menu.
+          const press = event.detail.originalEvent;
+          if (
+            event.defaultPrevented ||
+            !press.defaultPrevented ||
+            !(press.target instanceof Element)
+          )
+            return;
+          const trigger = press.target.closest('[aria-haspopup="menu"]');
+          if (content.current && trigger?.getAttribute('aria-controls') === content.current.id) {
+            event.preventDefault();
+            // Reusing the exiting content skips Radix's mount autofocus.
+            if (!content.current.contains(document.activeElement)) {
+              content.current.focus({ preventScroll: true });
+            }
+          }
+        }}
         onKeyDownCapture={gateMenuKeyDownCapture(gate, props.onKeyDownCapture)}
         onEscapeKeyDown={ignoreComposingEscape(onEscapeKeyDown)}
       >
         <DropdownPointerGateContext.Provider value={gate}>
-          <ScrollArea
-            className="max-h-[calc(var(--radix-dropdown-menu-content-available-height)-8px)]"
-            viewportClassName="max-h-[inherit]"
-            barInset="flush"
-          >
-            {children}
-          </ScrollArea>
+          <MenuScrollArea kind="dropdown">{children}</MenuScrollArea>
         </DropdownPointerGateContext.Provider>
       </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
@@ -276,7 +297,8 @@ function DropdownMenuSubContent({
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"
       className={cn(
-        'z-50 w-max min-w-[min(8rem,var(--radix-dropdown-menu-content-available-width))] max-w-(--radix-dropdown-menu-content-available-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-2xl surface-glass p-1 wrap-anywhere text-popover-foreground duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+        'z-50 w-max min-w-[min(8rem,var(--radix-dropdown-menu-content-available-width))] max-w-(--radix-dropdown-menu-content-available-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-2xl surface-glass p-1 wrap-anywhere text-popover-foreground',
+        popperMotion,
         className,
       )}
       collisionPadding={collisionPadding}
@@ -286,13 +308,7 @@ function DropdownMenuSubContent({
       onEscapeKeyDown={ignoreComposingEscape(onEscapeKeyDown)}
     >
       <DropdownPointerGateContext.Provider value={gate}>
-        <ScrollArea
-          className="max-h-[calc(var(--radix-dropdown-menu-content-available-height)-8px)]"
-          viewportClassName="max-h-[inherit]"
-          barInset="flush"
-        >
-          {children}
-        </ScrollArea>
+        <MenuScrollArea kind="dropdown">{children}</MenuScrollArea>
       </DropdownPointerGateContext.Provider>
     </DropdownMenuPrimitive.SubContent>
   );

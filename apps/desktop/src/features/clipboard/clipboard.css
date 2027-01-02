@@ -470,13 +470,14 @@
     }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .clip-dock button {
+    /* Radix measures popup triggers throughout the press and release. */
+    .clip-dock button:not([aria-haspopup]) {
       /* Background WebKit can pause transitions. Keep the ink in sync with the glass. */
       transition: scale 310ms cubic-bezier(0.2, 1.4, 0.32, 1);
-    }
-    .clip-dock button:enabled:active {
-      scale: 0.97;
-      transition: scale 85ms ease-out;
+      &:enabled:active {
+        scale: 0.97;
+        transition: scale 85ms ease-out;
+      }
     }
   }
   .clip-dock .add-task {
