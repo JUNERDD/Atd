@@ -3,6 +3,7 @@
 @import 'shadcn/tailwind.css';
 
 @source './components';
+@source './lib';
 @source '../../../apps/desktop/node_modules/streamdown/dist/*.js';
 
 @custom-variant dark (&:is(.dark *));
