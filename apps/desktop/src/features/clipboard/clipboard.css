@@ -1,3 +1,14 @@
+@property --clip-focus {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --clip-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
 :root[data-window='clipboard'] {
   /* AppKit keeps the pointer fill through mouse-down. Expansion, selection
      and keyboard focus still belong to WebKit. */
@@ -108,9 +119,67 @@
     color: var(--ata-text-secondary);
   }
   .searchbox .search-icon svg {
-    width: 19px;
-    height: 19px;
-    stroke-width: 1.85;
+    grid-area: 1 / 1;
+  }
+  .lens-reflection,
+  .lens-glint {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .search-icon[data-turning='true'] {
+      /* The lens and both stars follow the panel loader's full three turns. */
+      --face: cos(var(--clip-angle));
+
+      .search-lens circle {
+        /* Give the projected rim a little thickness so its edge rounds
+           through 90 and 270 degrees without a hard stop or a missing frame. */
+        --projection: hypot(var(--face), 0.06 * sin(var(--clip-angle)));
+        /* The orbit alone brings the rim back to face-on during the fade. */
+        --rim-scale: calc(1 - var(--clip-tilt, 0) * (1 - var(--projection)));
+        transform-origin: 11px 11px;
+        transform: rotate(45deg) scaleY(var(--rim-scale)) rotate(-45deg);
+        vector-effect: non-scaling-stroke;
+        stroke-width: calc(1.85 * 19 / 24);
+      }
+      .lens-reflection {
+        opacity: calc(var(--clip-focus) * abs(var(--face)));
+        transform-origin: 11px 11px;
+        transform: rotate3d(1, 1, 0, var(--clip-angle)) rotate(40deg);
+      }
+      /* Project the loader's orbit from the lens angle so braking and resuming
+         can't desynchronise the stars. Scale the orbit to clear the handle. */
+      .lens-glint {
+        --phase: var(--clip-angle);
+        --front: sin(var(--phase));
+        --back: max(0, -1 * var(--front));
+        --distance: calc(
+          var(--brand-loader-offset) * (1 + var(--brand-loader-spread) * abs(var(--front)))
+        );
+        --along: calc(var(--distance) * cos(var(--phase)));
+        /* Leave space for the widening rim when a search ends mid-crossing. */
+        --clearance: calc(2px * (1 - var(--clip-focus)) * abs(var(--front)));
+        --across: calc(
+          (var(--distance) * cos(var(--brand-loader-tilt)) + var(--clearance)) * var(--front)
+        );
+        --depth: calc(var(--front) * sin(var(--brand-loader-tilt)));
+        --shade: calc(var(--back) * var(--back) * (3 - 2 * var(--back)));
+        color: var(--foreground);
+        opacity: calc(
+          var(--clip-focus) * (1 - (1 - var(--brand-loader-back-opacity)) * var(--shade))
+        );
+        transform: scale(1.25)
+          translate(calc(var(--across) - var(--along)), calc(-1 * var(--across) - var(--along)))
+          rotate(var(--phase))
+          scale(
+            calc(
+              (0.6 + 0.4 * var(--clip-focus)) * (1 + var(--brand-loader-depth-scale) * var(--depth))
+            )
+          );
+      }
+      .lens-glint:last-child {
+        --phase: calc(var(--clip-angle) + 180deg);
+      }
+    }
   }
   .searchbox input::placeholder {
     color: var(--muted-foreground);

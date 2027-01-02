@@ -3,6 +3,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ChangeEvent,
   type CompositionEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
@@ -30,6 +31,36 @@ export function ignoreComposingEscape(handler?: (event: KeyboardEvent) => void) 
   return (event: KeyboardEvent) => {
     if (isComposingKey(event)) event.preventDefault();
     else handler?.(event);
+  };
+}
+
+/**
+ * Keep marked text local to the input. The search owner sees only actual changes to the
+ * committed value, including when compositionend follows the final input or cancels the edit.
+ */
+export function useCompositionInput(query: string, onCommit: (value: string) => void) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const composing = useRef(false);
+
+  function commit(value: string) {
+    setDraft(null);
+    if (value !== query) onCommit(value);
+  }
+
+  return {
+    value: draft ?? query,
+    onCompositionStart() {
+      composing.current = true;
+    },
+    onChange({ currentTarget, nativeEvent }: ChangeEvent<HTMLInputElement>) {
+      if (composing.current || ('isComposing' in nativeEvent && nativeEvent.isComposing))
+        setDraft(currentTarget.value);
+      else commit(currentTarget.value);
+    },
+    onCompositionEnd(event: CompositionEvent<HTMLInputElement>) {
+      composing.current = false;
+      commit(event.currentTarget.value);
+    },
   };
 }
 

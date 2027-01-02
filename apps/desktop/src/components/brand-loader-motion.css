@@ -3,8 +3,15 @@
  * run `pnpm --filter @atd/desktop brand-loader-motion` instead of editing this file. The layout
  * this mask and these keyframes shape lives in `brand-loader.css`.
  */
-.brand-loader {
+:root {
   --brand-loader-duration: 2.976s;
+  --brand-loader-offset: 8px;
+  --brand-loader-tilt: 72deg;
+  --brand-loader-spread: 0.14;
+  --brand-loader-depth-scale: 0.18;
+  --brand-loader-back-opacity: 0.38;
+}
+.brand-loader {
   /* Drop b plays drop a's keyframes one cycle of the rhythm later. */
   --brand-loader-b-delay: -1.488s;
 }

@@ -194,6 +194,7 @@ export function ClipboardWindow() {
               <SearchBox
                 placeholder={t('placeholder')}
                 query={query}
+                pending={pending}
                 change={(query) => {
                   command.clear();
                   history.change({ query, filter });
