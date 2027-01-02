@@ -10,11 +10,19 @@
 }
 
 :root[data-window='clipboard'] {
-  /* AppKit keeps the pointer fill through mouse-down. Expansion, selection
-     and keyboard focus still belong to WebKit. */
+  /* Keep pointer, selection and open fills in AppKit while it tracks a button.
+     WebKit owns text, focus and the fallback when tracking is suspended. */
   --clip-hover-fill: var(--ata-surface-ghost-hover);
+  [data-variant='ghost'],
+  [data-variant='secondary'] {
+    --clip-open-fill: var(--ata-material-selected);
+  }
+  &.dark [data-variant='ghost'] {
+    --clip-open-fill: var(--input);
+  }
   .glass-state {
     --clip-hover-fill: var(--ata-glass-control-wash);
+    --clip-open-fill: var(--ata-glass-control-wash-strong);
   }
   :is([role^='menuitem'], [role='option']) {
     --clip-hover-fill: var(--accent);
@@ -37,6 +45,7 @@
   :is([data-variant='picker'], [data-slot='select-trigger']) {
     --clip-hover-rest: color-mix(in oklab, var(--input) 50%, transparent);
     --clip-hover-fill: color-mix(in oklab, var(--input) 75%, transparent);
+    --clip-open-fill: var(--clip-hover-fill);
   }
   [class~='group/button'][data-variant='destructive'] {
     --clip-hover-rest: color-mix(in oklab, var(--destructive) 10%, transparent);
@@ -53,17 +62,20 @@
   button[aria-disabled='true'] {
     cursor: default;
   }
+  [data-pointer-scrolling] :is([data-native-clip-hover], [aria-pressed='true']) {
+    cursor: default;
+  }
   [data-native-clip-hover]:is([role^='menuitem'], [role='option'], .menu-hit-area):focus,
   :is([data-native-clip-hover], button[aria-disabled='true']):not(
       .glass-state,
       [aria-expanded='true'],
       [aria-pressed='true']
     ):hover,
+  [data-native-clip-hover][aria-expanded='true']:not(.glass-state, [aria-pressed='true']),
   [data-native-clip-hover][data-variant='secondary']:not([aria-expanded='true']):focus {
     background-color: var(--clip-solid-rest, var(--clip-hover-rest, transparent));
   }
-  [data-native-clip-hover].glass-state:is(:hover, :active):not(
-      [aria-expanded='true'],
+  [data-native-clip-hover].glass-state:is(:hover, :active, [aria-expanded='true']):not(
       [aria-pressed='true']
     )::before {
     background-color: transparent;
@@ -233,11 +245,8 @@
     gap: 6px;
     border-radius: 16px;
   }
-  /* A nonactivating WebView can retain :hover after the pointer leaves.
-     When AppKit draws the wash, don't let the label light up independently. */
-  .history
-    .topline
-    button:is(:hover:not([data-native-clip-hover]), [aria-expanded='true'], :focus-visible) {
+  /* Label emphasis follows the control state, independent of pointer tracking. */
+  .history .topline button:is([aria-expanded='true'], :focus-visible) {
     color: var(--foreground);
   }
   /* Keep one column for the current choice and another for the key equivalents. */
@@ -309,7 +318,10 @@
     background: var(--ata-surface-ghost-hover);
   }
   .history-row[aria-pressed='true'] {
-    background: var(--ata-material-selected);
+    --clip-hover-fill: var(--ata-material-selected);
+    &:not([data-native-clip-hover]) {
+      background: var(--clip-hover-fill);
+    }
   }
   .history-row:focus-visible {
     outline: 2px solid var(--ring);
@@ -590,7 +602,6 @@
     color: color-mix(in srgb, var(--ata-text-secondary) 70%, var(--foreground));
     gap: 7px;
   }
-  .dock-actions button:hover:not([data-native-clip-hover]),
   .dock-actions .paste-action,
   .dock-actions button[aria-expanded='true'] {
     color: var(--foreground);
@@ -633,7 +644,7 @@
 
     .add-task,
     .paste-action,
-    .dock-actions button:is(:hover:not([data-native-clip-hover]), [aria-expanded='true']) {
+    .dock-actions button[aria-expanded='true'] {
       color: color-mix(in srgb, var(--foreground) 78%, var(--ata-text-secondary));
     }
     .dock-divider {

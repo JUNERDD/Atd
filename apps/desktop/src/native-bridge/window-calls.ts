@@ -31,24 +31,44 @@ export const GuideRectSchema = Type.Object(
 // CSS pixels from the top left. The invisible strips above and below a rounded row belong
 // to its pointer target only. The default sRGB wash can be overridden per control.
 const colorChannel = Type.Integer({ minimum: 0, maximum: 255 });
+const fraction = Type.Number({ minimum: 0, maximum: 1 });
+const control = { ...GuideRectSchema.properties, radius: Type.Number({ minimum: 0 }) };
 const hoverTint = Type.Object(
   {
     red: colorChannel,
     green: colorChannel,
     blue: colorChannel,
-    alpha: Type.Number({ minimum: 0, maximum: 1 }),
+    alpha: fraction,
+  },
+  { additionalProperties: false },
+);
+// A scrolling row reports only its visible hit box. Preserve its original
+// corners, the viewport fade and any floating controls in front of it.
+const hoverMask = Type.Object(
+  {
+    cropTop: Type.Number({ minimum: 0 }),
+    cropBottom: Type.Number({ minimum: 0 }),
+    stops: Type.Array(
+      Type.Object({ at: fraction, alpha: fraction }, { additionalProperties: false }),
+      { minItems: 2, maxItems: 16 },
+    ),
+    cutouts: Type.Array(Type.Object(control, { additionalProperties: false }), { maxItems: 8 }),
   },
   { additionalProperties: false },
 );
 const menuRow = Type.Object(
   {
-    ...GuideRectSchema.properties,
-    radius: Type.Number({ minimum: 0 }),
+    ...control,
     above: Type.Number({ minimum: 0 }),
     below: Type.Number({ minimum: 0 }),
     tint: Type.Optional(hoverTint),
-    // Selected rows and expanded controls keep their own fill and the action cursor.
+    mask: Type.Optional(hoverMask),
+    // The selected clipboard record keeps its tint even after the pointer leaves.
     selected: Type.Optional(Type.Boolean()),
+    // Keep a visible selection painted while a menu owns input and the cursor.
+    passive: Type.Optional(Type.Boolean()),
+    // Keep an open trigger's wash in the same native layer tree when the pointer enters its menu.
+    expanded: Type.Optional(Type.Boolean()),
   },
   { additionalProperties: false },
 );
@@ -60,7 +80,7 @@ const menuHover = Type.Object(
   },
   { additionalProperties: false },
 );
-/** A null menu restores WebKit painting on keyboard input, layout changes or dismissal. */
+/** A null menu restores WebKit painting on layout changes or dismissal. */
 export const MenuHoverPostSchema = Type.Object(
   { menu: Type.Union([menuHover, Type.Null()]) },
   { additionalProperties: false },

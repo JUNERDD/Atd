@@ -6208,7 +6208,81 @@
                                 },
                                 "additionalProperties": false
                               },
+                              "mask": {
+                                "type": "object",
+                                "required": ["cropTop", "cropBottom", "stops", "cutouts"],
+                                "properties": {
+                                  "cropTop": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  "cropBottom": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  "stops": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": ["at", "alpha"],
+                                      "properties": {
+                                        "at": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1
+                                        },
+                                        "alpha": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    },
+                                    "minItems": 2,
+                                    "maxItems": 16
+                                  },
+                                  "cutouts": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": ["x", "y", "width", "height", "radius"],
+                                      "properties": {
+                                        "x": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
+                                        "y": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
+                                        "width": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
+                                        "height": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        },
+                                        "radius": {
+                                          "type": "number",
+                                          "minimum": 0
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    },
+                                    "maxItems": 8
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
                               "selected": {
+                                "type": "boolean"
+                              },
+                              "passive": {
+                                "type": "boolean"
+                              },
+                              "expanded": {
                                 "type": "boolean"
                               }
                             },
@@ -17110,7 +17184,81 @@
                         },
                         "additionalProperties": false
                       },
+                      "mask": {
+                        "type": "object",
+                        "required": ["cropTop", "cropBottom", "stops", "cutouts"],
+                        "properties": {
+                          "cropTop": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "cropBottom": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "stops": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": ["at", "alpha"],
+                              "properties": {
+                                "at": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "alpha": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "minItems": 2,
+                            "maxItems": 16
+                          },
+                          "cutouts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": ["x", "y", "width", "height", "radius"],
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "y": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "width": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "height": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "radius": {
+                                  "type": "number",
+                                  "minimum": 0
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "maxItems": 8
+                          }
+                        },
+                        "additionalProperties": false
+                      },
                       "selected": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "expanded": {
                         "type": "boolean"
                       }
                     },

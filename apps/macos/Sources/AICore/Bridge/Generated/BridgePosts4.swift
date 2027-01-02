@@ -67,11 +67,14 @@ public struct WindowMenuHoverPost: Codable, Equatable, Sendable {
       public let above: Double
       public let below: Double
       public let tint: Tint?
+      public let mask: Mask?
       public let selected: Bool?
+      public let passive: Bool?
+      public let expanded: Bool?
 
       public init(
         x: Double, y: Double, width: Double, height: Double, radius: Double, above: Double,
-        below: Double, tint: Tint?, selected: Bool?
+        below: Double, tint: Tint?, mask: Mask?, selected: Bool?, passive: Bool?, expanded: Bool?
       ) {
         self.x = x
         self.y = y
@@ -81,7 +84,10 @@ public struct WindowMenuHoverPost: Codable, Equatable, Sendable {
         self.above = above
         self.below = below
         self.tint = tint
+        self.mask = mask
         self.selected = selected
+        self.passive = passive
+        self.expanded = expanded
       }
 
       public init(from decoder: any Decoder) throws {
@@ -94,7 +100,10 @@ public struct WindowMenuHoverPost: Codable, Equatable, Sendable {
         above = try container.number(.above, minimum: 0)
         below = try container.number(.below, minimum: 0)
         tint = try container.optional(.tint) { try container.value($0, Tint.self) }
+        mask = try container.optional(.mask) { try container.value($0, Mask.self) }
         selected = try container.optional(.selected) { try container.boolean($0) }
+        passive = try container.optional(.passive) { try container.boolean($0) }
+        expanded = try container.optional(.expanded) { try container.boolean($0) }
       }
 
       public func encode(to encoder: any Encoder) throws {
@@ -107,7 +116,10 @@ public struct WindowMenuHoverPost: Codable, Equatable, Sendable {
         try container.encode(above, forKey: .above)
         try container.encode(below, forKey: .below)
         try container.encodeIfPresent(tint, forKey: .tint)
+        try container.encodeIfPresent(mask, forKey: .mask)
         try container.encodeIfPresent(selected, forKey: .selected)
+        try container.encodeIfPresent(passive, forKey: .passive)
+        try container.encodeIfPresent(expanded, forKey: .expanded)
       }
 
       private enum CodingKeys: String, CodingKey, CaseIterable {
@@ -119,7 +131,10 @@ public struct WindowMenuHoverPost: Codable, Equatable, Sendable {
         case above
         case below
         case tint
+        case mask
         case selected
+        case passive
+        case expanded
       }
 
       public struct Tint: Codable, Equatable, Sendable {
@@ -148,6 +163,89 @@ public struct WindowMenuHoverPost: Codable, Equatable, Sendable {
           case green
           case blue
           case alpha
+        }
+      }
+
+      public struct Mask: Codable, Equatable, Sendable {
+        public let cropTop: Double
+        public let cropBottom: Double
+        public let stops: [Stop]
+        public let cutouts: [Cutout]
+
+        public init(cropTop: Double, cropBottom: Double, stops: [Stop], cutouts: [Cutout]) {
+          self.cropTop = cropTop
+          self.cropBottom = cropBottom
+          self.stops = stops
+          self.cutouts = cutouts
+        }
+
+        public init(from decoder: any Decoder) throws {
+          let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+          cropTop = try container.number(.cropTop, minimum: 0)
+          cropBottom = try container.number(.cropBottom, minimum: 0)
+          stops = try container.array(.stops, of: Stop.self, minItems: 2, maxItems: 16)
+          cutouts = try container.array(.cutouts, of: Cutout.self, maxItems: 8)
+        }
+
+        private enum CodingKeys: String, CodingKey, CaseIterable {
+          case cropTop
+          case cropBottom
+          case stops
+          case cutouts
+        }
+
+        public struct Stop: Codable, Equatable, Sendable {
+          public let at: Double
+          public let alpha: Double
+
+          public init(at: Double, alpha: Double) {
+            self.at = at
+            self.alpha = alpha
+          }
+
+          public init(from decoder: any Decoder) throws {
+            let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+            at = try container.number(.at, minimum: 0, maximum: 1)
+            alpha = try container.number(.alpha, minimum: 0, maximum: 1)
+          }
+
+          private enum CodingKeys: String, CodingKey, CaseIterable {
+            case at
+            case alpha
+          }
+        }
+
+        public struct Cutout: Codable, Equatable, Sendable {
+          public let x: Double
+          public let y: Double
+          public let width: Double
+          public let height: Double
+          public let radius: Double
+
+          public init(x: Double, y: Double, width: Double, height: Double, radius: Double) {
+            self.x = x
+            self.y = y
+            self.width = width
+            self.height = height
+            self.radius = radius
+          }
+
+          public init(from decoder: any Decoder) throws {
+            let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+            x = try container.number(.x, minimum: 0)
+            y = try container.number(.y, minimum: 0)
+            width = try container.number(.width, minimum: 0)
+            height = try container.number(.height, minimum: 0)
+            radius = try container.number(.radius, minimum: 0)
+          }
+
+          private enum CodingKeys: String, CodingKey, CaseIterable {
+            case x
+            case y
+            case width
+            case height
+            case radius
+          }
         }
       }
     }

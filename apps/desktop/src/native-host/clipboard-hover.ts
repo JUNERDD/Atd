@@ -3,57 +3,85 @@ import type { NativeBridge } from '../native-bridge/client';
 import { onWindowVisible } from '../window-state';
 import { clipboardHoverRows, OVERLAY } from './clipboard-hover-rows';
 
+// Momentum can pause for several frames between one-pixel steps. When the
+// mouse is moving too, only wait long enough to rule out continuous scrolling.
+const SCROLL_IDLE_MS = 90;
+const POINTER_MOVE_IDLE_MS = 40;
+// A final pixel of rubber-band motion can arrive after hover has resumed.
+// Bound the total drift from rest so a slow scroll still suspends hover.
+const SETTLED_DRIFT_PX = 2;
+
 /** AppKit tracks one map of the window's visible buttons between layout changes.
  * WebKit keeps focus, activation, keyboard navigation and unsupported styles. */
 export function installClipboardHover(bridge: NativeBridge) {
   let observed = new Set<HTMLElement>();
   let tracked = new Set<HTMLElement>();
+  const scrolling = new Map<HTMLElement, { timer: number; lastScroll: number }>();
+  const settledOffsets = new WeakMap<HTMLElement, { top: number; left: number }>();
   let signature = '';
   let frame = 0;
   let keyboard = false;
   const gate = createPointerGate();
   const visible = () => document.documentElement.dataset.windowVisible === 'true';
 
+  function rememberPosition(node: HTMLElement) {
+    settledOffsets.set(node, { top: node.scrollTop, left: node.scrollLeft });
+  }
+
   function clear() {
-    if (!signature) return;
     for (const item of tracked) delete item.dataset.nativeClipHover;
     tracked.clear();
+    if (!signature) return;
     signature = '';
     bridge.post('window.menuHover', { menu: null });
   }
 
   function publish() {
     frame = 0;
-    if (!visible() || keyboard) return clear();
+    if (!visible()) return clear();
     // Observe the live controls and their layout ancestors, including portals.
     // Keep subscriptions across paints so ResizeObserver cannot schedule itself.
     const next = new Set<HTMLElement>();
-    const result = clipboardHoverRows(next);
+    const { items, menu } = clipboardHoverRows(next, keyboard);
     for (const element of observed) if (!next.has(element)) resize.unobserve(element);
     for (const element of next) if (!observed.has(element)) resize.observe(element);
     observed = next;
-    if (!result) return clear();
-    const { items, menu } = result;
     for (const item of tracked) if (!items.has(item)) delete item.dataset.nativeClipHover;
     for (const item of items) if (!tracked.has(item)) item.dataset.nativeClipHover = '';
     tracked = items;
-    const key = JSON.stringify(menu);
+    const key = menu ? JSON.stringify(menu) : '';
     if (key === signature) return;
     signature = key;
     bridge.post('window.menuHover', { menu });
   }
 
   function schedule() {
-    if (!keyboard && visible() && !frame) frame = requestAnimationFrame(publish);
-  }
-  function suspend() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    clear();
+    if ((!keyboard || tracked.size) && visible() && !frame) frame = requestAnimationFrame(publish);
   }
 
   const resize = new ResizeObserver(schedule);
   const changes = new MutationObserver((records) => {
+    // Send selection and trigger changes in the same turn as the new content.
+    if (
+      !keyboard &&
+      visible() &&
+      records.some(
+        ({ attributeName }) =>
+          attributeName === 'aria-expanded' || attributeName === 'aria-pressed',
+      )
+    ) {
+      cancelAnimationFrame(frame);
+      publish();
+      // Only a selected row already in the new map can acknowledge its own
+      // scroll into view. A jump to an unmounted row still needs to settle.
+      for (const { attributeName, target } of records) {
+        if (attributeName !== 'aria-pressed' || !(target instanceof HTMLElement)) continue;
+        if (target.ariaPressed !== 'true' || !tracked.has(target)) continue;
+        const node = target.closest<HTMLElement>('[data-slot="scroll-area-viewport"]');
+        if (node) rememberPosition(node);
+      }
+      return;
+    }
     for (const record of records) {
       // Reflections follow the mouse. They never change the hit box.
       if (
@@ -97,7 +125,14 @@ export function installClipboardHover(bridge: NativeBridge) {
     attributeFilter: ['class', 'style', 'data-reduced-transparency'],
   });
   function detach() {
-    suspend();
+    cancelAnimationFrame(frame);
+    frame = 0;
+    clear();
+    for (const [node, { timer }] of scrolling) {
+      clearTimeout(timer);
+      delete node.dataset.pointerScrolling;
+    }
+    scrolling.clear();
     resize.disconnect();
     observed.clear();
     keyboard = false;
@@ -120,8 +155,10 @@ export function installClipboardHover(bridge: NativeBridge) {
   // focus of their own. A stationary pointer must not override that choice.
   function lock() {
     gate.lock();
+    if (keyboard) return;
     keyboard = true;
-    suspend();
+    cancelAnimationFrame(frame);
+    publish();
   }
   window.addEventListener(
     'keydown',
@@ -151,24 +188,71 @@ export function installClipboardHover(bridge: NativeBridge) {
     keyboard = false;
     schedule();
   }
-  window.addEventListener('pointerdown', resume, true);
+  function settle(node: HTMLElement) {
+    clearTimeout(scrolling.get(node)?.timer);
+    scrolling.delete(node);
+    delete node.dataset.pointerScrolling;
+    rememberPosition(node);
+    cancelAnimationFrame(frame);
+    publish();
+  }
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      resume();
+      if (event.target instanceof Element) {
+        const node = event.target.closest<HTMLElement>('[data-pointer-scrolling]');
+        if (node) settle(node);
+      }
+    },
+    true,
+  );
   window.addEventListener(
     'pointermove',
     (event) => {
       if (keyboard && gate.allowMove(event)) resume();
+      if (!scrolling.size || event.pointerType !== 'mouse' || event.buttons) return;
+      // WebKit can send pointer events under a stationary cursor as rows move.
+      if ((!event.movementX && !event.movementY) || !(event.target instanceof Element)) return;
+      const node = event.target.closest<HTMLElement>('[data-pointer-scrolling]');
+      if (!node) return;
+      const pending = scrolling.get(node);
+      if (pending && event.timeStamp - pending.lastScroll >= POINTER_MOVE_IDLE_MS) settle(node);
     },
     { passive: true },
   );
   window.addEventListener(
     'scroll',
     (event) => {
-      if (!(event.target instanceof HTMLElement && observed.has(event.target))) return;
-      // Never paint old coordinates on a moving surface. Restore after a quiet frame.
-      suspend();
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        schedule();
+      const node = event.target;
+      if (!(node instanceof HTMLElement) || !visible()) return;
+      const pending = scrolling.get(node);
+      if (!pending && !observed.has(node)) return;
+      const rest = settledOffsets.get(node);
+      if (
+        !pending &&
+        rest &&
+        Math.abs(node.scrollTop - rest.top) <= SETTLED_DRIFT_PX &&
+        Math.abs(node.scrollLeft - rest.left) <= SETTLED_DRIFT_PX
+      ) {
+        // Re-hit-test the shifted rows in one update. Clearing the map first
+        // would flash the arrow even when the same control is still under it.
+        cancelAnimationFrame(frame);
+        publish();
+        return;
+      }
+      settledOffsets.delete(node);
+      clearTimeout(pending?.timer);
+      scrolling.set(node, {
+        timer: window.setTimeout(() => settle(node), SCROLL_IDLE_MS),
+        lastScroll: event.timeStamp,
       });
+      if (pending) return;
+      // Keep every other viewport and the fixed toolbar live. WebKit scrolls
+      // the selection with its row, but its :hover can still name the old row.
+      node.dataset.pointerScrolling = '';
+      cancelAnimationFrame(frame);
+      publish();
     },
     true,
   );

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { HighlightedText } from '@atd/ui/components/highlighted-text';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@atd/ui/components/tooltip';
 import { Pin } from 'lucide-react';
 import { ItemContextMenu } from '../../components/item-menu';
 import { useWarmPictures } from './picture-preview';
@@ -113,7 +114,7 @@ export function HistoryList({
                 }
               />
             );
-          const { item, heading, ranges } = row;
+          const { item, heading } = row;
           return (
             <li
               key={v.key}
@@ -149,9 +150,7 @@ export function HistoryList({
                   }}
                 >
                   <RecordIcon item={item} visible={visible} siteIcons={siteIcons} />
-                  <span className="min-w-0 flex-1 truncate" title={item.title}>
-                    <HighlightedText text={item.title} ranges={ranges} />
-                  </span>
+                  <RecordTitle row={row} scrolling={list.isScrolling} />
                   {item.pinned && <Pin className="size-3.5 shrink-0 text-muted-foreground" />}
                 </button>
               </ItemContextMenu>
@@ -160,5 +159,28 @@ export function HistoryList({
         })}
       </ul>
     </ScrollArea>
+  );
+}
+
+function RecordTitle({ row: { item, ranges }, scrolling }: { row: Row; scrolling: boolean }) {
+  const label = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <Tooltip
+      delayDuration={300}
+      disabled={scrolling}
+      open={open}
+      onOpenChange={(next) => {
+        const node = label.current;
+        setOpen(next && node !== null && node.scrollWidth > node.clientWidth);
+      }}
+    >
+      <TooltipTrigger asChild>
+        <span ref={label} className="min-w-0 flex-1 truncate">
+          <HighlightedText text={item.title} ranges={ranges} />
+        </span>
+      </TooltipTrigger>
+      {!scrolling && <TooltipContent>{item.title}</TooltipContent>}
+    </Tooltip>
   );
 }

@@ -203,11 +203,15 @@ body {
 /* Applied to the ScrollArea viewport a surface's overlay footer covers. The mask reaches well above
    the bar so the content has finished fading by the time it slides under the controls. */
 .overlay-footer-fade {
+  /* The native pointer wash reads the same stops as the scrolling content. */
+  --overlay-fade-size: 48px;
+  --overlay-fade-start: 0.42;
+  --overlay-fade-mid: 0.1;
   --overlay-footer-mask: linear-gradient(
     to bottom,
-    #000 calc(100% - var(--overlay-footer-height, 0px) - 48px),
-    rgb(0 0 0 / 42%) calc(100% - var(--overlay-footer-height, 0px)),
-    rgb(0 0 0 / 10%) calc(100% - (var(--overlay-footer-height, 0px) / 2)),
+    #000 calc(100% - var(--overlay-footer-height, 0px) - var(--overlay-fade-size)),
+    rgb(0 0 0 / var(--overlay-fade-start)) calc(100% - var(--overlay-footer-height, 0px)),
+    rgb(0 0 0 / var(--overlay-fade-mid)) calc(100% - (var(--overlay-footer-height, 0px) / 2)),
     transparent
   );
   scroll-padding-bottom: calc(var(--overlay-footer-height, 0px) + 56px);

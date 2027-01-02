@@ -47,6 +47,15 @@ final class ShellWebView: WindowDraggingWebView {
     window is ShellPanel || super.acceptsFirstMouse(for: event)
   }
 
+  // WebKit installs a view-wide AppKit tooltip for HTML titles. A stationary
+  // pointer doesn't exit it when the underlying element scrolls away.
+  override func scrollWheel(with event: NSEvent) {
+    if event.scrollingDeltaX != 0 || event.scrollingDeltaY != 0 {
+      removeAllToolTips()
+    }
+    super.scrollWheel(with: event)
+  }
+
   /// Records every press, then lets a drag region move the window or WebKit take it.
   override func mouseDown(with event: NSEvent) {
     lastMouseDown = event

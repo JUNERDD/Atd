@@ -183,7 +183,7 @@ export function ClipboardWindow() {
     />
   );
   return (
-    <TooltipProvider>
+    <TooltipProvider skipDelayDuration={0}>
       <ArtworkContext value={artwork}>
         <Commands
           key={presentation}
