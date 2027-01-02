@@ -45,7 +45,8 @@ extension ShellBridge {
     case .applicationIcon(let params):
       return try encode(
         ComputerApplicationIconResult(
-          pngBase64: InstalledApplicationIcon.png(bundleId: params.bundleId)?.base64EncodedString())
+          pngBase64: await InstalledApplicationIcon.png(bundleId: params.bundleId)?
+            .base64EncodedString())
       )
     case .previewShow(let params, let document):
       return try encode(shell.showComputerPreview(params, from: host, document: document))
