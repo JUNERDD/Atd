@@ -18,12 +18,21 @@ import { clipboard, type Clip } from './records';
 import { Commands, offered, type Request } from './use-command';
 import { CommandMenu } from './commands';
 import { Brand } from './shared';
+import { focusClipboardSearch } from './use-clipboard-keys';
 import { useActionFooter } from '../../components/use-overlay-footer';
 
-export function ClipDock({ left, children }: { left: ReactNode; children?: ReactNode }) {
+export function ClipDock({
+  left,
+  children,
+  inert,
+}: {
+  left: ReactNode;
+  children?: ReactNode;
+  inert?: boolean;
+}) {
   const footer = useActionFooter<HTMLElement>();
   return (
-    <footer ref={footer} className="overlay-footer clip-dock">
+    <footer ref={footer} className="overlay-footer clip-dock" inert={inert}>
       <div className="dock-clip">{left}</div>
       {children && (
         <div className="dock-clip">
@@ -102,6 +111,7 @@ export function CommandButton({ item, start }: { item: Clip; start: (req: Reques
         e.defaultPrevented ||
         e.repeat ||
         isComposingKey(e) ||
+        !!trigger.current?.closest('[inert]') ||
         !trigger.current?.getClientRects().length ||
         !!document.querySelector('[role=dialog],[role=menu]'),
     },
@@ -148,10 +158,7 @@ export function CommandButton({ item, start }: { item: Clip; start: (req: Reques
           // Ignore the old view's delayed teardown during a drill-in.
           const button = trigger.current;
           if (button?.dataset.state !== 'closed' || button.closest('.hidden')) return;
-          button
-            .closest('.clipboard-window')
-            ?.querySelector<HTMLInputElement>('input[data-search]')
-            ?.focus();
+          focusClipboardSearch();
         }}
         start={(req) => {
           menu(false);

@@ -7,7 +7,8 @@ import Foundation
 /// Result of the `clips.state` call.
 public struct ClipsStateResult: Codable, Equatable, Sendable {
   public let revision: Int
-  public let removed: [String]?
+  public let matchedCount: Int
+  public let locatedIndex: Int?
   public let records: [Record]
   public let enabled: Bool
   public let siteIcons: Bool
@@ -16,17 +17,24 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
   public let recordingCovers: Bool
   public let days: Int
   public let maxItems: Int
+  public let maxMiB: Int
+  public let itemCount: Int
+  public let pinnedCount: Int
+  public let usedBytes: Int
+  public let pinnedBytes: Int
   public let excluded: [Excluded]
   public let denied: Bool
   public let storageError: Bool
 
   public init(
-    revision: Int, removed: [String]?, records: [Record], enabled: Bool, siteIcons: Bool,
-    prefetchIcons: Bool, fileSnapshots: Bool, recordingCovers: Bool, days: Int, maxItems: Int,
+    revision: Int, matchedCount: Int, locatedIndex: Int?, records: [Record], enabled: Bool,
+    siteIcons: Bool, prefetchIcons: Bool, fileSnapshots: Bool, recordingCovers: Bool, days: Int,
+    maxItems: Int, maxMiB: Int, itemCount: Int, pinnedCount: Int, usedBytes: Int, pinnedBytes: Int,
     excluded: [Excluded], denied: Bool, storageError: Bool
   ) {
     self.revision = revision
-    self.removed = removed
+    self.matchedCount = matchedCount
+    self.locatedIndex = locatedIndex
     self.records = records
     self.enabled = enabled
     self.siteIcons = siteIcons
@@ -35,6 +43,11 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
     self.recordingCovers = recordingCovers
     self.days = days
     self.maxItems = maxItems
+    self.maxMiB = maxMiB
+    self.itemCount = itemCount
+    self.pinnedCount = pinnedCount
+    self.usedBytes = usedBytes
+    self.pinnedBytes = pinnedBytes
     self.excluded = excluded
     self.denied = denied
     self.storageError = storageError
@@ -43,8 +56,9 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
     revision = try container.integer(.revision, minimum: 0)
-    removed = try container.optional(.removed) { try container.array($0, of: String.self) }
-    records = try container.array(.records, of: Record.self)
+    matchedCount = try container.integer(.matchedCount, minimum: 0)
+    locatedIndex = try container.optional(.locatedIndex) { try container.integer($0, minimum: 0) }
+    records = try container.array(.records, of: Record.self, maxItems: 32)
     enabled = try container.boolean(.enabled)
     siteIcons = try container.boolean(.siteIcons)
     prefetchIcons = try container.boolean(.prefetchIcons)
@@ -52,6 +66,11 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
     recordingCovers = try container.boolean(.recordingCovers)
     days = try container.integer(.days, minimum: 0, maximum: 365)
     maxItems = try container.integer(.maxItems, minimum: 0, maximum: 10_000)
+    maxMiB = try container.integer(.maxMiB, minimum: 0, maximum: 10_240)
+    itemCount = try container.integer(.itemCount, minimum: 0)
+    pinnedCount = try container.integer(.pinnedCount, minimum: 0)
+    usedBytes = try container.integer(.usedBytes, minimum: 0)
+    pinnedBytes = try container.integer(.pinnedBytes, minimum: 0)
     excluded = try container.array(.excluded, of: Excluded.self, maxItems: 100)
     denied = try container.boolean(.denied)
     storageError = try container.boolean(.storageError)
@@ -60,7 +79,8 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
   public func encode(to encoder: any Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
     try container.encode(revision, forKey: .revision)
-    try container.encodeIfPresent(removed, forKey: .removed)
+    try container.encode(matchedCount, forKey: .matchedCount)
+    try container.encodeIfPresent(locatedIndex, forKey: .locatedIndex)
     try container.encode(records, forKey: .records)
     try container.encode(enabled, forKey: .enabled)
     try container.encode(siteIcons, forKey: .siteIcons)
@@ -69,6 +89,11 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
     try container.encode(recordingCovers, forKey: .recordingCovers)
     try container.encode(days, forKey: .days)
     try container.encode(maxItems, forKey: .maxItems)
+    try container.encode(maxMiB, forKey: .maxMiB)
+    try container.encode(itemCount, forKey: .itemCount)
+    try container.encode(pinnedCount, forKey: .pinnedCount)
+    try container.encode(usedBytes, forKey: .usedBytes)
+    try container.encode(pinnedBytes, forKey: .pinnedBytes)
     try container.encode(excluded, forKey: .excluded)
     try container.encode(denied, forKey: .denied)
     try container.encode(storageError, forKey: .storageError)
@@ -76,7 +101,8 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
     case revision
-    case removed
+    case matchedCount
+    case locatedIndex
     case records
     case enabled
     case siteIcons
@@ -85,6 +111,11 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
     case recordingCovers
     case days
     case maxItems
+    case maxMiB
+    case itemCount
+    case pinnedCount
+    case usedBytes
+    case pinnedBytes
     case excluded
     case denied
     case storageError
@@ -97,18 +128,14 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
     public let sourceBundleId: String?
     public let copiedAt: Double
     public let pinned: Bool
-    public let text: String
-    public let thumbnail: String?
+    public let title: String
     public let width: Int?
     public let height: Int?
     public let hasSnapshot: Bool?
-    public let details: Details?
-    public let filePaths: [String]?
 
     public init(
       id: String, kind: Kind, source: String, sourceBundleId: String?, copiedAt: Double,
-      pinned: Bool, text: String, thumbnail: String?, width: Int?, height: Int?, hasSnapshot: Bool?,
-      details: Details?, filePaths: [String]?
+      pinned: Bool, title: String, width: Int?, height: Int?, hasSnapshot: Bool?
     ) {
       self.id = id
       self.kind = kind
@@ -116,13 +143,10 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
       self.sourceBundleId = sourceBundleId
       self.copiedAt = copiedAt
       self.pinned = pinned
-      self.text = text
-      self.thumbnail = thumbnail
+      self.title = title
       self.width = width
       self.height = height
       self.hasSnapshot = hasSnapshot
-      self.details = details
-      self.filePaths = filePaths
     }
 
     public init(from decoder: any Decoder) throws {
@@ -135,15 +159,10 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
       }
       copiedAt = try container.number(.copiedAt)
       pinned = try container.boolean(.pinned)
-      text = try container.string(.text, maxLength: 100_000)
-      thumbnail = try container.optional(.thumbnail) { try container.string($0, maxLength: 32_768) }
+      title = try container.string(.title, maxLength: 240)
       width = try container.optional(.width) { try container.integer($0) }
       height = try container.optional(.height) { try container.integer($0) }
       hasSnapshot = try container.optional(.hasSnapshot) { try container.boolean($0) }
-      details = try container.optional(.details) { try container.value($0, Details.self) }
-      filePaths = try container.optional(.filePaths) {
-        try container.array($0, of: String.self, minItems: 1, maxItems: 10)
-      }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -154,13 +173,10 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
       try container.encodeIfPresent(sourceBundleId, forKey: .sourceBundleId)
       try container.encode(copiedAt, forKey: .copiedAt)
       try container.encode(pinned, forKey: .pinned)
-      try container.encode(text, forKey: .text)
-      try container.encodeIfPresent(thumbnail, forKey: .thumbnail)
+      try container.encode(title, forKey: .title)
       try container.encodeIfPresent(width, forKey: .width)
       try container.encodeIfPresent(height, forKey: .height)
       try container.encodeIfPresent(hasSnapshot, forKey: .hasSnapshot)
-      try container.encodeIfPresent(details, forKey: .details)
-      try container.encodeIfPresent(filePaths, forKey: .filePaths)
     }
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
@@ -170,13 +186,10 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
       case sourceBundleId
       case copiedAt
       case pinned
-      case text
-      case thumbnail
+      case title
       case width
       case height
       case hasSnapshot
-      case details
-      case filePaths
     }
 
     public enum Kind: String, Codable, Equatable, Sendable {
@@ -186,55 +199,6 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
       case color
       case image
       case file
-    }
-
-    public struct Details: Codable, Equatable, Sendable {
-      public let characters: Int?
-      public let words: Int?
-      public let lines: Int?
-      public let host: String?
-      public let domain: String?
-      public let rgb: String?
-
-      public init(
-        characters: Int?, words: Int?, lines: Int?, host: String?, domain: String?, rgb: String?
-      ) {
-        self.characters = characters
-        self.words = words
-        self.lines = lines
-        self.host = host
-        self.domain = domain
-        self.rgb = rgb
-      }
-
-      public init(from decoder: any Decoder) throws {
-        let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-        characters = try container.optional(.characters) { try container.integer($0, minimum: 0) }
-        words = try container.optional(.words) { try container.integer($0, minimum: 0) }
-        lines = try container.optional(.lines) { try container.integer($0, minimum: 0) }
-        host = try container.optional(.host) { try container.string($0, maxLength: 1_024) }
-        domain = try container.optional(.domain) { try container.string($0, maxLength: 1_024) }
-        rgb = try container.optional(.rgb) { try container.string($0, maxLength: 16) }
-      }
-
-      public func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(characters, forKey: .characters)
-        try container.encodeIfPresent(words, forKey: .words)
-        try container.encodeIfPresent(lines, forKey: .lines)
-        try container.encodeIfPresent(host, forKey: .host)
-        try container.encodeIfPresent(domain, forKey: .domain)
-        try container.encodeIfPresent(rgb, forKey: .rgb)
-      }
-
-      private enum CodingKeys: String, CodingKey, CaseIterable {
-        case characters
-        case words
-        case lines
-        case host
-        case domain
-        case rgb
-      }
     }
   }
 
@@ -260,20 +224,24 @@ public struct ClipsStateResult: Codable, Equatable, Sendable {
   }
 }
 
-/// Params of the `clips.image` call.
-public struct ClipsImageParams: Codable, Equatable, Sendable {
+/// Params of the `clips.content` call.
+public struct ClipsContentParams: Codable, Equatable, Sendable {
   public let id: String
+  public let copiedAt: Double
 
-  public init(id: String) {
+  public init(id: String, copiedAt: Double) {
     self.id = id
+    self.copiedAt = copiedAt
   }
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
     id = try container.string(.id, minLength: 36, maxLength: 36)
+    copiedAt = try container.number(.copiedAt)
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
     case id
+    case copiedAt
   }
 }

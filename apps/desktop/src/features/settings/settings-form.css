@@ -56,6 +56,15 @@
   font-size: var(--settings-body);
   line-height: 1.4;
 }
+/* A clipboard subpage has one action alongside its title, wrapped at drawer widths. */
+.settings-shortcut-groups
+  > .settings-page-heading:has([data-settings-anchor='settings-clipboard-open']) {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 0;
+}
 .settings-window .settings-shortcut-groups {
   gap: 20px;
 }

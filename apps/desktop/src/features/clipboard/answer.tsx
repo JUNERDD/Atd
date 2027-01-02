@@ -42,7 +42,7 @@ export function Answer({ state }: { state: CommandState }) {
             <X />
           </IconButton>
         </div>
-        <p className="original">{item.text}</p>
+        <p className="original">{request.original ?? item.title}</p>
         <div className="command-label">
           <Brand />
           <strong>{name}</strong>

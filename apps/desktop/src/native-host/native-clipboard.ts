@@ -3,11 +3,10 @@ import type {
   ClipboardControls,
   ClipboardSettingsBridge,
 } from '../client/contract';
-import type { CallResult, NativeBridge } from '../native-bridge/client';
+import type { NativeBridge } from '../native-bridge/client';
 
-function controls<T>(native: NativeBridge, read: () => Promise<T>): ClipboardControls<T> {
+function controls(native: NativeBridge): ClipboardControls {
   return {
-    read,
     configure: (params) => native.call('clips.configure', params),
     retry: () => native.call('clips.retry', {}),
     clear: () => native.call('clips.clear', {}),
@@ -21,33 +20,13 @@ function controls<T>(native: NativeBridge, read: () => Promise<T>): ClipboardCon
 
 export function nativeClipboardSettings(native: NativeBridge): ClipboardSettingsBridge {
   return {
-    ...controls(native, () => native.call('clips.preferences', {})),
+    ...controls(native),
+    read: () => native.call('clips.preferences', {}),
     open: () => native.call('clips.open', {}),
   };
 }
 
 export function nativeClipboard(native: NativeBridge): ClipboardBridge {
-  // A warm page usually needs just the most recent copy. Resolve a delta against the
-  // exact snapshot we requested it from, even when another read finishes first.
-  let latest: CallResult<'clips.state'> | undefined;
-  async function read() {
-    const base = latest;
-    const reply = await native.call('clips.state', base ? { since: base.revision } : {});
-    let records = reply.records;
-    if (reply.removed) {
-      if (!base) throw new Error('Missing clipboard snapshot');
-      if (reply.records.length || reply.removed.length) {
-        const replaced = new Set(reply.removed);
-        for (const item of reply.records) replaced.add(item.id);
-        records = [...reply.records, ...base.records.filter((item) => !replaced.has(item.id))];
-      } else {
-        records = base.records;
-      }
-    }
-    const state = { ...reply, records };
-    if (!latest || latest.revision <= state.revision) latest = state;
-    return state;
-  }
   // The shell can resolve the original field before React mounts or while the page reloads.
   let target: string | undefined;
   const listeners = new Set<(target: string | undefined) => void>();
@@ -56,7 +35,9 @@ export function nativeClipboard(native: NativeBridge): ClipboardBridge {
     for (const listener of listeners) listener(target);
   });
   return {
-    ...controls(native, read),
+    ...controls(native),
+    read: (params) => native.call('clips.state', params),
+    content: (params) => native.call('clips.content', params),
     onTarget(listener) {
       listeners.add(listener);
       listener(target);

@@ -17,17 +17,12 @@ import { IconButton } from '../../components/icon-button';
 import { ClipboardActionError, ClipboardIssue } from '../clipboard/clipboard-issue';
 import { ClearHistory, HistoryStorage } from '../clipboard/local-history';
 import { HistoryLimit } from '../clipboard/history-limit';
-import {
-  previewOptions,
-  retentionDays,
-  retentionLabel,
-  useHistoryLimit,
-  useClipboardPrivacy,
-} from '../clipboard/use-clipboard-state';
+import { previewOptions, useClipboardPrivacy } from '../clipboard/use-clipboard-state';
 import { GlobalShortcutRow } from './global-shortcut-row';
 import type { useShortcutSettings } from './use-shortcut-settings';
 import { SettingsChoiceRow } from './settings-choice-row';
 import { SettingsSwitchRow } from './settings-switch-row';
+import { SettingsHeading } from './settings-heading';
 
 type Preferences = CallResult<'clips.preferences'>;
 
@@ -73,43 +68,79 @@ export function ClipboardSettings({
   failed: boolean;
   accessibility: boolean | null | undefined;
 }) {
-  const { t } = useTranslation('clipboard');
+  const { t } = useTranslation(['clipboard', 'settings']);
   const actions = useClipboardPrivacy(bridge, refresh);
-  const limit = useHistoryLimit(state);
   const { busy, configure } = actions;
   const disabled = busy || !state || failed;
   const excluded = state?.excluded ?? [];
   return (
     <>
+      <SettingsHeading subpage title={t('title')} backLabel={t('settings:general.back')}>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          data-settings-anchor="settings-clipboard-open"
+          disabled={busy}
+          onClick={() => void actions.save(() => bridge.open())}
+        >
+          {t('open')}
+        </Button>
+      </SettingsHeading>
       <Card size="sm" className="settings-card">
         <ItemGroup>
           <SettingsSwitchRow
             id="clipboard-record"
             anchor="settings-clipboard-record"
             title={t('record')}
-            description={t('notice')}
+            description={state && !state.enabled && state.itemCount ? t('pausedHint') : t('notice')}
             checked={state?.enabled ?? false}
             pending={busy}
             disabled={!state || failed}
             note={state?.denied ? t('denied') : undefined}
             onCheckedChange={(enabled) => configure({ enabled })}
           />
+          <GlobalShortcutRow action="openClipboard" settings={shortcuts} />
           <ActionRow
-            anchor="settings-clipboard-open"
-            title={t('quickPaste')}
-            description={t('quickPasteHint')}
+            anchor="settings-clipboard-excluded"
+            title={t('excluded')}
+            description={t('excludedHint')}
           >
             <Button
               type="button"
-              size="sm"
               variant="outline"
-              disabled={busy}
-              onClick={() => void actions.save(() => bridge.open())}
+              size="sm"
+              disabled={disabled || excluded.length >= 100}
+              onClick={actions.exclude}
             >
-              {t('open')}
+              <Plus data-icon="inline-start" />
+              {t('chooseApps')}
             </Button>
           </ActionRow>
-          <GlobalShortcutRow action="openClipboard" settings={shortcuts} />
+          {excluded.map((app) => (
+            <Item asChild key={app.bundleId} size="sm" className="settings-card-row">
+              <li>
+                <ItemContent>
+                  <ItemTitle className="max-w-full truncate" title={app.name}>
+                    {app.name}
+                  </ItemTitle>
+                  <ItemDescription className="truncate" title={app.bundleId}>
+                    {app.bundleId}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <IconButton
+                    size="icon-xs"
+                    label={t('removeApp', { name: app.name })}
+                    disabled={disabled}
+                    onClick={() => configure({ removeExcluded: app.bundleId })}
+                  >
+                    <Trash2 />
+                  </IconButton>
+                </ItemActions>
+              </li>
+            </Item>
+          ))}
           {accessibility === false && (
             <ActionRow title={t('accessibility')}>
               <Button
@@ -141,29 +172,11 @@ export function ClipboardSettings({
         </h3>
         <Card size="sm" className="settings-card">
           <ItemGroup>
-            <SettingsChoiceRow
-              anchor="settings-clipboard-retention"
-              title={t('retention')}
-              label={t('retention')}
-              description={t('retentionHint')}
-              value={state ? String(state.days) : ''}
-              choices={retentionDays.map((value) => ({
-                value,
-                label: retentionLabel(t, value),
-              }))}
-              pending={busy}
-              disabled={disabled}
-              onChange={(value) => configure({ days: Number(value) })}
-            />
-            <ActionRow
-              anchor="settings-clipboard-limit"
-              title={t('itemLimit')}
-              description={limit.description}
-            >
+            <ActionRow anchor="settings-clipboard-cleanup" title={t('cleanup')}>
               <HistoryLimit
-                usage={limit.usage}
+                usage={state}
                 disabled={disabled || !!state?.storageError}
-                configure={configure}
+                actions={actions}
               />
             </ActionRow>
             {previewOptions(state, configure).map(({ id, title, hint, value, choices, change }) => (
@@ -184,49 +197,9 @@ export function ClipboardSettings({
               />
             ))}
             <ActionRow
-              anchor="settings-clipboard-excluded"
-              title={t('excluded')}
-              description={t('excludedHint')}
-            >
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={disabled || excluded.length >= 100}
-                onClick={actions.exclude}
-              >
-                <Plus data-icon="inline-start" />
-                {t('chooseApps')}
-              </Button>
-            </ActionRow>
-            {excluded.map((app) => (
-              <Item asChild key={app.bundleId} size="sm" className="settings-card-row">
-                <li>
-                  <ItemContent>
-                    <ItemTitle className="max-w-full truncate" title={app.name}>
-                      {app.name}
-                    </ItemTitle>
-                    <ItemDescription className="truncate" title={app.bundleId}>
-                      {app.bundleId}
-                    </ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    <IconButton
-                      size="icon-xs"
-                      label={t('removeApp', { name: app.name })}
-                      disabled={disabled}
-                      onClick={() => configure({ removeExcluded: app.bundleId })}
-                    >
-                      <Trash2 />
-                    </IconButton>
-                  </ItemActions>
-                </li>
-              </Item>
-            ))}
-            <ActionRow
               anchor="settings-clipboard-clear"
               title={t('localHistory')}
-              description={<HistoryStorage />}
+              description={<HistoryStorage usage={state} />}
             >
               <ClearHistory
                 actions={actions}

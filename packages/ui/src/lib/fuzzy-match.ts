@@ -40,6 +40,26 @@ export function matchFields<K extends string>(
 }
 
 /**
+ * Highlight visible terms in results already filtered across several fields.
+ * A word found only in the body or source must not hide a hit in the title.
+ */
+export function prepareLiteralHighlights(query: string) {
+  const words = queryWords(query.replaceAll('\0', ' '), 'literal');
+  return (value: string): MatchRange[] | undefined => {
+    if (!words.length || !value) return undefined;
+    const field = fieldText(value);
+    const text = fold(field.text, 'literal');
+    const units = new Set<number>();
+    for (const { folded } of words) {
+      for (let at = text.indexOf(folded); at >= 0; at = text.indexOf(folded, at + 1)) {
+        for (let i = at; i < at + folded.length; i++) units.add(i);
+      }
+    }
+    return units.size ? toRanges(field, units) : undefined;
+  };
+}
+
+/**
  * Matching items, best first, equal scores in source order. A blank query keeps every item,
  * in source order, with `match: null`.
  */
@@ -80,20 +100,23 @@ interface Word {
   verbatim: boolean;
 }
 
-/** A reusable target. Highlight positions belong to the query, never to this cache. */
-interface Field {
+interface FieldText {
   nfc: string;
   /** `nfc` without folded marks; fuzzysort's indexes point into it. */
   text: string;
+}
+
+/** A reusable target. Highlight positions belong to the query, never to this cache. */
+interface Field extends FieldText {
   prepared: ReturnType<typeof fuzzysort.prepare>;
   folded?: string;
 }
 
 /** The query's distinct words; none for a blank query. */
-function queryWords(query: string): Word[] {
+function queryWords(query: string, mode: 'fuzzy' | 'literal' = 'fuzzy'): Word[] {
   const words = new Map<string, Word>();
   for (const text of query.normalize('NFC').replace(FOLDED_MARKS, '').split(/\s+/u)) {
-    const folded = fold(text);
+    const folded = fold(text, mode);
     if (text && !words.has(folded)) {
       words.set(folded, { text, folded, verbatim: Array.from(text).length > 1 });
     }
@@ -106,13 +129,17 @@ function queryWords(query: string): Word[] {
  * outside ASCII becomes its NFKD form without folded marks when that is a single unit (accents,
  * fullwidth forms); then lower case. Keeps the length of its input, so offsets carry over.
  */
-function fold(text: string): string {
+function fold(text: string, mode: 'fuzzy' | 'literal' = 'fuzzy'): string {
   // No `u` flag: fuzzysort remaps code units, so astral characters stay as they are.
   return text
     .replace(/[\u0080-\uffff\\"`]/g, (unit) => {
-      const remapped = REMAP_FROM.indexOf(unit);
-      if (remapped >= 0) return REMAP_TO.charAt(remapped);
-      const base = unit.normalize('NFKD').replace(FOLDED_MARKS, '');
+      if (mode === 'fuzzy') {
+        const remapped = REMAP_FROM.indexOf(unit);
+        if (remapped >= 0) return REMAP_TO.charAt(remapped);
+      }
+      // Literal searches fold width and accents, preserving distinct punctuation.
+      const form = mode === 'fuzzy' || (unit >= '\uff01' && unit <= '\uffef') ? 'NFKD' : 'NFD';
+      const base = unit.normalize(form).replace(FOLDED_MARKS, '');
       return base.length === 1 ? base : unit;
     })
     .toLowerCase();
@@ -149,11 +176,15 @@ function matchWords<K extends string>(
   return { score: total / words.length, ranges };
 }
 
+function fieldText(value: string): FieldText {
+  const nfc = value.normalize('NFC');
+  return { nfc, text: nfc.replace(FOLDED_MARKS, '') };
+}
+
 /** Prepare a target once for repeated rankByQuery calls. Its owner controls its lifetime. */
 export function prepareSearchField(value: string): Field {
-  const nfc = value.normalize('NFC');
-  const text = nfc.replace(FOLDED_MARKS, '');
-  return { nfc, text, prepared: fuzzysort.prepare(text) };
+  const field = fieldText(value);
+  return { ...field, prepared: fuzzysort.prepare(field.text) };
 }
 
 /** The units of `field.text` that `word` matches and their score, when the field counts. */
@@ -194,7 +225,7 @@ function splitsPair(text: string, units: readonly number[]): boolean {
 }
 
 /** The field's highlighted units merged into contiguous runs, as NFC ranges. */
-function toRanges(field: Field, units: Set<number>): MatchRange[] {
+function toRanges(field: FieldText, units: Set<number>): MatchRange[] {
   const runs: [number, number][] = [];
   for (const unit of [...units].sort((a, b) => a - b)) {
     const last = runs.at(-1);
@@ -209,7 +240,7 @@ function toRanges(field: Field, units: Set<number>): MatchRange[] {
  * Maps an offset in `field.text` to `field.nfc`. An end offset maps to the next kept unit, so a
  * range also covers the folded marks that follow its last character.
  */
-function nfcOffset({ nfc, text }: Field): (offset: number) => number {
+function nfcOffset({ nfc, text }: FieldText): (offset: number) => number {
   if (nfc.length === text.length) return (offset) => offset;
   // `text` is `nfc` minus folded marks and keeps none of them, so a greedy walk pairs the units.
   const kept: number[] = [];

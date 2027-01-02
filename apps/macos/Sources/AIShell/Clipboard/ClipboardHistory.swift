@@ -53,7 +53,7 @@ final class ClipboardHistory {
       while !Task.isCancelled {
         do { try await Task.sleep(for: .seconds(60)) } catch { return }
         do {
-          if try await archive.prune() { self?.changed?() }
+          if try await archive.maintain() { self?.changed?() }
         } catch { self?.failed() }
       }
     }
@@ -96,7 +96,7 @@ final class ClipboardHistory {
   }
 
   private var canRecord: Bool {
-    guard preferences.enabled, !configuring else { return false }
+    guard preferences.enabled, !configuring, !storageError else { return false }
     if #available(macOS 15.4, *) {
       let board = NSPasteboard.general
       let blocked = board.accessBehavior == .alwaysDeny || board.accessBehavior == .ask
@@ -182,7 +182,7 @@ final class ClipboardHistory {
     covers.removeAll()
   }
 
-  func configure(_ params: ClipsConfigureParams) async throws {
+  func configure(_ params: ClipsConfigureParams) async throws -> ClipsConfigureResult {
     await load?.value
     // A stale retention or exclusion edit in either window must never resume capture.
     guard !configuring else { throw CancellationError() }
@@ -200,6 +200,7 @@ final class ClipboardHistory {
     if let prefetchIcons = params.prefetchIcons { next.prefetchIcons = prefetchIcons }
     if let days = params.days { next.days = days }
     if let maxItems = params.maxItems { next.maxItems = maxItems }
+    if let limit = params.maxMiB { next.maxMiB = limit }
     if let apps = params.addExcluded {
       var known = Set(next.excluded.map { $0.bundleId.lowercased() })
       for app in apps where known.insert(app.bundleId.lowercased()).inserted {
@@ -220,21 +221,23 @@ final class ClipboardHistory {
       configuring = false
       changed?()
     }
-    let accepted: Bool
+    let pending: Int
     do {
-      accepted = try await archive.configure(
-        next, confirmReduction: params.confirmReduction == true)
+      pending = try await archive.configure(next, confirmRemoval: params.confirmRemoval)
+    } catch CocoaError.validationMissingMandatoryProperty {
+      throw CocoaError(.validationMissingMandatoryProperty)
     } catch {
-      // A partial trim may have persisted the new preferences before a deletion failed.
       var paused = await archive.preferences
       paused.enabled = false
       apply(paused)
       failed()
       throw error
     }
-    guard accepted else { throw CocoaError(.validationMissingMandatoryProperty) }
-    apply(next)
-    storageError = false
+    if pending == 0 {
+      apply(next)
+      storageError = false
+    }
+    return .init(pendingRemoval: pending)
   }
 
   func icon(for item: ClipboardArchive.Entry, localOnly: Bool) async -> Data? {
@@ -255,9 +258,7 @@ final class ClipboardHistory {
     }
     let next = try await archive.load()
     if next.enabled {
-      guard try await archive.configure(next, confirmReduction: false) else {
-        throw CocoaError(.validationMissingMandatoryProperty)
-      }
+      _ = try await archive.configure(next, confirmRemoval: nil)
     }
     apply(next)
     storageError = false
@@ -269,34 +270,52 @@ final class ClipboardHistory {
     captureEpoch += 1
     if preferences.enabled { lastChange = NSPasteboard.general.changeCount }
     defer { changed?() }
-    try await archive.clear()
+    do { try await archive.clear() } catch {
+      failed()
+      throw error
+    }
   }
 
   func settings() async -> ClipsPreferencesResult {
     await load?.value
-    let counts = await archive.counts
+    let counts: ClipboardStore.Usage
+    do { counts = try await archive.usage() } catch {
+      failed()
+      counts = .empty
+    }
     return .init(
       enabled: preferences.enabled, siteIcons: preferences.siteIcons,
       prefetchIcons: preferences.prefetchIcons,
       fileSnapshots: preferences.fileSnapshots, recordingCovers: preferences.recordingCovers,
       days: preferences.days,
-      maxItems: preferences.maxItems,
+      maxItems: preferences.maxItems, maxMiB: preferences.maxMiB,
+      itemCount: counts.total, pinnedCount: counts.pinned,
+      usedBytes: counts.bytes, pinnedBytes: counts.pinnedBytes,
       excluded: preferences.excluded.map { .init(bundleId: $0.bundleId, name: $0.name) },
-      denied: denied, storageError: storageError, itemCount: counts.total,
-      pinnedCount: counts.pinned)
+      denied: denied, storageError: storageError)
   }
 
-  func state(since: Int?) async -> ClipsStateResult {
+  func state(_ params: ClipsStateParams) async -> ClipsStateResult {
     await load?.value
-    do { try await archive.prune() } catch { failed() }
-    let update = await archive.list(since: since)
+    let page: ClipboardStore.Page
+    do {
+      if params.offset == 0, try await archive.prune() { changed?() }
+      page = try await archive.list(params)
+    } catch {
+      failed()
+      page = .init(records: [], matched: 0, locatedIndex: nil, revision: 0, usage: .empty)
+    }
+    let counts = page.usage
     return .init(
-      revision: update.revision, removed: update.removed, records: update.records,
+      revision: page.revision, matchedCount: page.matched, locatedIndex: page.locatedIndex,
+      records: page.records,
       enabled: preferences.enabled, siteIcons: preferences.siteIcons,
       prefetchIcons: preferences.prefetchIcons,
       fileSnapshots: preferences.fileSnapshots, recordingCovers: preferences.recordingCovers,
       days: preferences.days,
-      maxItems: preferences.maxItems,
+      maxItems: preferences.maxItems, maxMiB: preferences.maxMiB,
+      itemCount: counts.total, pinnedCount: counts.pinned,
+      usedBytes: counts.bytes, pinnedBytes: counts.pinnedBytes,
       excluded: preferences.excluded, denied: denied, storageError: storageError)
   }
 

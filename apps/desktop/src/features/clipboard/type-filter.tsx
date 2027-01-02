@@ -15,14 +15,9 @@ import {
 import { Kbd, KbdGroup } from '@atd/ui/components/kbd';
 import { isComposingKey } from '@atd/ui/lib/ime';
 import { filters, type Filter } from './records';
+import { focusClipboardSearch } from './use-clipboard-keys';
 
 const shortcuts = ['meta+shift+f', ...filters.map((_, index) => `meta+${index + 1}`)];
-
-function focusSearch() {
-  document
-    .querySelector<HTMLInputElement>('input[data-search="clips"]')
-    ?.focus({ preventScroll: true });
-}
 
 export function TypeFilter({ value, change }: { value: Filter; change: (next: Filter) => void }) {
   const { t } = useTranslation('clipboard');
@@ -43,7 +38,7 @@ export function TypeFilter({ value, change }: { value: Filter; change: (next: Fi
       if (!next) return;
       if (next !== value) change(next);
       if (open) setOpen(false);
-      else focusSearch();
+      else focusClipboardSearch();
     },
     {
       useKey: true,
@@ -86,7 +81,7 @@ export function TypeFilter({ value, change }: { value: Filter; change: (next: Fi
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          focusSearch();
+          focusClipboardSearch();
         }}
       >
         <DropdownMenuRadioGroup value={value}>

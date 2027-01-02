@@ -95,7 +95,7 @@ final class ClipboardFilePreviews {
     var outcome = try await thumbnail(url, grant: previous)
     if case .denied(let atPreflight) = outcome, params.access != .automatic {
       // Recheck before leaving the panel. Access may have changed since the button appeared.
-      guard try await archive.item(item.id).copiedAt == item.copiedAt, session == presentation,
+      guard await archive.isCurrent(item), session == presentation,
         !Task.isCancelled
       else { throw CancellationError() }
       let picked: URL?
@@ -120,7 +120,7 @@ final class ClipboardFilePreviews {
       guard let selected = picked else {
         return .init(status: .cancelled, image: nil, icon: nil, sourceApp: nil)
       }
-      guard try await archive.item(item.id).copiedAt == item.copiedAt, session == presentation,
+      guard await archive.isCurrent(item), session == presentation,
         !Task.isCancelled, ClipboardCapture.localFile(selected)
       else { throw CancellationError() }
       // A picker result is not allowed to change the record, even for a directory grant.

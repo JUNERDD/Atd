@@ -1,11 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { TFunction } from 'i18next';
-import type { ClipboardControls } from '../../client/contract';
-import { useTranslation } from 'react-i18next';
+import type { ClipboardControls, ClipboardSettingsBridge } from '../../client/contract';
 import type { CallParams, CallResult } from '../../native-bridge/client';
 
-export function useClipboardState<T>(bridge: ClipboardControls<T> | undefined) {
-  const [state, setState] = useState<T>();
+export function useClipboardState(bridge: ClipboardSettingsBridge | undefined) {
+  const [state, setState] = useState<CallResult<'clips.preferences'>>();
   const [failed, setFailed] = useState(false);
   const sequence = useRef(0);
   async function refresh() {
@@ -24,37 +22,6 @@ export function useClipboardState<T>(bridge: ClipboardControls<T> | undefined) {
   const changed = useEffectEvent(refresh);
   useEffect(() => bridge?.subscribe(() => void changed()), [bridge]);
   return { state, failed, refresh };
-}
-
-export type Capacity = Pick<
-  CallResult<'clips.preferences'>,
-  'maxItems' | 'itemCount' | 'pinnedCount'
->;
-
-/** The settings page gets only counts. Quick paste already has the complete, unfiltered list. */
-export function useHistoryLimit(state: CallResult<'clips.state'> | Capacity | undefined) {
-  const { t, i18n } = useTranslation('clipboard');
-  const usage =
-    state && 'records' in state
-      ? {
-          maxItems: state.maxItems,
-          itemCount: state.records.length,
-          pinnedCount: state.records.reduce((total, item) => total + Number(item.pinned), 0),
-        }
-      : state;
-  const description =
-    usage &&
-    t('itemLimitHint', {
-      saved: usage.itemCount.toLocaleString(i18n.language),
-      pinned: usage.pinnedCount.toLocaleString(i18n.language),
-    });
-  return { usage, description };
-}
-
-export const retentionDays = ['1', '3', '7', '14', '30', '90', '180', '365', '0'] as const;
-
-export function retentionLabel(t: TFunction<'clipboard'>, days: string) {
-  return days === '0' ? t('noExpiry') : t('days', { count: Number(days) });
 }
 
 type PreviewPreferences = Pick<
@@ -98,7 +65,7 @@ export function previewOptions(
 
 /** Both surfaces send only the changed preference. The shell owns consent
  * and merges each update against the current configuration. */
-export function useClipboardPrivacy<T>(bridge: ClipboardControls<T>, refresh: () => Promise<void>) {
+export function useClipboardPrivacy(bridge: ClipboardControls, refresh: () => Promise<void>) {
   const [busy, setBusy] = useState(false);
   const [failed, error] = useState(false);
   async function save(work: () => Promise<unknown>) {
@@ -115,8 +82,12 @@ export function useClipboardPrivacy<T>(bridge: ClipboardControls<T>, refresh: ()
     }
   }
   type Change = CallParams<'clips.configure'>;
+  const [pending, setPending] = useState<Change & { confirmRemoval: number }>();
   function configure(change: Change) {
-    void save(() => bridge.configure(change));
+    void save(async () => {
+      const { pendingRemoval } = await bridge.configure(change);
+      setPending(pendingRemoval ? { ...change, confirmRemoval: pendingRemoval } : undefined);
+    });
   }
   async function excludeApps() {
     const apps = await window.desktop!.settings.pickApps();
@@ -126,6 +97,8 @@ export function useClipboardPrivacy<T>(bridge: ClipboardControls<T>, refresh: ()
     busy,
     failed,
     configure,
+    pending,
+    cancel: () => setPending(undefined),
     save,
     clear: () => void save(() => bridge.clear()),
     exclude: () => void save(excludeApps),

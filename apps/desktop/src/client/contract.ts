@@ -27,8 +27,7 @@ import type {
 import type { MiniPanelOpenOn, PanelPlacement, SettingsBridge } from './settings-contract';
 import type { TelemetryBridge } from './telemetry';
 
-export interface ClipboardControls<T> {
-  read(): Promise<T>;
+export interface ClipboardControls {
   configure(params: CallParams<'clips.configure'>): Promise<CallResult<'clips.configure'>>;
   retry(): Promise<CallResult<'clips.retry'>>;
   clear(): Promise<CallResult<'clips.clear'>>;
@@ -36,13 +35,14 @@ export interface ClipboardControls<T> {
   subscribe(listener: () => void): () => void;
 }
 
-export interface ClipboardSettingsBridge extends ClipboardControls<
-  CallResult<'clips.preferences'>
-> {
+export interface ClipboardSettingsBridge extends ClipboardControls {
+  read(): Promise<CallResult<'clips.preferences'>>;
   open(): Promise<CallResult<'clips.open'>>;
 }
 
-export interface ClipboardBridge extends ClipboardControls<CallResult<'clips.state'>> {
+export interface ClipboardBridge extends ClipboardControls {
+  read(params: CallParams<'clips.state'>): Promise<CallResult<'clips.state'>>;
+  content(params: CallParams<'clips.content'>): Promise<CallResult<'clips.content'>>;
   onTarget(listener: (target: string | undefined) => void): () => void;
   image(id: string): Promise<string>;
   filePreview(params: CallParams<'clips.filePreview'>): Promise<CallResult<'clips.filePreview'>>;

@@ -244,6 +244,8 @@ public enum JsMessage: Decodable, Equatable, Sendable {
         call = try .diagnosticsRestartService(
           container.value(.params, DiagnosticsRestartServiceParams.self))
       case "clips.state": call = try .clipsState(container.value(.params, ClipsStateParams.self))
+      case "clips.content":
+        call = try .clipsContent(container.value(.params, ClipsContentParams.self))
       case "clips.image": call = try .clipsImage(container.value(.params, ClipsImageParams.self))
       case "clips.filePreview":
         call = try .clipsFilePreview(container.value(.params, ClipsFilePreviewParams.self))

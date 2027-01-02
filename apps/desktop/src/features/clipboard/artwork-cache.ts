@@ -34,7 +34,8 @@ export function useClipboardArtwork(records: readonly Clip[] | undefined, siteIc
     const stale = new Set(icons.keys());
     const removed = new Set(previews.keys());
     for (const item of records ?? []) {
-      if (item.kind !== 'file' && !(item.kind === 'link' && siteIcons)) continue;
+      if (item.kind !== 'file' && item.kind !== 'image' && !(item.kind === 'link' && siteIcons))
+        continue;
       if (icons.get(item.id)?.copiedAt === item.copiedAt) stale.delete(item.id);
       if (removed.size && item.kind === 'file') {
         for (const key of removed) {

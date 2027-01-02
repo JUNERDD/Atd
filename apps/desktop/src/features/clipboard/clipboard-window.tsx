@@ -1,6 +1,6 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isComposingKey } from '@atd/ui/lib/ime';
+import { useClipboardKeys } from './use-clipboard-keys';
 import { Button } from '@atd/ui/components/button';
 import { TooltipProvider } from '@atd/ui/components/tooltip';
 import { ClipboardList, Copy, Pin, PinOff, Plus, Trash2 } from 'lucide-react';
@@ -13,7 +13,7 @@ import { useAppTheme } from '../../theme/plugin-theme/apply';
 import type { CallParams, CallResult } from '../../native-bridge/client';
 import { useAgentCommands } from '../agent/use-agent';
 import { useSettingsSnapshot } from '../settings/use-settings';
-import { clipboard, createHistoryIndex, historyRows, type Clip, type Filter } from './records';
+import { clipboard, type Clip } from './records';
 import { SearchBox } from './shared';
 import { TypeFilter } from './type-filter';
 import { ClipboardIssue } from './clipboard-issue';
@@ -28,9 +28,9 @@ import {
   QuickPasteButton,
 } from './clipboard-actions';
 import { CommandMenu } from './commands';
-import { Commands, useCommand } from './use-command';
+import { Commands, useCommand, type Request } from './use-command';
 import { Answer, AnswerBar } from './answer';
-import { useClipboardState } from './use-clipboard-state';
+import { useHistoryPages } from './use-history-pages';
 import { Privacy } from './privacy';
 import '../providers/providers.css';
 import './clipboard.css';
@@ -40,29 +40,34 @@ function startOfToday() {
 }
 
 export function ClipboardWindow() {
-  const { t, i18n } = useTranslation('clipboard');
+  const { t } = useTranslation('clipboard');
   const { snapshot } = useSettingsSnapshot();
   useAppLanguage(snapshot?.language);
   useAppTheme(snapshot);
   const commands = useAgentCommands();
-  const { state, failed, refresh } = useClipboardState(clipboard());
   const [presentation, setPresentation] = useState(0);
   const [privacy, showPrivacy] = useState(false);
-  const [query, search] = useState('');
-  const [filter, filterBy] = useState<Filter>('all');
-  const [selected, select] = useState('');
   const [today, setToday] = useState(startOfToday);
-  const records = state?.records;
+  const history = useHistoryPages(today);
+  const {
+    query,
+    filter,
+    item,
+    interactive,
+    pending,
+    state,
+    visible,
+    loading,
+    failed,
+    refresh,
+    rows,
+    records,
+    index,
+    count,
+    select,
+    setViewport,
+  } = history;
   const artwork = useClipboardArtwork(records, state?.siteIcons === true);
-  const historyIndex = useMemo(() => createHistoryIndex(t), [t]);
-  const items = useMemo(() => (records ?? []).map(historyIndex.project), [records, historyIndex]);
-  useEffect(() => historyIndex.warm(items), [historyIndex, items]);
-  const { rows, indexById } = useMemo(
-    () => historyRows(items, historyIndex.fields, filter, query, today, i18n.language, t),
-    [items, historyIndex, filter, query, today, i18n.language, t],
-  );
-  const index = indexById.get(selected) ?? 0;
-  const item = rows[index]?.item;
   const busy = useRef(false);
 
   async function perform(work: () => Promise<CallResult<'clips.action'>>) {
@@ -84,7 +89,14 @@ export function ClipboardWindow() {
   }
   const command = useCommand((text, paste) => perform(() => clipboard().output(text, paste)));
   const answering = command.request !== null;
+  function run(request: Request) {
+    // A context menu may belong to a different page than the keyboard selection.
+    if (!history.canAct(request.item)) return;
+    select(request.item.id);
+    command.start(request);
+  }
   function act(clip: Clip, action: CallParams<'clips.action'>['action']) {
+    if (!history.canAct(clip)) return;
     if (item) select(item.id);
     void perform(() => clipboard().action({ id: clip.id, action }));
   }
@@ -97,15 +109,14 @@ export function ClipboardWindow() {
     select(id);
   }
   function clear() {
-    search('');
-    filterBy('all');
-    choose('');
+    command.clear();
+    history.change({ query: '', filter: 'all' });
   }
-  // Keep the history and its index warm. Reset transitory controls while hidden, including
-  // portalled menus, so a new invocation never inherits a command or a previous filter.
+  // A new invocation must not inherit a command, filter or open menu.
   const visibilityChanged = useEffectEvent(() => {
     if (document.documentElement.dataset.windowVisible === 'false') {
-      clear();
+      command.clear();
+      history.reset();
       showPrivacy(false);
       setPresentation((id) => id + 1);
     } else {
@@ -114,60 +125,32 @@ export function ClipboardWindow() {
     }
   });
   useEffect(() => onWindowVisible(() => visibilityChanged()), []);
-  const keys = useEffectEvent((e: KeyboardEvent) => {
-    if (
-      e.defaultPrevented ||
-      isComposingKey(e) ||
-      privacy ||
-      document.querySelector('[role=menu],[role=dialog]')
-    )
-      return;
-    const shortcut = e.metaKey || e.ctrlKey;
-    if (e.key === 'Escape' || (shortcut && e.key === 'w')) {
-      e.preventDefault();
-      if (e.repeat) return;
-      if (e.key === 'Escape' && answering) command.back();
-      else if (e.key === 'Escape' && (query || filter !== 'all')) clear();
-      else {
-        command.clear();
-        void clipboard().close();
-      }
-      return;
-    }
-    if (!item) return;
-    if (e.key === 'Enter' && shortcut) {
-      e.preventDefault();
-      if (!e.repeat) {
-        if (answering) command.insert();
-        else act(item, 'attach');
-      }
-    } else if (!answering && !shortcut && !e.altKey) {
-      if (
-        (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
-        !(e.target instanceof Element && e.target.closest('[aria-haspopup]'))
-      ) {
-        e.preventDefault();
-        choose(
-          rows[(index + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]!.item.id,
-        );
-      }
-      if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
-        e.preventDefault();
-        if (!e.repeat) enter(item);
-      }
-    }
+  useClipboardKeys(history, command, privacy, clear, act);
+
+  const source = command.request?.item;
+  const missing = source && !records.some((row) => row.id === source.id);
+  const stopCommand = useEffectEvent((target: Clip) => {
+    if (command.request?.item === target) command.clear();
   });
   useEffect(() => {
-    const key = (e: KeyboardEvent) => keys(e);
-    document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
-  }, []);
-
-  const requestId = command.request?.item.id;
-  const expired = requestId && !state?.records.some((row) => row.id === requestId);
-  useEffect(() => {
-    if (expired) command.clear();
-  }, [expired, command]);
+    if (!source || !missing || !state || failed || state.storageError || loading) return;
+    if (records.length === state.itemCount) {
+      stopCommand(source);
+      return;
+    }
+    // Reordering can move a live source outside every resident page. Resolve
+    // its exact generation against the archive before discarding the answer.
+    let current = true;
+    const { id, copiedAt } = source;
+    void clipboard()
+      .content({ id, copiedAt })
+      .catch(() => {
+        if (current) stopCommand(source);
+      });
+    return () => {
+      current = false;
+    };
+  }, [source, missing, state, failed, loading, records.length]);
 
   function options(clip: Clip) {
     return (
@@ -188,7 +171,7 @@ export function ClipboardWindow() {
       </>
     );
   }
-  const hasData = !!state?.records.length;
+  const hasData = !!state?.itemCount;
   const issue = failed ? 'read' : state?.storageError ? 'storage' : state?.denied ? 'denied' : null;
   const feedback = issue && (
     <ClipboardIssue
@@ -211,33 +194,38 @@ export function ClipboardWindow() {
               <SearchBox
                 placeholder={t('placeholder')}
                 query={query}
-                change={(q) => {
-                  search(q);
-                  choose('');
+                change={(query) => {
+                  command.clear();
+                  history.change({ query, filter });
                 }}
               />
               <TypeFilter
                 value={filter}
-                change={(v) => {
-                  filterBy(v);
-                  choose('');
+                change={(filter) => {
+                  command.clear();
+                  history.change({ query, filter });
                 }}
               />
             </header>
             {hasData && feedback && <div className="px-4 pb-2">{feedback}</div>}
-            <div className="history-body">
+            <div className="history-body" aria-busy={pending}>
               {!hasData && feedback ? (
                 feedback
-              ) : item ? (
+              ) : count > 0 || answering ? (
                 <>
                   <HistoryList
                     siteIcons={state?.siteIcons === true}
+                    visible={visible}
+                    interactive={interactive}
+                    scope={history.scope}
                     rows={rows}
+                    count={count}
+                    setViewport={setViewport}
                     index={index}
                     choose={choose}
                     enter={enter}
                     menu={(clip) => (
-                      <CommandMenu context item={clip} start={command.start}>
+                      <CommandMenu context item={clip} start={run}>
                         <ItemMenuItem onSelect={() => act(clip, 'attach')}>
                           <Plus />
                           {t('add')}
@@ -246,16 +234,16 @@ export function ClipboardWindow() {
                       </CommandMenu>
                     )}
                   />
-                  <div className="details">
+                  <div className="details" inert={!interactive && !answering}>
                     {answering ? (
                       <Answer state={command} />
-                    ) : (
+                    ) : item ? (
                       <RecordPreview
-                        key={`${item.id}:${item.copiedAt}`}
                         item={item}
+                        canAct={history.canAct}
                         keepSelection={() => select(item.id)}
                       />
-                    )}
+                    ) : null}
                   </div>
                 </>
               ) : (
@@ -282,6 +270,7 @@ export function ClipboardWindow() {
               <AnswerBar state={command} />
             ) : (
               <ClipDock
+                inert={!interactive}
                 left={
                   <AddToTask
                     disabled={!item}
@@ -293,7 +282,7 @@ export function ClipboardWindow() {
               >
                 {item && (
                   <>
-                    <CommandButton key={item.id} item={item} start={command.start} />
+                    <CommandButton key={item.id} item={item} start={run} />
                     <span className="dock-divider" />
                     <QuickPasteButton item={item} onClick={() => enter(item)} />
                   </>

@@ -41,6 +41,8 @@ let package = Package(
   // Direct dependencies are pinned exactly; Package.resolved (checked in) pins their transitive
   // dependencies, and scripts/build.mjs makes xcodebuild use only those versions.
   dependencies: [
+    // Local clipboard history and full-text search with system SQLite (MIT, licenses/GRDB-LICENSE).
+    .package(url: "https://github.com/groue/GRDB.swift", exact: "7.12.1"),
     // The updater (App/AppUpdater), embedded as Sparkle.framework (MIT, licenses/sparkle-LICENSE,
     // which also carries the BSD, MIT and zlib terms of the code Sparkle bundles).
     .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
@@ -96,6 +98,7 @@ let package = Package(
       dependencies: [
         "AICore", "AIRelay", "AIWidgetModel", "AIWidgetRender", "AIChromeChannelKit",
         "CClipboardIcon",
+        .product(name: "GRDB", package: "GRDB.swift"),
         .product(name: "Sparkle", package: "Sparkle"),
         .product(name: "MCP", package: "swift-sdk"),
         .product(name: "Markdown", package: "swift-markdown"),

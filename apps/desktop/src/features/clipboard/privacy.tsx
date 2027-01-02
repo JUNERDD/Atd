@@ -1,11 +1,5 @@
 import { Fragment } from 'react';
-import {
-  previewOptions,
-  retentionDays,
-  retentionLabel,
-  useHistoryLimit,
-  useClipboardPrivacy,
-} from './use-clipboard-state';
+import { previewOptions, useClipboardPrivacy } from './use-clipboard-state';
 import { ClearHistory, HistoryStorage } from './local-history';
 import { ClipboardActionError, ClipboardIssue } from './clipboard-issue';
 import { HistoryLimit } from './history-limit';
@@ -38,9 +32,8 @@ export function Privacy({
 }) {
   const { t } = useTranslation('clipboard');
   const actions = useClipboardPrivacy(clipboard(), refresh);
-  const limit = useHistoryLimit(state);
   const { busy, failed, configure, exclude, grant } = actions;
-  const { enabled, days, excluded } = state;
+  const { enabled, excluded } = state;
   return (
     <Dialog
       open
@@ -54,7 +47,9 @@ export function Privacy({
             <ShieldCheck className="size-4" />
             {t('privacy')}
           </DialogTitle>
-          <DialogDescription className="whitespace-normal">{t('notice')}</DialogDescription>
+          <DialogDescription className="whitespace-normal">
+            {!enabled && state.itemCount ? t('pausedHint') : t('notice')}
+          </DialogDescription>
         </DialogHeader>
         <ScrollArea type="hover" scrollHideDelay={0} className="min-h-0" scrollShadow>
           <fieldset className="prefs" disabled={busy}>
@@ -75,25 +70,9 @@ export function Privacy({
               />
             )}
             <div>
-              {t('retention')}
-              <Picker
-                name={t('retention')}
-                value={String(days)}
-                choices={retentionDays}
-                label={(n) => retentionLabel(t, n)}
-                change={(n) => configure({ days: Number(n) })}
-              />
+              {t('cleanup')}
+              <HistoryLimit usage={state} disabled={busy || state.storageError} actions={actions} />
             </div>
-            <p className="text-xs text-muted-foreground">{t('retentionHint')}</p>
-            <div>
-              {t('itemLimit')}
-              <HistoryLimit
-                usage={limit.usage}
-                disabled={busy || state.storageError}
-                configure={configure}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">{limit.description}</p>
             {previewOptions(state, configure).map(({ id, title, hint, value, choices, change }) => (
               <Fragment key={id}>
                 <div>
@@ -143,14 +122,11 @@ export function Privacy({
               </div>
             )}
             <div>
-              <ClearHistory
-                actions={actions}
-                disabled={!state.records.length && !state.storageError}
-              />
+              <ClearHistory actions={actions} disabled={!state.itemCount && !state.storageError} />
             </div>
             {failed && !state.storageError && <ClipboardActionError />}
             <p className="text-xs text-muted-foreground">
-              <HistoryStorage />
+              <HistoryStorage usage={state} />
             </p>
           </fieldset>
         </ScrollArea>

@@ -25,7 +25,7 @@ export function ClipboardIssue({
 }: {
   issue: 'read' | 'storage' | 'denied';
   compact: boolean;
-  bridge: Pick<ClipboardControls<unknown>, 'retry'>;
+  bridge: Pick<ClipboardControls, 'retry'>;
   refresh: () => Promise<void>;
   privacy?: () => void;
 }) {

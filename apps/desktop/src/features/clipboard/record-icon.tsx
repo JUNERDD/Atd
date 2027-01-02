@@ -1,5 +1,5 @@
 import { use, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { File, FileCode2, FileText, Link2 } from 'lucide-react';
+import { File, FileCode2, FileText, ImageIcon, Link2 } from 'lucide-react';
 import { clipboard, type Clip } from './records';
 import { ArtworkContext } from './artwork-cache';
 
@@ -22,6 +22,13 @@ function IconLookup({
   });
   useLayoutEffect(() => {
     const element = slot.current;
+    if (image) {
+      const cached = icons.get(id);
+      if (cached?.copiedAt === copiedAt) {
+        icons.delete(id);
+        icons.set(id, cached);
+      }
+    }
     if (!element || image !== undefined) return;
     let disposed = false;
     let timer: number | undefined;
@@ -40,8 +47,8 @@ function IconLookup({
     }
     // Reuse prepared icons as soon as a virtual row mounts. Only a cache
     // miss for a visible link can progress to a new network request.
-    void load(true);
-    if (!visible || kind !== 'link')
+    if (kind !== 'image') void load(true);
+    if (!visible || (kind !== 'link' && kind !== 'image'))
       return () => {
         disposed = true;
       };
@@ -49,10 +56,13 @@ function IconLookup({
       (entries) => {
         window.clearTimeout(timer);
         if (disposed || (entries.at(-1)?.intersectionRatio ?? 0) < 0.5) return;
-        timer = window.setTimeout(() => {
-          observer.disconnect();
-          void load(false);
-        }, 120);
+        timer = window.setTimeout(
+          () => {
+            observer.disconnect();
+            void load(kind === 'image');
+          },
+          kind === 'image' ? 0 : 120,
+        );
       },
       { threshold: 0.5 },
     );
@@ -63,6 +73,11 @@ function IconLookup({
       observer.disconnect();
     };
   }, [id, copiedAt, kind, icons, image, visible]);
+  if (kind === 'image' && image) {
+    return (
+      <img className="thumb" alt="" draggable={false} src={`data:image/png;base64,${image}`} />
+    );
+  }
   return (
     <span ref={slot} className="record-symbol" aria-hidden="true">
       {image ? (
@@ -92,12 +107,16 @@ export function RecordIcon({
   siteIcons: boolean;
 }) {
   if (item.kind === 'image')
-    return <img className="thumb" alt="" src={`data:image/png;base64,${item.thumbnail}`} />;
+    return (
+      <IconLookup key={`${item.id}:${item.copiedAt}`} item={item} visible={visible}>
+        <ImageIcon />
+      </IconLookup>
+    );
   if (item.kind === 'color')
     return (
       <span
         className="thumb swatch"
-        style={{ '--clip-color': item.text.trim() } as CSSProperties}
+        style={{ '--clip-color': item.title.trim() } as CSSProperties}
       />
     );
   const site = item.kind === 'link';

@@ -223,6 +223,19 @@
     gap: 12px;
     border-radius: var(--radius-lg);
   }
+  /* A jump outside the resident pages keeps the virtual rows' footprints. */
+  .history-page-gap {
+    height: var(--history-row-height);
+    justify-content: center;
+    padding-inline: 8px 12px;
+  }
+  .history-page-gap::before {
+    content: '';
+    height: 10px;
+    max-width: 80%;
+    border-radius: var(--radius-sm);
+    background: var(--ata-surface-raised-wash);
+  }
   .history-row:where(:hover:not([data-state='open'], [data-native-clip-hover])) {
     background: var(--ata-surface-ghost-hover);
   }
@@ -360,7 +373,8 @@
     font-size: 12.5px;
     font-weight: 480;
   }
-  .record-field:nth-child(odd) {
+  /* The table is bottom-aligned. Keep the same stripes when the row count changes. */
+  .record-field:nth-last-child(odd) {
     background: color-mix(in srgb, var(--foreground) 3.4%, transparent);
   }
   .record-field dt {

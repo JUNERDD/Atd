@@ -98,6 +98,7 @@
       "diagnostics.exportBundle",
       "diagnostics.restartService",
       "clips.state",
+      "clips.content",
       "clips.image",
       "clips.filePreview",
       "clips.configure",
@@ -4760,10 +4761,90 @@
             },
             "params": {
               "type": "object",
+              "required": ["offset", "query", "filter"],
               "properties": {
-                "since": {
+                "offset": {
                   "type": "integer",
                   "minimum": 0
+                },
+                "query": {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                "locateId": {
+                  "type": "string",
+                  "minLength": 36,
+                  "maxLength": 36
+                },
+                "filter": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "all"
+                    },
+                    {
+                      "type": "string",
+                      "const": "text"
+                    },
+                    {
+                      "type": "string",
+                      "const": "link"
+                    },
+                    {
+                      "type": "string",
+                      "const": "code"
+                    },
+                    {
+                      "type": "string",
+                      "const": "color"
+                    },
+                    {
+                      "type": "string",
+                      "const": "image"
+                    },
+                    {
+                      "type": "string",
+                      "const": "file"
+                    },
+                    {
+                      "type": "string",
+                      "const": "pinned"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "clips.content"
+            },
+            "params": {
+              "type": "object",
+              "required": ["id", "copiedAt"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 36,
+                  "maxLength": 36
+                },
+                "copiedAt": {
+                  "type": "number"
                 }
               },
               "additionalProperties": false
@@ -4901,8 +4982,14 @@
                   "minimum": 0,
                   "maximum": 10000
                 },
-                "confirmReduction": {
-                  "type": "boolean"
+                "maxMiB": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10240
+                },
+                "confirmRemoval": {
+                  "type": "integer",
+                  "minimum": 0
                 },
                 "addExcluded": {
                   "type": "array",
@@ -15639,10 +15726,56 @@
     },
     "ClipsStateParams": {
       "type": "object",
+      "required": ["offset", "query", "filter"],
       "properties": {
-        "since": {
+        "offset": {
           "type": "integer",
           "minimum": 0
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "locateId": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "all"
+            },
+            {
+              "type": "string",
+              "const": "text"
+            },
+            {
+              "type": "string",
+              "const": "link"
+            },
+            {
+              "type": "string",
+              "const": "code"
+            },
+            {
+              "type": "string",
+              "const": "color"
+            },
+            {
+              "type": "string",
+              "const": "image"
+            },
+            {
+              "type": "string",
+              "const": "file"
+            },
+            {
+              "type": "string",
+              "const": "pinned"
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -15651,6 +15784,7 @@
       "type": "object",
       "required": [
         "revision",
+        "matchedCount",
         "records",
         "enabled",
         "siteIcons",
@@ -15659,6 +15793,11 @@
         "recordingCovers",
         "days",
         "maxItems",
+        "maxMiB",
+        "itemCount",
+        "pinnedCount",
+        "usedBytes",
+        "pinnedBytes",
         "excluded",
         "denied",
         "storageError"
@@ -15668,19 +15807,19 @@
           "type": "integer",
           "minimum": 0
         },
-        "removed": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 36,
-            "maxLength": 36
-          }
+        "matchedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "locatedIndex": {
+          "type": "integer",
+          "minimum": 0
         },
         "records": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["id", "kind", "source", "copiedAt", "pinned", "text"],
+            "required": ["id", "kind", "source", "copiedAt", "pinned", "title"],
             "properties": {
               "id": {
                 "type": "string",
@@ -15730,13 +15869,9 @@
               "pinned": {
                 "type": "boolean"
               },
-              "text": {
+              "title": {
                 "type": "string",
-                "maxLength": 100000
-              },
-              "thumbnail": {
-                "type": "string",
-                "maxLength": 32768
+                "maxLength": 240
               },
               "width": {
                 "type": "integer"
@@ -15746,49 +15881,11 @@
               },
               "hasSnapshot": {
                 "type": "boolean"
-              },
-              "details": {
-                "type": "object",
-                "properties": {
-                  "characters": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "words": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "lines": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "host": {
-                    "type": "string",
-                    "maxLength": 1024
-                  },
-                  "domain": {
-                    "type": "string",
-                    "maxLength": 1024
-                  },
-                  "rgb": {
-                    "type": "string",
-                    "maxLength": 16
-                  }
-                },
-                "additionalProperties": false
-              },
-              "filePaths": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "maxLength": 8192
-                },
-                "minItems": 1,
-                "maxItems": 10
               }
             },
             "additionalProperties": false
-          }
+          },
+          "maxItems": 32
         },
         "enabled": {
           "type": "boolean"
@@ -15815,6 +15912,27 @@
           "minimum": 0,
           "maximum": 10000
         },
+        "maxMiB": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10240
+        },
+        "itemCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pinnedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pinnedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
         "excluded": {
           "type": "array",
           "items": {
@@ -15839,6 +15957,71 @@
         },
         "storageError": {
           "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsContentParams": {
+      "type": "object",
+      "required": ["id", "copiedAt"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "copiedAt": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipsContentResult": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "details": {
+          "type": "object",
+          "properties": {
+            "characters": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "words": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lines": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "host": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "domain": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "rgb": {
+              "type": "string",
+              "maxLength": 16
+            }
+          },
+          "additionalProperties": false
+        },
+        "filePaths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 8192
+          },
+          "minItems": 1,
+          "maxItems": 10
         }
       },
       "additionalProperties": false
@@ -16006,8 +16189,14 @@
           "minimum": 0,
           "maximum": 10000
         },
-        "confirmReduction": {
-          "type": "boolean"
+        "maxMiB": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10240
+        },
+        "confirmRemoval": {
+          "type": "integer",
+          "minimum": 0
         },
         "addExcluded": {
           "type": "array",
@@ -16037,7 +16226,13 @@
     },
     "ClipsConfigureResult": {
       "type": "object",
-      "properties": {},
+      "required": ["pendingRemoval"],
+      "properties": {
+        "pendingRemoval": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
       "additionalProperties": false
     },
     "ClipsActionParams": {
@@ -16190,11 +16385,14 @@
         "recordingCovers",
         "days",
         "maxItems",
+        "maxMiB",
+        "itemCount",
+        "pinnedCount",
+        "usedBytes",
+        "pinnedBytes",
         "excluded",
         "denied",
-        "storageError",
-        "itemCount",
-        "pinnedCount"
+        "storageError"
       ],
       "properties": {
         "enabled": {
@@ -16222,6 +16420,27 @@
           "minimum": 0,
           "maximum": 10000
         },
+        "maxMiB": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10240
+        },
+        "itemCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pinnedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pinnedBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
         "excluded": {
           "type": "array",
           "items": {
@@ -16246,14 +16465,6 @@
         },
         "storageError": {
           "type": "boolean"
-        },
-        "itemCount": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "pinnedCount": {
-          "type": "integer",
-          "minimum": 0
         }
       },
       "additionalProperties": false

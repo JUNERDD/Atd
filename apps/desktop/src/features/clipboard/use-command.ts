@@ -7,7 +7,8 @@ import { emptyInput, isActive } from '../../client/agent/task-schema';
 import { showToast } from '../../components/toast-store';
 import { followAnswer, runWaits } from '../agent/light-answer';
 import { agentApi } from '../agent/use-agent';
-import { binary, type Clip } from './records';
+import { queryClient } from '../../lib/query-client';
+import { binary, contentQuery, type Clip } from './records';
 
 type Choices = Record<string, ArgumentValues>;
 export const Commands = createContext<{
@@ -51,7 +52,7 @@ interface Pending {
 export function useCommand(output: (text: string, paste: boolean) => Promise<boolean>) {
   const { t } = useTranslation('clipboard');
   const [picked, setPicked] = useState<Choices>({});
-  const [request, setRequest] = useState<Request | null>(null);
+  const [request, setRequest] = useState<(Request & { original: string | null }) | null>(null);
   const [text, edit] = useState<string | null>(null);
   const [problem, setProblem] = useState('');
   const pending = useRef<Pending | null>(null);
@@ -81,14 +82,17 @@ export function useCommand(output: (text: string, paste: boolean) => Promise<boo
     clear();
     const current: Pending = {};
     pending.current = current;
-    setRequest(next);
+    setRequest({ ...next, original: null });
     const { item, command, values, destination } = next;
-    const input = withCapture(
-      { ...emptyInput(), source: 'selection', arguments: values },
-      'selection',
-      { text: item.text, capturedAt: new Date(item.copiedAt).toISOString() },
-    );
     try {
+      const original = await queryClient.fetchQuery(contentQuery(item));
+      if (pending.current !== current) return;
+      setRequest({ ...next, original: original.text });
+      const input = withCapture(
+        { ...emptyInput(), source: 'selection', arguments: values },
+        'selection',
+        { text: original.text, capturedAt: new Date(item.copiedAt).toISOString() },
+      );
       if (!readyToRun(command, input)) throw new Error();
       const api = agentApi();
       const detail = await api.submit({

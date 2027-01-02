@@ -12,13 +12,22 @@ import {
 } from '@atd/ui/components/alert-dialog';
 import { Button } from '@atd/ui/components/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@atd/ui/components/popover';
+import { ScrollArea } from '@atd/ui/components/scroll-area';
+import type { CallResult } from '../../native-bridge/client';
 import type { useClipboardPrivacy } from './use-clipboard-state';
 
-export function HistoryStorage() {
-  const { t } = useTranslation('clipboard');
+export function HistoryStorage({ usage }: { usage: CallResult<'clips.preferences'> | undefined }) {
+  const { t, i18n } = useTranslation('clipboard');
   return (
     <>
-      {t('limits')}{' '}
+      {usage &&
+        t('itemLimitHint', {
+          saved: usage.itemCount.toLocaleString(i18n.language),
+          pinned: usage.pinnedCount.toLocaleString(i18n.language),
+          size: (usage.usedBytes / 1024 / 1024).toLocaleString(i18n.language, {
+            maximumFractionDigits: 2,
+          }),
+        })}{' '}
       <Popover>
         <PopoverTrigger asChild>
           <Button
@@ -31,10 +40,19 @@ export function HistoryStorage() {
             {t('details')}
           </Button>
         </PopoverTrigger>
-        <PopoverContent side="top" aria-label={t('storageInfo')} className="w-80 gap-2">
+        <PopoverContent
+          side="top"
+          aria-label={t('storageInfo')}
+          className="w-80 max-w-[90vw] gap-2"
+        >
           <strong className="font-medium">{t('storageInfo')}</strong>
-          <p>{t('storageRules')}</p>
-          <p>{t('sensitive')}</p>
+          <ScrollArea className="min-h-0" viewportClassName="max-h-[50dvh]" scrollShadow>
+            <div className="flex flex-col gap-2">
+              <p>{t('storageRules')}</p>
+              <p>{t('sensitive')}</p>
+              <p>{t('modelPrivacy')}</p>
+            </div>
+          </ScrollArea>
         </PopoverContent>
       </Popover>
     </>

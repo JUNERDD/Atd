@@ -2,7 +2,9 @@ import { Type } from 'typebox';
 import { Empty, MAX_CAPTURE_LENGTH, MAX_NATIVE_TEXT_LENGTH, Text } from './primitives.ts';
 
 const clipId = Type.String({ minLength: 36, maxLength: 36 });
-export const CLIPBOARD_ITEM_LIMITS = [100, 300, 500, 1000, 2000, 5000, 10000, 0] as const;
+export const CLIPBOARD_ITEM_LIMITS = [0, 100, 300, 500, 1000, 2000, 5000, 10000] as const;
+export const CLIPBOARD_SPACE_MIB = [0, 64, 128, 256, 512, 1024, 2048, 5120, 10240] as const;
+export const CLIPBOARD_PAGE_SIZE = 32;
 const count = Type.Integer({ minimum: 0 });
 const strict = { additionalProperties: false };
 const app = Type.Object({ bundleId: Text(255), name: Text(255) }, strict);
@@ -21,27 +23,11 @@ const clip = Type.Object(
     sourceBundleId: Type.Optional(Type.String({ minLength: 1, maxLength: 255 })),
     copiedAt: Type.Number(),
     pinned: Type.Boolean(),
-    text: Text(MAX_CAPTURE_LENGTH),
-    thumbnail: Type.Optional(Text(32768)),
+    title: Text(240),
     width: Type.Optional(Type.Integer()),
     height: Type.Optional(Type.Integer()),
     // Only a stored snapshot is eligible for preloading. No file access is implied.
     hasSnapshot: Type.Optional(Type.Boolean()),
-    details: Type.Optional(
-      Type.Object(
-        {
-          characters: Type.Optional(count),
-          words: Type.Optional(count),
-          lines: Type.Optional(count),
-          host: Type.Optional(Text(1024)),
-          domain: Type.Optional(Text(1024)),
-          rgb: Type.Optional(Text(16)),
-        },
-        strict,
-      ),
-    ),
-    // Unlike the plain search text, this preserves newlines inside Finder filenames.
-    filePaths: Type.Optional(Type.Array(Text(8192), { minItems: 1, maxItems: 10 })),
   },
   strict,
 );
@@ -66,6 +52,11 @@ const preferences = {
   recordingCovers: Type.Boolean(),
   days: Type.Integer({ minimum: 0, maximum: 365 }),
   maxItems: Type.Integer({ minimum: 0, maximum: Math.max(...CLIPBOARD_ITEM_LIMITS) }),
+  maxMiB: Type.Integer({ minimum: 0, maximum: Math.max(...CLIPBOARD_SPACE_MIB) }),
+  itemCount: count,
+  pinnedCount: count,
+  usedBytes: count,
+  pinnedBytes: count,
   excluded: Type.Array(app, { maxItems: 100 }),
   denied: Type.Boolean(),
   storageError: Type.Boolean(),
@@ -75,15 +66,57 @@ const preferences = {
  * read records. The panel receives just the explicitly requested draft. */
 export const NativeClipboardCalls = {
   'clips.state': {
-    params: Type.Object({ since: Type.Optional(count) }, strict),
+    params: Type.Object(
+      {
+        offset: count,
+        query: Text(1024),
+        // If the record still matches, return its page instead of the requested offset.
+        locateId: Type.Optional(clipId),
+        filter: Type.Union([
+          Type.Literal('all'),
+          Type.Literal('text'),
+          Type.Literal('link'),
+          Type.Literal('code'),
+          Type.Literal('color'),
+          Type.Literal('image'),
+          Type.Literal('file'),
+          Type.Literal('pinned'),
+        ]),
+      },
+      strict,
+    ),
     result: Type.Object(
       {
         revision: count,
-        // When present, drop these IDs and prepend the returned records to the caller's
-        // snapshot. A missed change returns the full history instead.
-        removed: Type.Optional(Type.Array(clipId)),
-        records: Type.Array(clip),
+        matchedCount: count,
+        // Zero-based position in this ordering. Its page starts at the preceding page boundary.
+        locatedIndex: Type.Optional(count),
+        records: Type.Array(clip, { maxItems: CLIPBOARD_PAGE_SIZE }),
         ...preferences,
+      },
+      strict,
+    ),
+  },
+  'clips.content': {
+    params: Type.Object({ id: clipId, copiedAt: Type.Number() }, strict),
+    result: Type.Object(
+      {
+        text: Text(MAX_CAPTURE_LENGTH),
+        details: Type.Optional(
+          Type.Object(
+            {
+              characters: Type.Optional(count),
+              words: Type.Optional(count),
+              lines: Type.Optional(count),
+              host: Type.Optional(Text(1024)),
+              domain: Type.Optional(Text(1024)),
+              rgb: Type.Optional(Text(16)),
+            },
+            strict,
+          ),
+        ),
+        // Unlike the plain search text, this preserves newlines inside Finder filenames.
+        filePaths: Type.Optional(Type.Array(Text(8192), { minItems: 1, maxItems: 10 })),
       },
       strict,
     ),
@@ -144,13 +177,15 @@ export const NativeClipboardCalls = {
         recordingCovers: Type.Optional(preferences.recordingCovers),
         days: Type.Optional(preferences.days),
         maxItems: Type.Optional(preferences.maxItems),
-        confirmReduction: Type.Optional(Type.Boolean()),
+        maxMiB: Type.Optional(preferences.maxMiB),
+        // A change that would remove records must confirm the current deletion count.
+        confirmRemoval: Type.Optional(count),
         addExcluded: Type.Optional(preferences.excluded),
         removeExcluded: Type.Optional(Text(255)),
       },
       strict,
     ),
-    result: Empty,
+    result: Type.Object({ pendingRemoval: count }, strict),
   },
   'clips.action': {
     params: Type.Object(
@@ -183,7 +218,7 @@ export const NativeClipboardCalls = {
   'clips.close': { params: Empty, result: Empty },
   'clips.preferences': {
     params: Empty,
-    result: Type.Object({ ...preferences, itemCount: count, pinnedCount: count }, strict),
+    result: Type.Object(preferences, strict),
   },
   'clips.open': { params: Empty, result: Empty },
   // The shell alone chooses a domain or file type from a still-live record.

@@ -165,23 +165,51 @@ public enum DiagnosticsRestartServiceResult: Codable, Equatable, Sendable {
 
 /// Params of the `clips.state` call.
 public struct ClipsStateParams: Codable, Equatable, Sendable {
-  public let since: Int?
+  public let offset: Int
+  public let query: String
+  public let locateId: String?
+  public let filter: Filter
 
-  public init(since: Int?) {
-    self.since = since
+  public init(offset: Int, query: String, locateId: String?, filter: Filter) {
+    self.offset = offset
+    self.query = query
+    self.locateId = locateId
+    self.filter = filter
   }
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    since = try container.optional(.since) { try container.integer($0, minimum: 0) }
+    offset = try container.integer(.offset, minimum: 0)
+    query = try container.string(.query, maxLength: 1_024)
+    locateId = try container.optional(.locateId) {
+      try container.string($0, minLength: 36, maxLength: 36)
+    }
+    filter = try container.value(.filter, Filter.self)
   }
 
   public func encode(to encoder: any Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
-    try container.encodeIfPresent(since, forKey: .since)
+    try container.encode(offset, forKey: .offset)
+    try container.encode(query, forKey: .query)
+    try container.encodeIfPresent(locateId, forKey: .locateId)
+    try container.encode(filter, forKey: .filter)
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
-    case since
+    case offset
+    case query
+    case locateId
+    case filter
+  }
+
+  public enum Filter: String, Codable, Equatable, Sendable {
+    case all
+    case text
+    case link
+    case code
+    case color
+    case image
+    case file
+    case pinned
   }
 }

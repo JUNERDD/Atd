@@ -141,16 +141,11 @@ nonisolated struct ClipboardCapture: Sendable {
         filePreview: fileSnapshots ? preview.flatMap(Self.filePreview) : nil)
     case .image(let data):
       guard let (sourceImage, w, h) = Self.raster(data),
-        let thumbnail = Self.png(sourceImage, size: 44),
         let png = Self.png(sourceImage, size: max(w, h)), png.count <= 8 * 1024 * 1024,
         let (_, width, height) = Self.raster(png)
       else { return nil }
-      // ImageIO has applied the orientation. Use the displayed dimensions for
-      // both the aspect ratio and the preview, reusing the open image source.
-      let preview = Self.pictureEdge(width, height).flatMap { Self.png(sourceImage, size: $0) }
       return .init(
         source: source, sourceBundleId: sourceBundleId, kind: .image, text: "", image: png,
-        picturePreview: preview, thumbnail: thumbnail.base64EncodedString(),
         width: width, height: height)
     }
   }
@@ -177,20 +172,20 @@ nonisolated struct ClipboardCapture: Sendable {
     return Int((Double(max(width, height)) * scale).rounded(.down))
   }
 
-  static func validPicturePreview(_ data: Data) -> Bool {
-    guard let (image, width, height) = raster(data) else { return false }
-    return pictureEdge(width, height) == nil && CGImageSourceGetCount(image) == 1
-      && CGImageSourceGetType(image) as String? == UTType.png.identifier
+  /// Regenerate only from the archived image, never by opening a copied file path.
+  @concurrent
+  static func thumbnail(_ data: Data) async -> Data? {
+    guard !Task.isCancelled, let (image, _, _) = raster(data),
+      let result = png(image, size: 44), result.count <= 24 * 1024
+    else { return nil }
+    return result
   }
 
-  /// Older archives have only the original. Resize those on demand without
-  /// delaying archive loading or rewriting the user's history.
   @concurrent
   static func picturePreview(for item: ClipboardArchive.Entry) async -> String? {
     guard !Task.isCancelled else { return nil }
     if let snapshot = item.filePreview { return snapshot.base64EncodedString() }
     guard let data = item.image else { return nil }
-    if let preview = item.picturePreview { return preview.base64EncodedString() }
     guard let (image, width, height) = raster(data) else { return nil }
     guard let edge = pictureEdge(width, height) else { return data.base64EncodedString() }
     return png(image, size: edge)?.base64EncodedString()

@@ -1,4 +1,5 @@
 import AICore
+import Foundation
 
 extension ShellBridge {
   static func handleClipboard(
@@ -27,7 +28,15 @@ extension ShellBridge {
         guard settings, window.available else { throw CancellationError() }
         window.open()
       case .clipsState(let params):
-        return try encode(await history.state(since: params.since))
+        return try encode(await history.state(params))
+      case .clipsContent(let params):
+        let session = window.presentationID
+        guard window.isPresented, host === window.host,
+          let result = try? await archive.content(params),
+          window.isPresented, session == window.presentationID,
+          host.document == document, host === window.host, !host.isClosed
+        else { throw CancellationError() }
+        return try encode(result)
       case .clipsRetry:
         guard settings || window.isKey else { throw CancellationError() }
         try await history.retry()
@@ -47,18 +56,24 @@ extension ShellBridge {
           else { throw CancellationError() }
           return try window.openFilePrivacySettings(request)
         }
-        guard try await archive.item(item.id).copiedAt == item.copiedAt,
+        guard await archive.isCurrent(item),
           window.isPresented, session == window.presentationID,
           host === window.host, host.document == document
         else { throw CancellationError() }
         return try encode(result)
       case .clipsIcon(let params):
         let session = window.presentationID
-        guard params.localOnly || window.isPresented, let item = try? await archive.item(params.id),
+        guard params.localOnly || window.isPresented,
+          let item = try? await archive.iconItem(params.id),
           params.localOnly || (window.isPresented && session == window.presentationID),
           host.document == document
         else { throw CancellationError() }
-        let data = await history.icon(for: item, localOnly: params.localOnly)
+        let data: Data?
+        if item.kind == .image {
+          data = window.isPresented ? await archive.thumbnail(for: item) : nil
+        } else {
+          data = await history.icon(for: item, localOnly: params.localOnly)
+        }
         guard params.localOnly || (window.isPresented && session == window.presentationID),
           host === window.host, host.document == document, !host.isClosed
         else { throw CancellationError() }
@@ -72,7 +87,7 @@ extension ShellBridge {
         // The default picture can finish decoding across a summon. Recheck
         // its identity and ordering after a pin, deletion or another copy.
         let firstOnly = warming || !window.isPresented || session != window.presentationID
-        guard await archive.picture(item.id, firstOnly: firstOnly)?.copiedAt == item.copiedAt,
+        guard await archive.isCurrent(item, firstOnly: firstOnly),
           firstOnly || (window.isPresented && session == window.presentationID),
           host === window.host, host.document == document, !host.isClosed
         else { throw BridgeError("Image unavailable.") }
@@ -84,24 +99,29 @@ extension ShellBridge {
         try await history.clear()
       case .clipsConfigure(let params):
         guard settings || window.isKey else { throw CancellationError() }
-        try await history.configure(params)
+        return try encode(try await history.configure(params))
       case .clipsAction(let params):
         let presentation = window.presentationID
-        let item = try await archive.item(params.id)
-        guard host === window.host, host.document == document, window.available, window.isKey,
-          window.isPresented, presentation == window.presentationID
-        else {
-          throw CancellationError()
+        func checkPresentation() throws {
+          guard host === window.host, host.document == document, window.available, window.isKey,
+            window.isPresented, presentation == window.presentationID
+          else { throw CancellationError() }
         }
+        try checkPresentation()
         switch params.action {
         case .pin:
-          try await archive.pin(item.id)
+          try await archive.pin(params.id)
           history.changed?()
         case .delete:
-          try await archive.remove(item.id)
+          try await archive.remove(params.id)
           history.changed?()
-        case .attach: window.attach(item)
-        case .copy, .paste:
+        case .attach, .copy, .paste:
+          let item = try await archive.item(params.id)
+          try checkPresentation()
+          if params.action == .attach {
+            window.attach(item)
+            break
+          }
           let outcome = try await window.deliver(
             item, mode: params.action == .paste ? .paste : .copy)
           return try encode(ClipsActionResult(outcome: outcome))

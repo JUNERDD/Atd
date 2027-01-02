@@ -4,6 +4,187 @@
 
 import Foundation
 
+/// Params of the `clips.configure` call.
+public struct ClipsConfigureParams: Codable, Equatable, Sendable {
+  public let enabled: Bool?
+  public let siteIcons: Bool?
+  public let prefetchIcons: Bool?
+  public let fileSnapshots: Bool?
+  public let recordingCovers: Bool?
+  public let days: Int?
+  public let maxItems: Int?
+  public let maxMiB: Int?
+  public let confirmRemoval: Int?
+  public let addExcluded: [AddExcluded]?
+  public let removeExcluded: String?
+
+  public init(
+    enabled: Bool?, siteIcons: Bool?, prefetchIcons: Bool?, fileSnapshots: Bool?,
+    recordingCovers: Bool?, days: Int?, maxItems: Int?, maxMiB: Int?, confirmRemoval: Int?,
+    addExcluded: [AddExcluded]?, removeExcluded: String?
+  ) {
+    self.enabled = enabled
+    self.siteIcons = siteIcons
+    self.prefetchIcons = prefetchIcons
+    self.fileSnapshots = fileSnapshots
+    self.recordingCovers = recordingCovers
+    self.days = days
+    self.maxItems = maxItems
+    self.maxMiB = maxMiB
+    self.confirmRemoval = confirmRemoval
+    self.addExcluded = addExcluded
+    self.removeExcluded = removeExcluded
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    enabled = try container.optional(.enabled) { try container.boolean($0) }
+    siteIcons = try container.optional(.siteIcons) { try container.boolean($0) }
+    prefetchIcons = try container.optional(.prefetchIcons) { try container.boolean($0) }
+    fileSnapshots = try container.optional(.fileSnapshots) { try container.boolean($0) }
+    recordingCovers = try container.optional(.recordingCovers) { try container.boolean($0) }
+    days = try container.optional(.days) { try container.integer($0, minimum: 0, maximum: 365) }
+    maxItems = try container.optional(.maxItems) {
+      try container.integer($0, minimum: 0, maximum: 10_000)
+    }
+    maxMiB = try container.optional(.maxMiB) {
+      try container.integer($0, minimum: 0, maximum: 10_240)
+    }
+    confirmRemoval = try container.optional(.confirmRemoval) {
+      try container.integer($0, minimum: 0)
+    }
+    addExcluded = try container.optional(.addExcluded) {
+      try container.array($0, of: AddExcluded.self, maxItems: 100)
+    }
+    removeExcluded = try container.optional(.removeExcluded) {
+      try container.string($0, maxLength: 255)
+    }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encodeIfPresent(enabled, forKey: .enabled)
+    try container.encodeIfPresent(siteIcons, forKey: .siteIcons)
+    try container.encodeIfPresent(prefetchIcons, forKey: .prefetchIcons)
+    try container.encodeIfPresent(fileSnapshots, forKey: .fileSnapshots)
+    try container.encodeIfPresent(recordingCovers, forKey: .recordingCovers)
+    try container.encodeIfPresent(days, forKey: .days)
+    try container.encodeIfPresent(maxItems, forKey: .maxItems)
+    try container.encodeIfPresent(maxMiB, forKey: .maxMiB)
+    try container.encodeIfPresent(confirmRemoval, forKey: .confirmRemoval)
+    try container.encodeIfPresent(addExcluded, forKey: .addExcluded)
+    try container.encodeIfPresent(removeExcluded, forKey: .removeExcluded)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case enabled
+    case siteIcons
+    case prefetchIcons
+    case fileSnapshots
+    case recordingCovers
+    case days
+    case maxItems
+    case maxMiB
+    case confirmRemoval
+    case addExcluded
+    case removeExcluded
+  }
+
+  public struct AddExcluded: Codable, Equatable, Sendable {
+    public let bundleId: String
+    public let name: String
+
+    public init(bundleId: String, name: String) {
+      self.bundleId = bundleId
+      self.name = name
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      bundleId = try container.string(.bundleId, maxLength: 255)
+      name = try container.string(.name, maxLength: 255)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case bundleId
+      case name
+    }
+  }
+}
+
+/// Result of the `clips.configure` call.
+public struct ClipsConfigureResult: Codable, Equatable, Sendable {
+  public let pendingRemoval: Int
+
+  public init(pendingRemoval: Int) {
+    self.pendingRemoval = pendingRemoval
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    pendingRemoval = try container.integer(.pendingRemoval, minimum: 0)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case pendingRemoval
+  }
+}
+
+/// Params of the `clips.action` call.
+public struct ClipsActionParams: Codable, Equatable, Sendable {
+  public let id: String
+  public let action: Action
+
+  public init(id: String, action: Action) {
+    self.id = id
+    self.action = action
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    id = try container.string(.id, minLength: 36, maxLength: 36)
+    action = try container.value(.action, Action.self)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case id
+    case action
+  }
+
+  public enum Action: String, Codable, Equatable, Sendable {
+    case attach
+    case pin
+    case delete
+    case copy
+    case paste
+  }
+}
+
+/// Result of the `clips.action` call.
+public struct ClipsActionResult: Codable, Equatable, Sendable {
+  public let outcome: Outcome
+
+  public init(outcome: Outcome) {
+    self.outcome = outcome
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    outcome = try container.value(.outcome, Outcome.self)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case outcome
+  }
+
+  public enum Outcome: String, Codable, Equatable, Sendable {
+    case copied
+    case pasted
+    case fallback
+    case done
+  }
+}
+
 /// Params of the `clips.output` call.
 public struct ClipsOutputParams: Codable, Equatable, Sendable {
   public let text: String
@@ -71,141 +252,3 @@ public typealias ClipsCloseResult = NativeEmpty
 
 /// Params of the `clips.preferences` call.
 public typealias ClipsPreferencesParams = NativeEmpty
-
-/// Result of the `clips.preferences` call.
-public struct ClipsPreferencesResult: Codable, Equatable, Sendable {
-  public let enabled: Bool
-  public let siteIcons: Bool
-  public let prefetchIcons: Bool
-  public let fileSnapshots: Bool
-  public let recordingCovers: Bool
-  public let days: Int
-  public let maxItems: Int
-  public let excluded: [Excluded]
-  public let denied: Bool
-  public let storageError: Bool
-  public let itemCount: Int
-  public let pinnedCount: Int
-
-  public init(
-    enabled: Bool, siteIcons: Bool, prefetchIcons: Bool, fileSnapshots: Bool, recordingCovers: Bool,
-    days: Int, maxItems: Int, excluded: [Excluded], denied: Bool, storageError: Bool,
-    itemCount: Int, pinnedCount: Int
-  ) {
-    self.enabled = enabled
-    self.siteIcons = siteIcons
-    self.prefetchIcons = prefetchIcons
-    self.fileSnapshots = fileSnapshots
-    self.recordingCovers = recordingCovers
-    self.days = days
-    self.maxItems = maxItems
-    self.excluded = excluded
-    self.denied = denied
-    self.storageError = storageError
-    self.itemCount = itemCount
-    self.pinnedCount = pinnedCount
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    enabled = try container.boolean(.enabled)
-    siteIcons = try container.boolean(.siteIcons)
-    prefetchIcons = try container.boolean(.prefetchIcons)
-    fileSnapshots = try container.boolean(.fileSnapshots)
-    recordingCovers = try container.boolean(.recordingCovers)
-    days = try container.integer(.days, minimum: 0, maximum: 365)
-    maxItems = try container.integer(.maxItems, minimum: 0, maximum: 10_000)
-    excluded = try container.array(.excluded, of: Excluded.self, maxItems: 100)
-    denied = try container.boolean(.denied)
-    storageError = try container.boolean(.storageError)
-    itemCount = try container.integer(.itemCount, minimum: 0)
-    pinnedCount = try container.integer(.pinnedCount, minimum: 0)
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case enabled
-    case siteIcons
-    case prefetchIcons
-    case fileSnapshots
-    case recordingCovers
-    case days
-    case maxItems
-    case excluded
-    case denied
-    case storageError
-    case itemCount
-    case pinnedCount
-  }
-
-  public struct Excluded: Codable, Equatable, Sendable {
-    public let bundleId: String
-    public let name: String
-
-    public init(bundleId: String, name: String) {
-      self.bundleId = bundleId
-      self.name = name
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      bundleId = try container.string(.bundleId, maxLength: 255)
-      name = try container.string(.name, maxLength: 255)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case bundleId
-      case name
-    }
-  }
-}
-
-/// Params of the `clips.open` call.
-public typealias ClipsOpenParams = NativeEmpty
-
-/// Result of the `clips.open` call.
-public typealias ClipsOpenResult = NativeEmpty
-
-/// Params of the `clips.icon` call.
-public struct ClipsIconParams: Codable, Equatable, Sendable {
-  public let id: String
-  public let localOnly: Bool
-
-  public init(id: String, localOnly: Bool) {
-    self.id = id
-    self.localOnly = localOnly
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    id = try container.string(.id, minLength: 36, maxLength: 36)
-    localOnly = try container.boolean(.localOnly)
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case id
-    case localOnly
-  }
-}
-
-/// Result of the `clips.icon` call.
-public struct ClipsIconResult: Codable, Equatable, Sendable {
-  public let image: String?
-
-  public init(image: String?) {
-    self.image = image
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    image = try container.optional(.image) { try container.string($0, maxLength: 32_768) }
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
-    try container.encodeIfPresent(image, forKey: .image)
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case image
-  }
-}

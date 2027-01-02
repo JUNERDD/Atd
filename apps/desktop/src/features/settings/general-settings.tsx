@@ -110,12 +110,14 @@ export function GeneralSettings({
   if ('label' in route) {
     return (
       <>
-        <SettingsHeading
-          subpage
-          title={t(route.label)}
-          backLabel={t('general.back')}
-          description={route.page === 'keyboard' ? t('general.keyboardHint') : undefined}
-        />
+        {route.page !== 'clipboard' && (
+          <SettingsHeading
+            subpage
+            title={t(route.label)}
+            backLabel={t('general.back')}
+            description={route.page === 'keyboard' ? t('general.keyboardHint') : undefined}
+          />
+        )}
         <div className="settings-shortcut-groups">
           {route.page === 'selectionToolbar' && <SelectionToolbarSettings snapshot={snapshot} />}
           {route.page === 'clipboard' && clipboardBridge && (

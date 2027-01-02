@@ -154,7 +154,8 @@ final class ShellBridge {
       return try Self.encode(NativeEmpty())
     case .capture:
       return try Self.encode(await shell.captureSelection())
-    case .clipsState, .clipsConfigure, .clipsAction, .clipsImage, .clipsOutput, .clipsClear,
+    case .clipsState, .clipsContent, .clipsConfigure, .clipsAction, .clipsImage, .clipsOutput,
+      .clipsClear,
       .clipsClose, .clipsPreferences, .clipsOpen, .clipsIcon, .clipsRetry, .clipsFilePreview:
       return try await Self.handleClipboard(call, from: host, document: document, shell: shell)
     case .clipboardRead:

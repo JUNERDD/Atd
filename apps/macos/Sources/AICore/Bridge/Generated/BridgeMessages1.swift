@@ -122,6 +122,7 @@ public enum NativeCall: Equatable, Sendable {
   case diagnosticsExportBundle(DiagnosticsExportBundleParams)
   case diagnosticsRestartService(DiagnosticsRestartServiceParams)
   case clipsState(ClipsStateParams)
+  case clipsContent(ClipsContentParams)
   case clipsImage(ClipsImageParams)
   case clipsFilePreview(ClipsFilePreviewParams)
   case clipsConfigure(ClipsConfigureParams)
@@ -222,6 +223,7 @@ public enum NativeCall: Equatable, Sendable {
     case .diagnosticsExportBundle: "diagnostics.exportBundle"
     case .diagnosticsRestartService: "diagnostics.restartService"
     case .clipsState: "clips.state"
+    case .clipsContent: "clips.content"
     case .clipsImage: "clips.image"
     case .clipsFilePreview: "clips.filePreview"
     case .clipsConfigure: "clips.configure"

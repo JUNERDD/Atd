@@ -1,185 +1,175 @@
 import AICore
 import Foundation
+import GRDB
 
-/// One private file per record, including its image if present. Removing a record removes
-/// its payload, and pinning or copying one item again never rewrites the rest of the history.
+/// One actor serializes preference changes, archive mutations and their visible revisions.
 actor ClipboardArchive {
-  private static let byteLimit = 48 * 1024 * 1024
-  private static let textLimit = 2 * 1024 * 1024
-  private var folder: URL
+  private let folder: URL
   private var sites = ClipboardSiteCache()
-  private var items: [Entry] = []
-  private var revision = 0
-  private var lastCopy: (base: Int, removed: [String])?
+  private var backing: ClipboardStore?
+  private var pages = ClipboardStore.Pages()
+  private var revision = 0 {
+    didSet { pages = ClipboardStore.Pages() }
+  }
+  private let thumbnails: NSCache<NSString, NSData> = {
+    let cache = NSCache<NSString, NSData>()
+    cache.countLimit = 128
+    cache.totalCostLimit = 3 * 1024 * 1024
+    return cache
+  }()
   private(set) var preferences = Preferences()
-  private var loaded = false
-  private var config: URL { folder.appending(path: "settings.plist") }
-  private func file(_ id: String) -> URL { folder.appending(path: id + ".clip") }
 
   init(directory: URL) {
-    folder = directory.appending(path: "Clipboard", directoryHint: .isDirectory)
+    folder = directory.appending(path: "Clipboard/History", directoryHint: .isDirectory)
+  }
+
+  private var store: ClipboardStore {
+    get throws {
+      guard let backing else { throw CocoaError(.fileReadUnknown) }
+      return backing
+    }
   }
 
   func load() throws -> Preferences {
-    // A failed retry must not replace a usable snapshot or its exclusion rules with defaults.
-    let manager = FileManager.default
-    let paths: [URL]
-    do {
-      paths = try manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-    } catch CocoaError.fileReadNoSuchFile {
-      guard !loaded else { throw CocoaError(.fileReadNoSuchFile) }
-      loaded = true
-      return preferences
-    }
-    var next = Preferences()
-    if paths.contains(where: { $0.lastPathComponent == config.lastPathComponent }) {
-      next = try PropertyListDecoder().decode(Preferences.self, from: Data(contentsOf: config))
-      guard next.isValid else { throw CocoaError(.fileReadCorruptFile) }
-    }
-    let records: [Entry] = try paths.filter { $0.pathExtension == "clip" }.compactMap { url in
-      let data = try Data(contentsOf: url)
-      guard
-        var entry = try? PropertyListDecoder().decode(Entry.self, from: data),
-        entry.isValid, url.lastPathComponent == entry.id + ".clip"
-      else {
-        try manager.removeItem(at: url)
-        return nil
-      }
-      // Derived previews must never invalidate the original. Old records can
-      // stay as they are, without rebuilding the whole archive on launch.
-      if let png = entry.picturePreview,
-        entry.kind != .image || !ClipboardCapture.validPicturePreview(png)
-      {
-        entry.picturePreview = nil
-      }
-      if let png = entry.filePreview,
-        entry.files.count != 1 || !ClipboardCapture.validFilePreview(png)
-      {
-        entry.filePreview = nil
-        try save(entry, at: url)
-      }
-      return entry
-    }
-    invalidate()
-    preferences = next
-    items = records.sorted { $0.copiedAt > $1.copiedAt }
-    sites = ClipboardSiteCache()
-    if preferences.siteIcons {
-      sites.load(in: folder, records: items)
+    let opened = try ClipboardStore(folder: folder)
+    let next = try opened.preferences()
+    var icons = ClipboardSiteCache()
+    if next.siteIcons {
+      icons.load(in: folder) { try? opened.item($0) }
     } else {
-      sites.clear(in: folder)
+      icons.clear(in: folder)
     }
-    _ = try prune()
-    // Upgrade missing metadata in memory only, after discarding expired items.
-    for index in items.indices { items[index].prepareDetails() }
-    loaded = true
+    thumbnails.removeAllObjects()
+    backing = opened
+    preferences = next
+    sites = icons
+    revision += 1
+    try prune()
     return preferences
   }
 
-  /// Validate against the live archive in the same actor turn as the save and trim.
-  /// A rejection leaves both recording and storage untouched, even if the UI was stale.
-  func configure(_ next: Preferences, confirmReduction: Bool) throws -> Bool {
-    guard loaded, next.isValid, next.permitsCount(counts.pinned),
-      next.maxItems == preferences.maxItems || next.permitsCount(items.count) || confirmReduction
-    else { return false }
-    try FileManager.default.createDirectory(
-      at: folder, withIntermediateDirectories: true,
-      attributes: [.posixPermissions: 0o700])
-    var values = URLResourceValues()
-    values.isExcludedFromBackup = true
-    try folder.setResourceValues(values)
-    try save(next, at: config)
+  /// Keep the choice and deletions atomic. Another copy or a changed pin while the
+  /// confirmation was open can require a fresh confirmation or invalidate the choice.
+  func configure(_ next: Preferences, confirmRemoval: Int?) throws -> Int {
+    guard next.isValid else { throw CocoaError(.validationMissingMandatoryProperty) }
+    let store = try store
+    let policyChanged =
+      next.days != preferences.days || next.maxItems != preferences.maxItems
+      || next.maxMiB != preferences.maxMiB
+    let pending = try store.queue.write { db in
+      let usage = try ClipboardStore.Usage.read(db)
+      guard next.permitsCount(usage.pinned), next.permitsBytes(usage.pinnedBytes) else {
+        throw CocoaError(.validationMissingMandatoryProperty)
+      }
+      let count = policyChanged ? try ClipboardStore.removalCount(db, next) : 0
+      if count > 0, count != confirmRemoval { return count }
+      try ClipboardStore.save(next, db)
+      try ClipboardStore.remove(count, db)
+      return 0
+    }
+    guard pending == 0 else { return pending }
     preferences = next
     if !next.siteIcons { sites.clear(in: folder) }
-    loaded = true
-    try prune()
-    return true
+    try committed()
+    return 0
   }
 
-  private func save(_ object: some Encodable, at url: URL) throws {
-    let data = try PropertyListEncoder().encode(object)
-    try data.write(to: url, options: .atomic)
-    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+  func usage() throws -> ClipboardStore.Usage {
+    try store.queue.read { try ClipboardStore.Usage.read($0) }
   }
 
-  var counts: (total: Int, pinned: Int) {
-    (items.count, items.count(where: \.pinned))
+  func list(_ params: ClipsStateParams) throws -> ClipboardStore.Page {
+    try pages.read(params, revision: revision, queue: store.queue)
   }
 
-  /// Most reads follow one copy. A missed update, pin edit, or bulk removal needs a
-  /// full snapshot, so no journal of old clipboard content is kept.
-  func list(since: Int?) -> (revision: Int, removed: [String]?, records: [ClipsStateResult.Record])
-  {
-    if since == revision { return (revision, [], []) }
-    if let lastCopy, lastCopy.base == since, let first = items.first {
-      return (revision, lastCopy.removed, [first.record])
-    }
-    return (revision, nil, items.map(\.record))
+  func content(_ params: ClipsContentParams) throws -> ClipsContentResult {
+    let item = try store.item(params.id, includeMedia: false)
+    guard item.copiedAt == params.copiedAt else { throw CancellationError() }
+    return .init(
+      text: item.text, details: item.details,
+      filePaths: item.kind == .file ? item.files.map(\.path) : nil)
   }
 
-  private func invalidate() {
-    revision += 1
-    lastCopy = nil
+  func iconItem(_ id: String) throws -> Entry {
+    try store.item(id, includeMedia: false)
+  }
+
+  func thumbnail(for entry: Entry) async -> Data? {
+    guard entry.kind == .image, isCurrent(entry) else { return nil }
+    let key = entry.id as NSString
+    if let data = thumbnails.object(forKey: key) { return data as Data }
+    guard let bytes = try? item(entry.id).image,
+      let thumbnail = await ClipboardCapture.thumbnail(bytes), isCurrent(entry)
+    else { return nil }
+    thumbnails.setObject(thumbnail as NSData, forKey: key, cost: thumbnail.count)
+    return thumbnail
   }
 
   func item(_ id: String) throws -> Entry {
-    guard let item = items.first(where: { $0.id == id }) else {
-      throw CocoaError(.fileReadNoSuchFile)
+    try store.item(id)
+  }
+
+  private func isFirst(_ id: String) -> Bool {
+    let first = try? store.queue.read { db in
+      try UUID.fetchOne(
+        db, sql: "SELECT id FROM clips ORDER BY pinned DESC, copied DESC, seq DESC LIMIT 1")
     }
-    return item
+    return first?.uuidString == id
   }
 
-  /// A hidden history window may prepare only the first picture it would
-  /// actually display. Pinning takes precedence over copy time.
+  /// Async preview completion only needs the archive identity, never a second media decode.
+  func isCurrent(_ entry: Entry, firstOnly: Bool = false) -> Bool {
+    if firstOnly && !isFirst(entry.id) { return false }
+    let copied = try? store.queue.read { db in
+      try Double.fetchOne(
+        db, sql: "SELECT copied FROM clips WHERE id=?", arguments: [UUID(uuidString: entry.id)])
+    }
+    return copied == entry.copiedAt
+  }
+
   func picture(_ id: String, firstOnly: Bool) -> Entry? {
-    let candidate = firstOnly ? (items.first(where: \.pinned) ?? items.first) : try? item(id)
-    guard let candidate, candidate.id == id,
-      candidate.kind == .image || candidate.filePreview != nil
-    else { return nil }
-    return candidate
+    if firstOnly && !isFirst(id) { return nil }
+    guard let entry = try? item(id), entry.kind == .image || entry.filePreview != nil else {
+      return nil
+    }
+    return entry
   }
 
-  /// A recording copy is immediately usable. A late cover cannot restore a
-  /// deleted record, move it ahead of newer copies or evict unrelated data.
+  /// A late cover cannot restore a deleted record or evict unrelated data.
   func storeCover(_ png: Data, for entry: Entry) throws -> Bool {
     guard !Task.isCancelled, preferences.enabled, preferences.recordingCovers,
       preferences.fileSnapshots, entry.kind == .file, entry.files.count == 1,
-      let index = items.firstIndex(where: { $0.id == entry.id }),
-      items[index].copiedAt == entry.copiedAt, items[index].filePreview == nil,
-      items[index].files == entry.files, ClipboardCapture.validFilePreview(png),
-      items.reduce(png.count, { $0 + $1.bytes }) <= Self.byteLimit
+      var current = try? item(entry.id), current.copiedAt == entry.copiedAt,
+      current.filePreview == nil, ClipboardCapture.validFilePreview(png),
+      try preferences.permitsBytes(usage().bytes + png.count)
     else { return false }
-    var updated = items[index]
-    updated.filePreview = png
-    try save(updated, at: file(updated.id))
-    items[index] = updated
-    let base = revision
-    invalidate()
-    if index == 0 { lastCopy = (base, []) }
+    current.filePreview = png
+    try store.replace(
+      current, content: ClipboardStore.Content(current),
+      key: ClipboardStore.fingerprint(current), preferences: preferences)
+    try committed()
     return true
   }
 
   func pin(_ id: String) throws {
-    guard let index = items.firstIndex(where: { $0.id == id }) else {
-      throw CocoaError(.fileReadNoSuchFile)
+    try store.queue.write { db in
+      try db.execute(
+        sql: "UPDATE clips SET pinned=1-pinned WHERE id=?", arguments: [UUID(uuidString: id)])
+      guard db.changesCount == 1 else { throw CocoaError(.fileReadNoSuchFile) }
     }
-    var item = items[index]
-    guard item.pinned || preferences.permitsCount(counts.pinned + 1) else {
-      throw CocoaError(.validationMissingMandatoryProperty)
-    }
-    item.pinned.toggle()
-    try save(item, at: file(id))
-    items[index] = item
-    invalidate()
+    revision += 1
   }
 
   func remove(_ id: String) throws {
-    let existing = try item(id)
-    try removeFiles([file(existing.id)])
+    try store.queue.write { db in
+      try db.execute(sql: "DELETE FROM clips WHERE id=?", arguments: [UUID(uuidString: id)])
+      guard db.changesCount == 1 else { throw CocoaError(.fileReadNoSuchFile) }
+    }
+    try committed()
   }
 
   func cachedIcon(for host: String) -> Data? {
-    preferences.siteIcons ? sites[host] : nil
+    sites[host]
   }
 
   func storeIcon(_ png: Data, for host: String, id: String) {
@@ -188,117 +178,90 @@ actor ClipboardArchive {
   }
 
   func clear() throws {
+    let store = try store
+    try store.queue.write { db in
+      try ClipboardStore.replaceIndex(db) { try db.execute(sql: "DELETE FROM clips") }
+    }
     sites.clear(in: folder)
-    invalidate()
-    let files: [URL]
-    do {
-      files = try FileManager.default.contentsOfDirectory(
-        at: folder, includingPropertiesForKeys: nil)
-    } catch CocoaError.fileReadNoSuchFile {
-      items.removeAll()
-      return
-    }
-    try removeFiles(files.filter { $0.pathExtension == "clip" })
-    items.removeAll()
+    thumbnails.removeAllObjects()
+    try committed()
+    try store.queue.vacuum()
   }
 
-  /// Compact the array once, including on partial failure. Entries whose files could not
-  /// be removed remain available for retry.
-  private func removeFiles(_ files: [URL]) throws {
-    guard !files.isEmpty else { return }
-    invalidate()
-    var removed = Set<String>()
-    defer {
-      items.removeAll { removed.contains($0.id) }
-      sites.remove(removed, in: folder)
-    }
-    for url in files {
-      do {
-        try FileManager.default.removeItem(at: url)
-      } catch CocoaError.fileNoSuchFile {
-        // The file has already disappeared outside the app.
+  private func committed() throws {
+    revision += 1
+    let store = try store
+    try store.cleanFiles { id in thumbnails.removeObject(forKey: id as NSString) }
+    if preferences.siteIcons {
+      let owners = sites.recordIDs
+      if !owners.isEmpty {
+        let live = try store.queue.read { db in
+          let ids = owners.compactMap(UUID.init(uuidString:))
+          return try SQLRequest<UUID>(literal: "SELECT id FROM clips WHERE id IN \(ids)").fetchSet(
+            db
+          ).map(\.uuidString)
+        }
+        sites.remove(owners.subtracting(live), in: folder)
       }
-      removed.insert(url.deletingPathExtension().lastPathComponent)
     }
   }
 
-  /// Pins survive expiration. The capacity limit evicts the oldest unpinned
-  /// items first, with a separate bound on the searchable text sent to WebKit.
   @discardableResult
   func prune() throws -> Bool {
-    try !trim().isEmpty
+    guard let backing, preferences.days > 0 || preferences.maxItems > 0 || preferences.maxMiB > 0
+    else { return false }
+    let prefs = preferences
+    let removed = try backing.queue.write { try ClipboardStore.trim($0, prefs) }
+    guard removed > 0 else { return false }
+    try committed()
+    return true
   }
 
-  private func trim() throws -> [URL] {
-    let cutoff = preferences.cutoff
-    var files: [URL] = []
-    var bytes = 0
-    var textBytes = 0
-    for item in items {
-      if !item.pinned && item.copiedAt < cutoff {
-        files.append(file(item.id))
-      } else {
-        bytes += item.bytes
-        textBytes += item.text.utf8.count
+  /// Leave a small reserve for subsequent copies. Reclaim larger batches on
+  /// the maintenance tick, away from the pasteboard and interactive searches.
+  func maintain() throws -> Bool {
+    let removed = try prune()
+    if let backing {
+      let free = try backing.queue.read { try Int.fetchOne($0, sql: "PRAGMA freelist_count") }
+      if let free, free >= 64 {
+        try backing.queue.writeWithoutTransaction {
+          try $0.execute(sql: "PRAGMA incremental_vacuum(256)")
+        }
       }
     }
-    // Entries are newest first. Walk back only through live, unpinned candidates.
-    for item in items.reversed() where !item.pinned && item.copiedAt >= cutoff {
-      guard
-        !preferences.permitsCount(items.count - files.count)
-          || bytes > Self.byteLimit || textBytes > Self.textLimit
-      else { break }
-      files.append(file(item.id))
-      bytes -= item.bytes
-      textBytes -= item.text.utf8.count
-    }
-    try removeFiles(files)
-    return files
+    return removed
   }
 
   func append(_ captured: ClipboardCapture) throws -> Entry? {
-    guard loaded, preferences.enabled,
-      !preferences.excluded.contains(where: {
-        $0.bundleId == captured.bundleId
-      }), var entry = captured.entry(fileSnapshots: preferences.fileSnapshots), entry.isValid
+    guard preferences.enabled,
+      !preferences.excluded.contains(where: { $0.bundleId == captured.bundleId }),
+      var entry = captured.entry(fileSnapshots: preferences.fileSnapshots), entry.isValid
     else { return nil }
-    // A file's identity is its URL. A new copy replaces its preview, even with nil.
-    if let previous = items.first(where: {
-      $0.kind == entry.kind && $0.text == entry.text && $0.files == entry.files
-        && $0.image == entry.image
-    }) {
-      entry.id = previous.id
+    let store = try store
+    let key = ClipboardStore.fingerprint(entry)
+    let previous = try store.previous(key)
+    if let previous {
+      entry.id = previous.id.uuidString
       entry.pinned = previous.pinned
-      entry.details = previous.details
-    } else if !preferences.permitsCount(items.count + 1)
-      && !preferences.permitsCount(counts.pinned + 1)
-    {
-      return nil
+      if try store.refresh(previous, with: entry, preferences: preferences) {
+        try committed()
+        return entry
+      }
     }
-    // Reject a copy that can't fit alongside the pins before evicting anything.
-    // Discard an optional preview before giving up the original.
-    var remaining = Self.byteLimit
-    var remainingText = Self.textLimit
-    for item in items where item.pinned && item.id != entry.id {
-      remaining -= item.bytes
-      remainingText -= item.text.utf8.count
-    }
-    if entry.bytes > remaining {
+    let usage = try usage()
+    let reserved = usage.pinnedBytes - (entry.pinned ? previous?.bytes ?? 0 : 0)
+    var content = try ClipboardStore.Content(entry)
+    if entry.filePreview != nil, !preferences.permitsBytes(reserved + content.bytes) {
       entry.filePreview = nil
-      entry.picturePreview = nil
+      content = try ClipboardStore.Content(entry)
     }
-    guard entry.bytes <= remaining, entry.text.utf8.count <= remainingText else { return nil }
-    entry.prepareDetails()
-    try save(entry, at: file(entry.id))
-    let base = revision
-    invalidate()
-    items.removeAll { $0.id == entry.id }
-    items.insert(entry, at: 0)
-    let removed = try trim()
-    if items.first?.id == entry.id {
-      lastCopy = (base, removed.map { $0.deletingPathExtension().lastPathComponent })
-      return entry
-    }
-    return nil
+    guard preferences.permitsBytes(reserved + content.bytes),
+      entry.pinned || preferences.permitsCount(usage.pinned + 1)
+    else { return nil }
+    try store.replace(
+      entry, content: content, key: key, preferences: preferences,
+      reusingImage: entry.kind == .image ? previous?.media : nil)
+    try committed()
+    return entry
   }
 }

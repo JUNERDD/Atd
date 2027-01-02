@@ -44,7 +44,7 @@ export function usePicture(item: Clip, visible: boolean) {
 /** Only archived pictures, never original files. Keep the selected record and
  * the visible rows plus one neighbor on either side for arrow navigation. */
 export function useWarmPictures(
-  rows: Row[],
+  rows: Map<number, Row>,
   index: number,
   first: number,
   last: number,
@@ -52,23 +52,21 @@ export function useWarmPictures(
 ) {
   useEffect(() => {
     const start = Math.max(0, first - 1);
-    const viewport = rows
-      .slice(start, last + 2)
-      .map(({ item }, i) => ({ item, distance: Math.abs(start + i - index) }))
+    const viewport = Array.from(rows.entries())
+      .filter(([i]) => i >= start && i <= last + 1)
+      .map(([i, { item }]) => ({ item, distance: Math.abs(i - index) }))
       .sort((a, b) => a.distance - b.distance);
-    const nearby = viewport.filter(({ item }) => hasPicture(item));
+    const nearby = visible ? viewport.filter(({ item }) => hasPicture(item)) : [];
     const keep = new Map(nearby.map(({ item }) => [item.id, item.copiedAt]));
-    const current = rows[visible ? index : 0]?.item;
+    const current = rows.get(visible ? index : 0)?.item;
     if (current && hasPicture(current)) keep.set(current.id, current.copiedAt);
     queryClient.removeQueries({
       queryKey: pictures,
-      predicate: ({ queryKey: [, id, copiedAt], state }) =>
-        typeof id !== 'string' ||
-        keep.get(id) !== copiedAt ||
-        (!visible && id !== current?.id && state.fetchStatus === 'fetching'),
+      predicate: ({ queryKey: [, id, copiedAt] }) =>
+        typeof id !== 'string' || keep.get(id) !== copiedAt,
     });
     if (!visible) {
-      // The mounted, hidden page already has the unfiltered list. Prepare
+      // The mounted, hidden page already has the first unfiltered page. Prepare
       // only its default selection, without waiting for a visible frame.
       if (current && hasPicture(current)) void queryClient.prefetchQuery(pictureQuery(current));
       return;

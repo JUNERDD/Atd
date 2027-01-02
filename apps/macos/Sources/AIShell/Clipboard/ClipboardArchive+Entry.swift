@@ -2,21 +2,15 @@ import AICore
 import Foundation
 
 extension ClipboardArchive {
-  nonisolated struct Entry: Codable, Sendable {
+  nonisolated struct Entry: Sendable {
     var id = UUID().uuidString
     var copiedAt = Date.now.timeIntervalSince1970 * 1000
     var pinned = false
     let source: String
-    // Older archives only have the localized application name.
     let sourceBundleId: String?
     let kind: ClipsStateResult.Record.Kind
     let text: String
-    var details: ClipsStateResult.Record.Details?
     var image: Data?
-    /// Display-sized PNG for the right pane. Older entries and images that
-    /// already fit the pane need no second copy in the archive.
-    var picturePreview: Data?
-    var thumbnail: String?
     var width: Int?
     var height: Int?
     var files: [URL] = []
@@ -30,39 +24,44 @@ extension ClipboardArchive {
         text.utf16.count <= 100_000
       else { return false }
       if kind == .file {
-        return image == nil && thumbnail == nil && !files.isEmpty && files.count <= 10
+        return image == nil && !files.isEmpty && files.count <= 10
           && files.allSatisfy(ClipboardCapture.localFile)
           && files.map(\.path).joined(separator: "\n") == text
       }
       guard files.isEmpty, filePreview == nil else { return false }
       if kind == .image {
         return text.isEmpty && image != nil && (image?.count ?? 0) <= 8 * 1024 * 1024
-          && (thumbnail?.utf8.count ?? 0) <= 32768 && width != nil && height != nil
+          && width != nil && height != nil
       }
       return image == nil && !text.isEmpty
     }
 
-    var record: ClipsStateResult.Record {
-      .init(
-        id: id, kind: kind, source: source, sourceBundleId: sourceBundleId,
-        copiedAt: copiedAt, pinned: pinned,
-        text: text, thumbnail: thumbnail, width: width, height: height,
-        hasSnapshot: filePreview == nil ? nil : true, details: details,
-        filePaths: kind == .file ? files.map(\.path) : nil)
-    }
-
-    var bytes: Int {
-      let payload = (image?.count ?? 0) + (filePreview?.count ?? 0) + (picturePreview?.count ?? 0)
-      return payload + text.utf8.count + (thumbnail?.utf8.count ?? 0)
+    /// Keep the exact payload independent of this label, including image dimensions
+    /// that are searchable but never part of the pasted content.
+    var title: String {
+      if kind == .image, let width, let height { return "\(width) × \(height)" }
+      let value: String
+      if kind == .file {
+        value = files.map { $0.lastPathComponent.isEmpty ? $0.path : $0.lastPathComponent }
+          .joined(separator: ", ")
+      } else {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        value = String(trimmed.prefix { !$0.isNewline })
+      }
+      // Respect the bridge's UTF-16 budget without splitting an emoji or accent.
+      var remaining = 240
+      return String(
+        value.prefix { character in
+          remaining -= character.utf16.count
+          return remaining >= 0
+        })
     }
   }
 }
 
 extension ClipboardArchive.Entry {
-  /// Locale-independent facts travel with the record. Formatting and translated
-  /// labels still belong to the renderer, including after a language change.
-  nonisolated mutating func prepareDetails() {
-    guard details == nil else { return }
+  /// Compute presentation-only details when the user selects the record.
+  nonisolated var details: ClipsContentResult.Details? {
     var characters: Int?
     var words: Int?
     var lines: Int?
@@ -84,7 +83,7 @@ extension ClipboardArchive.Entry {
       let link = text.trimmingCharacters(in: .whitespacesAndNewlines)
       guard let url = URL(string: link, encodingInvalidCharacters: false),
         let name = url.host?.lowercased(), name.utf16.count <= 1024
-      else { return }
+      else { return nil }
       domain = name
       let defaultPort = url.scheme?.lowercased() == "https" ? 443 : 80
       let label = url.port.flatMap { $0 == defaultPort ? nil : "\(name):\($0)" } ?? name
@@ -92,11 +91,11 @@ extension ClipboardArchive.Entry {
     case .color:
       let digits = text.trimmingCharacters(in: .whitespacesAndNewlines).dropFirst()
       let expanded = digits.count <= 4 ? digits.map { "\($0)\($0)" }.joined() : String(digits)
-      guard let value = UInt32(expanded.prefix(6), radix: 16) else { return }
+      guard let value = UInt32(expanded.prefix(6), radix: 16) else { return nil }
       rgb = "\(value >> 16), \((value >> 8) & 255), \(value & 255)"
-    case .file, .image: return
+    case .file, .image: return nil
     }
-    details = .init(
+    return .init(
       characters: characters, words: words, lines: lines, host: host, domain: domain, rgb: rgb)
   }
 }
